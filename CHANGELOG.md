@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v67 — 28 nov 2026 · Mappa a tutto schermo, meteo in cima
+- La mappa occupa tutta la larghezza dello schermo, senza cornice
+- Meteo e round nella striscia in alto, accanto alla fotocamera
+
 ## v66 — 28 nov 2026 · Vulcano sempre visibile, messaggi fuori dalla mappa
 - Niente più alberi o montagne che coprono il vulcano (mappe casuali e campagna)
 - Il messaggio nero sta nella riga dei comandi, fuori dalla mappa, e resta più a lungo
