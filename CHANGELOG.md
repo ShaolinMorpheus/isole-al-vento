@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v72 — 28 nov 2026 · Via il suono da allarme
+- Tolti i bip acuti del sereno e il ronzio della nebbia a inizio round
+
 ## v71 — 28 nov 2026 · Nemici visibili al primo turno
 - Con la nebbia, al primo round vedi tutti i nemici
 
