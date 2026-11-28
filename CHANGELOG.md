@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v69 — 28 nov 2026 · Creature disegnate da Muse
+- Orso, Lupo e Goblin con le immagini definitive
+- Drago, Troll e Golem pronti per i prossimi mondi
+
 ## v68 — 28 nov 2026 · Mondo 1: orsi, lupi e goblin
 - Creature selvatiche: Orso, Lupo, Goblin (immagini provvisorie)
 - Mondo 1: Il branco, La tana dell'orso, Il messaggero braccato da goblin e lupi

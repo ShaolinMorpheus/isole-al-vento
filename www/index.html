@@ -1061,6 +1061,10 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:69,d:'28 nov 2026',t:'Creature disegnate da Muse',n:[
+  'Orso, Lupo e Goblin hanno ora le immagini definitive, nello stesso stile delle altre pedine',
+  'Pronti per i prossimi mondi anche Drago, Troll e Golem di roccia',
+]},
 {v:68,d:'28 nov 2026',t:'Mondo 1: orsi, lupi e goblin',n:[
   'Arrivano le creature selvatiche: Orso (furia da ferito), Lupo (piu forte in branco) e Goblin (fragile, a sciami). Per ora con immagini provvisorie',
   'Mondo 1 rifatto: Il branco (ondate di lupi e goblin), La tana dell orso (bosco fitto con orso e lupi), Il messaggero braccato da goblin e lupi',
@@ -1525,8 +1529,8 @@ const GO={im:{},names:['pino_a','pino_b','pino_c','boschetto_a','boschetto_b','m
   A:{pino_a:356,pino_b:296,pino_c:340,boschetto_a:316,boschetto_b:312,montagna_a:256,montagna_b:231,stazione_0:296,stazione_40:296,stazione_80:296,stazione_f00:296,stazione_f01:296,stazione_f02:296,stazione_f03:296,stazione_f04:296,stazione_f05:296,stazione_f06:296,stazione_f07:296,stazione_f08:296,stazione_f09:296,stazione_f10:296,stazione_f11:296,stazione_f12:296,stazione_f13:296,stazione_f14:296,stazione_f15:296,stazione_f16:296,stazione_f17:296,stazione_f18:296,stazione_f19:296,stazione_f20:296,stazione_f21:296,stazione_f22:296,stazione_f23:296,bandiera_oro_1:320,bandiera_oro_2:320,bandiera_blu_1:320,bandiera_blu_2:320}};
 function imgRetry(src,cb,n){n=n||0;const im=new Image();im.onload=()=>cb(im);im.onerror=()=>{if(n<4)setTimeout(()=>imgRetry(src,cb,n+1),1500*(n+1))};im.src=src+(n?'?r='+n:'')} // se una immagine non arriva (rete lenta, prima apertura) riprova da sola
 function goLoad(){for(const n of GO.names)imgRetry('assets/oggetti/'+n+'.png',im=>{GO.im[n]=im})}
-const GU={im:{},H:{esploratore:264,guerriero:245,arciere:286,cavaliere:316,sciamano:294,lanciere:300,guaritore:280,balestriere:270,alfiere:320,orso:320,lupo:320,goblin:320},T:{E:'esploratore',G:'guerriero',A:'arciere',K:'cavaliere',W:'sciamano',L:'lanciere',H:'guaritore',B:'balestriere',R:'alfiere',O:'orso',U:'lupo',Z:'goblin'}};
-function guLoad(){for(const t of Object.keys(GU.H))for(const c of['oro','blu'])for(const pz of['normale','stanca']){const n=t+'_'+c+'_'+pz;imgRetry('assets/pedine/'+n+'.png',im=>{GU.im[n]=im})}}
+const GU={im:{},H:{esploratore:264,guerriero:245,arciere:286,cavaliere:316,sciamano:294,lanciere:300,guaritore:280,balestriere:270,alfiere:320,orso:290,lupo:230,goblin:220,drago:330,troll:320,golem:300},W:{orso:1,lupo:1,goblin:1,drago:1,troll:1,golem:1},T:{E:'esploratore',G:'guerriero',A:'arciere',K:'cavaliere',W:'sciamano',L:'lanciere',H:'guaritore',B:'balestriere',R:'alfiere',O:'orso',U:'lupo',Z:'goblin'}};
+function guLoad(){for(const t of Object.keys(GU.H))for(const c of(GU.W[t]?['oro','selvatico']:['oro','blu']))for(const pz of['normale','stanca']){const n=t+'_'+c+'_'+pz;imgRetry('assets/pedine/'+n+'.png',im=>{GU.im[n]=im})}}
 function ICO(t){return ['G','A','E','K','W'].includes(t)?'interfaccia/icona_unita_'+GU.T[t]+'.png':'pedine/'+GU.T[t]+'_oro_normale.png'}
 function guReady(){return gpReady()&&!!GU.im.esploratore_oro_normale}
 const GE={im:{},names:['eff_goccia','eff_fiocco_a','eff_fiocco_b','eff_foglia_a','eff_foglia_b','eff_cenere','eff_colpo','eff_colpo_critico','eff_taglio','eff_freccia','eff_scintilla','eff_onda_vento','eff_lava_a','eff_lava_b','eff_fumo','eff_cenere_caduta','meteo_pioggia','meteo_nebbia','meteo_gelo','meteo_vento','ui_casella_libera','ui_casella_attacco','ui_casella_pericolo','ui_anello_selezione']};
@@ -2284,7 +2288,7 @@ function drawUnit(u,hidden,sc,al){
   ctx.globalAlpha=(tired?.55:1)*(al===undefined?1:al);
   if(ast&&ast!=='done'&&!(sel===u))actMarks(u,x,gy,ast,false);
   if(guReady()){ // pedina disegnata da Muse (prova): l'ombra è già nel disegno
-    const tn=GU.T[u.t],pz=tired?'stanca':'normale',im=GU.im[tn+'_'+(u.o===0?'oro':'blu')+'_'+pz];
+    const tn=GU.T[u.t],pz=tired?'stanca':'normale',im=GU.im[tn+'_'+(u.o===0?'oro':GU.W[tn]?'selvatico':'blu')+'_'+pz];
     if(im){
       const k=cs/256*1.06*PSC[PSZ],h=GU.H[tn],walking=!!(u.path&&u.path.length)&&!REDUCE;
       let hop=0,lean=0,sy=1;
@@ -3018,7 +3022,7 @@ window.IAV={
   useBoost:useBoostUI,canPlay,goalInfo:()=>goalInfo(g),
   toast,sfx,buzz,pause:()=>{$('ovPause').hidden=true},
   unitImg:t=>'assets/pedine/'+GU.T[t]+'_oro_normale.png',
-  unitImgBlu:t=>'assets/pedine/'+GU.T[t]+'_blu_normale.png',
+  unitImgBlu:t=>'assets/pedine/'+GU.T[t]+(GU.W[GU.T[t]]?'_selvatico':'_blu')+'_normale.png',
   showStart:()=>{buildSeg();contButton();$('ovStart').hidden=false},
   boardRows:seed=>{useBoard(null);const m=openVol(genMap(seed),VOL.x,VOL.y),r=m.map(row=>row.map(c=>c==='P'?'.':c==='C'?'.':c));r[BASE[0].y][BASE[0].x]='1';r[BASE[1].y][BASE[1].x]='2';return r.map(x=>x.join(''))}
 };
