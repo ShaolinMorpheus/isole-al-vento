@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v68 — 28 nov 2026 · Mondo 1: orsi, lupi e goblin
+- Creature selvatiche: Orso, Lupo, Goblin (immagini provvisorie)
+- Mondo 1: Il branco, La tana dell'orso, Il messaggero braccato da goblin e lupi
+- Mappe del mondo 1 più grandi e varie
+
 ## v67 — 28 nov 2026 · Mappa a tutto schermo, meteo in cima
 - La mappa occupa tutta la larghezza dello schermo, senza cornice
 - Meteo e round nella striscia in alto, accanto alla fotocamera

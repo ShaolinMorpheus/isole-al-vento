@@ -403,7 +403,10 @@ const UT={
   L:{n:'Lanciere',hp:9,atk:3,mv:2,rg:1,cost:3,d:'Resistente: contrattacca con tutta la forza'},
   H:{n:'Guaritore',hp:6,atk:1,mv:3,rg:1,cost:4,d:'A inizio turno cura di 2 vita le unità amiche vicine'},
   B:{n:'Balestriere',hp:5,atk:5,mv:1,rg:3,cost:5,d:'Colpisce da 3 caselle, ma si muove di una sola'},
-  R:{n:'Alfiere',hp:7,atk:2,mv:3,rg:1,cost:4,d:'Le unità amiche vicine a lui fanno 1 passo in più'}
+  R:{n:'Alfiere',hp:7,atk:2,mv:3,rg:1,cost:4,d:'Le unità amiche vicine a lui fanno 1 passo in più'},
+  O:{n:'Orso',hp:14,atk:5,mv:2,rg:1,cost:99,d:'Selvatico. Furia: con metà vita o meno fa +2 danni'},
+  U:{n:'Lupo',hp:5,atk:3,mv:4,rg:1,cost:99,d:'Selvatico. Branco: +1 attacco per ogni altro lupo vicino'},
+  Z:{n:'Goblin',hp:3,atk:2,mv:3,rg:1,cost:99,d:'Selvatico, fragile: arriva a sciami'}
 };
 const WE={
   sereno:{n:'Sereno',d:'Nessun effetto.'},
@@ -571,7 +574,9 @@ const wNow=g=>g.wx[g.round-1];
 const wNext=g=>g.wx[g.round];
 function mvOf(g,u){let v=UT[u.t].mv;if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);return v}
 function rgOf(g,u){let v=UT[u.t].rg;if(wNow(g).t==='nebbia')v=Math.min(v,1);return v}
-function atkOf(g,u){let v=UT[u.t].atk+(u.ba||0);if(wNow(g).t==='pioggia'&&UT[u.t].rg>1)v=Math.max(1,v-1);return v}
+function atkOf(g,u){let v=UT[u.t].atk+(u.ba||0);
+  if(u.t==='O'&&u.hp*2<=mhp(u))v+=2;
+  if(u.t==='U')v+=g.units.filter(a=>a!==u&&a.o===u.o&&a.t==='U'&&md(a,u)<=1).length;if(wNow(g).t==='pioggia'&&UT[u.t].rg>1)v=Math.max(1,v-1);return v}
 function stepCost(g,x,y,u){
   const t=tileAt(g,x,y);
   if(t==='M'||t==='V')return Infinity;
@@ -1056,6 +1061,11 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:68,d:'28 nov 2026',t:'Mondo 1: orsi, lupi e goblin',n:[
+  'Arrivano le creature selvatiche: Orso (furia da ferito), Lupo (piu forte in branco) e Goblin (fragile, a sciami). Per ora con immagini provvisorie',
+  'Mondo 1 rifatto: Il branco (ondate di lupi e goblin), La tana dell orso (bosco fitto con orso e lupi), Il messaggero braccato da goblin e lupi',
+  'Mappe del mondo 1 piu grandi e diverse, con laghi e fiumi',
+]},
 {v:67,d:'28 nov 2026',t:'Mappa a tutto schermo, meteo in cima',n:[
   'La mappa occupa tutta la larghezza dello schermo, senza cornice attorno',
   'Meteo e round stanno nella striscia in alto, accanto alla fotocamera: piu spazio per il campo',
@@ -1515,7 +1525,7 @@ const GO={im:{},names:['pino_a','pino_b','pino_c','boschetto_a','boschetto_b','m
   A:{pino_a:356,pino_b:296,pino_c:340,boschetto_a:316,boschetto_b:312,montagna_a:256,montagna_b:231,stazione_0:296,stazione_40:296,stazione_80:296,stazione_f00:296,stazione_f01:296,stazione_f02:296,stazione_f03:296,stazione_f04:296,stazione_f05:296,stazione_f06:296,stazione_f07:296,stazione_f08:296,stazione_f09:296,stazione_f10:296,stazione_f11:296,stazione_f12:296,stazione_f13:296,stazione_f14:296,stazione_f15:296,stazione_f16:296,stazione_f17:296,stazione_f18:296,stazione_f19:296,stazione_f20:296,stazione_f21:296,stazione_f22:296,stazione_f23:296,bandiera_oro_1:320,bandiera_oro_2:320,bandiera_blu_1:320,bandiera_blu_2:320}};
 function imgRetry(src,cb,n){n=n||0;const im=new Image();im.onload=()=>cb(im);im.onerror=()=>{if(n<4)setTimeout(()=>imgRetry(src,cb,n+1),1500*(n+1))};im.src=src+(n?'?r='+n:'')} // se una immagine non arriva (rete lenta, prima apertura) riprova da sola
 function goLoad(){for(const n of GO.names)imgRetry('assets/oggetti/'+n+'.png',im=>{GO.im[n]=im})}
-const GU={im:{},H:{esploratore:264,guerriero:245,arciere:286,cavaliere:316,sciamano:294,lanciere:300,guaritore:280,balestriere:270,alfiere:320},T:{E:'esploratore',G:'guerriero',A:'arciere',K:'cavaliere',W:'sciamano',L:'lanciere',H:'guaritore',B:'balestriere',R:'alfiere'}};
+const GU={im:{},H:{esploratore:264,guerriero:245,arciere:286,cavaliere:316,sciamano:294,lanciere:300,guaritore:280,balestriere:270,alfiere:320,orso:320,lupo:320,goblin:320},T:{E:'esploratore',G:'guerriero',A:'arciere',K:'cavaliere',W:'sciamano',L:'lanciere',H:'guaritore',B:'balestriere',R:'alfiere',O:'orso',U:'lupo',Z:'goblin'}};
 function guLoad(){for(const t of Object.keys(GU.H))for(const c of['oro','blu'])for(const pz of['normale','stanca']){const n=t+'_'+c+'_'+pz;imgRetry('assets/pedine/'+n+'.png',im=>{GU.im[n]=im})}}
 function ICO(t){return ['G','A','E','K','W'].includes(t)?'interfaccia/icona_unita_'+GU.T[t]+'.png':'pedine/'+GU.T[t]+'_oro_normale.png'}
 function guReady(){return gpReady()&&!!GU.im.esploratore_oro_normale}
