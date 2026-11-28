@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v73 — 28 nov 2026 · Versione web per iPhone
+- Manifest e icona: si aggiunge alla Home da Safari e si apre a schermo intero
+
 ## v72 — 28 nov 2026 · Via il suono da allarme
 - Tolti i bip acuti del sereno e il ronzio della nebbia a inizio round
 

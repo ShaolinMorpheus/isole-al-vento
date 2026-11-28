@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="build" content="__BUILD__"><title>Isole al Vento</title>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Isole al Vento"><meta name="theme-color" content="#1f6e8c"><meta name="build" content="__BUILD__"><title>Isole al Vento</title>
 <style>
 @font-face{font-family:Fredoka;font-weight:500;font-style:normal;font-display:block;src:url(assets/font/fredoka-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:Fredoka;font-weight:600;font-style:normal;font-display:block;src:url(assets/font/fredoka-latin-600-normal.woff2) format("woff2")}
@@ -1062,6 +1063,9 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:73,d:'28 nov 2026',t:'Versione web per iPhone',n:[
+  'Si puo aggiungere alla schermata Home da Safari e si apre a schermo intero come un\'app',
+]},
 {v:72,d:'28 nov 2026',t:'Via il suono da allarme',n:[
   'Tolti i bip acuti del sereno (i cinguettii) e il ronzio della nebbia a inizio round',
 ]},
