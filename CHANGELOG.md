@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v70 — 28 nov 2026 · Niente bandiera nemica contro le bestie
+- Nei livelli con goblin, lupi e orsi non compare la base con la bandiera avversaria
+
 ## v69 — 28 nov 2026 · Creature disegnate da Muse
 - Orso, Lupo e Goblin con le immagini definitive
 - Drago, Troll e Golem pronti per i prossimi mondi

@@ -1061,6 +1061,9 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:70,d:'28 nov 2026',t:'Niente bandiera nemica contro le bestie',n:[
+  'Nei livelli con goblin, lupi e orsi non compare piu la base con la bandiera avversaria',
+]},
 {v:69,d:'28 nov 2026',t:'Creature disegnate da Muse',n:[
   'Orso, Lupo e Goblin hanno ora le immagini definitive, nello stesso stile delle altre pedine',
   'Pronti per i prossimi mondi anche Drago, Troll e Golem di roccia',
@@ -1581,7 +1584,7 @@ function gpName(t,x,y,gelo){
   const v=((((x*73856093)^(y*19349663))>>>3)&1)?'b':'a';
   if(t==='P'){
     if(x===BASE[0].x&&y===BASE[0].y)return 'base_oro';
-    if(x===BASE[1].x&&y===BASE[1].y)return 'base_blu';
+    if(x===BASE[1].x&&y===BASE[1].y&&!(g.rules&&g.rules.wild))return 'base_blu';
     return 'prato_'+v;
   }
   if(t==='S')return 'stazione_'+v;
@@ -1643,7 +1646,7 @@ function terrInfo(x,y){
     V:'Invalicabile. Erutta a fine round '+eruptionRound(g)+(nE===0?' (questo round!)':' (tra '+nE+')')+': −3 a 1 casella, −1 a 2.',
     S:'Chi la occupa a fine round prende +1 moneta e vede un round di meteo in più.',C:'Costa 2 passi, nessun riparo.'}[t];
   if(x===BASE[0].x&&y===BASE[0].y){n='La tua base';d='Qui compaiono le unità reclutate. Occuparla non fa vincere.'}
-  else if(x===BASE[1].x&&y===BASE[1].y){n='Base nemica';d='Qui compaiono le sue unità. Occuparla non fa vincere.'}
+  else if(x===BASE[1].x&&y===BASE[1].y&&!(g.rules&&g.rules.wild)){n='Base nemica';d='Qui compaiono le sue unità. Occuparla non fa vincere.'}
   return [n,d];
 }
 function renderInfo(){
@@ -2578,7 +2581,7 @@ function draw(ts){
         drawObject(x,y,t,tick);ctx.globalAlpha=1;
       }
       if(x===BASE[0].x&&y===BASE[0].y)baseFlag(0,tick);
-      else if(x===BASE[1].x&&y===BASE[1].y)baseFlag(1,tick);
+      else if(x===BASE[1].x&&y===BASE[1].y&&!(g.rules&&g.rules.wild))baseFlag(1,tick);
     }
     for(const u of ur[y])drawUnit(u,!vis(u));
     // unità cadute: restano finché il colpo non arriva, poi si rimpiccioliscono e svaniscono
