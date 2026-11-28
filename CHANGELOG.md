@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v71 — 28 nov 2026 · Nemici visibili al primo turno
+- Con la nebbia, al primo round vedi tutti i nemici
+
 ## v70 — 28 nov 2026 · Niente bandiera nemica contro le bestie
 - Nei livelli con goblin, lupi e orsi non compare la base con la bandiera avversaria
 
