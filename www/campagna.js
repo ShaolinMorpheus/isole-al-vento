@@ -29,8 +29,8 @@ const starsTotal=()=>LV.reduce((a,l)=>a+starsOf(l.id),0);
 const worldStars=w=>wLv(w).reduce((a,l)=>a+starsOf(l.id),0);
 const doneCount=()=>LV.filter(l=>done(l.id)).length;
 const worldDone=w=>wLv(w).every(l=>done(l.id));
-function worldOpen(w){const W=WORLDS.find(x=>x.id===w);if(!W)return false;return w===1||(worldDone(w-1)&&starsTotal()>=W.need)}
-function unlocked(l){if(!worldOpen(l.world))return false;const ws=wLv(l.world),i=ws.findIndex(x=>x.id===l.id);return i===0||done(ws[i-1].id)}
+function worldOpen(w){const W=WORLDS.find(x=>x.id===w);if(!W)return false;if(S.cheat)return true;return w===1||(worldDone(w-1)&&starsTotal()>=W.need)}
+function unlocked(l){if(!worldOpen(l.world))return false;if(S.cheat)return true;const ws=wLv(l.world),i=ws.findIndex(x=>x.id===l.id);return i===0||done(ws[i-1].id)}
 const currentLevel=()=>LV.find(l=>unlocked(l)&&!done(l.id))||null;
 const topIn=(n,root)=>{let y=0;while(n&&n!==root){y+=n.offsetTop;n=n.offsetParent}return y};
 const nextOf=l=>{const i=LV.indexOf(l);return LV[i+1]||null};
@@ -499,6 +499,16 @@ function refreshHome(){
   const ba=$('bAds');if(ba)ba.textContent='Pubblicità (prova): '+(ADS.on()?'accesa':'spenta');
 }
 if($('bCamp'))$('bCamp').onclick=()=>openCamp('map');
+function cheatLabel(){const b=$('bCheat');if(b)b.textContent=S.cheat?'Tutti i livelli sbloccati (tocca per bloccare)':'Sblocca livelli (password)'}
+if($('bCheat')){
+  $('bCheat').onclick=()=>{
+    if(S.cheat){S.cheat=0;save();cheatLabel();renderAll();refreshHome();return}
+    const r=$('cheatRow');r.hidden=!r.hidden;if(!r.hidden)$('cheatIn').focus()};
+  $('cheatOk').onclick=()=>{
+    if($('cheatIn').value.trim().toLowerCase()==='golf'){S.cheat=1;save();$('cheatRow').hidden=true;$('cheatIn').value='';cheatLabel();renderAll();refreshHome()}
+    else{$('cheatIn').value='';$('cheatIn').placeholder='Password sbagliata'}};
+  cheatLabel();
+}
 if($('bAds'))$('bAds').onclick=()=>ADS.set(ADS.on()?'off':'prova');
 IAV.openCamp=()=>openCamp('map');
 IAV.onMenu=()=>{root.hidden=true;refreshHome()};

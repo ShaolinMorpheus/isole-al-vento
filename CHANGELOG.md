@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v75 — 29 nov 2026 · Sblocca livelli per le prove
+- Impostazioni: tasto con password che sblocca tutti i livelli
+
 ## v74 — 29 nov 2026 · Drago, troll e golem
 - Drago volante con soffio di fuoco in linea (ricarica 3 turni), troll che rigenera, golem immune al fuoco, draghi che fuggono
 
