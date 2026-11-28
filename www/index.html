@@ -407,7 +407,10 @@ const UT={
   R:{n:'Alfiere',hp:7,atk:2,mv:3,rg:1,cost:4,d:'Le unità amiche vicine a lui fanno 1 passo in più'},
   O:{n:'Orso',hp:14,atk:5,mv:2,rg:1,cost:99,d:'Selvatico. Furia: con metà vita o meno fa +2 danni'},
   U:{n:'Lupo',hp:5,atk:3,mv:4,rg:1,cost:99,d:'Selvatico. Branco: +1 attacco per ogni altro lupo vicino'},
-  Z:{n:'Goblin',hp:3,atk:2,mv:3,rg:1,cost:99,d:'Selvatico, fragile: arriva a sciami'}
+  Z:{n:'Goblin',hp:3,atk:2,mv:3,rg:1,cost:99,d:'Selvatico, fragile: arriva a sciami'},
+  T:{n:'Troll',hp:16,atk:4,mv:2,rg:1,cost:99,d:'Selvatico. Rigenera 2 vita a ogni suo turno'},
+  Q:{n:'Golem',hp:20,atk:4,mv:1,rg:1,cost:99,d:'Di roccia: -1 a ogni colpo subito, immune a fuoco e cenere'},
+  D:{n:'Drago',hp:22,atk:5,mv:4,rg:1,cost:99,d:'Vola sopra tutto. Soffio di fuoco in linea retta fino a 3 caselle, ogni 3 turni'}
 };
 const WE={
   sereno:{n:'Sereno',d:'Nessun effetto.'},
@@ -537,7 +540,7 @@ function mkUnit(g,t,o,x,y,ex){
   const u={id:g.nid++,t,o,x,y,vx:x,vy:y,hp:0,moved:false,done:false,aid:false};
   const bh=(up?up.hp||0:0)+((ex&&ex.bh)||0),ba=(up?up.atk||0:0)+((ex&&ex.ba)||0);
   if(bh)u.bh=bh;if(ba)u.ba=ba;
-  if(ex){if(ex.boss)u.boss=1;if(ex.vip)u.vip=1;if(ex.name)u.nm=ex.name;if(ex.mode)u.mode=ex.mode;if(ex.anchor)u.anchor=ex.anchor;if(ex.wake)u.wake=ex.wake}
+  if(ex){if(ex.boss)u.boss=1;if(ex.vip)u.vip=1;if(ex.name)u.nm=ex.name;if(ex.mode)u.mode=ex.mode;if(ex.anchor)u.anchor=ex.anchor;if(ex.wake)u.wake=ex.wake;if(ex.flee)u.flee=1}
   u.hp=mhp(u);
   return u;
 }
@@ -574,12 +577,13 @@ const unitAt=(g,x,y)=>g.units.find(u=>u.x===x&&u.y===y);
 const wNow=g=>g.wx[g.round-1];
 const wNext=g=>g.wx[g.round];
 function mvOf(g,u){let v=UT[u.t].mv;if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);return v}
-function rgOf(g,u){let v=UT[u.t].rg;if(wNow(g).t==='nebbia')v=Math.min(v,1);return v}
+function rgOf(g,u){let v=UT[u.t].rg;if(u.t==='D'&&!(u.fire>0))v=3;if(wNow(g).t==='nebbia')v=Math.min(v,1);return v}
 function atkOf(g,u){let v=UT[u.t].atk+(u.ba||0);
   if(u.t==='O'&&u.hp*2<=mhp(u))v+=2;
   if(u.t==='U')v+=g.units.filter(a=>a!==u&&a.o===u.o&&a.t==='U'&&md(a,u)<=1).length;if(wNow(g).t==='pioggia'&&UT[u.t].rg>1)v=Math.max(1,v-1);return v}
 function stepCost(g,x,y,u){
   const t=tileAt(g,x,y);
+  if(u&&u.t==='D')return t==='V'?Infinity:1;
   if(t==='M'||t==='V')return Infinity;
   if(t==='L')return wNow(g).t==='gelo'?1:Infinity;
   return (t==='F'||t==='C')?(u&&u.t==='K'?3:2):1;
@@ -611,9 +615,9 @@ function sees(g,o,e){
 }
 function targetsFrom(g,u,x,y){
   const r=rgOf(g,u),p={x,y};
-  return g.units.filter(e=>e.o!==u.o&&sees(g,u.o,e)&&md(p,e)>=1&&md(p,e)<=r);
+  return g.units.filter(e=>e.o!==u.o&&sees(g,u.o,e)&&md(p,e)>=1&&md(p,e)<=r&&(u.t!=='D'||md(p,e)<=1||x===e.x||y===e.y));
 }
-function dmgOf(g,a,d){let v=atkOf(g,a);if(tileAt(g,d.x,d.y)==='F')v-=1;return Math.max(1,v)}
+function dmgOf(g,a,d){let v=atkOf(g,a);if(tileAt(g,d.x,d.y)==='F')v-=1;if(d.t==='Q')v-=1;return Math.max(1,v)}
 // Lo Sciamano spinge il bersaglio di una casella lontano da sé (lungo l'asse più lungo).
 // Casella libera: si sposta. Ostacolo (monte, vulcano, lago, unità, bordo): +1 danno. Una base non si tocca.
 function pushInfo(g,a,d,ax,ay){
@@ -666,6 +670,7 @@ function doAttack(g,a,d){
   if(d.hp>0&&h.push){pushed={fx:dx0,fy:dy0,tx:h.push.x,ty:h.push.y};d.x=h.push.x;d.y=h.push.y;d.wait=tHit}
   let counter=0;
   if(d.hp>0&&md(a,d)<=rgOf(g,d)){counter=counterOf(g,d,a);a.hp-=counter;addFx(g,a.x,a.y,'−'+counter,'#ffc07a',T_COUNTER+tHit);a.hold=T_COUNTER+tHit}
+  if(a.t==='D'&&dist>1)a.fire=3;
   a.moved=true;a.done=true;
   const res={dm,counter,killed:d.hp<=0,died:a.hp<=0,pushed:!!pushed,bump:h.bump};
   g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};
@@ -854,7 +859,7 @@ function eruptionRound(g){return Math.ceil(g.round/ERUPT)*ERUPT}
 function erupt(g){
   g.erupted=false;g.eruptN=0;g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};
   if(g.hot){ // la cenere dell'eruzione scotta ancora per un round
-    for(const u of g.units)if(g.hot.some(h=>h.x===u.x&&h.y===u.y)){u.hp-=1;addFx(g,u.x,u.y,'−1','#ff8a78');g.eruptN++;g.st.burn++}
+    for(const u of g.units)if(u.t!=='Q'&&u.t!=='D'&&g.hot.some(h=>h.x===u.x&&h.y===u.y)){u.hp-=1;addFx(g,u.x,u.y,'−1','#ff8a78');g.eruptN++;g.st.burn++}
     for(const u of g.units)if(u.hp<=0){g.ev.push({k:'die',u});if(u.o===0)g.st.lost++;else g.st.kills++}
     g.units=g.units.filter(u=>u.hp>0);g.hot=null;checkElim(g);
   }
@@ -862,7 +867,7 @@ function erupt(g){
   g.erupted=true;g.st.erupt++;g.hot=null;
   for(const u of g.units){
     const d=md(u,VOL),dm=d===1?3:d===2?1:0;
-    if(dm){u.hp-=dm;addFx(g,u.x,u.y,'−'+dm,'#ff8a78');g.eruptN++}
+    if(dm&&u.t!=='Q'&&u.t!=='D'){u.hp-=dm;addFx(g,u.x,u.y,'−'+dm,'#ff8a78');g.eruptN++}
   }
   for(const [dx,dy] of Object.values(DIRS)){
     const x=VOL.x+dx,y=VOL.y+dy;
@@ -880,6 +885,7 @@ function heldBy(g,o){return STATIONS.filter(s=>{const u=unitAt(g,s.x,s.y);return
 function startTurnOf(g,o){
   g.turn=o;g.lastRec=0;
   g.units.filter(h=>h.o===o&&h.t==='H').forEach(h=>{for(const u of g.units)if(u.o===o&&u!==h&&md(h,u)<=1&&u.hp<mhp(u)){const n=Math.min(2,mhp(u)-u.hp);u.hp+=n;addFx(g,u.x,u.y,'+'+n,'#8fe39a',.1)}});
+  g.units.forEach(u=>{if(u.o===o&&u.t==='T'&&u.hp<mhp(u)){const n=Math.min(2,mhp(u)-u.hp);u.hp+=n;addFx(g,u.x,u.y,'+'+n,'#8fe39a',.1)}if(u.o===o&&u.fire>0)u.fire--});
   g.units.forEach(u=>{if(u.o===o){u.moved=false;u.done=false;u.aid=false;u.px=undefined;u.py=undefined}});
 }
 function endTurn(g){
@@ -1014,6 +1020,7 @@ function aiStep(g,o,lv){
   if(mine.length){
     const u=mine[0];u.aid=true;
     const act={unit:u,moved:false,attacked:null};
+    if(u.flee&&u.hp*2<=mhp(u)){g.units=g.units.filter(v=>v!==u);g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};g.st.kills++;g.st.fled=1;addFx(g,u.x,u.y,'Fugge!','#ffe08a');checkElim(g);return act}
     const ch=(L.skip&&Math.random()<L.skip)?null:aiChoose(g,u,noise);
     if(ch){
       if(ch.x!==u.x||ch.y!==u.y){
@@ -1063,6 +1070,12 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:74,d:'29 nov 2026',t:'Drago, troll e golem',n:[
+  'Drago: vola sopra tutto e sputa fuoco in linea retta fino a 3 caselle, ogni 3 turni',
+  'Troll: rigenera 2 vita a ogni suo turno',
+  'Golem di roccia: -1 a ogni colpo, immune a eruzioni e cenere',
+  'Alcuni draghi scappano quando sono feriti: la missione e vinta',
+]},
 {v:73,d:'28 nov 2026',t:'Versione web per iPhone',n:[
   'Si puo aggiungere alla schermata Home da Safari e si apre a schermo intero come un\'app',
 ]},
@@ -1541,7 +1554,7 @@ const GO={im:{},names:['pino_a','pino_b','pino_c','boschetto_a','boschetto_b','m
   A:{pino_a:356,pino_b:296,pino_c:340,boschetto_a:316,boschetto_b:312,montagna_a:256,montagna_b:231,stazione_0:296,stazione_40:296,stazione_80:296,stazione_f00:296,stazione_f01:296,stazione_f02:296,stazione_f03:296,stazione_f04:296,stazione_f05:296,stazione_f06:296,stazione_f07:296,stazione_f08:296,stazione_f09:296,stazione_f10:296,stazione_f11:296,stazione_f12:296,stazione_f13:296,stazione_f14:296,stazione_f15:296,stazione_f16:296,stazione_f17:296,stazione_f18:296,stazione_f19:296,stazione_f20:296,stazione_f21:296,stazione_f22:296,stazione_f23:296,bandiera_oro_1:320,bandiera_oro_2:320,bandiera_blu_1:320,bandiera_blu_2:320}};
 function imgRetry(src,cb,n){n=n||0;const im=new Image();im.onload=()=>cb(im);im.onerror=()=>{if(n<4)setTimeout(()=>imgRetry(src,cb,n+1),1500*(n+1))};im.src=src+(n?'?r='+n:'')} // se una immagine non arriva (rete lenta, prima apertura) riprova da sola
 function goLoad(){for(const n of GO.names)imgRetry('assets/oggetti/'+n+'.png',im=>{GO.im[n]=im})}
-const GU={im:{},H:{esploratore:264,guerriero:245,arciere:286,cavaliere:316,sciamano:294,lanciere:300,guaritore:280,balestriere:270,alfiere:320,orso:290,lupo:230,goblin:220,drago:330,troll:320,golem:300},W:{orso:1,lupo:1,goblin:1,drago:1,troll:1,golem:1},T:{E:'esploratore',G:'guerriero',A:'arciere',K:'cavaliere',W:'sciamano',L:'lanciere',H:'guaritore',B:'balestriere',R:'alfiere',O:'orso',U:'lupo',Z:'goblin'}};
+const GU={im:{},H:{esploratore:264,guerriero:245,arciere:286,cavaliere:316,sciamano:294,lanciere:300,guaritore:280,balestriere:270,alfiere:320,orso:290,lupo:230,goblin:220,drago:330,troll:320,golem:300},W:{orso:1,lupo:1,goblin:1,drago:1,troll:1,golem:1},T:{E:'esploratore',G:'guerriero',A:'arciere',K:'cavaliere',W:'sciamano',L:'lanciere',H:'guaritore',B:'balestriere',R:'alfiere',O:'orso',U:'lupo',Z:'goblin',T:'troll',Q:'golem',D:'drago'}};
 function guLoad(){for(const t of Object.keys(GU.H))for(const c of(GU.W[t]?['oro','selvatico']:['oro','blu']))for(const pz of['normale','stanca']){const n=t+'_'+c+'_'+pz;imgRetry('assets/pedine/'+n+'.png',im=>{GU.im[n]=im})}}
 function ICO(t){return ['G','A','E','K','W'].includes(t)?'interfaccia/icona_unita_'+GU.T[t]+'.png':'pedine/'+GU.T[t]+'_oro_normale.png'}
 function guReady(){return gpReady()&&!!GU.im.esploratore_oro_normale}

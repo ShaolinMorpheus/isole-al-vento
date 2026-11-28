@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v74 — 29 nov 2026 · Drago, troll e golem
+- Drago volante con soffio di fuoco in linea (ricarica 3 turni), troll che rigenera, golem immune al fuoco, draghi che fuggono
+
 ## v73 — 28 nov 2026 · Versione web per iPhone
 - Manifest e icona: si aggiunge alla Home da Safari e si apre a schermo intero
 

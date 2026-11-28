@@ -299,3 +299,5 @@ SPECS = [
 from livelli_mondi4 import WORLDS_B, SPECS_B
 WORLDS = WORLDS + WORLDS_B
 SPECS = SPECS + SPECS_B
+from livelli_creature import applica
+SPECS = applica(SPECS)
