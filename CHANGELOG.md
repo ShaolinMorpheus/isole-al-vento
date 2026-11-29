@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v84 — 29 nov 2026 · Fine del tremolio, riva dei laghi e alberi più pieni
+- Corretto: lo schermo tremava nei livelli senza vulcano (es. 7-7)
+- Alberi e rocce davanti a una pedina: opacità 70% (prima 42%)
+- Bozza: riva continua attorno ai laghi; pannello informazioni di nuovo alto
+
 ## v83 — 29 nov 2026 · Bozza: terreno continuo con griglia leggibile
 - Nella Bozza il terreno e' continuo (niente solchi tra le caselle) e la griglia e' sottile ma leggibile, anche sopra i laghi
 

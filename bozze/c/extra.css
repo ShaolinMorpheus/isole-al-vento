@@ -84,8 +84,6 @@ body.gpui .stat .c img{width:18px;height:18px;vertical-align:-4px}
 /* Bozza: schermo piu' grande per la mappa (HUD compatto), minimappa e frecce */
 body.bzc .wbox .wd{display:none}
 body.bzc .top{gap:4px}
-body.bzc #info{height:50px}
-body.bzc #info .sub{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 body.bzc #tools{min-height:34px}
 body.bzc #zoomBox.inmap{position:absolute;right:6px;bottom:8px;flex-direction:column;z-index:5}
 #mmx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4}

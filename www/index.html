@@ -1073,6 +1073,11 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:84,d:'29 nov 2026',t:'Fine del tremolio, riva dei laghi e alberi piu\u2019 pieni',n:[
+ 'Corretto: lo schermo tremava anche nei livelli senza vulcano nel round dell\u2019eruzione (ad esempio il 7-7)',
+ 'Gli alberi e le rocce davanti a una pedina sono meno trasparenti (prima 42%, ora 70%)',
+ 'Bozza: i laghi hanno la riva di sabbia (o neve) continua su tutto il contorno, anche dove le tessere non ce l\u2019avevano',
+ 'Bozza: il pannello informazioni in basso torna alto e si legge tutto']},
 {v:83,d:'29 nov 2026',t:'Bozza: terreno continuo con griglia leggibile',n:[
  'Bozza: terreno continuo senza solchi tra le caselle, griglia sottile ma ben visibile anche sopra i laghi']},
 {v:82,d:'29 nov 2026',t:'Laghi senza quadrati chiari',n:[
@@ -2109,6 +2114,7 @@ function drawWaterBodies(gelo,nebbia,seen,tk){
     if(LOOK===6&&GOFF){const gg=Math.max(2,ph-lay.fh+2),sx=(X-gg-cx(0))*dpr,sy=(Y-gg-cy(0))*dpr;if(sx>=0&&sy>=0&&sx+(cs+2*gg)*dpr<=GOFF.width&&sy+(ph+2*gg)*dpr<=GOFF.height)ctx.drawImage(GOFF,sx,sy,(cs+2*gg)*dpr,(ph+2*gg)*dpr,X-gg,Y-gg,cs+2*gg,ph+2*gg);else ctx.drawImage(GOFF,(X-cx(0))*dpr,(Y-cy(0))*dpr,cs*dpr,ph*dpr,X-.4,Y-.4,cs+.8,ph+.8)} // prato continuo sotto il lago (senza solchi)
     else if(LOOK!==5){const pr=gpPick('prato_a',cs*dpr);if(pr){const sc=pr.width/256,sz=170*sc,gg=Math.max(2,ph-lay.fh+2);ctx.drawImage(pr,(pr.width-sz)/2,(194*sc-sz)/2,sz,sz,X-gg,Y-gg,cs+2*gg,ph+2*gg)}} // prato sotto il lago, anche nei solchi
   }
+  if(wl.length){const F=waterFringe(wl,cs,ph,dpr,gelo);if(F)ctx.drawImage(F,cx(0),cy(0),F.width/dpr,F.height/dpr)}
   for(const[x,y,im]of wl){
     const X=cx(x),Y=cy(y);
     ctx.drawImage(im,0,0,im.width,im.height,X-.4,Y-.4,cs+.8,ph+.8);
@@ -2127,6 +2133,23 @@ function drawWaterBodies(gelo,nebbia,seen,tk){
   if(LOOK===5&&wl.length){ctx.save();ctx.strokeStyle=window.GRIDX?'rgba(255,255,230,.24)':'rgba(255,255,230,.13)';ctx.lineWidth=Math.max(1,cs*(window.GRIDX?.022:.014));ctx.beginPath();
     for(const[x,y]of wl){const X=cx(x),Y=cy(y);ctx.moveTo(X,Y);ctx.lineTo(X+cs,Y);ctx.moveTo(X,Y);ctx.lineTo(X,Y+ph)}
     ctx.stroke();ctx.restore()}
+}
+// Riva continua attorno ai laghi: dove le tessere non hanno il bordo (acqua contro prato) si aggiunge una fascia di sabbia/neve ricavata dalla forma dell'acqua.
+let WFR=null,WFRK='';
+function waterFringe(wl,cs,ph,dpr,gelo){
+  const key=[Math.round(cs*dpr),Math.round(ph*dpr),W,H,tileSig(),wl.length,gelo?1:0].join('|');
+  if(WFR&&WFRK===key)return WFR;
+  const w=Math.ceil(W*cs*dpr),h=Math.ceil(H*ph*dpr),mk=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+  const T=mk(),tq=T.getContext('2d');
+  for(const[x,y,im]of wl)tq.drawImage(im,(cx(x)-cx(0))*dpr,(cy(y)-cy(0))*dpr,cs*dpr,ph*dpr);
+  let d;try{d=tq.getImageData(0,0,w,h)}catch(e){WFR=null;WFRK=key;return null}
+  const p=d.data;for(let i=0;i<p.length;i+=4){const wt=p[i+3]>200&&p[i+2]>p[i]+40&&p[i+2]>p[i+1]+8;p[i]=p[i+1]=p[i+2]=0;p[i+3]=wt?255:0}
+  tq.putImageData(d,0,0);
+  const dil=(r,col)=>{const c=mk(),q=c.getContext('2d');for(let a=0;a<16;a++){const t=a*Math.PI/8;q.drawImage(T,Math.cos(t)*r,Math.sin(t)*r);q.drawImage(T,Math.cos(t)*r*.5,Math.sin(t)*r*.5)}q.globalCompositeOperation='source-in';q.fillStyle=col;q.fillRect(0,0,w,h);return c};
+  const R=Math.max(2,cs*dpr*.05),F=mk(),fq=F.getContext('2d');
+  fq.drawImage(dil(R,gelo?'rgb(236,246,250)':'rgb(232,214,158)'),0,0);
+  fq.drawImage(dil(R*.5,gelo?'rgb(196,222,236)':'rgb(214,190,128)'),0,0);
+  WFR=F;WFRK=key;return F;
 }
 function tileSig(){let t='';for(let y=0;y<H;y++)for(let x=0;x<W;x++)t+=tileAt(g,x,y);return t}
 function drawBlock(x,y,t,gelo,tick,veil){
@@ -2622,7 +2645,7 @@ function draw(ts){
   if(!REDUCE){ // tremolio del vulcano: onda lenta e continua (i colpi invece scuotono a scatti); piccolo fremito nel round dell'eruzione
     let am=0;
     if(rbT>0){am=Math.min(1,(RB0-rbT)*5)*Math.pow(rbT/RB0,.55);rbT=Math.max(0,rbT-dt/1000)}
-    else if(started&&g.over===null&&eruptionRound(g)-g.round===0)am=.08;
+    else if(VOL&&started&&g.over===null&&eruptionRound(g)-g.round===0)am=.08; // solo se c'e' davvero un vulcano
     if(am>0){const w=tick*(rbT>0?26:18);ctx.translate(Math.sin(w)*am*5.5+Math.sin(w*2.7+1)*am*1.6,Math.sin(w*.83+2)*am*3.6)}
   }
   stepAnims(dt/1000);
@@ -2678,7 +2701,7 @@ function draw(ts){
       if(t==='F'||t==='M'||t==='V'||t==='S'){
         // se dietro c'è una pedina visibile, l'albero/roccia davanti diventa trasparente: la pedina resta DIETRO, ma si vede
         const cover=t!=='S'&&g.units.some(u=>{if(!vis(u)||u.path)return false;const ux=Math.round(u.vx),uy=Math.round(u.vy);return ux===x&&(uy===y-1||(t==='M'&&uy===y-2))});
-        ctx.globalAlpha=(nebbia&&!seen.has(x+','+y))?.4:(cover?.42:1);
+        ctx.globalAlpha=(nebbia&&!seen.has(x+','+y))?.4:(cover?.7:1);
         drawObject(x,y,t,tick);ctx.globalAlpha=1;
       }
       if(x===BASE[0].x&&y===BASE[0].y)baseFlag(0,tick);
