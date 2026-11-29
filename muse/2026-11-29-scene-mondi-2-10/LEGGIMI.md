@@ -66,3 +66,47 @@ La **Rosa dei Venti**, l'antica bussola che tiene in equilibrio il meteo delle i
 
 ## Cosa NON deve cambiare
 Ordine e storia delle 36 scene, i nomi dei signori, i colori dei mondi, la presenza di Mira e del drago dove indicato. Niente testo scritto nelle immagini.
+
+## Consegna Mondo 2 (Muse)
+
+### Metodo
+Come per il Mondo 1: UNA immagine madre dipinta per scena (840×1200), poi i 5 livelli DERIVATI dalla madre (ritaglio + ricostruzione delle zone coperte), mai generazioni separate. Ordine di disegno dei livelli (i numeri sono nomi, non l'ordine): **cielo → lontano → terreno → nebbia (2_nuvole) → vicino** — la nebbia va sopra il terreno perché è atmosfera. Il terreno NON viene scavato sotto la nebbia: il suo RGB resta quello della madre nelle zone di foschia, e il livello nebbia riapplica i banchi sopra; sotto gli elementi del vicino invece il terreno è ricostruito (inpainting), così gli elementi possono muoversi in parallasse senza buchi. Ritaglio degli elementi: crescita a costo accumulato dai semi colore (le sbavature acquerello fanno salire il costo e il taglio si ferma sul bordo); per la Signora, la scheggia e le lastre di ghiaccio — il cui colore si confonde col lago pallido — sagome poligonali misurate su griglia + cancello colore. Script e madri in `lavoro/` (script finale `processa_m2k.py`, loop in `fuoco.py`).
+
+### Le 4 scene
+- **S1 «Salita nella nebbia»** (`m2_s1_*`): valle tra picchi grigi centrati in alto, serie di laghi pallidi a scalini fino al primo piano, pini e guglie ai lati, foschia bassa. Nessun personaggio.
+- **S2 «Gli esploratori del posto»** (`m2_s2_*`): tre abitanti incappucciati con bastoni accanto alla capanna di pietra, lanterne calde accese (capanna + pali). Figure e capanna nel vicino, tagliate singolarmente.
+- **S3 «La Signora della Nebbia»** (`m2_s3_*`): la Signora con corona di cristallo in piedi sul lago pallido, scheggia azzurro-ghiaccio sospesa sopra la sua testa, lastre di ghiaccio intorno. Nel vicino solo la sua sagoma (taglio poligonale stretto); il riflesso e il chiarore sul lago stanno nel terreno.
+- **S4 «Vedere poco, pensare molto»** (`m2_s4_*`): la Compagnia DI SPALLE (mantello rosso, Mira con cappello e mantello blu e la bussola rotta in mano, verde col bastone, giallo) sul sentiero di lanterne calde che si perde nella nebbia.
+
+### Livelli (per ogni scena, 840×1200)
+1. `m2_sN_1_cielo.png` — OPACO, gradiente di cielo freddo pallido.
+2. `m2_sN_2_nuvole.png` — la fascia di NEBBIA/vapore che scorre (banchi morbidi, trasparente).
+3. `m2_sN_3_terreno.png` — il suolo base: fondo valle, laghi con riflessi e chiarori, sentiero; elementi ricostruiti via.
+4. `m2_sN_4_lontano.png` — montagne e creste lontane, tagli stretti.
+5. `m2_sN_5_vicino.png` — primo piano: capanna, personaggi, pini/guglie vicini, lastre; tagli stretti, nessun alone di terreno.
+
+### Soggetto centrato (misurato, centro quadro = 420)
+- S1: centroide dei picchi lontani **424**; asse dei laghi misurato sulla madre **414**. ✓
+- S2: centroide del gruppo delle tre figure **403** (il riferimento Blender ha il gruppo a ~374: la madre è più vicina al centro del quadro del riferimento stesso). ✓
+- S3: Signora + scheggia **419** (Signora 420, scheggia 411). ✓
+- S4: centroide del gruppo della Compagnia **416**. ✓
+
+### Ricomposizione (differenza media assoluta per pixel vs madre, scala 0–255)
+S1 **0,81** · S2 **0,99** · S3 **1,12** · S4 **1,06**. Fogli di controllo: `controllo/ricomposta_m2_sN.png` (madre | ricomposizione).
+
+### Tagli stretti (nota 2 dell'utente)
+Nessun alone di acqua/terreno intorno alle sagome: l'alfa segue la forma (piuma pittorica ~1–2 px sui bordi duri). La fascia semi-trasparente più ampia che si misura sui livelli è composta da: dissolvenze volute dove gli elementi incontrano la nebbia, alone luminoso della scheggia (parte dell'elemento), bordi morbidi dell'acquerello. Le ombre di contatto NON sono state incluse negli elementi: restano al terreno.
+
+### Loop fiamma lanterna — `m2_fuoco_1..6.png` (160×160, trasparente)
+Fiamma + alone caldo, tremolio sinusoidale (scala/alone/ondeggiamento), loop chiuso: il frame 7 coincide col frame 1 (verificato numericamente, differenza 0). Il centro della fiamma è in **(80, 80)** del frame: per piazzarla, origine del frame = centro fiamma desiderato − 80. Striscia di controllo: `controllo/m2_fuoco_striscia.png`.
+
+Ancore (centro fiamma nel quadro 840×1200 → origine del frame 160×160):
+- **S2** — palo vicino alla capanna: centro **(307, 750)** → origine **(227, 670)**; palo lontano: centro **(550, 668)** → origine **(470, 588)**; palo grande a destra: centro **(585, 820)** → origine **(505, 740)**. (In più, la luce della porta della capanna: centro ≈ **(112, 850)** → origine **(32, 770)**.)
+- **S4** — palo grande vicino: centro **(542, 768)** → origine **(462, 688)**; palo medio destro: centro **(554, 640)** → origine **(474, 560)**; palo medio sinistro: centro **(296, 700)** → origine **(216, 620)**. Pali lontani (più piccoli): **(527, 550)** → **(447, 470)**; **(291, 590)** → **(211, 510)**; lanternina in fondo al sentiero ≈ **(420, 490)** → **(340, 410)**.
+
+### Limiti dichiarati
+- S2: il gruppo figure è a 403, cioè 17 px a sinistra del centro quadro (ma più centrato del riferimento Blender, ~374).
+- La fascia di valle lontana, sotto la nebbia, è per costruzione più morbida della madre (ricostruzione + foschia): nelle ricomposizioni si nota appena, ma è la zona meno dettagliata.
+- S3: le guglie ai lati conservano alla base qualche pixel di riva pallida (il colore è quasi identico alla roccia; tagliarle oltre avrebbe mangiato la base delle guglie).
+- S4: le due lanternine più lontane sul sentiero sono piccole e in parte assorbite dalla foschia/montagne lontane: le ancore sono date anche per loro, ma la fiamma animata rende soprattutto sui pali principali.
+- La scheggia di S3 porta con sé il suo alone luminoso (parte dell'elemento); la Signora è tagliata sulla sagoma, senza riflesso (il riflesso è nel terreno).
