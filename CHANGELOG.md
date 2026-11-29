@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v96 — 30 nov 2026 · Menu iniziale: si scorre fino in fondo
+- Corretta l'altezza della schermata (padding fuori misura): la riga con la versione ora è raggiungibile
+
 ## v95 — 30 nov 2026 · Tutorial completo, legenda e menu più chiari
 - Livello 1: guida iniziale sulle truppe; mini tutorial per ogni personaggio sbloccato
 - Recluta con costo in monete; icona aiuti pulsante; meteo con «Poi:» e legenda «i»; tutorial su cenere e colore del riquadro corretti

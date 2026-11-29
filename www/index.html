@@ -222,7 +222,7 @@ body.gpui #ovPause,body.gpui #ovRec,body.gpui #ovRf,body.gpui #ovLog{background:
 body.gpui .ov:not(#ovStart) .card{padding:52px 46px 46px;min-height:190px}
 body.gpui .ov:not(#ovStart) .card{overflow:hidden;box-sizing:border-box}
 /* finestra di fine livello: se il contenuto e' piu' alto dello schermo (iPhone, schermi bassi) scorre dentro la cornice e il tasto «Prossimo livello» resta raggiungibile */
-@supports (height:100dvh){.ov{inset:0 auto auto 0;width:100%;height:100dvh}}
+@supports (height:100dvh){.ov{inset:0 auto auto 0;width:100%;height:100dvh;box-sizing:border-box}}
 body.gpui #ovEnd .card{max-height:100%}
 body.gpui #ovEnd .card #campEnd:not([hidden]){overflow-y:auto;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:4px}
 @media (max-height:780px){body.gpui #ovEnd .card{padding:40px 38px 38px}.ceStars svg{width:50px;height:50px}.ceNote img{width:34px;height:40px}}
@@ -1212,6 +1212,8 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:96,d:'30 nov 2026',t:'Menu iniziale: si scorre fino in fondo',n:[
+ 'Il menu iniziale ora arriva fino in fondo: prima gli ultimi pixel (versione) restavano sotto il bordo dello schermo e non si raggiungevano']},
 {v:95,d:'30 nov 2026',t:'Tutorial completo, legenda e menu piu\u2019 chiari',n:[
  'Livello 1: prima di partire c\u2019e\u2019 una guida sulle truppe; ogni nuovo personaggio sbloccato ha il suo mini tutorial',
  'Recluta mostra il costo in monete; l\u2019icona aiuti pulsa quando c\u2019e\u2019 qualcosa da usare',
