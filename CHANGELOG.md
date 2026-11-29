@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v79 — 29 nov 2026 · Vento: frecce di lato
+- Anteprima del vento: la freccia non copre più la pedina, è spostata di lato
+
 ## v78 — 29 nov 2026 · Nemici visibili dall’inizio
 - Livelli «resisti»: la prima ondata è già in campo al round 1
 

@@ -287,3 +287,6 @@
   }
   setTimeout(init,800);
 })();
+
+/* Bozza C: laghi e fiumi che si uniscono (16 tessere di Muse: terreno_lago_m00..15). Attivo solo se le tessere esistono. */
+(function(){var im=new Image();im.onload=function(){window.LAGO16=true};im.src='assets/terreno-v2/terreno_lago_m15.png'})();
