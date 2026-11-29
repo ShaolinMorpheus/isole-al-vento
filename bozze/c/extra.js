@@ -109,7 +109,7 @@
       mkt.filter='blur('+(R*.4)+'px)';mkt.fillStyle='#fff';
       seen.forEach(function(k){var p=k.split(',');var x=+p[0],y=+p[1];if(x<0||y<0||x>=W||y>=H)return;mkt.fillRect(x*R,y*R,R,R)});
       mkt.filter='none';
-      seen.forEach(function(k){var p=k.split(',');var x=+p[0],y=+p[1];if(x<0||y<0||x>=W||y>=H)return;mkt.fillRect(x*R+1.5,y*R+1.5,R-3,R-3)})}
+      seen.forEach(function(k){var p=k.split(',');var x=+p[0],y=+p[1];if(x<0||y<0||x>=W||y>=H)return;mkt.fillRect(x*R-2,y*R-2,R+4,R+4)})}
     oct.globalCompositeOperation='destination-out';oct.globalAlpha=1;oct.imageSmoothingQuality='high';oct.drawImage(mk,X,Y,MW,MH);
     oct.globalCompositeOperation='source-over';oct.globalAlpha=1;
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(oc,0,0);ctx.restore();
