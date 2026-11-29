@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v98 — 30 nov 2026 · Scene animate del Mondo 2
+- Le 4 scene del Mondo 2 di Muse (5 livelli ciascuna + fiamme delle lanterne) sono nel gioco, animate come quelle del Mondo 1
+
 ## v97 — 30 nov 2026 · Tutorial su un campo di prova
 - Tutorial guidato su una mappa di prova (nessuna vittoria/sconfitta), con riquadri illuminati e prove vere: muovi, attacca, fine turno, eruzione e cenere
 - Livello 1 della campagna: parte da qui; ogni nuovo personaggio sbloccato ha il suo mini campo di prova alla partita dopo
