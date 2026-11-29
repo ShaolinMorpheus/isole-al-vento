@@ -1078,6 +1078,8 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:91,d:'29 nov 2026',t:'Meno memoria: niente chiusure su iPhone',n:[
+ 'Sabbia attorno ai laghi, acqua morbida e terreno continuo usano tele di dimensione limitata: nei livelli grandi con laghi (iPhone) la pagina non si chiude piu\u2019 per la memoria']},
 {v:90,d:'29 nov 2026',t:'Fine livello: tasto sempre raggiungibile',n:[
  'Finestra «Hai vinto!»: se il contenuto non entra (iPhone, Safari con la barra in basso) scorre dentro la cornice e il tasto «Prossimo livello» non resta piu\u2019 tagliato',
  'Le finestre usano l\u2019altezza reale dello schermo (anche con la barra di Safari)']},
@@ -2189,7 +2191,7 @@ function zsSprites(c0,cs,fh,gelo){
 let G1=null,G1K='';
 function groundOne(gelo,nebbia,seen){
   if(!['prato_a','prato_b'].every(n=>GP.mips[n]))return false;
-  const cs=lay.cs,fh=cy(1)-cy(0),px=Math.min(96,Math.floor(4096/Math.max(W,H))),key=[px,W,H,gelo?1:0,tileSig(),g.seed,g.level,window.ORGANICO?1:0,window.LAGO16?1:0,ZS.ok?1:0].join('|');
+  const cs=lay.cs,fh=cy(1)-cy(0),px=Math.min(96,Math.floor(Math.sqrt(6e6/(W*H)))),key=[px,W,H,gelo?1:0,tileSig(),g.seed,g.level,window.ORGANICO?1:0,window.LAGO16?1:0,ZS.ok?1:0].join('|');
   if(!G1||G1K!==key){
     G1=G1||document.createElement('canvas');G1.width=W*px;G1.height=Math.ceil(H*px*fh/cs);
     const c=G1.getContext('2d'),sc=px/cs;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,G1.width,G1.height);
@@ -2271,7 +2273,7 @@ function drawOrganic(gelo,tk){
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(tileAt(g,x,y)==='L')cells.push([x,y]);
   if(!cells.length)return;
   // risoluzione di costruzione fissa a scatti: zoomando non si ricostruisce ogni volta
-  const cp=Math.max(32,Math.min(96,Math.ceil(cs*dpr/16)*16)),cph=cp*ph/cs;
+  const cpMax=Math.floor(Math.sqrt(3e6/(W*H*ph/cs))),cp=Math.max(24,Math.min(96,cpMax,Math.ceil(cs*dpr/16)*16)),cph=cp*ph/cs;
   const key=[cp,W,H,tileSig(),gelo?1:0].join('|');
   if(!ORG||ORGK!==key){ORG=orgBuild(cells,cp,cph,1,gelo);ORGK=key;ORGRF=null;ORGT0=-9}
   if(!ORG)return;
@@ -2298,7 +2300,7 @@ function drawWaterBodies(gelo,nebbia,seen,tk){
     if(LOOK===6&&GOFF){const gg=Math.max(2,ph-lay.fh+2),sx=(X-gg-cx(0))*dpr,sy=(Y-gg-cy(0))*dpr;if(sx>=0&&sy>=0&&sx+(cs+2*gg)*dpr<=GOFF.width&&sy+(ph+2*gg)*dpr<=GOFF.height)ctx.drawImage(GOFF,sx,sy,(cs+2*gg)*dpr,(ph+2*gg)*dpr,X-gg,Y-gg,cs+2*gg,ph+2*gg);else ctx.drawImage(GOFF,(X-cx(0))*dpr,(Y-cy(0))*dpr,cs*dpr,ph*dpr,X-.4,Y-.4,cs+.8,ph+.8)} // prato continuo sotto il lago (senza solchi)
     else if(LOOK!==5){const pr=gpPick('prato_a',cs*dpr);if(pr){const sc=pr.width/256,sz=170*sc,gg=Math.max(2,ph-lay.fh+2);ctx.drawImage(pr,(pr.width-sz)/2,(194*sc-sz)/2,sz,sz,X-gg,Y-gg,cs+2*gg,ph+2*gg)}} // prato sotto il lago, anche nei solchi
   }
-  if(wl.length){const F=waterFringe(wl,cs,ph,dpr,gelo);if(F)ctx.drawImage(F,cx(0),cy(0),F.width/dpr,F.height/dpr)}
+  if(wl.length){const F=waterFringe(wl,cs,ph,dpr,gelo);if(F)ctx.drawImage(F,cx(0),cy(0),W*cs,H*ph)}
   for(const[x,y,im]of wl){
     const X=cx(x),Y=cy(y);
     ctx.drawImage(im,0,0,im.width,im.height,X-.4,Y-.4,cs+.8,ph+.8);
@@ -2321,6 +2323,8 @@ function drawWaterBodies(gelo,nebbia,seen,tk){
 // Riva continua attorno ai laghi: dove le tessere non hanno il bordo (acqua contro prato) si aggiunge una fascia di sabbia/neve ricavata dalla forma dell'acqua.
 let WFR=null,WFRK='';
 function waterFringe(wl,cs,ph,dpr,gelo){
+  // risoluzione limitata (iPhone: tele troppo grandi fanno chiudere la pagina): al massimo ~5 milioni di pixel
+  const sc0=Math.min(1,40/(cs*dpr),Math.sqrt(5e6/(W*cs*dpr*H*ph*dpr)));dpr=dpr*sc0;cs=cs;
   const key=[Math.round(cs*dpr),Math.round(ph*dpr),W,H,tileSig(),wl.length,gelo?1:0].join('|');
   if(WFR&&WFRK===key)return WFR;
   const w=Math.ceil(W*cs*dpr),h=Math.ceil(H*ph*dpr),mk=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};

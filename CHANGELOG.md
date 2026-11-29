@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v91 — 29 nov 2026 · Meno memoria: niente chiusure su iPhone
+- Tele della riva dei laghi, acqua morbida e terreno continuo con dimensione limitata (iPhone chiudeva la pagina nei livelli grandi con laghi)
+
 ## v90 — 29 nov 2026 · Fine livello: tasto sempre raggiungibile
 - Finestra di fine livello scorrevole dentro la cornice (tasto «Prossimo livello» non tagliato su iPhone); finestre alte come lo schermo reale
 
