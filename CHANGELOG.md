@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v83 — 29 nov 2026 · Bozza: terreno continuo con griglia leggibile
+- Nella Bozza il terreno e' continuo (niente solchi tra le caselle) e la griglia e' sottile ma leggibile, anche sopra i laghi
+
 ## v82 — 29 nov 2026 · Laghi senza quadrati chiari
 - Il prato attorno ai laghi di Muse viene tolto: sotto resta il prato vero del campo, anche negli spazi tra le caselle
 

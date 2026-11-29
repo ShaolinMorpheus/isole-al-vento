@@ -1073,6 +1073,8 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:83,d:'29 nov 2026',t:'Bozza: terreno continuo con griglia leggibile',n:[
+ 'Bozza: terreno continuo senza solchi tra le caselle, griglia sottile ma ben visibile anche sopra i laghi']},
 {v:82,d:'29 nov 2026',t:'Laghi senza quadrati chiari',n:[
  'Attorno ai laghi sparisce il quadrato di prato piu\u2019 chiaro: sotto c\u2019e\u2019 il prato vero del campo, anche negli spazi tra le caselle']},
 {v:81,d:'29 nov 2026',t:'Laghi uniti e in movimento',n:[
@@ -2069,7 +2071,7 @@ function groundDraw(c0,gelo,nebbia,seen,noGrid){
     const tn=vn(xx/cs*.22+40,yy/cs*.22+9)-.5,X0=cx(0)+xx,Y0=cy(0)+yy*fh/cs;
     c0.fillStyle=nv>0?'rgba(255,250,190,'+(nv*.34).toFixed(3)+')':'rgba(0,25,10,'+(-nv*.42).toFixed(3)+')';c0.fillRect(X0,Y0,st+.5,st*fh/cs+.5);
     c0.fillStyle=tn>0?'rgba(225,190,40,'+(tn*.3).toFixed(3)+')':'rgba(10,95,75,'+(-tn*.3).toFixed(3)+')';c0.fillRect(X0,Y0,st+.5,st*fh/cs+.5)}
-  if(!noGrid){c0.strokeStyle='rgba(255,255,230,.13)';c0.lineWidth=Math.max(1,cs*.014);c0.beginPath(); // griglia appena accennata, per leggere le caselle
+  if(!noGrid){c0.strokeStyle=window.GRIDX?'rgba(255,255,230,.24)':'rgba(255,255,230,.13)';c0.lineWidth=Math.max(1,cs*(window.GRIDX?.022:.014));c0.beginPath(); // griglia sottile, per leggere le caselle
   for(let i=1;i<W;i++){c0.moveTo(cx(i),cy(0));c0.lineTo(cx(i),cy(0)+H*fh)}
   for(let j=1;j<H;j++){c0.moveTo(cx(0),cy(j));c0.lineTo(cx(0)+W*cs,cy(j))}
   c0.stroke();}
@@ -2105,7 +2107,7 @@ function drawWaterBodies(gelo,nebbia,seen,tk){
   const wl=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(tileAt(g,x,y)!=='L')continue;const nm=gpName('L',x,y,gelo);if(!nm||!nm.startsWith(P))continue;const im=gpPick(nm,cs*dpr);if(!im)continue;wl.push([x,y,im])}
   for(const[x,y]of wl){const X=cx(x),Y=cy(y);
     if(LOOK===6&&GOFF){const gg=Math.max(2,ph-lay.fh+2),sx=(X-gg-cx(0))*dpr,sy=(Y-gg-cy(0))*dpr;if(sx>=0&&sy>=0&&sx+(cs+2*gg)*dpr<=GOFF.width&&sy+(ph+2*gg)*dpr<=GOFF.height)ctx.drawImage(GOFF,sx,sy,(cs+2*gg)*dpr,(ph+2*gg)*dpr,X-gg,Y-gg,cs+2*gg,ph+2*gg);else ctx.drawImage(GOFF,(X-cx(0))*dpr,(Y-cy(0))*dpr,cs*dpr,ph*dpr,X-.4,Y-.4,cs+.8,ph+.8)} // prato continuo sotto il lago (senza solchi)
-    else{const pr=gpPick('prato_a',cs*dpr);if(pr){const sc=pr.width/256,sz=170*sc,gg=Math.max(2,ph-lay.fh+2);ctx.drawImage(pr,(pr.width-sz)/2,(194*sc-sz)/2,sz,sz,X-gg,Y-gg,cs+2*gg,ph+2*gg)}} // prato sotto il lago, anche nei solchi
+    else if(LOOK!==5){const pr=gpPick('prato_a',cs*dpr);if(pr){const sc=pr.width/256,sz=170*sc,gg=Math.max(2,ph-lay.fh+2);ctx.drawImage(pr,(pr.width-sz)/2,(194*sc-sz)/2,sz,sz,X-gg,Y-gg,cs+2*gg,ph+2*gg)}} // prato sotto il lago, anche nei solchi
   }
   for(const[x,y,im]of wl){
     const X=cx(x),Y=cy(y);
@@ -2122,6 +2124,9 @@ function drawWaterBodies(gelo,nebbia,seen,tk){
     ctx.fillStyle='rgba(255,255,255,'+(w*.07).toFixed(3)+')';ctx.fillRect(X+cs*.1,Y+ph*(.3+w*.25),cs*.8,ph*.05);
     ctx.restore();
   }
+  if(LOOK===5&&wl.length){ctx.save();ctx.strokeStyle=window.GRIDX?'rgba(255,255,230,.24)':'rgba(255,255,230,.13)';ctx.lineWidth=Math.max(1,cs*(window.GRIDX?.022:.014));ctx.beginPath();
+    for(const[x,y]of wl){const X=cx(x),Y=cy(y);ctx.moveTo(X,Y);ctx.lineTo(X+cs,Y);ctx.moveTo(X,Y);ctx.lineTo(X,Y+ph)}
+    ctx.stroke();ctx.restore()}
 }
 function tileSig(){let t='';for(let y=0;y<H;y++)for(let x=0;x<W;x++)t+=tileAt(g,x,y);return t}
 function drawBlock(x,y,t,gelo,tick,veil){

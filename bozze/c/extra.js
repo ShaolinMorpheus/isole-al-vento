@@ -290,3 +290,6 @@
 
 /* Bozza C: laghi e fiumi che si uniscono (16 tessere di Muse: terreno_lago_m00..15). Attivo solo se le tessere esistono. */
 (function(){var im=new Image();im.onload=function(){window.LAGO16=true};im.src='assets/terreno-v2/terreno_lago_m15.png'})();
+
+/* Bozza C: terreno continuo (niente solchi tra le caselle) con griglia sottile ma ben leggibile. */
+try{window.GRIDX=true;if(LS.get('isole-look')===null)LOOK=5}catch(e){}
