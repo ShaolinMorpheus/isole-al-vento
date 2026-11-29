@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v93 — 30 nov 2026 · Aggiornamento automatico più sicuro
+- Prima di ricaricarsi per una versione nuova la pagina scarica il file aggiornato (niente più versione vecchia dalla cache)
+
 ## v92 — 30 nov 2026 · La nuova grafica (Bozza C) diventa il gioco vero
 - Cornice oro e caratteri nuovi nel menu e nelle finestre, mini mappa, laghi morbidi, potenziamenti con conferma: ora anche nel link web
 
