@@ -113,3 +113,73 @@
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(oc,0,0);ctx.restore();
     return true};
 })();
+
+/* Bozza C: terreno Blender «Alba» (fiori di campo, trifogli, rive di sabbia, ninfee) nei livelli del mondo 1. */
+(function(){
+  var NAMES=['prato_a','prato_b','stazione_a','stazione_b','bosco_a','bosco_b','lago_a','lago_b','monte_a','monte_b','base_oro','base_blu'];
+  var alba={},orig={},cur='std';
+  NAMES.forEach(function(n){var im=new Image();im.onload=function(){alba[n]=gpMips(im)};im.src='assets/terreno-alba/terreno_'+n+'.png'});
+  function theme(){
+    try{
+      var w=(g&&g.camp&&started)?String(g.camp.id).split('-')[0]:'0';
+      var want=(w==='1'&&NAMES.every(function(n){return alba[n]&&GP.mips[n]}))?'alba':'std';
+      if(want===cur)return;
+      if(want==='alba')NAMES.forEach(function(n){if(!orig[n])orig[n]=GP.mips[n];GP.mips[n]=alba[n]});
+      else NAMES.forEach(function(n){if(orig[n])GP.mips[n]=orig[n]});
+      cur=want;GCACHE.clear();GOFF=null;GOFFK='';
+    }catch(e){}
+  }
+  setInterval(theme,250);
+})();
+
+/* Bozza C: storia di apertura del mondo 1, 4 scene illustrate (Blender) con testo. Parte da sola alla prima partita del livello 1-1;
+   si rivede da Impostazioni → «Rivedi la storia del mondo 1». */
+(function(){
+  var SC=[
+    {t:'L’alba sulle isole',x:'Il sole sorge sull’Arcipelago dell’Alba. Da generazioni ogni mattina porta nuove brezze, e chi sa leggerle non teme né la fame né il mare.'},
+    {t:'Cento isole, un solo vento',x:'Prati, boschi e piccoli laghi tra i canali. Sulle isole vegliano le stazioni meteo: da lì si governa il cielo, e chi le tiene guida il vento.'},
+    {t:'Vele nere all’orizzonte',x:'Ma stamattina il sole porta vele scure. Il Capitano Burrasca e la sua ciurma vogliono le stazioni, e con loro il comando di tutto l’arcipelago.'},
+    {t:'La tua isola',x:'Sei tu il comandante. Raduna i tuoi, tieni le stazioni e impara a leggere il vento: la tua storia comincia adesso.'}
+  ];
+  var ov=null,i=0,tmr=0,onEnd=null;
+  function build(){
+    ov=document.createElement('div');ov.id='storyOv';
+    ov.innerHTML='<div class="sbg a"></div><div class="sbg b"></div><div class="sshade"></div><div class="scard"><div class="sw">Mondo 1 · Arcipelago dell’Alba</div><div class="st"></div><div class="sx"></div><div class="srow"><div class="sdots"></div><div><button class="sskip" type="button">Salta</button><button class="snext" type="button">Avanti</button></div></div></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('.sdots').innerHTML=SC.map(function(){return'<i></i>'}).join('');
+    ov.querySelector('.snext').onclick=function(){show(i+1)};
+    ov.querySelector('.sskip').onclick=close;
+  }
+  function show(n){
+    if(n>=SC.length){close();return}
+    i=n;var s=SC[n],bgs=ov.querySelectorAll('.sbg'),cur=bgs[n%2],old=bgs[(n+1)%2];
+    cur.style.backgroundImage='url(assets/storia/mondo1_'+(n+1)+'.webp)';
+    cur.classList.remove('on');void cur.offsetWidth;cur.classList.add('on');old.classList.remove('on');
+    var x=ov.querySelector('.sx');x.style.opacity=0;
+    var o2=ov;setTimeout(function(){if(!o2)return;o2.querySelector('.st').textContent=s.t;x.textContent=s.x;x.style.opacity=1},220);
+    ov.querySelectorAll('.sdots i').forEach(function(d,k){d.classList.toggle('on',k===n)});
+    ov.querySelector('.snext').textContent=n===SC.length-1?'Inizia':'Avanti';
+  }
+  function close(){
+    try{localStorage.setItem('isole-story-1','1')}catch(e){}
+    if(!ov)return;ov.classList.remove('on');var o=ov;ov=null;setTimeout(function(){o.remove()},500);
+  }
+  window.StoryW1=function(){
+    if(ov)return;build();requestAnimationFrame(function(){ov.classList.add('on')});show(0);
+  };
+  setInterval(function(){
+    try{
+      if(ov||!g||!g.camp||!started||g.over!==null)return;
+      if(g.camp.id!=='1-1'||g.round!==1)return;
+      if(localStorage.getItem('isole-story-1')==='1')return;
+      window.StoryW1();
+    }catch(e){}
+  },700);
+  // tasto nelle Impostazioni
+  function addBtn(){
+    var box=null;document.querySelectorAll('details.dt').forEach(function(d){var m=d.querySelector('summary');if(m&&/Impostazioni/.test(m.textContent))box=d.querySelector('.dtb')});if(!box||document.getElementById('bStory'))return;
+    var b=document.createElement('button');b.className='btn alt';b.id='bStory';b.type='button';b.style.minHeight='44px';b.textContent='Rivedi la storia del mondo 1';
+    b.onclick=function(){window.StoryW1()};box.appendChild(b);
+  }
+  setTimeout(addBtn,1500);
+})();
