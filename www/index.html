@@ -784,11 +784,14 @@ function doAttack(g,a,d){
   return res;
 }
 function wavesPending(g){return !!(g.waves&&g.waves.some(w=>!w.done))}
+// Livelli «tieni le stazioni»: eliminare i nemici NON fa vincere; il computer manda altre truppe finche' non si tengono le stazioni
+function stationGoal(g){return !!(g.rules&&(!g.goal||g.goal.t==='stations')&&STATIONS.length)}
 function checkElim(g){
   if(g.over!==null)return;
   for(const o of [0,1]){
     if(g.units.some(u=>u.o===o))continue;
     if(o===1&&wavesPending(g))continue;
+    if(o===1&&stationGoal(g))continue;
     const R=g.rules,nr=!!R&&(norec(g)||(o===1&&!!R.eNoRec));
     if(nr||g.coins[o]<2){g.over=1-o;g.why=R?(o===0?'Tutte le tue unità sono cadute.':'Tutti i nemici sono stati sconfitti.'):(o===0?'Non ti restano unità né monete.':'Il computer non ha più unità né monete.');return}
   }
@@ -1138,6 +1141,10 @@ function aiStep(g,o,lv){
     g.aiRec=g.round+'-'+o;
     if(g.over!==null)return false;
     rfAI(g,o);
+    if(o===1&&stationGoal(g)&&!g.units.some(u=>u.o===1)){ // rinforzo gratuito: senza truppe il nemico ne riceve una
+      const t=['G','A','E'].find(k=>!g.allow||g.allow.includes(k));
+      if(t){g.coins[1]=Math.max(g.coins[1],UT[t].cost);if(!canRecruit(g,1,t)&&doRecruit(g,1,t)){addFx(g,BASE[1].x,BASE[1].y,'Rinforzi!','#ffe08a');return {recruit:t}}}
+    }
     if(norec(g)||(o===1&&g.rules&&g.rules.eNoRec))return false;
     const c=g.coins[o];
     {const LV=AI_LEVELS[g.lvl];if(o===1&&LV&&LV.rec!==undefined&&Math.random()>LV.rec)return false}
@@ -1169,6 +1176,8 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:94,d:'30 nov 2026',t:'Livelli con le stazioni: la missione e\u2019 obbligatoria',n:[
+ 'Nei livelli «tieni le stazioni» non si vince piu\u2019 solo eliminando i nemici: se restano senza truppe, il computer ne manda altre finche\u2019 non tieni le stazioni per il tempo richiesto']},
 {v:93,d:'30 nov 2026',t:'Aggiornamento automatico piu\u2019 sicuro',n:[
  'Quando c\u2019e\u2019 una versione nuova la pagina scarica davvero il file aggiornato prima di ricaricarsi (prima poteva restare quella vecchia per qualche minuto)']},
 {v:92,d:'30 nov 2026',t:'La nuova grafica (Bozza C) diventa il gioco vero',n:[

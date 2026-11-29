@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v94 — 30 nov 2026 · Livelli con le stazioni: la missione è obbligatoria
+- Eliminare tutti i nemici non basta più a vincere nei livelli «tieni le stazioni»: il computer manda altre truppe finché non si tengono le stazioni
+
 ## v93 — 30 nov 2026 · Aggiornamento automatico più sicuro
 - Prima di ricaricarsi per una versione nuova la pagina scarica il file aggiornato (niente più versione vecchia dalla cache)
 
