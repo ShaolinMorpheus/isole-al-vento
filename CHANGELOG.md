@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v87 — 29 nov 2026 · Bozza: terreno a zone con le texture di Muse
+- Bozza: zone di terra, sabbia, pietra, erba secca e fango (texture Muse) e nuovi dettagli scelti per zona; erba verde invariata
+
 ## v86 — 29 nov 2026 · Bozza: fine degli scatti e terreno a zone
 - Bozza: terreno a zone disegnato una sola volta (niente scatti), più dettagli sul prato
 

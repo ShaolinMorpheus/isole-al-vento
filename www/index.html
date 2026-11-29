@@ -1073,6 +1073,10 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:87,d:'29 nov 2026',t:'Bozza: terreno a zone con le texture di Muse',n:[
+ 'Bozza: zone di terra, sabbia, pietra, erba secca e fango con texture nuove di Muse, con confini irregolari',
+ 'Bozza: nuovi dettagli sul prato (fiori di sei colori, ciuffi, sassi, foglie secche, radici, crepe, ciottoli) scelti in base alla zona',
+ 'L\u2019erba verde resta quella di prima']},
 {v:86,d:'29 nov 2026',t:'Bozza: fine degli scatti e terreno a zone',n:[
  'Bozza: il terreno a zone (erba secca, terra, pietra) viene disegnato una volta sola, niente piu\u2019 scatti',
  'Bozza: piu\u2019 dettagli sul prato (fiori, ciuffi, sassi)']},
@@ -2053,7 +2057,7 @@ function groundDraw(c0,gelo,nebbia,seen,noGrid){
       const S=cs*(1.7+rn(i*7+901)*.9);c0.save();c0.translate(cx(0)+rn(i*7+902)*W*cs,cy(0)+rn(i*7+903)*H*fh);c0.rotate(rn(i*7+904)*6.283);c0.globalAlpha=.8;c0.drawImage(t,-S/2,-S/2,S,S);c0.restore()}
     // zone di terreno diverse: poche e grandi, lontane da basi e vulcano
     const zones=[['terreno_sabbia_',3,2],['terreno_terra_',3,2],['terreno_erbasecca_',3,3],['terreno_sassi_',3,1],['terreno_fango_',2,1]];
-    let zi=0;for(const[nm0,nv,cnt]of zones)for(let j=0;j<Math.max(1,Math.round(cnt*W*H/117));j++){zi++;
+    let zi=0;if(!(ZS.ok&&!gelo))for(const[nm0,nv,cnt]of zones)for(let j=0;j<Math.max(1,Math.round(cnt*W*H/117));j++){zi++;
       const px=.8+rn(zi*11+1)*(W-1.6),py=.8+rn(zi*11+2)*(H-1.6);if(!free(px,py,2.3))continue;
       const nm=nm0+'abc'[Math.floor(rn(zi*11+3)*nv)],S=cs*(1.9+rn(zi*11+4)*1.1),t=fc(nm,cs*dpr*2.5,.22);if(!t)continue;
       c0.save();c0.translate(cx(0)+px*cs,cy(0)+py*fh);c0.rotate(rn(zi*11+5)*6.283);c0.globalAlpha=nm0==='terreno_sassi_'?.75:.92;c0.drawImage(t,-S/2,-S/2,S,S);c0.restore()}
@@ -2061,6 +2065,7 @@ function groundDraw(c0,gelo,nebbia,seen,noGrid){
     for(const c of cells){if(!c.nm||!c.nm.startsWith('lago')||c.nm.startsWith('lago_m'))continue;const h=hh(c.x+5,c.y+9),im=GT.im['bordo_sabbia_lago_'+((h&1)?'a':'b')];if(!im)continue;
       const S=cs*2.25;c0.save();c0.translate(cx(c.x)+cs/2,cy(c.y)+fh/2);c0.rotate(((h>>1)&3)*Math.PI/2);c0.drawImage(im,-S/2,-S/2,S,S);c0.restore()}
   }
+  zsLoad();if(ZS.ok&&!gelo)zsZones(c0,cs,fh,dpr);
   // 2) laghi, ghiaccio, cenere, vulcano, basi: sfumati sopra l'erba
   const wb=window.LAGO16&&!(nebbia&&!window.FOGFX); // laghi di Muse: li disegna drawWaterBodies sopra il prato
   for(const c of cells){const nm=c.nm;if(!nm||nm.startsWith('prato')||nm.startsWith('bosco')||nm.startsWith('monte')||nm.startsWith('stazione')||(wb&&nm.startsWith('lago_m')))continue;
@@ -2076,6 +2081,7 @@ function groundDraw(c0,gelo,nebbia,seen,noGrid){
       const im=GT.im[kinds[Math.floor(rn(i*5+3)*kinds.length)]];if(!im)continue;const S=cs*(.62+rn(i*5+4)*.3);
       c0.save();c0.translate(cx(0)+px*cs,cy(0)+py*fh);c0.scale(rn(i*5+5)<.5?-1:1,1);c0.globalAlpha=.95;c0.drawImage(im,-S/2,-S/2,S,S);c0.restore()}
   }
+  zsSprites(c0,cs,fh,gelo);
   // 3) macchie di luce continue su tutto il campo
   const vn=(a,b)=>{const hs=(i,j)=>(((i*374761393+j*668265263)^(i*j*2246822519))>>>0)%1000/1000;const i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j,su=u*u*(3-2*u),sv=v*v*(3-2*v);return(hs(i,j)*(1-su)+hs(i+1,j)*su)*(1-sv)+(hs(i,j+1)*(1-su)+hs(i+1,j+1)*su)*sv};
   const st=Math.max(3,Math.round(cs/6));
@@ -2092,10 +2098,67 @@ function groundDraw(c0,gelo,nebbia,seen,noGrid){
   return true;
 }
 // Terreno continuo: si disegna UNA volta in una tela a risoluzione fissa e poi si copia (prima veniva rifatto a ogni fotogramma = scatti)
+// TERRENO A ZONE (Muse): campo continuo di zone (erba secca, terra, sabbia, pietra, fango) riempite con texture senza cuciture + sprite di dettaglio
+const ZS={im:{},ok:false,lk:false};
+const ZSTEX=['erbasecca_a','erbasecca_b','erbasecca_c','terra_a','terra_b','terra_c','sabbia_a','sabbia_b','sabbia_c','pietra_a','pietra_b','pietra_c','fango_a','fango_b'];
+const ZSSPR=['ciuffo_alto_a','ciuffo_alto_b','ciuffo_alto_c','ciuffo_basso_a','ciuffo_basso_b','ciuffo_basso_c','fiore_a','fiore_b','fiore_c','fiore_d','fiore_e','fiore_f','sasso_piccolo_a','sasso_piccolo_b','sasso_piccolo_c','sasso_piccolo_d','sasso_medio_a','sasso_medio_b','sasso_medio_c','foglie_secche_a','foglie_secche_b','foglie_secche_c','crepe_terra_a','crepe_terra_b','crepe_terra_c','radici_a','radici_b','ciottoli_a','ciottoli_b','ciottoli_c'];
+function zsLoad(){
+  if(ZS.lk)return;ZS.lk=true;
+  for(const n of ZSTEX.concat(ZSSPR)){const im=new Image();im.onload=()=>{ZS.im[n]=im;
+    if(!ZS.ok&&ZSTEX.every(k=>ZS.im[k])){ZS.ok=true;try{GCACHE.clear();G1K='';GOFFK=''}catch(e){}}};
+    im.src='assets/terreno-v2/zone/'+n+'.png'}
+}
+function zsField(){
+  const sig=(g&&g.seed)+'|'+W+'|'+H+'|'+(g&&g.level)+'|'+(VOL?1:0);
+  if(zsField.k===sig)return zsField.f;
+  const sd=((typeof g.seed==='number'?g.seed:7)*2654435761)>>>0,hs=(i,j,k)=>{let n=(Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(k+sd,2246822519))>>>0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)%1000/1000};
+  const vn=(a,b,k)=>{const i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j,su=u*u*(3-2*u),sv=v*v*(3-2*v);return(hs(i,j,k)*(1-su)+hs(i+1,j,k)*su)*(1-sv)+(hs(i,j+1,k)*(1-su)+hs(i+1,j+1,k)*su)*sv};
+  const bases=VOL?[...BASE,VOL]:[...BASE];
+  const f=(x,y)=>{ // x,y in caselle; restituisce quanto e' forte ogni zona (0..1)
+    const a=vn(x*.3+.5,y*.3+.5,1)*.7+vn(x*.7+9,y*.7+3,2)*.3,b=vn(x*.26+20,y*.26+11,3)*.75+vn(x*.8+4,y*.8+8,4)*.25,c=vn(x*.22+40,y*.22+7,5)*.8+vn(x*.9+2,y*.9+6,6)*.2,d=vn(x*.24+60,y*.24+30,7)*.8+vn(x*.9+8,y*.9+1,8)*.2;
+    let m=1;for(const q of bases){const r=Math.hypot(x-(q.x+.5),y-(q.y+.5));m=Math.min(m,Math.max(0,Math.min(1,(r-1.8)/1.4)))}
+    const st=(v,t,w)=>Math.max(0,Math.min(1,(v-t)/w))*m;
+    return{secca:st(.3-a,0,.07),terra:st(a,.7,.07),sabbia:st(c,.7,.07),pietra:st(b,.64,.07),fango:st(d,.76,.06)};
+  };
+  zsField.k=sig;zsField.f=f;return f;
+}
+function zsZones(c0,cs,fh,dpr){
+  const f=zsField(),R=Math.min(dpr*1.0,Math.floor(4096/Math.max(W,H)/cs)||1),w=Math.ceil(W*cs*R),h=Math.ceil(H*fh*R),cp=cs*R,cph=fh*R;
+  const MR=10,mw=W*MR,mh=H*MR,mk=(a,b)=>{const c=document.createElement('canvas');c.width=a;c.height=b;return c};
+  const order=[['secca','erbasecca',.55,[.85,2.4]],['terra','terra',.6,[.9,2.6]],['sabbia','sabbia',.6,[.8,2.8]],['pietra','pietra',.6,[1,2.2]],['fango','fango',.55,[.85,2.6]]];
+  const hf=(x,y)=>{let n=(Math.imul(x,374761393)+Math.imul(y,668265263))>>>0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)%1000/1000};
+  for(const[key,nm,al,sz]of order){
+    const mm=mk(mw,mh),mq=mm.getContext('2d'),id=mq.createImageData(mw,mh);let any=false;
+    for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){const v=f((x+.5)/MR,(y+.5)/MR)[key],j=(v>0&&v<1)?(hf(x,y)-.5)*.22:0,a=Math.max(0,Math.min(1,v+j));if(a>0)any=true;const i=(y*mw+x)*4;id.data[i]=id.data[i+1]=id.data[i+2]=255;id.data[i+3]=Math.round(a*255)}
+    if(!any)continue;mq.putImageData(id,0,0);
+    const T=mk(w,h),tq=T.getContext('2d');
+    sz.forEach((k,li)=>{const im=ZS.im[nm+'_'+'abc'[li%3]];if(!im)return;const L=mk(w,h),lq=L.getContext('2d'),pt=lq.createPattern(im,'repeat');pt.setTransform(new DOMMatrix().translate(li*cp*.37,li*cph*.53).scale(cp*k/im.width));lq.fillStyle=pt;lq.fillRect(0,0,w,h);tq.globalAlpha=li===0?1:.45;tq.drawImage(L,0,0)});
+    tq.globalAlpha=1;tq.globalCompositeOperation='destination-in';tq.imageSmoothingQuality='high';tq.filter='blur('+(cp*.035).toFixed(1)+'px)';tq.drawImage(mm,0,0,w,h);tq.filter='none';
+    c0.save();c0.globalAlpha=al+.35>1?1:al+.35;c0.drawImage(T,cx(0),cy(0),W*cs,H*fh);c0.restore();
+  }
+}
+function zsSprites(c0,cs,fh,gelo){
+  if(gelo||!ZS.ok||!ZS.im.fiore_a)return;
+  const f=zsField(),sd=((typeof g.seed==='number'?g.seed:0)*40503+99)>>>0,rn=(n)=>{n=((n^sd)^61)^(n>>>16);n=(n+(n<<3))>>>0;n^=n>>>4;n=Math.imul(n,0x27d4eb2d);n^=n>>>15;return(n>>>0)/4294967296};
+  const pick=(arr,r)=>arr[Math.floor(r*arr.length)];
+  const L=(p,n)=>Array.from({length:n},(_,i)=>p+'abcdef'[i]);
+  const tiles=new Map();for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=tileAt(g,x,y);if(t==='P'||t==='C')tiles.set(x+','+y,1)}
+  for(let i=0;i<Math.round(W*H*.8);i++){
+    const px=rn(i*7+1)*W,py=rn(i*7+2)*H;if(!tiles.has(Math.floor(px)+','+Math.floor(py)))continue;
+    const z=f(px,py);let kind,S=cs*(.6+rn(i*7+4)*.3),al=.95;const r=rn(i*7+3);
+    if(z.pietra>.55){kind=r<.6?pick(L('ciottoli_',3),rn(i*7+5)):pick(L('sasso_piccolo_',4),rn(i*7+5));S=cs*(kind.startsWith('ciott')?.85:.5)}
+    else if(z.terra>.55){kind=r<.5?pick(L('crepe_terra_',3),rn(i*7+5)):r<.75?pick(L('sasso_piccolo_',4),rn(i*7+5)):pick(L('foglie_secche_',3),rn(i*7+5));S=cs*.8}
+    else if(z.secca>.55){kind=r<.5?pick(L('ciuffo_basso_',3),rn(i*7+5)):r<.8?pick(L('foglie_secche_',3),rn(i*7+5)):pick(L('ciuffo_alto_',3),rn(i*7+5))}
+    else if(z.sabbia>.55||z.fango>.55){if(r>.4)continue;kind=pick(L('sasso_piccolo_',4),rn(i*7+5));S=cs*.42}
+    else{kind=r<.3?pick(L('fiore_',6),rn(i*7+5)):r<.55?pick(L('ciuffo_alto_',3),rn(i*7+5)):r<.75?pick(L('ciuffo_basso_',3),rn(i*7+5)):r<.85?pick(L('radici_',2),rn(i*7+5)):r<.93?pick(L('sasso_medio_',3),rn(i*7+5)):pick(L('foglie_secche_',3),rn(i*7+5));if(kind.startsWith('sasso_medio'))S=cs*.62;if(kind.startsWith('fiore'))S=cs*.5}
+    const im=ZS.im[kind];if(!im)continue;
+    c0.save();c0.translate(cx(0)+px*cs,cy(0)+py*fh);c0.scale(rn(i*7+6)<.5?-1:1,1);c0.globalAlpha=al;c0.drawImage(im,-S/2,-S/2,S,S);c0.restore();
+  }
+}
 let G1=null,G1K='';
 function groundOne(gelo,nebbia,seen){
   if(!['prato_a','prato_b'].every(n=>GP.mips[n]))return false;
-  const cs=lay.cs,fh=cy(1)-cy(0),px=Math.min(96,Math.floor(4096/Math.max(W,H))),key=[px,W,H,gelo?1:0,tileSig(),g.seed,g.level,window.ORGANICO?1:0,window.LAGO16?1:0].join('|');
+  const cs=lay.cs,fh=cy(1)-cy(0),px=Math.min(96,Math.floor(4096/Math.max(W,H))),key=[px,W,H,gelo?1:0,tileSig(),g.seed,g.level,window.ORGANICO?1:0,window.LAGO16?1:0,ZS.ok?1:0].join('|');
   if(!G1||G1K!==key){
     G1=G1||document.createElement('canvas');G1.width=W*px;G1.height=Math.ceil(H*px*fh/cs);
     const c=G1.getContext('2d'),sc=px/cs;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,G1.width,G1.height);
