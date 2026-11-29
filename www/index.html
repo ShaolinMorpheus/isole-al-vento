@@ -1634,10 +1634,11 @@ function gpName(t,x,y,gelo){
   if(t==='S')return 'stazione_'+v;
   if(t==='F')return 'bosco_'+v;
   if(t==='L'){
-    if(!gelo&&window.LAGO16){ // laghi e fiumi: 16 tessere scelte dai vicini (N=1,E=2,S=4,O=8); se mancano si usano le pozze
-      if(!GP.lk){GP.lk=1;for(let i=0;i<16;i++){const n='lago_m'+(i<10?'0':'')+i;const im=new Image();im.onload=()=>{GP.mips[n]=gpMips(im);try{GCACHE.clear()}catch(e){}};im.src=GP.dir+n+'.png'}}
+    if(window.LAGO16){ // laghi, fiumi e ghiaccio: 16 tessere scelte dai vicini (N=1,E=2,S=4,O=8); se mancano si usano le pozze
+      const P=gelo?'ghiaccio_m':'lago_m';
+      if(!GP.lk){GP.lk=1;for(const q of['lago_m','ghiaccio_m'])for(let i=0;i<16;i++){const n=q+(i<10?'0':'')+i;const im=new Image();im.onload=()=>{GP.mips[n]=gpMips(im);try{GCACHE.clear()}catch(e){}};im.src=GP.dir+n+'.png'}}
       let m=0;[[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]].forEach(([dx,dy,b])=>{const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&tileAt(g,X,Y)==='L')m|=b});
-      const n='lago_m'+(m<10?'0':'')+m;if(GP.mips[n])return n;
+      const n=P+(m<10?'0':'')+m;if(GP.mips[n])return n;
     }
     return (gelo?'ghiaccio_':'lago_')+v;
   }
