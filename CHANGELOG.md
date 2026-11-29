@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v86 — 29 nov 2026 · Bozza: fine degli scatti e terreno a zone
+- Bozza: terreno a zone disegnato una sola volta (niente scatti), più dettagli sul prato
+
 ## v85 — 29 nov 2026 · Bozza: laghi organici di Muse, erba come prima
 - Bozza: laghi e fiumi di forma morbida con le texture di Muse (acqua, fondale, riva, riflessi, ninfee, canne, sassi)
 - Bozza: tornano l'erba e gli alberi originali (niente più terreno continuo)
