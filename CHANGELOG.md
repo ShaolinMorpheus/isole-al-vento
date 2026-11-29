@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v76 — 29 nov 2026 · Via i bip del meteo
+- Tolti i tintinnii acuti di pioggia e gelo a inizio round
+
 ## v75 — 29 nov 2026 · Sblocca livelli per le prove
 - Impostazioni: tasto con password che sblocca tutti i livelli
 
