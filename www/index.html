@@ -110,7 +110,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .rec[disabled]{opacity:.45}
 .rec .n{font-family:var(--disp);font-weight:600;font-size:17px}
 .rec .d{font-size:12.5px;color:var(--muted)}
-.rec .p{margin-left:auto;font-family:var(--disp);font-weight:600;color:var(--gold);font-size:18px}
+.rec .p{margin-left:auto;font-family:var(--disp);font-weight:600;color:var(--gold);font-size:18px;display:flex;flex-direction:column;align-items:center;line-height:1.1;flex:none;min-width:54px}.rec .p .pc{display:flex;align-items:center;gap:3px}.rec .p img{width:20px;height:20px}.rec .p small{font:700 11px var(--body);color:#fff;opacity:.9;margin-top:1px}
 .rec .t{flex:1;min-width:0}
 .card.menu{overflow:hidden;gap:8px}
 .card.menu .sc{overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0;flex:1;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -238,8 +238,30 @@ body.gpui .ov:not(#ovStart) .card h2,body.gpui .ov:not(#ovStart) .card p{text-sh
 #goalBar i{font-style:normal;margin-right:5px}
 #bAid{position:relative;z-index:3;flex:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,236,170,.7);background:rgba(120,78,10,.86);display:flex;align-items:center;justify-content:center;padding:0;color:#ffe9a6}
 #bAid[hidden]{display:none}
+#lsBody,#infoBody{overflow-y:auto;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px}
+#lsBody h2,#infoBody h3{margin:0}#lsBody p{margin:0;color:#fff;font-size:14.5px;line-height:1.35}
+#lsBody .lsImg{width:104px;height:116px;object-fit:contain;align-self:center}
+#lsBody .lsSt{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#lsBody .lsSt span{background:rgba(7,40,56,.55);border:1px solid rgba(255,236,170,.55);border-radius:10px;padding:3px 9px;font-size:12.5px;font-weight:700}
+#lsBody .lsSt b{color:#ffe9a6}
+#lsBody .lsCnt{font-size:12px;color:#d8eef3;text-align:center}
+.lsNav{display:flex;gap:8px}.lsNav .btn{flex:1;min-height:46px}
+#infoBody .ir{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;line-height:1.3;color:#fff}
+#infoBody .ir img,#infoBody .ir svg{width:26px;height:26px;flex:none;color:#ffe9a6}
+#infoBody .ir b{color:#ffe9a6;display:block;font-size:14px}
+#infoBody h3{font:600 15px var(--disp);color:#ffe9a6;margin-top:6px}
+.top .wbox{display:flex;flex-direction:column;justify-content:center;gap:1px;padding-right:30px;margin-bottom:6px;position:relative}
+.top .wbox .wnext{border-top:1px solid rgba(255,255,255,.3);padding-top:2px;margin-top:1px;gap:4px;font-size:11px;color:#e8f6f8}
+.top .wbox .wnext em{font-style:normal;font-weight:700;opacity:.85}
+.top .wbox .wnext span{font-size:11px}.top .wbox .wnext b{font-size:11.5px;color:#fff}.top .wbox .wnext img,.top .wbox .wnext svg{width:15px;height:15px}
+.top .wbox .wnow span{font-size:13px}
+.wbox .wi{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(255,236,170,.85);background:rgba(7,40,56,.55);color:#ffe9a6;font:700 13px/19px Georgia,serif;font-style:italic;padding:0;text-align:center}
+@keyframes aidPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(255,222,110,0))}50%{transform:scale(1.13);filter:drop-shadow(0 0 7px rgba(255,222,110,.95))}}
+@keyframes aidBadge{0%,100%{transform:scale(1)}50%{transform:scale(1.28)}}
+#bAid.rdy{animation:aidPulse 1.3s ease-in-out infinite}#bAid.rdy span{animation:aidBadge 1.3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#bAid.rdy,#bAid.rdy span{animation:none}#bAid.rdy{filter:drop-shadow(0 0 6px rgba(255,222,110,.95))}}
 #bAid svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}
-#bAid span{position:absolute;right:-5px;top:-6px;min-width:18px;height:18px;border-radius:9px;background:#ef6a5a;color:#fff;font:800 11px/18px var(--body);text-align:center;border:1.5px solid #fff}
+#bAid span{position:absolute;right:-4px;top:-4px;z-index:4;min-width:18px;height:18px;border-radius:9px;background:#ef6a5a;color:#fff;font:800 11px/18px var(--body);text-align:center;border:1.5px solid #fff}
 @media (prefers-reduced-motion:reduce){.btn.pulse,body.gpui .btn.pulse:not(.alt),body.gpui #ovStart .btn.pulse:not(.alt){animation:none}body.gpui .btn.pulse:not(.alt){filter:drop-shadow(0 0 8px rgba(255,226,130,.85))}#toast{transition:none}}
 </style><style>/* BOZZA-C-PROMOSSA */body.gpui #ovStart .card::after{transform:translate(-50%,-40%)}
 body.gpui #goalBar{border:12px solid transparent;border-image:url(assets/interfaccia/ui_hud_obiettivo.webp) 36 fill/12px stretch;background:none;border-radius:0;min-height:46px;padding:0 6px}
@@ -397,7 +419,8 @@ setTimeout(finish,25000);
     <div class="seg" id="seg" role="group" aria-label="Livello del computer"></div>
     <p class="st" id="stats"></p>
     <button class="btn" id="bCont" type="button" style="min-height:48px" hidden>Continua partita</button>
-    <button class="btn" id="bPlay" type="button" style="min-height:48px" aria-label="Gioca contro il computer"><img class="tx" src="assets/menu/menu_t_gioca.png" alt="" style="width:300px;transform:translateY(-3px)"></button>
+    <button class="btn" id="bPlay" type="button" aria-label="Gioca contro il computer (non disponibile)" disabled style="min-height:48px;opacity:.55;filter:grayscale(.6)"><img class="tx" src="assets/menu/menu_t_gioca.png" alt="" style="width:300px;transform:translateY(-3px)"></button>
+    <p class="st" id="noPlay" style="margin-top:-4px;font-weight:700">Temporaneamente non disponibile</p>
     <input id="seedIn" type="text" inputmode="numeric" maxlength="9" placeholder="Mappa n. (vuoto = a caso)" aria-label="Numero della mappa" style="min-height:40px;border-radius:12px;border:1px solid #2c4a5c;background:#0f2433;color:#e8f1f4;text-align:center;font:inherit;padding:0 10px">
     <button class="btn alt" id="bTut" type="button" style="min-height:44px" aria-label="Tutorial"><img class="tx" src="assets/menu/menu_t_tutorial.png" alt="" style="width:140px;transform:translateY(-2px)"></button>
     <details class="dt"><summary aria-label="Come si gioca"><img class="tx" src="assets/menu/menu_t_comesigioca.png" alt="" style="width:233px;height:40px;margin-left:-66px"></summary>
@@ -459,6 +482,19 @@ setTimeout(finish,25000);
     <button class="btn alt" id="bLogClose" type="button">Chiudi</button>
   </div>
 </div>
+<div class="ov" id="ovLesson" hidden>
+  <div class="card">
+    <div id="lsBody"></div>
+    <div class="lsNav"><button class="btn alt" id="lsSkip" type="button">Salta</button><button class="btn" id="lsNext" type="button">Avanti</button></div>
+  </div>
+</div>
+<div class="ov" id="ovInfo" hidden>
+  <div class="card">
+    <h2>Guida rapida</h2>
+    <div id="infoBody"></div>
+    <button class="btn alt" id="bInfoClose" type="button">Chiudi</button>
+  </div>
+</div>
 <div class="ov" id="ovRec" hidden>
   <div class="card">
     <h2>Recluta</h2>
@@ -514,7 +550,7 @@ const UT={
 const WE={
   sereno:{n:'Sereno',d:'Nessun effetto.'},
   vento:{n:'Vento',d:'A fine round spinge le unità di una casella. I boschi riparano.'},
-  pioggia:{n:'Pioggia',d:'Movimento −1 e tiro degli arcieri −1.'},
+  pioggia:{n:'Pioggia',d:'Passi −1 e danno da lontano −1.'},
   nebbia:{n:'Nebbia',d:'Vedi solo a 2 caselle. Gli arcieri colpiscono solo da vicino.'},
   gelo:{n:'Gelo',d:'Laghi percorribili. Se il gelo finisce, torni a riva.'}
 };
@@ -1176,6 +1212,11 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:95,d:'30 nov 2026',t:'Tutorial completo, legenda e menu piu\u2019 chiari',n:[
+ 'Livello 1: prima di partire c\u2019e\u2019 una guida sulle truppe; ogni nuovo personaggio sbloccato ha il suo mini tutorial',
+ 'Recluta mostra il costo in monete; l\u2019icona aiuti pulsa quando c\u2019e\u2019 qualcosa da usare',
+ 'Meteo con \u00abPoi:\u00bb separato e pulsante \u00abi\u00bb con la legenda; tutorial corretto su cenere e riquadro giallo-arancio',
+ 'Gioca contro il computer: temporaneamente non disponibile']},
 {v:94,d:'30 nov 2026',t:'Livelli con le stazioni: la missione e\u2019 obbligatoria',n:[
  'Nei livelli «tieni le stazioni» non si vince piu\u2019 solo eliminando i nemici: se restano senza truppe, il computer ne manda altre finche\u2019 non tieni le stazioni per il tempo richiesto']},
 {v:93,d:'30 nov 2026',t:'Aggiornamento automatico piu\u2019 sicuro',n:[
@@ -1820,6 +1861,7 @@ function icon(t,dir){
   if(t==='nebbia')return `<svg viewBox="0 0 24 24" ${st}><path d="M3.5 8h13M6.5 12.5h14M3.5 17h10"/></svg>`;
   return `<svg viewBox="0 0 24 24" ${st}><path d="M12 3v18M4.5 7.5l15 9M4.5 16.5l15-9"/></svg>`;
 }
+function wShort(w){return w.t==='vento'?'Vento '+({N:'↑',E:'→',S:'↓',O:'←'}[w.dir]||''):WE[w.t].n}
 function wName(w){return w.t==='vento'?'Vento verso '+DIRN[w.dir]:WE[w.t].n}
 function goalInfo(g){
   const G=g.goal||{t:'stations'},nE=g.units.filter(u=>u.o===1).length,wv=g.waves?g.waves.filter(w=>!w.done):[];
@@ -1841,7 +1883,7 @@ function renderGoal(){
 function renderTop(){
   const n=wNow(g),x=wNext(g),x2=heldBy(g,0)?g.wx[g.round+1]:null;
   const more=x2?`<span title="Poi: ${wName(x2)}" aria-label="Poi: ${wName(x2)}" style="display:flex;align-items:center;gap:3px">›${icon(x2.t,x2.dir)}</span>`:'';
-  $('wbox').innerHTML=`<div class="wnow">${icon(n.t,n.dir)}<span>${wName(n)}</span></div><div class="wd">${WE[n.t].d}</div><div class="wnext">${icon(x.t,x.dir)}<span>Dopo: <b>${x.t==='vento'?'Vento':wName(x)}</b></span>${more}</div>`;
+  $('wbox').innerHTML=`<div class="wnow">${icon(n.t,n.dir)}<span>${wShort(n)}</span></div><div class="wnext"><em>Poi:</em>${icon(x.t,x.dir)}<span><b>${wShort(x)}</b></span>${more}</div><button type="button" class="wi" id="bWi" aria-label="Legenda: meteo, terreno e regole">i</button>`;
   $('rnd').innerHTML='Round '+g.round+' di '+MAXR+'<small>'+(g.first===0?'Muovi per primo':'Muovi per secondo')+(g.hold&&(g.hold[0]||g.hold[1])?' · stazioni '+g.hold[0]+'/'+HOLD+' contro '+g.hold[1]+'/'+HOLD:'')+'</small>';
   renderGoal();
   $('coins').innerHTML=(GP.on?'<img src="assets/interfaccia/icona_moneta.png" alt="">':'')+g.coins[0]+' <small>+'+(INC+heldBy(g,0))+' a round</small>';
@@ -1886,7 +1928,7 @@ function canUndo(){
   return canUndoRec()||canPlay()&&!!sel&&g.units.includes(sel)&&sel.o===0&&sel.moved&&!sel.done&&sel.px!==undefined&&wNow(g).t!=='nebbia';
 }
 function renderBtns(){
-  {const ba=$('bAid');if(ba){ba.hidden=!(g.camp&&started&&g.over===null);const n=window.IAV&&IAV.boostCount?IAV.boostCount():0;$('aidN').textContent=n;$('aidN').hidden=!n}}
+  {const ba=$('bAid');if(ba){ba.hidden=!(g.camp&&started&&g.over===null);const n=window.IAV&&IAV.boostCount?IAV.boostCount():0;$('aidN').textContent=n;$('aidN').hidden=!n;ba.classList.toggle('rdy',!!n&&g.turn===0&&!busy&&g.over===null&&started)}}
   const pl=g.turn===0&&!busy&&g.over===null&&started;
   $('bRec').hidden=norec(g);$('coins').hidden=norec(g);$('bEnd').disabled=!pl;$('bRec').disabled=!pl;$('bUndo').disabled=!(canUndo()||canUndoRec());
 }
@@ -1895,23 +1937,82 @@ function refreshUI(){renderTop();renderInfo();renderBtns();tutCheck();rfCheck()}
 /* --- tutorial guidato: passi con evidenziazione, alcuni si completano toccando davvero --- */
 const TUT=[
   {t:'I tuoi personaggi sono quelli color oro, indicati qui dal riquadro. Il computer ha quelli blu.',tiles:()=>g.units.filter(u=>u.o===0).map(u=>({x:u.x,y:u.y}))},
-  {t:'Vinci tenendo le due stazioni meteo per 3 round di fila, o eliminando tutte le unità blu.',tiles:()=>[...STATIONS]},
+  {t:()=>stationGoal(g)?'Vinci tenendo entrambe le stazioni meteo (cerchiate) per '+HOLD+' round di fila. Eliminare i nemici non basta: se restano senza truppe, il computer ne manda altre.':'Vinci portando a termine la missione scritta sotto la mappa.',tiles:()=>[...STATIONS],skip:()=>!STATIONS.length},
   {t:'Tocca una tua unità color oro per sceglierla.',inter:true,tiles:()=>g.units.filter(u=>u.o===0).map(u=>({x:u.x,y:u.y})),done:()=>!!sel&&sel.o===0},
-  {t:'Con l’unità scelta tocca una casella chiara. Boschi e cenere costano 2 passi.',inter:true,done:()=>g.units.some(u=>u.o===0&&u.px!==undefined)},
-  {t:'Tocca il nemico cerchiato di rosso per attaccare. Rosso: danno. Arancio: contrattacco.',tiles:()=>g.units.filter(u=>u.o===1&&sees(g,0,u)).map(u=>({x:u.x,y:u.y}))},
-  {t:'Pizzica con due dita per ingrandire, trascina per spostarti. Anche i pulsanti + e − ingrandiscono.',dom:'zoomBox'},
+  {t:'Con l’unità scelta tocca una casella chiara per muoverla. Gli alberi del bosco costano 2 passi.',inter:true,done:()=>g.units.some(u=>u.o===0&&u.px!==undefined)},
+  {t:'Tocca il nemico col riquadro giallo-arancio che pulsa per attaccarlo. Sotto di lui: numero rosso = danno che fai, numero arancio = contrattacco che subisci.',tiles:()=>g.units.filter(u=>u.o===1&&sees(g,0,u)).map(u=>({x:u.x,y:u.y})),skip:()=>!g.units.some(u=>u.o===1&&sees(g,0,u))},
+  {t:'Pizzica con due dita per ingrandire, trascina per spostarti.',dom:'zoomBox',skip:()=>true},
   {t:'Annulla riporta l’unità dov’era, finché non attacca. Con la nebbia non funziona.',dom:'bUndo',dock:'top'},
-  {t:'Qui vedi il meteo di questo round e quello del prossimo. Cambia le regole a ogni round.',dom:'wbox'},
-  {t:'Il vento spinge a fine round, la pioggia rallenta, la nebbia nasconde, il gelo apre i laghi.',dom:'wbox'},
-  {t:'Ogni 3 round arriva un rinforzo gratuito: scegli una di due unità, uguali per te e per il computer. Con le monete (2 a round) puoi anche reclutare con «Recluta».'},
-  {t:'Il vulcano erutta ogni 4 round e ferisce chi è vicino. Le stazioni danno +1 moneta e più meteo.',tiles:()=>[VOL,...STATIONS]},
+  {t:'In alto a sinistra: il meteo di questo round e, sotto, quello del round dopo («Poi»). Cambia le regole a ogni round.',dom:'wbox'},
+  {t:'Tocca la «i» nel riquadro del meteo quando vuoi rileggere cosa fanno vento, pioggia, nebbia e gelo, il terreno e i simboli.',dom:'bWi'},
+  {t:'Ogni 3 round arriva un rinforzo gratuito: scegli una di due unità, uguali per te e per il computer. Con le monete puoi anche reclutare con «Recluta»: il costo è scritto accanto a ogni unità.'},
+  {t:()=>'Il vulcano erutta ogni '+ERUPT+' round: ferisce chi è vicino e le 4 caselle cerchiate attorno a lui diventano CENERE (terra grigia e fumante): costano 2 passi e scottano per un round. Le stazioni danno +1 moneta e più meteo.',tiles:()=>[VOL,...[[1,0],[-1,0],[0,1],[0,-1]].map(d=>({x:VOL.x+d[0],y:VOL.y+d[1]})).filter(c=>c.x>=0&&c.y>=0&&c.x<W&&c.y<H)],skip:()=>!VOL},
   {t:'Quando hai finito tocca Fine turno: poi gioca il computer. Chi muove per primo si alterna.',dom:'bEnd',dock:'top',last:true}
 ];
+
+/* --- guida rapida (legenda del meteo, del terreno e dei simboli) --- */
+function infoOpen(){
+  const wx=Object.keys(WE).map(k=>`<div class="ir">${icon(k,'E')}<div><b>${WE[k].n}</b>${WXL[k]}</div></div>`).join('');
+  const ring=`<div class="ir"><div style="width:26px;height:26px;flex:none;border:3px solid #ffd65a;border-radius:50%;box-sizing:border-box"></div><div><b>Anello dorato</b>L’unità si può muovere.</div></div><div class="ir"><div style="width:26px;height:26px;flex:none;border:3px solid #ff7a4d;border-radius:6px;box-sizing:border-box"></div><div><b>Riquadro arancione che pulsa</b>Nemico che puoi attaccare. Sotto di lui: numero rosso = danno che fai, arancio = contrattacco che subisci.</div></div><div class="ir"><div style="width:26px;height:26px;flex:none;text-align:center;font:700 20px/26px var(--body);color:#9fe3d6">✓</div><div><b>Spunta</b>L’unità ha finito il turno.</div></div>`;
+  $('infoBody').innerHTML=`<h3>Meteo (cambia a ogni round)</h3>${wx}<h3>Terreno</h3>
+  <div class="ir"><div><b>Bosco e cenere: 2 passi</b>Muoversi su un albero del bosco o sulla cenere costa 2 passi (il Cavaliere 3). La cenere è la terra grigia e fumante che resta attorno al vulcano dopo un’eruzione: scotta (−1) per un round. I laghi si attraversano solo con il gelo.</div></div>
+  <h3>Stazioni, monete, vulcano</h3>
+  <div class="ir"><div><b>Stazioni meteo</b>Tenerle entrambe per ${HOLD} round di fila fa vincere. Ognuna dà +1 moneta a round.</div></div>
+  <div class="ir"><div><b>Monete</b>Ne ricevi ${INC} a round più una per stazione. Con «Recluta» le spendi per nuove unità (il costo è accanto a ognuna).</div></div>
+  <div class="ir"><div><b>Rinforzi</b>Ogni 3 round scegli una tra due unità gratis, uguali per te e per il computer.</div></div>
+  <div class="ir"><div><b>Vulcano</b>Se c’è, erutta ogni ${ERUPT} round: −3 a chi è a 1 casella, −1 a 2 caselle. Le 4 caselle attorno diventano cenere.</div></div>
+  <h3>Simboli sulla mappa</h3>${ring}`;
+  $('ovInfo').hidden=false;
+}
+const WXL={sereno:'Nessun effetto.',vento:'A fine round spinge ogni unità di una casella nella direzione della freccia. I boschi riparano.',pioggia:'Ogni unità fa 1 passo in meno (mai meno di 1). Chi colpisce da lontano (arcieri, sciamani, balestrieri) fa 1 danno in meno.',nebbia:'Vedi solo le caselle a 2 passi dalle tue unità. Gli arcieri colpiscono solo da vicino.',gelo:'I laghi si possono attraversare. Se il gelo finisce mentre sei sul lago, torni a riva.'};
+$('bInfoClose').onclick=()=>{$('ovInfo').hidden=true};
+$('wbox').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bWi'))infoOpen()});
+
+/* --- schede di spiegazione: tutorial del primo livello e mini tutorial di ogni unita' sbloccata --- */
+const TIPS={
+  G:['È la prima linea: resiste bene ai colpi.','Colpisce solo le caselle vicine.','Contrattacca chi lo attacca da vicino.'],
+  A:['Colpisce da 2 caselle di distanza: spesso il nemico non può rispondere.','È fragile: tienilo dietro ai Guerrieri.','Con la pioggia fa 1 danno in meno; con la nebbia colpisce solo da vicino.'],
+  E:['Velocissimo: 4 passi per turno. Ottimo per arrivare per primo alle stazioni.','È fragile e debole: evita gli scontri diretti.'],
+  K:['Veloce e forte, ma boschi e cenere gli costano 3 passi.','Ottimo per colpire un nemico isolato e poi ripiegare.'],
+  W:['Da 2 caselle spinge il nemico di una casella.','Se dietro il nemico c’è un ostacolo (albero, montagna, unità), il colpo fa +1 danno.','Poco danno diretto: usalo per spostare i nemici dove vuoi.'],
+  L:['Contrattacca con tutta la sua forza: chi lo attacca da vicino lo paga caro.','Resistente: ottimo per difendere una stazione.'],
+  H:['A inizio turno cura di 2 vita le unità amiche vicine a lui.','Attacca pochissimo: tienilo al sicuro vicino al gruppo.'],
+  B:['Colpisce da 3 caselle di distanza, ma si muove di una sola.','Con la nebbia colpisce solo da vicino: occhio al meteo.'],
+  R:['Le unità amiche vicine a lui fanno 1 passo in più.','Mettilo in mezzo al gruppo per farlo muovere più lontano.']
+};
+function unitPage(t){
+  const u=UT[t],img=window.IAV&&IAV.unitImg?IAV.unitImg(t):'';
+  return {img,t:u.n,stats:[['Vita',u.hp],['Attacco',u.atk],['Passi',u.mv],['Gittata',u.rg],['Costo',u.cost+' monete']],p:TIPS[t]||[u.d]};
+}
+function introPages(){
+  return [
+    {t:'Benvenuto in Isole al Vento',p:['Tu guidi le unità color oro, il computer quelle blu.','A ogni turno muovi e attacchi con ogni tua unità, poi tocchi Fine turno.','Vinci portando a termine la missione del livello: la leggi sotto la mappa.']},
+    unitPage('G'),unitPage('A'),unitPage('E'),
+    {t:'Come si combatte',p:['Tocca una tua unità, poi una casella chiara per muoverla.','Per attaccare tocca un nemico a tiro: sotto di lui vedi il danno (rosso) e l’eventuale contrattacco (arancio).','Un nemico ti contrattacca solo se sei dentro la sua gittata: un Arciere a 2 caselle spesso colpisce senza essere colpito.']},
+    {t:'Meteo e terreno',p:['In alto a sinistra vedi il meteo di adesso e, sotto, quello del round dopo («Poi»). Cambia le regole: il vento spinge, la pioggia rallenta, la nebbia nasconde, il gelo apre i laghi. Tocca la «i» per la legenda completa.','Gli alberi del bosco e la cenere costano 2 passi. La cenere è la terra grigia e fumante che un vulcano lascia attorno a sé dopo un’eruzione.']},
+    {t:'Stazioni, monete e vulcano',p:['Le stazioni meteo danno +1 moneta a round. Nei livelli «tieni le stazioni» vinci tenendole entrambe per il tempo richiesto.','Le monete servono a reclutare nuove unità con «Recluta»: il costo è scritto accanto a ognuna.','Se c’è un vulcano, erutta ogni pochi round e ferisce chi gli sta vicino.']},
+    {t:'Nuovi personaggi in arrivo',p:['Nel corso della campagna sbloccherai nuovi personaggi, uno dopo l’altro.','Ogni volta che ne sblocchi uno ti spiegherò come si usa e che effetti ha, con una breve scheda solo su di lui.','Ora hai Guerriero, Arciere ed Esploratore: proviamo il primo livello!']}
+  ];
+}
+let ls=null;
+function lessonRender(){
+  const p=ls.pages[ls.i];
+  $('lsBody').innerHTML=(p.img?`<img class="lsImg" src="${p.img}" alt="">`:'')+`<h2>${p.t}</h2>`+(p.stats?`<div class="lsSt">${p.stats.map(a=>`<span>${a[0]} <b>${a[1]}</b></span>`).join('')}</div>`:'')+p.p.map(x=>`<p>${x}</p>`).join('')+`<div class="lsCnt">${ls.i+1} di ${ls.pages.length}</div>`;
+  $('lsNext').textContent=ls.i>=ls.pages.length-1?(ls.end||'Ho capito'):'Avanti';
+  $('lsBody').scrollTop=0;
+}
+function lesson(pages,done,end){
+  if(!pages||!pages.length){if(done)done();return}
+  ls={pages,i:0,done,end};$('ovLesson').hidden=false;lessonRender();
+}
+function lessonClose(){const d=ls&&ls.done;ls=null;$('ovLesson').hidden=true;if(d)d()}
+$('lsNext').onclick=()=>{if(!ls)return;if(ls.i>=ls.pages.length-1){lessonClose();return}ls.i++;lessonRender()};
+$('lsSkip').onclick=lessonClose;
 let tut=null,tutSeen=false;
 function tutRender(){
   const st=TUT[tut.i],b=$('tutNext');
   $('tutN').textContent=(tut.i+1)+' di '+TUT.length;
-  $('tutT').textContent=st.t;
+  $('tutT').textContent=typeof st.t==='function'?st.t():st.t;
   b.textContent=st.last?'Inizia a giocare':st.inter?'Salta passo':'Avanti';
   b.classList.toggle('alt',!!st.inter);
   $('tutVeil').style.pointerEvents=st.inter?'none':'auto';
@@ -1930,13 +2031,13 @@ function tutLayout(){
     hole.style.width=(e.width+8)+'px';hole.style.height=(e.height+8)+'px';
   }else hole.hidden=true;
 }
-function tutStart(){tut={i:0};$('tutVeil').hidden=false;$('tutCard').hidden=false;tutRender()}
+function tutStart(){tut={i:0};while(tut.i<TUT.length-1&&TUT[tut.i].skip&&TUT[tut.i].skip())tut.i++;$('tutVeil').hidden=false;$('tutCard').hidden=false;tutRender()}
 function tutEnd(){
   if(!tut)return;
   tut=null;tutSeen=true;LS.set('isole-tut','1');
   $('tutVeil').hidden=true;$('tutCard').hidden=true;$('tutHole').hidden=true;
 }
-function tutNext(){if(!tut)return;if(tut.i>=TUT.length-1){tutEnd();return}tut.i++;tutRender()}
+function tutNext(){if(!tut)return;if(tut.i>=TUT.length-1){tutEnd();return}tut.i++;while(tut.i<TUT.length-1&&TUT[tut.i].skip&&TUT[tut.i].skip())tut.i++;tutRender()}
 function tutCheck(){if(tut&&TUT[tut.i].done&&TUT[tut.i].done())tutNext()}
 let toastT=0;
 function toast(t,ms=1400){ms=Math.max(ms,4500);const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),fast?10:ms)}
@@ -1963,11 +2064,11 @@ function recSheet(){
   for(const t of ['G','L','A','B','E','K','W','H','R'].filter(t=>!g.allow||g.allow.includes(t))){
     const r=canRecruit(g,0,t);if(r&&!why)why=r;
     const b=document.createElement('button');b.type='button';b.className='rec';b.disabled=!!r;
-    b.innerHTML=(GP.on?`<img class="ui" src="assets/${ICO(t)}" alt="">`:'')+`<div class="t"><div class="n">${UT[t].n}</div><div class="d">${UT[t].d} · vita ${UT[t].hp} · att. ${UT[t].atk} · passi ${UT[t].mv}</div></div><div class="p">${UT[t].cost}</div>`;
+    b.innerHTML=(GP.on?`<img class="ui" src="assets/${ICO(t)}" alt="">`:'')+`<div class="t"><div class="n">${UT[t].n}</div><div class="d">${UT[t].d} · vita ${UT[t].hp} · att. ${UT[t].atk} · passi ${UT[t].mv}</div></div><div class="p"><span class="pc">${GP.on?'<img src="assets/interfaccia/icona_moneta.png" alt="">':''}${UT[t].cost}</span><small>${UT[t].cost===1?'moneta':'monete'}</small></div>`;
     b.onclick=()=>{if(doRecruit(g,0,t)){g.lastRec=g.units[g.units.length-1].id;sfx('recruit');$('ovRec').hidden=true;sel=null;inspect=null;toast(UT[t].n+' reclutato');refreshUI()}};
     l.appendChild(b);
   }
-  $('recNote').textContent='Hai '+g.coins[0]+' monete. L’unità compare sulla tua base e agisce dal turno dopo.'+(why?' '+why:'');
+  $('recNote').textContent='Hai '+g.coins[0]+' monete. Ogni unità costa il numero di monete indicato a destra. L’unità compare sulla tua base e agisce dal turno dopo.'+(why?' '+why:'');
 }
 
 /* --- disegno --- */
@@ -3355,7 +3456,7 @@ $('bAid').onclick=()=>{if(window.IAV&&IAV.onAid&&canPlay())IAV.onAid()};
 $('bUndo').onclick=undoMove;
 $('bRec').onclick=()=>{if(!canPlay())return;recSheet();$('ovRec').hidden=false};
 $('bRecClose').onclick=()=>{$('ovRec').hidden=true};
-$('bPlay').onclick=()=>startGame(false);
+$('bPlay').onclick=()=>{toast('Gioca contro il computer: temporaneamente non disponibile')};
 $('bCont').onclick=()=>resumeGame();
 $('bSame').onclick=()=>startGame(false,lastSeed);
 $('bSnd').onclick=()=>{SND=!SND;LS.set('isole-snd',SND?'1':'0');sndLabel();sfx('recruit')};
@@ -3458,6 +3559,7 @@ legend();buildSeg();size();refreshUI();requestAnimationFrame(draw);
 
 /* ponte verso la campagna (campagna.js): il motore resta qui, la campagna lo usa soltanto da fuori */
 window.IAV={
+  lesson,introPages,unitPage,tutLive:()=>tutStart(),
   UT,AI_LEVELS,WE,startLevel,mhp,newLevel,aiStep,endTurn,
   get g(){return g},get started(){return started},
   resume:()=>resumeGame(SAVEKC),

@@ -13,7 +13,7 @@ const KEY='isole-camp';
 
 /* ------------------------------------------------ progressi (salvati sul telefono) */
 const STAT0={lossRun:0,wins:0,plays:0,kills:0,lost:0,perfect:0,boss:0,erupt:0,fast:0,aids:0,daily:0,upg:0,wx:{}};
-function defState(){return {v:1,lv:{},perle:0,boost:{sereno:2,cura:2,rinforzo:1},up:{},ach:{},diff:1,stats:Object.assign({},STAT0,{wx:{}}),daily:{last:'',streak:0,done:''},wd:{},ads:0}}
+function defState(){return {v:1,lv:{},perle:0,boost:{sereno:2,cura:2,rinforzo:1},up:{},ach:{},diff:1,stats:Object.assign({},STAT0,{wx:{}}),daily:{last:'',streak:0,done:''},wd:{},ads:0,tu:{}}}
 function load(){
   let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
   const d=defState();if(!o||typeof o!=='object')return d;
@@ -260,7 +260,13 @@ function openSheet(l){
 }
 function startLevel(l,d){
   d=d===undefined?S.diff:d;root.hidden=true;sheet.hidden=true;
-  IAV.startLevel(DF.apply(l,d),{upg:upgMap(d),allow:l.allow||null});
+  const go=()=>IAV.startLevel(DF.apply(l,d),{upg:upgMap(d),allow:l.allow||null});
+  S.tu=S.tu||{};
+  if(l.id==='1-1'&&!S.tu.intro&&IAV.lesson){ // primo livello: prima le schede sulle truppe, poi il gioco guidato
+    IAV.lesson(IAV.introPages(),()=>{S.tu.intro=1;['G','A','E'].forEach(t=>S.tu[t]=1);save();go();if(IAV.tutLive)setTimeout(IAV.tutLive,900)},'Inizia il livello 1');
+    return;
+  }
+  go();
 }
 
 /* ------------------------------------------------ Arsenale: unità, potenziamenti e scorte di aiuti */
@@ -486,6 +492,7 @@ IAV.onFinish=(g,o)=>{
   const canUp=!win&&S.stats.lossRun>=2&&Object.keys(UN).some(upCan);
   if(canUp)h+=`<div class="ceNote">Hai <b>${S.perle}</b> perle e delle unità si possono ancora potenziare: con truppe più forti i nemici fanno meno paura.</div>`;
   h+=`<div class="ceBtns"></div>`;box.innerHTML=h;
+  S.tu=S.tu||{};{const nw=unlockedU.filter(t=>!S.tu[t]);if(nw.length&&IAV.lesson){nw.forEach(t=>S.tu[t]=1);save();setTimeout(()=>IAV.lesson(nw.map(t=>{const p=IAV.unitPage(t);p.t='Nuovo personaggio: '+p.t;return p}),null,'Ho capito'),900)}}
   const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=fn;bs.appendChild(b);return b};
   if(win&&ADS.on()&&perle>0){let dbl=add('▶ Raddoppia le perle (video)',true,()=>ADS.rewarded('perle doppie',ok=>{if(!ok)return;S.perle+=perle;save();dbl.disabled=true;dbl.textContent='Perle raddoppiate!';box.querySelector('.ceRew').innerHTML=pearl+'+'+perle*2;setTop()}))}
   if(canNext)add('Prossimo livello',false,()=>{$('ovEnd').hidden=true;startLevel(nx)});
