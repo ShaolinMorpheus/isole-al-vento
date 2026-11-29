@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v97 — 30 nov 2026 · Tutorial su un campo di prova
+- Tutorial guidato su una mappa di prova (nessuna vittoria/sconfitta), con riquadri illuminati e prove vere: muovi, attacca, fine turno, eruzione e cenere
+- Livello 1 della campagna: parte da qui; ogni nuovo personaggio sbloccato ha il suo mini campo di prova alla partita dopo
+- Il pulsante «Tutorial» del menu usa lo stesso campo di prova
+
 ## v96 — 30 nov 2026 · Menu iniziale: si scorre fino in fondo
 - Corretta l'altezza della schermata (padding fuori misura): la riga con la versione ora è raggiungibile
 

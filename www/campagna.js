@@ -262,8 +262,15 @@ function startLevel(l,d){
   d=d===undefined?S.diff:d;root.hidden=true;sheet.hidden=true;
   const go=()=>IAV.startLevel(DF.apply(l,d),{upg:upgMap(d),allow:l.allow||null});
   S.tu=S.tu||{};
-  if(l.id==='1-1'&&!S.tu.intro&&IAV.lesson){ // primo livello: prima le schede sulle truppe, poi il gioco guidato
-    IAV.lesson(IAV.introPages(),()=>{S.tu.intro=1;['G','A','E'].forEach(t=>S.tu[t]=1);save();go();if(IAV.tutLive)setTimeout(IAV.tutLive,900)},'Inizia il livello 1');
+  if(l.id==='1-1'&&!S.tu.intro&&IAV.practiceIntro){ // primo livello: prima il campo di prova guidato su tutte le truppe
+    S.tu.intro=1;['G','A','E'].forEach(t=>S.tu[t]=1);save();
+    IAV.practiceIntro(go);
+    return;
+  }
+  const pend=(S.tu.pend||[]).filter(t=>IAV.practiceUnit);
+  if(pend.length){ // personaggi appena sbloccati: mini campo di prova solo su di loro, uno alla volta
+    S.tu.pend=[];save();
+    const next=()=>{const t=pend.shift();if(t)IAV.practiceUnit(t,next);else go()};next();
     return;
   }
   go();
@@ -492,7 +499,7 @@ IAV.onFinish=(g,o)=>{
   const canUp=!win&&S.stats.lossRun>=2&&Object.keys(UN).some(upCan);
   if(canUp)h+=`<div class="ceNote">Hai <b>${S.perle}</b> perle e delle unità si possono ancora potenziare: con truppe più forti i nemici fanno meno paura.</div>`;
   h+=`<div class="ceBtns"></div>`;box.innerHTML=h;
-  S.tu=S.tu||{};{const nw=unlockedU.filter(t=>!S.tu[t]);if(nw.length&&IAV.lesson){nw.forEach(t=>S.tu[t]=1);save();setTimeout(()=>IAV.lesson(nw.map(t=>{const p=IAV.unitPage(t);p.t='Nuovo personaggio: '+p.t;return p}),null,'Ho capito'),900)}}
+  S.tu=S.tu||{};{const nw=unlockedU.filter(t=>!S.tu[t]);if(nw.length){nw.forEach(t=>S.tu[t]=1);S.tu.pend=(S.tu.pend||[]).concat(nw);save();for(const t of nw)box.querySelector('.ceBtns').insertAdjacentHTML('beforebegin',`<div class="ceNote">Alla prossima partita proverai <b>${UT[t].n}</b> su un campo di prova.</div>`)}}
   const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=fn;bs.appendChild(b);return b};
   if(win&&ADS.on()&&perle>0){let dbl=add('▶ Raddoppia le perle (video)',true,()=>ADS.rewarded('perle doppie',ok=>{if(!ok)return;S.perle+=perle;save();dbl.disabled=true;dbl.textContent='Perle raddoppiate!';box.querySelector('.ceRew').innerHTML=pearl+'+'+perle*2;setTop()}))}
   if(canNext)add('Prossimo livello',false,()=>{$('ovEnd').hidden=true;startLevel(nx)});

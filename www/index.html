@@ -823,7 +823,7 @@ function wavesPending(g){return !!(g.waves&&g.waves.some(w=>!w.done))}
 // Livelli «tieni le stazioni»: eliminare i nemici NON fa vincere; il computer manda altre truppe finche' non si tengono le stazioni
 function stationGoal(g){return !!(g.rules&&(!g.goal||g.goal.t==='stations')&&STATIONS.length)}
 function checkElim(g){
-  if(g.over!==null)return;
+  if(g.over!==null||g.tutor)return;
   for(const o of [0,1]){
     if(g.units.some(u=>u.o===o))continue;
     if(o===1&&wavesPending(g))continue;
@@ -1212,6 +1212,9 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:97,d:'30 nov 2026',t:'Tutorial su un campo di prova',n:[
+ 'Il tutorial ora si gioca su un campo di prova: elementi illuminati, indicazioni passo passo, prova di muovere, attaccare, fine turno ed eruzione con la cenere',
+ 'Campagna: il livello 1 parte con questo campo di prova; ogni personaggio sbloccato ha il suo mini campo di prova alla partita successiva']},
 {v:96,d:'30 nov 2026',t:'Menu iniziale: si scorre fino in fondo',n:[
  'Il menu iniziale ora arriva fino in fondo: prima gli ultimi pixel (versione) restavano sotto il bordo dello schermo e non si raggiungevano']},
 {v:95,d:'30 nov 2026',t:'Tutorial completo, legenda e menu piu\u2019 chiari',n:[
@@ -1996,6 +1999,80 @@ function introPages(){
     {t:'Nuovi personaggi in arrivo',p:['Nel corso della campagna sbloccherai nuovi personaggi, uno dopo l’altro.','Ogni volta che ne sblocchi uno ti spiegherò come si usa e che effetti ha, con una breve scheda solo su di lui.','Ora hai Guerriero, Arciere ed Esploratore: proviamo il primo livello!']}
   ];
 }
+/* --- campo di prova: tutorial guidato su una mappa piccola, senza vincere ne' perdere nulla --- */
+const PRMAP=['MF.2.FM','.......','.S.F.S.','L..F.V.','L.....F','..F.F..','.......','..F1F..','.......'];
+const pu=t=>g.units.find(u=>u.o===0&&u.t===t),pe=()=>g.units.find(u=>u.o===1),
+  mine=()=>g.units.filter(u=>u.o===0).map(u=>({x:u.x,y:u.y})),
+  hit=()=>!g.units.some(u=>u.o===1)||g.units.some(u=>u.o===1&&u.hp<mhp(u)),
+  ashCells=()=>[VOL,...[[1,0],[-1,0],[0,1],[0,-1]].map(d=>({x:VOL.x+d[0],y:VOL.y+d[1]}))];
+function practice(types,steps,done,opt){
+  opt=opt||{};
+  const P=types.map((t,i)=>[t,[3,2,4][i]||3,[6,6,6][i]||6]);
+  const def={id:'prova',name:'Campo di prova',map:PRMAP,p:P,e:[['G',2,4,{mode:'guard',wake:1,anchor:[2,4]}]].concat(opt.e||[]),coins:[opt.coins===undefined?4:opt.coins,0],rounds:99,erupt:2,ai:{mode:'guard',wake:1},rules:{norec:false,eNoRec:true,eBonus:0},goal:{t:'reach',cells:[]},seed:7,weather:{seq:['sereno','sereno','sereno','sereno']}};
+  $('ovStart').hidden=true;$('ovEnd').hidden=true;$('ovRec').hidden=true;$('ovRf').hidden=true;$('ovPause').hidden=true;$('ovLesson').hidden=true;
+  tutEnd();
+  strikes.length=0;ghosts.length=0;vfx.length=0;uoff.clear();shake=0;rbT=0;
+  g=newLevel(def,{});g.camp=null;g.tutor=1;g.rf=null;lastSeed=0;sel=null;inspect=null;tinfo=null;busy=false;started=true;
+  if(opt.hurt){const u=pu(opt.hurt);if(u)u.hp=Math.max(1,u.hp-5)}
+  size();camFit();refreshUI();
+  tutStart(steps,()=>{started=false;done&&done()});
+}
+function introSteps(){
+  const cap=(t,txt,x)=>Object.assign({t:txt},x||{});
+  return [
+    cap(0,'Benvenuto! Questo è un campo di prova: qui puoi provare tutto senza perdere niente. Ti spiego ogni cosa e ti faccio provare; tocca «Avanti» per proseguire.'),
+    cap(0,'Questi sono i tuoi tre personaggi (riquadro dorato): Guerriero, Arciere ed Esploratore. Le tue unità sono quelle color oro.',{tiles:mine}),
+    cap(0,'Questo è un nemico: ha i colori blu. Il computer ha unità come le tue e le muove quando finisci il turno.',{tiles:()=>g.units.filter(u=>u.o===1).map(u=>({x:u.x,y:u.y}))}),
+    cap(0,'Le due caselle cerchiate sono le stazioni meteo. Nella campagna molti livelli si vincono tenendole entrambe per alcuni round; ognuna ti dà anche +1 moneta a ogni round.',{tiles:()=>[...STATIONS]}),
+    cap(0,'GUERRIERO: è la prima linea. 10 vita, attacco 4, 2 passi, colpisce solo da vicino e contrattacca chi lo attacca. Tocca il Guerriero per sceglierlo.',{inter:1,tiles:()=>[pu('G')].filter(Boolean),done:()=>!!sel&&sel.t==='G'}),
+    cap(0,'Le caselle chiare sono dove può andare: tocca una per muoverlo. Un albero del bosco (cerchiato) costa 2 passi invece di 1.',{inter:1,tiles:()=>[{x:2,y:5},{x:4,y:5}],done:()=>{const u=pu('G');return !u||u.px!==undefined}}),
+    cap(0,'ARCIERE: colpisce da 2 caselle di distanza (vita 6, attacco 4). Tocca l’Arciere.',{inter:1,tiles:()=>[pu('A')].filter(Boolean),done:()=>!!sel&&sel.t==='A'}),
+    cap(0,'Il nemico col riquadro giallo-arancio che pulsa è a tiro: toccalo per attaccare. Da 2 caselle non può contrattaccare! Sotto di lui: numero rosso = danno che fai, arancio = contrattacco che subiresti.',{inter:1,tiles:()=>g.units.filter(u=>u.o===1).map(u=>({x:u.x,y:u.y})),done:hit}),
+    cap(0,'ESPLORATORE: velocissimo (4 passi) ma fragile (vita 6, attacco 3). Ottimo per arrivare per primo alle stazioni. Tocca l’Esploratore e muovilo dove vuoi.',{inter:1,tiles:()=>[pu('E')].filter(Boolean),done:()=>{const u=pu('E');return !u||u.px!==undefined}}),
+    cap(0,'Hai cambiato idea? «Annulla» riporta l’unità dov’era, finché non attacca. Con la nebbia non funziona.',{dom:'bUndo',dock:'top'}),
+    cap(0,'In alto a sinistra: il meteo di questo round e, sotto, quello del round dopo («Poi»). Il vento spinge, la pioggia rallenta e indebolisce chi tira da lontano, la nebbia nasconde, il gelo apre i laghi.',{dom:'wbox'}),
+    cap(0,'Tocca la «i» quando vuoi rileggere meteo, terreno e simboli: è la legenda sempre a portata di mano.',{dom:'bWi'}),
+    cap(0,'Le monete si vedono qui: ne ricevi ogni round e più ne hai più unità puoi reclutare.',{dom:'coins'}),
+    cap(0,'«Recluta» apre la lista delle unità: accanto a ognuna c’è il costo in monete. L’unità appare sulla tua base e agisce dal turno dopo.',{dom:'bRec'}),
+    cap(0,'Ogni 3 round ricevi anche un rinforzo gratuito: scegli una tra due unità (uguali per te e per il computer).'),
+    cap(0,'Il VULCANO (cerchiato) erutta ogni pochi round: ferisce chi gli sta vicino (−3 a 1 casella, −1 a 2). Qui erutterà a fine round 2: stai lontano!',{tiles:()=>[VOL]}),
+    cap(0,'Quando hai finito di muovere, tocca «Fine turno»: poi gioca il computer. Provaci!',{inter:1,dom:'bEnd',dock:'top',done:()=>g.round>=2}),
+    cap(0,'Siamo al round 2. Tocca ancora «Fine turno»: a fine round il vulcano erutta.',{inter:1,dom:'bEnd',dock:'top',done:()=>g.round>=3}),
+    cap(0,'Ecco la CENERE: le 4 caselle cerchiate attorno al vulcano sono diventate terra grigia e fumante. Costano 2 passi per muoversi e scottano (−1) per un round.',{tiles:ashCells}),
+    cap(0,'Hai visto tutto! Nella campagna nuovi personaggi si sbloccheranno strada facendo: ognuno avrà il suo breve campo di prova. Buona fortuna!',{last:1})
+  ];
+}
+const UNIT_TRY={
+  G:'Muovilo accanto al nemico e attaccalo: contrattaccherà.',
+  K:'Ha molti passi: arriva accanto al nemico e colpiscilo. Occhio: bosco e cenere gli costano 3 passi.',
+  W:'Colpisci il nemico da 2 caselle: lo spinge indietro; se dietro c’è un ostacolo il colpo fa +1 danno.',
+  L:'Attaccalo da vicino con un alleato e guarda: chi lo attacca viene contrattaccato con tutta la sua forza.',
+  B:'Colpisce da 3 caselle di distanza: attacca il nemico da lontano.',
+};
+function unitSteps(t){
+  const u=UT[t],tips=TIPS[t]||[u.d];
+  const tp=()=>({x:pu(t)&&pu(t).x,y:pu(t)&&pu(t).y});
+  const st=[
+    {t:'NUOVO PERSONAGGIO: '+u.n+'! Vita '+u.hp+', attacco '+u.atk+', passi '+u.mv+', gittata '+u.rg+', costo '+u.cost+' monete. Lo provi qui sul campo di prova.',tiles:()=>[pu(t)].filter(Boolean)},
+    {t:tips.join(' '),tiles:()=>[pu(t)].filter(Boolean)},
+    {t:'Tocca '+u.n+' per sceglierlo.',inter:1,tiles:()=>[pu(t)].filter(Boolean),done:()=>!!sel&&sel.t===t}
+  ];
+  if(t==='H'){
+    st.push({t:'Il Guaritore cura le unità amiche vicine a lui a inizio turno. Il Guerriero qui è ferito: lascialo accanto al Guaritore e tocca «Fine turno».',inter:1,tiles:()=>[pu('G')].filter(Boolean),dom:'bEnd',dock:'top',done:()=>{const a=pu('G');return !a||a.hp>5}});
+  }else if(t==='R'){
+    st.push({t:'Le unità amiche vicino a lui fanno 1 passo in più. Tocca il Guerriero: guarda quanti passi ha ora rispetto al normale (2).',inter:1,tiles:()=>[pu('G')].filter(Boolean),done:()=>!!sel&&sel.t==='G'});
+  }else{
+    st.push({t:UNIT_TRY[t]||'Muovilo e attacca il nemico col riquadro giallo-arancio.',inter:1,tiles:()=>g.units.filter(a=>a.o===1).map(a=>({x:a.x,y:a.y})),done:hit});
+  }
+  st.push({t:'Ottimo! Ora conosci '+u.n+'. Puoi usarlo quando vuoi dall’Arsenale della campagna.',last:1});
+  return st;
+}
+function practiceIntro(done){practice(['G','A','E'],introSteps(),done)}
+function practiceUnit(t,done){
+  const ex=(t==='H'||t==='R')?['G']:[];
+  practice([t].concat(ex),unitSteps(t),done,{hurt:t==='H'?'G':null,coins:0});
+}
+
 let ls=null;
 function lessonRender(){
   const p=ls.pages[ls.i];
@@ -2012,8 +2089,8 @@ $('lsNext').onclick=()=>{if(!ls)return;if(ls.i>=ls.pages.length-1){lessonClose()
 $('lsSkip').onclick=lessonClose;
 let tut=null,tutSeen=false;
 function tutRender(){
-  const st=TUT[tut.i],b=$('tutNext');
-  $('tutN').textContent=(tut.i+1)+' di '+TUT.length;
+  const st=tut.S[tut.i],b=$('tutNext');
+  $('tutN').textContent=(tut.i+1)+' di '+tut.S.length;
   $('tutT').textContent=typeof st.t==='function'?st.t():st.t;
   b.textContent=st.last?'Inizia a giocare':st.inter?'Salta passo':'Avanti';
   b.classList.toggle('alt',!!st.inter);
@@ -2022,7 +2099,7 @@ function tutRender(){
 }
 function tutLayout(){
   if(!tut)return;
-  const st=TUT[tut.i],card=$('tutCard'),hole=$('tutHole');
+  const st=tut.S[tut.i],card=$('tutCard'),hole=$('tutHole');
   const top=st.dock==='top',r=document.querySelector(top?'.top':'.foot').getBoundingClientRect();
   card.style.left=r.left+'px';card.style.width=r.width+'px';card.style.minHeight=r.height+'px';
   if(top){card.style.top=r.top+'px';card.style.bottom='auto'}
@@ -2033,14 +2110,15 @@ function tutLayout(){
     hole.style.width=(e.width+8)+'px';hole.style.height=(e.height+8)+'px';
   }else hole.hidden=true;
 }
-function tutStart(){tut={i:0};while(tut.i<TUT.length-1&&TUT[tut.i].skip&&TUT[tut.i].skip())tut.i++;$('tutVeil').hidden=false;$('tutCard').hidden=false;tutRender()}
+function tutStart(S,done){tut={i:0,S:S||TUT,done:done||null};while(tut.i<tut.S.length-1&&tut.S[tut.i].skip&&tut.S[tut.i].skip())tut.i++;$('tutVeil').hidden=false;$('tutCard').hidden=false;tutRender()}
 function tutEnd(){
   if(!tut)return;
   tut=null;tutSeen=true;LS.set('isole-tut','1');
   $('tutVeil').hidden=true;$('tutCard').hidden=true;$('tutHole').hidden=true;
 }
-function tutNext(){if(!tut)return;if(tut.i>=TUT.length-1){tutEnd();return}tut.i++;while(tut.i<TUT.length-1&&TUT[tut.i].skip&&TUT[tut.i].skip())tut.i++;tutRender()}
-function tutCheck(){if(tut&&TUT[tut.i].done&&TUT[tut.i].done())tutNext()}
+function tutFinish(){const d=tut&&tut.done;tutEnd();if(d)setTimeout(d,60)}
+function tutNext(){if(!tut)return;if(tut.i>=tut.S.length-1){tutFinish();return}tut.i++;while(tut.i<tut.S.length-1&&tut.S[tut.i].skip&&tut.S[tut.i].skip())tut.i++;tutRender()}
+function tutCheck(){if(tut&&tut.S[tut.i].done&&tut.S[tut.i].done())tutNext()}
 let toastT=0;
 function toast(t,ms=1400){ms=Math.max(ms,4500);const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),fast?10:ms)}
 
@@ -2058,7 +2136,7 @@ function rfSheet(){
   $('rfNote').textContent='Un rinforzo gratuito: scegli una delle due unità. La scelta è la stessa per te e per il computer ('+WE[wNow(g).t].n.toLowerCase()+' in questo round). Compare sulla base e agisce dal turno dopo.';
 }
 function rfCheck(){
-  if(g.rf&&!g.rf.done[0]&&g.turn===0&&!busy&&g.over===null&&started&&$('ovRf').hidden&&$('ovStart').hidden&&$('ovEnd').hidden){rfSheet();$('ovRf').hidden=false}
+  if(!g.tutor&&g.rf&&!g.rf.done[0]&&g.turn===0&&!busy&&g.over===null&&started&&$('ovRf').hidden&&$('ovStart').hidden&&$('ovEnd').hidden){rfSheet();$('ovRf').hidden=false}
 }
 function recSheet(){
   const l=$('recList');l.innerHTML='';
@@ -3178,10 +3256,10 @@ function draw(ts){
       ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=2;ctx.stroke();}
   }
   // tutorial: cerchi dorati sulle caselle di cui si parla
-  if(tut&&TUT[tut.i].tiles){
+  if(tut&&tut.S[tut.i].tiles){
     const pulse=.55+.45*Math.sin(tick*5);
     ctx.lineWidth=4;ctx.strokeStyle=`rgba(242,184,75,${pulse.toFixed(3)})`;
-    for(const t of TUT[tut.i].tiles()){rr(...faceR(t.x,t.y,1),8);ctx.stroke()}
+    for(const t of tut.S[tut.i].tiles()){rr(...faceR(t.x,t.y,1),8);ctx.stroke()}
   }
   // anteprima del vento: dove finiranno le unità a fine round
   if(started&&g.over===null&&w.t==='vento'){
@@ -3411,7 +3489,7 @@ function undoMove(){
 const SAVEK='isole-save',SAVEKC='isole-save-camp';
 const saveKey=x=>x&&x.camp?SAVEKC:SAVEK;
 function saveGame(){
-  if(!started||g.over!==null||g.turn!==0)return;
+  if(!started||g.over!==null||g.turn!==0||g.tutor)return;
   try{const c=Object.assign({},g,{ev:[],fx:[],trail:[]});LS.set(saveKey(g),JSON.stringify({g:c,level}))}catch(e){}
 }
 function clearSave(k){try{LS.set(k||SAVEK,'')}catch(e){}}
@@ -3467,7 +3545,7 @@ function musLabel(){$('bMus').textContent='Musica: '+(MUS?'accesa':'spenta')}
 musLabel();
 function sndLabel(){$('bSnd').textContent='Suoni: '+(SND?'accesi':'spenti')}
 sndLabel();contButton();
-$('bTut').onclick=()=>startGame(true);
+$('bTut').onclick=()=>practiceIntro(()=>{started=false;$('ovStart').hidden=false;contButton()});
 $('bG3').onclick=()=>{G3=!G3;LS.set('isole-g3',G3?'1':'0');g3Label()};
 const LOOKN=['a caselle separate','continuo','continuo + linee sottili','continuo + sfumature','continuo e variato','tutt’uno (sfumato)','caselle separate su prato unico'];
 $('bLook').onclick=()=>{LOOK=(LOOK+1)%7;LS.set('isole-look',String(LOOK));lookLabel()};
@@ -3508,7 +3586,7 @@ $('bLog').onclick=()=>{if(!SHOW_LOG)return;logBuild();$('ovLog').hidden=false};
 $('bLogClose').onclick=()=>{$('ovLog').hidden=true};
 $('bAgain').onclick=()=>{$('seedIn').value='';startGame(false,0)};
 $('tutNext').onclick=tutNext;
-$('tutSkip').onclick=tutEnd;
+$('tutSkip').onclick=tutFinish;
 try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#ovStart button,#ovStart summary,#ovPause button,#ovEnd button,#ovRf button'))sfx('tap')},true);
 $('bMenu').onclick=()=>{$('ovEnd').hidden=true;buildSeg();contButton();$('ovStart').hidden=false;if(window.IAV&&IAV.onMenu)IAV.onMenu()};
@@ -3561,7 +3639,7 @@ legend();buildSeg();size();refreshUI();requestAnimationFrame(draw);
 
 /* ponte verso la campagna (campagna.js): il motore resta qui, la campagna lo usa soltanto da fuori */
 window.IAV={
-  lesson,introPages,unitPage,tutLive:()=>tutStart(),
+  lesson,introPages,unitPage,practiceIntro,practiceUnit,tutLive:()=>tutStart(),
   UT,AI_LEVELS,WE,startLevel,mhp,newLevel,aiStep,endTurn,
   get g(){return g},get started(){return started},
   resume:()=>resumeGame(SAVEKC),
@@ -3878,7 +3956,7 @@ window.Isole={setLook:(n)=>{LOOK=n;LS.set('isole-look',String(n))},
   setWeather:(t,d)=>{g.wx[g.round-1]={t,dir:d||null};refreshUI()},
   start:()=>{$('bPlay').click()},
   newGame:s=>{g=freshGame(s);sel=null;inspect=null;tinfo=null;busy=false;refreshUI()},
-  setLevel:k=>{level=k;buildSeg()},undo:undoMove,tut:()=>tut?{i:tut.i,n:TUT.length}:null,anim:()=>({strikes:strikes.length,ghosts:ghosts.length,vfx:vfx.length}),changelog:()=>CHANGELOG,cam:()=>({z:cam.z,fit:cam.fit,ox:lay.ox,oy:lay.oy,cs:lay.cs,cw:lay.cw,ch:lay.ch}),
+  setLevel:k=>{level=k;buildSeg()},undo:undoMove,tut:()=>tut?{i:tut.i,n:tut.S.length}:null,anim:()=>({strikes:strikes.length,ghosts:ghosts.length,vfx:vfx.length}),changelog:()=>CHANGELOG,cam:()=>({z:cam.z,fit:cam.fit,ox:lay.ox,oy:lay.oy,cs:lay.cs,cw:lay.cw,ch:lay.ch}),
   sim:(seed,maxSteps)=>{ // computer contro computer, senza disegno
     const G=newGame(seed);let n=0;
     while(G.over===null&&n++<maxSteps){
