@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v90 — 29 nov 2026 · Fine livello: tasto sempre raggiungibile
+- Finestra di fine livello scorrevole dentro la cornice (tasto «Prossimo livello» non tagliato su iPhone); finestre alte come lo schermo reale
+
 ## v89 — 29 nov 2026 · Bozza: torna il terreno di prima
 - Bozza: ripristinato il terreno a caselle nitido; il terreno continuo a zone resta solo come prova (pulsante aspetto)
 
