@@ -1073,6 +1073,9 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:78,d:'29 nov 2026',t:'Nemici visibili dall\u2019inizio',n:[
+  'Nei livelli «resisti» la prima ondata nemica è già in campo al round 1: non compare più solo dopo il tuo primo turno',
+]},
 {v:77,d:'29 nov 2026',t:'Storia più coerente',n:[
   'Rosa dei Venti, Mira e Compagnia dell’Alba entrano nei testi dei livelli',
   'Il drago ferito fugge sempre (3-3, 7-7, 10-8, 10-10): non muore mai e tornerà nella stagione 2',
@@ -2921,7 +2924,7 @@ function startLevel(def,opt){
   $('ovStart').hidden=true;$('ovEnd').hidden=true;$('ovRec').hidden=true;$('ovRf').hidden=true;$('ovPause').hidden=true;
   tutEnd();
   strikes.length=0;ghosts.length=0;vfx.length=0;uoff.clear();shake=0;rbT=0;
-  g=newLevel(def,opt);lastSeed=0;sel=null;inspect=null;tinfo=null;busy=false;started=true;
+  g=newLevel(def,opt);spawnWaves(g);g.waveN=0;lastSeed=0;sel=null;inspect=null;tinfo=null;busy=false;started=true;
   cv.setAttribute('aria-label','Campo di gioco, '+W+' colonne per '+H+' righe. Pizzica per ingrandire, trascina per spostarti.');
   size();camFit();saveGame();
   setTimeout(()=>weatherCue(true),700);

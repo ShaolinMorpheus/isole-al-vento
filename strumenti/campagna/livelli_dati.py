@@ -301,3 +301,10 @@ WORLDS = WORLDS + WORLDS_B
 SPECS = SPECS + SPECS_B
 from livelli_creature import applica
 SPECS = applica(SPECS)
+
+# la prima ondata arriva gia' al round 1: il giocatore vede i nemici fin dall'inizio
+for _s in SPECS:
+    _w = _s.get('waves') if isinstance(_s, dict) else None
+    if _w and min(x['r'] for x in _w) >= 2:
+        for x in _w:
+            if x['r'] == min(y['r'] for y in _w): x['r'] = 1; break

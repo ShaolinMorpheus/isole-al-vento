@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v78 — 29 nov 2026 · Nemici visibili dall’inizio
+- Livelli «resisti»: la prima ondata è già in campo al round 1
+
 ## v77 — 29 nov 2026 · Storia più coerente
 - Rosa dei Venti, Mira e Compagnia dell’Alba nei testi dei livelli
 - Drago ferito fugge sempre (3-3, 7-7, 10-8, 10-10)
