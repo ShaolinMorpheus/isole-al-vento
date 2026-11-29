@@ -1073,6 +1073,9 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:88,d:'29 nov 2026',t:'Bozza: bordi delle zone a ciuffi, neve e cenere',n:[
+ 'Bozza: i confini fra le zone usano le fasce di transizione di Muse (bordo irregolare a ciuffi invece di una semplice sfumatura)',
+ 'Bozza: con la neve le zone diventano innevate, nei livelli con vulcano diventano di cenere']},
 {v:87,d:'29 nov 2026',t:'Bozza: terreno a zone con le texture di Muse',n:[
  'Bozza: zone di terra, sabbia, pietra, erba secca e fango con texture nuove di Muse, con confini irregolari',
  'Bozza: nuovi dettagli sul prato (fiori di sei colori, ciuffi, sassi, foglie secche, radici, crepe, ciottoli) scelti in base alla zona',
@@ -2057,7 +2060,7 @@ function groundDraw(c0,gelo,nebbia,seen,noGrid){
       const S=cs*(1.7+rn(i*7+901)*.9);c0.save();c0.translate(cx(0)+rn(i*7+902)*W*cs,cy(0)+rn(i*7+903)*H*fh);c0.rotate(rn(i*7+904)*6.283);c0.globalAlpha=.8;c0.drawImage(t,-S/2,-S/2,S,S);c0.restore()}
     // zone di terreno diverse: poche e grandi, lontane da basi e vulcano
     const zones=[['terreno_sabbia_',3,2],['terreno_terra_',3,2],['terreno_erbasecca_',3,3],['terreno_sassi_',3,1],['terreno_fango_',2,1]];
-    let zi=0;if(!(ZS.ok&&!gelo))for(const[nm0,nv,cnt]of zones)for(let j=0;j<Math.max(1,Math.round(cnt*W*H/117));j++){zi++;
+    let zi=0;if(!ZS.ok)for(const[nm0,nv,cnt]of zones)for(let j=0;j<Math.max(1,Math.round(cnt*W*H/117));j++){zi++;
       const px=.8+rn(zi*11+1)*(W-1.6),py=.8+rn(zi*11+2)*(H-1.6);if(!free(px,py,2.3))continue;
       const nm=nm0+'abc'[Math.floor(rn(zi*11+3)*nv)],S=cs*(1.9+rn(zi*11+4)*1.1),t=fc(nm,cs*dpr*2.5,.22);if(!t)continue;
       c0.save();c0.translate(cx(0)+px*cs,cy(0)+py*fh);c0.rotate(rn(zi*11+5)*6.283);c0.globalAlpha=nm0==='terreno_sassi_'?.75:.92;c0.drawImage(t,-S/2,-S/2,S,S);c0.restore()}
@@ -2065,7 +2068,7 @@ function groundDraw(c0,gelo,nebbia,seen,noGrid){
     for(const c of cells){if(!c.nm||!c.nm.startsWith('lago')||c.nm.startsWith('lago_m'))continue;const h=hh(c.x+5,c.y+9),im=GT.im['bordo_sabbia_lago_'+((h&1)?'a':'b')];if(!im)continue;
       const S=cs*2.25;c0.save();c0.translate(cx(c.x)+cs/2,cy(c.y)+fh/2);c0.rotate(((h>>1)&3)*Math.PI/2);c0.drawImage(im,-S/2,-S/2,S,S);c0.restore()}
   }
-  zsLoad();if(ZS.ok&&!gelo)zsZones(c0,cs,fh,dpr);
+  zsLoad();if(ZS.ok)zsZones(c0,cs,fh,dpr,gelo);
   // 2) laghi, ghiaccio, cenere, vulcano, basi: sfumati sopra l'erba
   const wb=window.LAGO16&&!(nebbia&&!window.FOGFX); // laghi di Muse: li disegna drawWaterBodies sopra il prato
   for(const c of cells){const nm=c.nm;if(!nm||nm.startsWith('prato')||nm.startsWith('bosco')||nm.startsWith('monte')||nm.startsWith('stazione')||(wb&&nm.startsWith('lago_m')))continue;
@@ -2101,11 +2104,12 @@ function groundDraw(c0,gelo,nebbia,seen,noGrid){
 // TERRENO A ZONE (Muse): campo continuo di zone (erba secca, terra, sabbia, pietra, fango) riempite con texture senza cuciture + sprite di dettaglio
 const ZS={im:{},ok:false,lk:false};
 const ZSTEX=['erbasecca_a','erbasecca_b','erbasecca_c','terra_a','terra_b','terra_c','sabbia_a','sabbia_b','sabbia_c','pietra_a','pietra_b','pietra_c','fango_a','fango_b'];
+const ZSTR=['trans_erba_terra','trans_erba_pietra','trans_erba_sabbia','trans_erba_erbasecca'],ZSEX=['erba_neve_a','erba_neve_b','erba_neve_c','terra_neve_a','pietra_neve_a','erba_cenere_a','erba_cenere_b','erba_cenere_c','terra_cenere_a','pietra_cenere_a'];
 const ZSSPR=['ciuffo_alto_a','ciuffo_alto_b','ciuffo_alto_c','ciuffo_basso_a','ciuffo_basso_b','ciuffo_basso_c','fiore_a','fiore_b','fiore_c','fiore_d','fiore_e','fiore_f','sasso_piccolo_a','sasso_piccolo_b','sasso_piccolo_c','sasso_piccolo_d','sasso_medio_a','sasso_medio_b','sasso_medio_c','foglie_secche_a','foglie_secche_b','foglie_secche_c','crepe_terra_a','crepe_terra_b','crepe_terra_c','radici_a','radici_b','ciottoli_a','ciottoli_b','ciottoli_c'];
 function zsLoad(){
   if(ZS.lk)return;ZS.lk=true;
-  for(const n of ZSTEX.concat(ZSSPR)){const im=new Image();im.onload=()=>{ZS.im[n]=im;
-    if(!ZS.ok&&ZSTEX.every(k=>ZS.im[k])){ZS.ok=true;try{GCACHE.clear();G1K='';GOFFK=''}catch(e){}}};
+  let tmr=0;for(const n of ZSTEX.concat(ZSTR,ZSEX,ZSSPR)){const im=new Image();im.onload=()=>{ZS.im[n]=im;
+    if(ZSTEX.every(k=>ZS.im[k])&&ZSTR.every(k=>ZS.im[k])){ZS.ok=true;clearTimeout(tmr);tmr=setTimeout(()=>{try{GCACHE.clear();G1K='';GOFFK=''}catch(e){}},400)}};
     im.src='assets/terreno-v2/zone/'+n+'.png'}
 }
 function zsField(){
@@ -2122,19 +2126,36 @@ function zsField(){
   };
   zsField.k=sig;zsField.f=f;return f;
 }
-function zsZones(c0,cs,fh,dpr){
+function zsTA(nm){ // alfa di una fascia di transizione (letta una volta)
+  if(zsTA.c&&zsTA.c[nm])return zsTA.c[nm];zsTA.c=zsTA.c||{};
+  const im=ZS.im[nm];if(!im)return null;const c=document.createElement('canvas');c.width=c.height=512;const q=c.getContext('2d');q.drawImage(im,0,0,512,512);
+  const d=q.getImageData(0,0,512,512).data,a=new Uint8Array(512*512);for(let i=0;i<a.length;i++)a[i]=d[i*4+3];return zsTA.c[nm]=a;
+}
+function zsZones(c0,cs,fh,dpr,gelo){
   const f=zsField(),R=Math.min(dpr*1.0,Math.floor(4096/Math.max(W,H)/cs)||1),w=Math.ceil(W*cs*R),h=Math.ceil(H*fh*R),cp=cs*R,cph=fh*R;
-  const MR=10,mw=W*MR,mh=H*MR,mk=(a,b)=>{const c=document.createElement('canvas');c.width=a;c.height=b;return c};
-  const order=[['secca','erbasecca',.55,[.85,2.4]],['terra','terra',.6,[.9,2.6]],['sabbia','sabbia',.6,[.8,2.8]],['pietra','pietra',.6,[1,2.2]],['fango','fango',.55,[.85,2.6]]];
+  const MR=10,HR=28,mw=W*MR,mh=H*MR,hw=W*HR,hh2=H*HR,mk=(a,b)=>{const c=document.createElement('canvas');c.width=a;c.height=b;return c};
+  const mode=gelo?'neve':VOL?'cenere':'norm';
+  const N={norm:{secca:'erbasecca',terra:'terra',sabbia:'sabbia',pietra:'pietra',fango:'fango'},neve:{secca:'erba_neve',terra:'terra_neve',pietra:'pietra_neve'},cenere:{secca:'erba_cenere',terra:'terra_cenere',pietra:'pietra_cenere'}}[mode];
+  const TR={secca:'trans_erba_erbasecca',terra:'trans_erba_terra',sabbia:'trans_erba_sabbia',pietra:'trans_erba_pietra',fango:'trans_erba_terra'};
+  const order=[['secca',.9,[.85,2.4]],['terra',.95,[.9,2.6]],['sabbia',.95,[.8,2.8]],['pietra',.95,[1,2.2]],['fango',.9,[.85,2.6]]];
   const hf=(x,y)=>{let n=(Math.imul(x,374761393)+Math.imul(y,668265263))>>>0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)%1000/1000};
-  for(const[key,nm,al,sz]of order){
+  for(const[key,al,sz]of order){
+    const nm=N[key];if(!nm)continue;
+    const ta=zsTA(TR[key]);if(!ta)continue;
     const mm=mk(mw,mh),mq=mm.getContext('2d'),id=mq.createImageData(mw,mh);let any=false;
-    for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){const v=f((x+.5)/MR,(y+.5)/MR)[key],j=(v>0&&v<1)?(hf(x,y)-.5)*.22:0,a=Math.max(0,Math.min(1,v+j));if(a>0)any=true;const i=(y*mw+x)*4;id.data[i]=id.data[i+1]=id.data[i+2]=255;id.data[i+3]=Math.round(a*255)}
+    for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){const v=f((x+.5)/MR,(y+.5)/MR)[key],a=Math.max(0,Math.min(1,v));if(a>0)any=true;const i=(y*mw+x)*4;id.data[i]=id.data[i+1]=id.data[i+2]=255;id.data[i+3]=Math.round(a*255)}
     if(!any)continue;mq.putImageData(id,0,0);
+    // mappa morbida ad alta risoluzione: la «profondita'» nella zona decide quale riga della fascia di transizione si legge (bordo irregolare a ciuffi)
+    const hm=mk(hw,hh2),hq=hm.getContext('2d');hq.imageSmoothingQuality='high';hq.filter='blur('+(HR*.42).toFixed(1)+'px)';hq.drawImage(mm,0,0,hw,hh2);hq.filter='none';
+    const hd=hq.getImageData(0,0,hw,hh2),dd=hd.data,k=512/(HR*2.4);
+    for(let y=0;y<hh2;y++)for(let x=0;x<hw;x++){const i=(y*hw+x)*4,m=dd[i+3]/255;let A;
+      if(m>=.96)A=255;else if(m<=.03)A=0;else{const row=Math.min(511,Math.max(0,Math.round(250+(1-m)*180))),tx=(Math.floor(x*k+y*.37*k)%512+512)%512;A=ta[row*512+tx]}
+      dd[i]=dd[i+1]=dd[i+2]=255;dd[i+3]=A}
+    hq.putImageData(hd,0,0);
     const T=mk(w,h),tq=T.getContext('2d');
-    sz.forEach((k,li)=>{const im=ZS.im[nm+'_'+'abc'[li%3]];if(!im)return;const L=mk(w,h),lq=L.getContext('2d'),pt=lq.createPattern(im,'repeat');pt.setTransform(new DOMMatrix().translate(li*cp*.37,li*cph*.53).scale(cp*k/im.width));lq.fillStyle=pt;lq.fillRect(0,0,w,h);tq.globalAlpha=li===0?1:.45;tq.drawImage(L,0,0)});
-    tq.globalAlpha=1;tq.globalCompositeOperation='destination-in';tq.imageSmoothingQuality='high';tq.filter='blur('+(cp*.035).toFixed(1)+'px)';tq.drawImage(mm,0,0,w,h);tq.filter='none';
-    c0.save();c0.globalAlpha=al+.35>1?1:al+.35;c0.drawImage(T,cx(0),cy(0),W*cs,H*fh);c0.restore();
+    sz.forEach((kk,li)=>{const im=ZS.im[nm+'_'+'abc'[li%3]]||ZS.im[nm+'_a'];if(!im)return;const L=mk(w,h),lq=L.getContext('2d'),pt=lq.createPattern(im,'repeat');pt.setTransform(new DOMMatrix().translate(li*cp*.37,li*cph*.53).scale(cp*kk/im.width));lq.fillStyle=pt;lq.fillRect(0,0,w,h);tq.globalAlpha=li===0?1:.45;tq.drawImage(L,0,0)});
+    tq.globalAlpha=1;tq.globalCompositeOperation='destination-in';tq.imageSmoothingQuality='high';tq.drawImage(hm,0,0,w,h);
+    c0.save();c0.globalAlpha=al;c0.drawImage(T,cx(0),cy(0),W*cs,H*fh);c0.restore();
   }
 }
 function zsSprites(c0,cs,fh,gelo){

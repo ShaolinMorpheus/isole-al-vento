@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v88 — 29 nov 2026 · Bozza: bordi delle zone a ciuffi, neve e cenere
+- Bozza: confini delle zone con le fasce di transizione di Muse; versioni neve (meteo gelo) e cenere (livelli col vulcano) delle zone
+
 ## v87 — 29 nov 2026 · Bozza: terreno a zone con le texture di Muse
 - Bozza: zone di terra, sabbia, pietra, erba secca e fango (texture Muse) e nuovi dettagli scelti per zona; erba verde invariata
 
