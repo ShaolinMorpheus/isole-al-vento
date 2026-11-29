@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v89 — 29 nov 2026 · Bozza: torna il terreno di prima
+- Bozza: ripristinato il terreno a caselle nitido; il terreno continuo a zone resta solo come prova (pulsante aspetto)
+
 ## v88 — 29 nov 2026 · Bozza: bordi delle zone a ciuffi, neve e cenere
 - Bozza: confini delle zone con le fasce di transizione di Muse; versioni neve (meteo gelo) e cenere (livelli col vulcano) delle zone
 
