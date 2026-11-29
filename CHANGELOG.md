@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v82 — 29 nov 2026 · Laghi senza quadrati chiari
+- Il prato attorno ai laghi di Muse viene tolto: sotto resta il prato vero del campo, anche negli spazi tra le caselle
+
 ## v81 — 29 nov 2026 · Laghi uniti e in movimento
 - Le caselle d'acqua vicine si fondono (niente spazi tra una e l'altra) e l'acqua si muove piano
 
