@@ -22,6 +22,7 @@
     if(quiet())return;
     if(!SND||!w)return _wx(w);
     var n='w_'+(['pioggia','vento','gelo','nebbia'].indexOf(w.t)>=0?w.t:'sereno');
+    if(n==='w_sereno'||n==='w_gelo')return _wx(w); // i campioni con cinguettii e tintinnii acuti suonavano da allarme
     if(!B[n])return _wx(w);
     duck(5);play(n);
   };
