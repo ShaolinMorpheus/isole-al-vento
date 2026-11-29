@@ -80,3 +80,13 @@ body.gpui .stat .c img{width:18px;height:18px;vertical-align:-4px}
 @keyframes cswell{from{transform:translate(-8px,0) scale(1.02)}to{transform:translate(8px,5px) scale(1.02)}}
 @keyframes cbob1{from{transform:translate(0,-3px)}to{transform:translate(5px,3px)}}
 @keyframes cbob2{from{transform:translate(0,-4px) rotate(-.25deg)}to{transform:translate(-4px,4px) rotate(.25deg)}}
+
+/* Bozza: schermo piu' grande per la mappa (HUD compatto), minimappa e frecce */
+body.bzc .wbox .wd{display:none}
+body.bzc .top{gap:4px}
+body.bzc #info{height:50px}
+body.bzc #info .sub{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+body.bzc #tools{min-height:34px}
+body.bzc #zoomBox.inmap{position:absolute;right:6px;bottom:8px;flex-direction:column;z-index:5}
+#mmx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#mmap{position:absolute;inset:6px 6px auto auto;width:auto;height:auto;z-index:5;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(10,24,34,.72);touch-action:none}

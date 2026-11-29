@@ -232,3 +232,58 @@
   }
   setTimeout(addBtn,1500);
 })();
+
+/* Bozza C: HUD compatto, minimappa che salta, frecce per nemici e stazioni fuori vista, tasti zoom sopra la mappa. */
+(function(){
+  document.body.classList.add('bzc');
+  function init(){
+    var st=document.getElementById('stage'),zb=document.getElementById('zoomBox');
+    if(!st||!zb||document.getElementById('mmx'))return setTimeout(init,500);
+    zb.classList.add('inmap');st.appendChild(zb);
+    var ov=document.createElement('canvas');ov.id='mmx';st.appendChild(ov);
+    var mm=document.createElement('canvas');mm.id='mmap';st.appendChild(mm);
+    var o=ov.getContext('2d'),m=mm.getContext('2d'),MS=84;
+    function jump(e){
+      var r=mm.getBoundingClientRect(),p=e.touches?e.touches[0]:e,k=r.width/W;
+      var x=(p.clientX-r.left)/k,y=(p.clientY-r.top)/k,cs=lay.cs;
+      cam.ox=lay.cw/2-x*cs;cam.oy=lay.ch/2-y*cs;camClamp();camLayout();e.preventDefault();e.stopPropagation();
+    }
+    var dn=false;
+    mm.addEventListener('pointerdown',function(e){dn=true;mm.setPointerCapture(e.pointerId);jump(e)});
+    mm.addEventListener('pointermove',function(e){if(dn)jump(e)});
+    mm.addEventListener('pointerup',function(){dn=false});
+    function arrow(x,y,a,col){o.save();o.translate(x,y);o.rotate(a);o.fillStyle=col;o.strokeStyle='rgba(0,0,0,.6)';o.lineWidth=2;
+      o.beginPath();o.moveTo(10,0);o.lineTo(-7,-8);o.lineTo(-7,8);o.closePath();o.stroke();o.fill();o.restore()}
+    function loop(){
+      try{
+        var show=cam.z>1.02&&typeof g!=='undefined'&&g&&g.units&&st.offsetParent!==null;
+        mm.style.display=show?'block':'none';
+        var d=lay.dpr||1,w=lay.cw,h=lay.ch;
+        if(ov.width!==Math.round(w*d)){ov.width=Math.round(w*d);ov.height=Math.round(h*d)}
+        o.setTransform(d,0,0,d,0,0);o.clearRect(0,0,w,h);
+        if(show){
+          var cs=lay.cs,k=MS/Math.max(W,H),mw=Math.round(W*k),mh=Math.round(H*k);
+          if(mm.width!==mw*2){mm.width=mw*2;mm.height=mh*2;mm.style.width=mw+'px';mm.style.height=mh+'px'}
+          m.setTransform(2,0,0,2,0,0);m.clearRect(0,0,mw,mh);
+          m.fillStyle='rgba(60,120,90,.35)';m.fillRect(0,0,mw,mh);
+          var dot=function(x,y,c,r){m.fillStyle=c;m.beginPath();m.arc((x+.5)*k,(y+.5)*k,r,0,7);m.fill()};
+          STATIONS.forEach(function(s){dot(s.x,s.y,'#f5c542',2.6)});
+          g.units.forEach(function(u){if(u.o===0)dot(u.x,u.y,'#4aa3ff',2.2);else if(sees(g,0,u))dot(u.x,u.y,'#ff5a4f',2.2)});
+          m.strokeStyle='#fff';m.lineWidth=1.2;
+          m.strokeRect(-lay.ox/cs*k,-lay.oy/cs*k,w/cs*k,h/cs*k);
+          var out=function(x,y,col){
+            var px=lay.ox+(x+.5)*cs,py=lay.oy+(y+.5)*cs,M=16;
+            if(px>=M&&px<=w-M&&py>=M&&py<=h-M)return;
+            var cx=w/2,cy=h/2,dx=px-cx,dy=py-cy,s=Math.min((w/2-M)/Math.abs(dx||1e-6),(h/2-M)/Math.abs(dy||1e-6));
+            arrow(cx+dx*s,cy+dy*s,Math.atan2(dy,dx),col)};
+          STATIONS.forEach(function(s){out(s.x,s.y,'#f5c542')});
+          g.units.forEach(function(u){if(u.o===1&&sees(g,0,u))out(u.x,u.y,'#ff5a4f')});
+        }
+      }catch(e){}
+      setTimeout(loop,120);
+    }
+    window.dispatchEvent(new Event('resize'));
+    loop();
+  }
+  setTimeout(init,800);
+})();
