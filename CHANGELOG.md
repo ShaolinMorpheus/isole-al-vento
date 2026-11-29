@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v92 — 30 nov 2026 · La nuova grafica (Bozza C) diventa il gioco vero
+- Cornice oro e caratteri nuovi nel menu e nelle finestre, mini mappa, laghi morbidi, potenziamenti con conferma: ora anche nel link web
+
 ## v91 — 29 nov 2026 · Meno memoria: niente chiusure su iPhone
 - Tele della riva dei laghi, acqua morbida e terreno continuo con dimensione limitata (iPhone chiudeva la pagina nei livelli grandi con laghi)
 
