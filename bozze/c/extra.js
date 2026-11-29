@@ -136,18 +136,23 @@
 /* Bozza C: storia di apertura del mondo, 4 scene illustrate (Blender) con testo. Compare PRIMA del primo livello di ogni mondo che ha le scene
    (ora solo il mondo 1), una volta sola; si rivede da Impostazioni → «Rivedi la storia del mondo 1». */
 (function(){
-  var STORY={1:'Arcipelago dell’Alba'},SC=[
-    {t:'L’alba sulle isole',x:'Ogni alba il sole risveglia la Rosa dei Venti, l’antica bussola che tiene in equilibrio il meteo di tutte le isole. Chi la sa leggere non teme né la fame né il mare.'},
-    {t:'Cento isole, un solo vento',x:'Prati, boschi e piccoli laghi tra i canali. Sulle isole vegliano le stazioni meteo, i fari della Rosa: chi le tiene guida il vento.'},
-    {t:'Vele nere all’orizzonte',x:'Ma stamattina la Rosa si è spezzata in dieci schegge e il cielo è impazzito. Il Capitano Burrasca ha rubato la prima e ora vuole anche le stazioni.'},
-    {t:'La tua isola',x:'Tu guidi la Compagnia dell’Alba, e Mira, la cartografa, porta la bussola rotta. Raduna i tuoi e riprendi le schegge una a una: si parte da qui.'}
-  ];
+  var STORY={
+    1:{n:"Arcipelago dell’Alba",sc:[{"t": "L’alba sulle isole", "x": "Ogni alba il sole risveglia la Rosa dei Venti, l’antica bussola che tiene in equilibrio il meteo di tutte le isole. Chi la sa leggere non teme né la fame né il mare."}, {"t": "Cento isole, un solo vento", "x": "Prati, boschi e piccoli laghi tra i canali. Sulle isole vegliano le stazioni meteo, i fari della Rosa: chi le tiene guida il vento."}, {"t": "Vele nere all’orizzonte", "x": "Ma stamattina la Rosa si è spezzata in dieci schegge e il cielo è impazzito. Il Capitano Burrasca ha rubato la prima e ora vuole anche le stazioni."}, {"t": "La tua isola", "x": "Tu guidi la Compagnia dell’Alba, e Mira, la cartografa, porta la bussola rotta. Raduna i tuoi e riprendi le schegge una a una: si parte da qui."}]},
+    2:{n:"Monti della Nebbia",sc:[{"t": "Salita nella nebbia", "x": "Salendo ai monti la mappa di Mira si cancella: la nebbia mangia i sentieri e la lancetta della bussola non sa più dove puntare."}, {"t": "Gli esploratori del posto", "x": "Gli abitanti dei monti non si fidano di nessuno, ma conoscono ogni passaggio. Le loro lanterne sono l’unica luce tra la nebbia."}, {"t": "La Signora della Nebbia", "x": "Su un lago che nessuno ritrova due volte, la Signora della Nebbia custodisce la seconda scheggia e nasconde i monti ai suoi nemici."}, {"t": "Vedere poco, pensare molto", "x": "Per riprenderla dovrai vedere poco e pensare molto: la Compagnia dell’Alba si fida dei suoi esploratori."}]},
+    3:{n:"Terre di Fuoco",sc:[{"t": "Il cielo rosso", "x": "Ai piedi del vulcano il cielo diventa rosso e la terra è nera e ancora calda. Il vento porta cenere."}, {"t": "La fucina perduta", "x": "I fabbri del villaggio forgiavano armi con il magma, ma il Re del Vulcano si è preso la loro fucina."}, {"t": "Il Re del Vulcano", "x": "Il Re ha la terza scheggia e vuole far eruttare il vulcano quando decide lui. Sopra la sua testa vola un drago, legato al richiamo della scheggia."}, {"t": "Il fuoco contro il fuoco", "x": "Usa le eruzioni contro di lui e raggiungi il cratere prima che esploda. Il drago, ferito, fuggirà: non è lui il vero nemico."}]},
+    4:{n:"Golfo delle Tempeste",sc:[{"t": "La flotta ferma in porto", "x": "La flotta del golfo è ferma: nessuno osa uscire con questo vento."}, {"t": "La vecchia nostromo", "x": "Una vecchia nostromo ti insegna a sfruttare le raffiche per spingere le truppe: il vento non si subisce, si usa."}, {"t": "L’Ammiraglio Fulmine", "x": "L’Ammiraglio Fulmine ha la quarta scheggia e la usa per chiamare i temporali sulle navi nemiche e sulle tue."}, {"t": "Il vento contro di lui", "x": "Per raggiungerlo devi mandare il vento contro di lui."}]},
+    5:{n:"Foresta dei Sussurri",sc:[{"t": "Gli alberi che sussurrano", "x": "Nella foresta gli alberi ripetono le tue parole un attimo dopo di te. Mira abbassa la voce e chiude la mappa."}, {"t": "Il Cacciatore", "x": "Il Cacciatore conosce la scorciatoia tra i sentieri, ma ti guida solo finché resti in silenzio."}, {"t": "Il Druido Antico", "x": "Il Druido Antico ha fatto crescere la foresta intorno alla quinta scheggia, e ora il bosco è il suo esercito."}, {"t": "Il bosco ascolta", "x": "Muoviti piano, scegli tu dove combattere e non farti circondare."}]},
+    6:{n:"Altopiani del Gelo",sc:[{"t": "La bussola ghiacciata", "x": "La tormenta copre gli altopiani e la bussola di Mira si ghiaccia a metà."}, {"t": "Il Pattinatore", "x": "Il Pattinatore ti mostra come camminare sull’acqua gelata, finché dura."}, {"t": "La Regina del Gelo", "x": "La Regina del Gelo vuole fermare il tempo e tiene la sesta scheggia sotto il ghiaccio."}, {"t": "Quando il gelo finisce", "x": "Quando il gelo finisce i laghi si riaprono: non farti trovare sul ghiaccio."}]},
+    7:{n:"Valle dei Tuoni",sc:[{"t": "La valle sotto la pioggia", "x": "Una lunga valle sotto la pioggia: ogni passo affonda nel fango."}, {"t": "I balestrieri della valle", "x": "I balestrieri della valle ti avvisano: i temporali nascondono chi si muove."}, {"t": "Il Signore dei Tuoni", "x": "Il Signore dei Tuoni ha legato la settima scheggia a un menhir che chiama i fulmini. Nel cielo ricompare il drago, richiamato dalla scheggia."}, {"t": "Spegni i menhir", "x": "Devi attraversare la valle e spegnere i menhir uno alla volta."}]},
+    8:{n:"Arcipelago Spezzato",sc:[{"t": "L’arcipelago si è spezzato", "x": "L’arcipelago si è spezzato in tante isole: ogni canale è ormai un confine."}, {"t": "I traghettatori", "x": "I traghettatori vendono il passaggio, ma solo a chi sa leggere la marea."}, {"t": "Il Re delle Maree", "x": "Il Re delle Maree usa l’ottava scheggia per alzare e abbassare i canali quando vuole."}, {"t": "Chi tiene i passaggi", "x": "Chi controlla i passaggi controlla tutto: devi tenerli e poi raggiungere il re."}]},
+    9:{n:"Cratere Antico",sc:[{"t": "L’aria che brucia", "x": "Il cratere è enorme ed erutta sempre più spesso: l’aria brucia."}, {"t": "Le incisioni dei custodi", "x": "Gli antichi custodi hanno lasciato incisioni che spiegano come incanalare il fuoco."}, {"t": "Il Titano di Magma", "x": "Il Titano di Magma è nato dalla nona scheggia: senza di lei si spegne."}, {"t": "Il fuoco contro di lui", "x": "Il fuoco ferisce tutti: usalo contro di lui."}]},
+    10:{n:"Occhio del Ciclone",sc:[{"t": "L’occhio della tempesta", "x": "Al centro di tutte le tempeste c’è un isolotto sospeso, calmo e silenzioso. Qui custodiscono la scheggia più grande."}, {"t": "Tutti insieme", "x": "Qui tornano tutti gli alleati che hai incontrato, per l’ultima battaglia."}, {"t": "Il Signore dei Venti", "x": "Il Signore dei Venti non vuole il potere: ha preso la scheggia più grande per non far sparire il vento. Il drago ferito lo segue ancora."}, {"t": "La Rosa intera", "x": "Rimetti insieme la Rosa: le tempeste restano, ma ora sai leggerle e le isole possono vivere con il vento."}]}
+  },SC=[];
   var ov=null,i=0,tmr=0,onEnd=null,W=1;
   function build(){
     ov=document.createElement('div');ov.id='storyOv';
     ov.innerHTML='<div class="simg"><div class="sbg a"></div><div class="sbg b"></div></div><div class="scard"><div class="sw">Mondo 1 · Arcipelago dell’Alba</div><div class="st"></div><div class="sx"></div><div class="srow"><div class="sdots"></div><div><button class="sskip" type="button">Salta</button><button class="snext" type="button">Avanti</button></div></div></div>';
     document.body.appendChild(ov);
-    ov.querySelector('.sdots').innerHTML=SC.map(function(){return'<i></i>'}).join('');
     ov.querySelector('.snext').onclick=function(){show(i+1)};
     ov.querySelector('.sskip').onclick=close;
   }
@@ -167,7 +172,7 @@
     if(cb)try{cb()}catch(e){}
   }
   window.StoryW1=function(w,cb){
-    if(ov)return;W=w||1;onEnd=cb||null;build();ov.querySelector('.sw').textContent='Mondo '+W+' · '+STORY[W];requestAnimationFrame(function(){ov.classList.add('on')});show(0);
+    if(ov)return;W=w||1;onEnd=cb||null;build();SC=STORY[W].sc;ov.querySelector('.sw').textContent='Mondo '+W+' · '+STORY[W].n;requestAnimationFrame(function(){ov.classList.add('on')});ov.querySelector('.sdots').innerHTML=SC.map(function(){return'<i></i>'}).join('');show(0);
   };
   // prima del primo livello di un mondo con storia: mostra le scene, poi parte il livello
   (function hook(){
@@ -185,8 +190,10 @@
   // tasto nelle Impostazioni
   function addBtn(){
     var box=null;document.querySelectorAll('details.dt').forEach(function(d){var m=d.querySelector('summary');if(m&&/Impostazioni/.test(m.textContent))box=d.querySelector('.dtb')});if(!box||document.getElementById('bStory'))return;
-    var b=document.createElement('button');b.className='btn alt';b.id='bStory';b.type='button';b.style.minHeight='44px';b.textContent='Rivedi la storia del mondo 1';
-    b.onclick=function(){window.StoryW1(1)};box.appendChild(b);
+    var w=document.createElement('div');w.id='bStory';w.style.cssText='margin:8px 0';w.innerHTML='<div style="font:700 13px system-ui;margin-bottom:6px">Rivedi la storia del mondo</div>';
+    var r=document.createElement('div');r.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
+    for(var k=1;k<=10;k++)(function(k){var b=document.createElement('button');b.className='btn alt';b.type='button';b.style.cssText='min-height:44px;min-width:44px;padding:0 10px';b.textContent=k;b.onclick=function(){window.StoryW1(k)};r.appendChild(b)})(k);
+    w.appendChild(r);box.appendChild(w);
   }
   setTimeout(addBtn,1500);
 })();
