@@ -1073,6 +1073,9 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:81,d:'29 nov 2026',t:'Laghi uniti e in movimento',n:[
+ 'Le caselle d\u2019acqua vicine si fondono in un unico lago o fiume, senza spazi tra una casella e l\u2019altra',
+ 'L\u2019acqua si muove piano, con onde leggere (solo con le tessere di Muse della Bozza)']},
 {v:80,d:'29 nov 2026',t:'Potenziamenti piu\u2019 ricchi e pedine piu\u2019 in basso',n:[
  'Potenziamenti: ora 6 livelli per ogni unita\u2019 (prima 3), con costi crescenti e livelli che si aprono col procedere dei mondi: il massimo si raggiunge verso il mondo 10',
  'Prima di spendere le perle compare una conferma che mostra cosa cambia (es. Attacco 7 \u2192 8)',
@@ -2080,6 +2083,29 @@ function groundCells(gelo,nebbia,seen){
   }
   return true;
 }
+// Laghi e fiumi: le tessere d'acqua vicine si fondono (niente spazio ne' angoli tra l'una e l'altra) e l'acqua si muove piano.
+function drawWaterBodies(gelo,nebbia,seen,tk){
+  if(!window.LAGO16||!GP.on||(nebbia&&!window.FOGFX))return;
+  const cs=lay.cs,ph=cy(1)-cy(0),dpr=lay.dpr,P=gelo?'ghiaccio_m':'lago_m',mv=!REDUCE&&!gelo;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(tileAt(g,x,y)!=='L')continue;
+    const nm=gpName('L',x,y,gelo);if(!nm||!nm.startsWith(P))continue;
+    const im=gpPick(nm,cs*dpr);if(!im)continue;
+    const X=cx(x),Y=cy(y);
+    ctx.drawImage(im,0,0,im.width,im.height,X-.4,Y-.4,cs+.8,ph+.8);
+    if(!mv)continue;
+    const h=((x*73856093)^(y*19349663))>>>0,mx=X+cs/2,my=Y+ph/2;
+    ctx.save();ctx.beginPath();ctx.rect(X+cs*.22,Y+ph*.22,cs*.56,ph*.56);ctx.clip();
+    for(let i=0;i<3;i++){
+      const hi=((h>>>(i*5))&31)/31,p=((tk*.32+hi)%1),a=Math.sin(Math.PI*p)*.2;
+      const ox=(((h>>>(i*3+1))&15)/15-.5)*cs*.4,oy=(((h>>>(i*4+2))&15)/15-.5)*ph*.3;
+      ctx.strokeStyle='rgba(255,255,255,'+a.toFixed(3)+')';ctx.lineWidth=Math.max(1,cs*.018);
+      ctx.beginPath();ctx.ellipse(mx+ox,my+oy,cs*(.04+.11*p),ph*(.016+.05*p),0,0,6.283);ctx.stroke()}
+    const w=Math.sin(tk*.9+x*1.3+y*.7)*.5+.5;
+    ctx.fillStyle='rgba(255,255,255,'+(w*.07).toFixed(3)+')';ctx.fillRect(X+cs*.1,Y+ph*(.3+w*.25),cs*.8,ph*.05);
+    ctx.restore();
+  }
+}
 function tileSig(){let t='';for(let y=0;y<H;y++)for(let x=0;x<W;x++)t+=tileAt(g,x,y);return t}
 function drawBlock(x,y,t,gelo,tick,veil){
   const cs=lay.cs,k=cs/40,px=cx(x)+1,py=cy(y),w=cs-2,fh=lay.fh,dz=lay.dz,r=5*k;
@@ -2586,6 +2612,7 @@ function draw(ts){
   drawPlinth();
   if(!(GP.on&&(LOOK===5?groundOne(gelo,nebbia,seen):LOOK===6&&groundCells(gelo,nebbia,seen))))
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)drawBlock(x,y,tileAt(g,x,y),gelo,tick,nebbia&&!seen.has(x+','+y));
+  drawWaterBodies(gelo,nebbia,seen,tick);
   if(!gpReady()){drawBaseMark(0);drawBaseMark(1)}
   // stazioni occupate: bordo del colore di chi le tiene
   for(const st of STATIONS){

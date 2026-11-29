@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v81 — 29 nov 2026 · Laghi uniti e in movimento
+- Le caselle d'acqua vicine si fondono (niente spazi tra una e l'altra) e l'acqua si muove piano
+
 ## v80 — 29 nov 2026 · Potenziamenti più ricchi e pedine più in basso
 - Potenziamenti: 6 livelli per unità (prima 3), costi 20/45/75/115/165/230 perle, i livelli si aprono ai mondi 1/2/3/5/7/9
 - Conferma prima di potenziare, con «prima → dopo» (vita e attacco)
