@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v85 — 29 nov 2026 · Bozza: laghi organici di Muse, erba come prima
+- Bozza: laghi e fiumi di forma morbida con le texture di Muse (acqua, fondale, riva, riflessi, ninfee, canne, sassi)
+- Bozza: tornano l'erba e gli alberi originali (niente più terreno continuo)
+
 ## v84 — 29 nov 2026 · Fine del tremolio, riva dei laghi e alberi più pieni
 - Corretto: lo schermo tremava nei livelli senza vulcano (es. 7-7)
 - Alberi e rocce davanti a una pedina: opacità 70% (prima 42%)

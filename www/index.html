@@ -1073,6 +1073,9 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:85,d:'29 nov 2026',t:'Bozza: laghi organici di Muse, erba come prima',n:[
+ 'Bozza: laghi e fiumi di forma morbida con le texture di Muse (acqua, fondale, riva, riflessi che scorrono, ninfee, canne e sassi)',
+ 'Bozza: tornano l\u2019erba e gli alberi originali, senza il terreno continuo della v83']},
 {v:84,d:'29 nov 2026',t:'Fine del tremolio, riva dei laghi e alberi piu\u2019 pieni',n:[
  'Corretto: lo schermo tremava anche nei livelli senza vulcano nel round dell\u2019eruzione (ad esempio il 7-7)',
  'Gli alberi e le rocce davanti a una pedina sono meno trasparenti (prima 42%, ora 70%)',
@@ -1658,6 +1661,7 @@ function gpName(t,x,y,gelo){
   if(t==='S')return 'stazione_'+v;
   if(t==='F')return 'bosco_'+v;
   if(t==='L'){
+    if(window.ORGANICO&&(!gelo||window.ORGANICO_G))return 'prato_'+v; // acqua organica: sotto c'e' solo prato
     if(window.LAGO16){ // laghi, fiumi e ghiaccio: 16 tessere scelte dai vicini (N=1,E=2,S=4,O=8); se mancano si usano le pozze
       const P=gelo?'ghiaccio_m':'lago_m';
       if(!GP.lk){GP.lk=1;for(const q of['lago_m','ghiaccio_m'])for(let i=0;i<16;i++){const n=q+(i<10?'0':'')+i;const im=new Image();im.onload=()=>{GP.mips[n]=gpMips(q==='lago_m'?gpKeyGrass(im):im);try{GCACHE.clear();GOFFK=''}catch(e){}};im.src=GP.dir+n+'.png'}}
@@ -2105,8 +2109,67 @@ function groundCells(gelo,nebbia,seen){
   }
   return true;
 }
+// ACQUA ORGANICA (Muse): il gioco calcola la forma morbida dei laghi/fiumi unendo le caselle d'acqua e la riempie con texture senza cuciture.
+const ORGT={};let ORG=null,ORGK='',ORGRF=null;
+const ORGN=['acqua_base','acqua_fonda','acqua_riflessi','riva_sabbia','riva_bagnata','ghiaccio_base','ghiaccio_fondo','ghiaccio_riflessi','neve_riva','neve_bagnata','ninfea_a','ninfea_b','ninfea_c','ninfea_d','canne_a','canne_b','canne_c','sasso_riva_a','sasso_riva_b','sasso_riva_c'];
+function orgLoad(){
+  if(ORGT.lk)return;ORGT.lk=1;
+  for(const n of ORGN){const im=new Image();im.onload=()=>{ORGT[n]=im;
+    if(!window.ORGANICO&&['acqua_base','acqua_fonda','acqua_riflessi','riva_sabbia','riva_bagnata','ninfea_a','canne_a','sasso_riva_a'].every(k=>ORGT[k])){window.ORGANICO=true;try{GCACHE.clear();GOFFK=''}catch(e){}}
+    if(!window.ORGANICO_G&&['ghiaccio_base','ghiaccio_fondo','ghiaccio_riflessi','neve_riva','neve_bagnata'].every(k=>ORGT[k])){window.ORGANICO_G=true;try{GCACHE.clear();GOFFK=''}catch(e){}}};
+    im.src='assets/terreno-v2/acqua/'+n+'.png'}
+}
+function orgBuild(cells,cs,ph,dpr,gelo){
+  const w=Math.ceil(W*cs*dpr),h=Math.ceil(H*ph*dpr),cp=cs*dpr,cph=ph*dpr,mk=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+  const has=new Set(cells.map(c=>c[0]+','+c[1]));
+  // 1) forma: unione delle caselle, sfumata e poi tagliata a soglia = contorno morbido
+  const A=mk(),aq=A.getContext('2d');aq.fillStyle='#fff';
+  for(const[x,y]of cells){const x0=x===0?-cp:x*cp,x1=x===W-1?w+cp:(x+1)*cp,y0=y===0?-cph:y*cph,y1=y===H-1?h+cph:(y+1)*cph;aq.fillRect(x0,y0,x1-x0,y1-y0)}
+  const B=mk(),bq=B.getContext('2d');bq.filter='blur('+(cp*.2).toFixed(1)+'px)';bq.drawImage(A,0,0);bq.filter='none';
+  let d;try{d=bq.getImageData(0,0,w,h)}catch(e){return null}
+  const p=d.data;for(let i=0;i<p.length;i+=4){p[i]=p[i+1]=p[i+2]=0;p[i+3]=p[i+3]>=112?255:0}
+  bq.putImageData(d,0,0);const M=B;
+  const dil=(r)=>{const c=mk(),q=c.getContext('2d');for(let a=0;a<16;a++){const t=a*Math.PI/8;q.drawImage(M,Math.cos(t)*r,Math.sin(t)*r);q.drawImage(M,Math.cos(t)*r*.5,Math.sin(t)*r*.5)}return c};
+  const sc=cp*2.6/512,fill=(name,mask,alpha)=>{const c=mk(),q=c.getContext('2d'),pt=q.createPattern(ORGT[name],'repeat');pt.setTransform(new DOMMatrix().translate(0,0).scale(sc));q.fillStyle=pt;q.fillRect(0,0,w,h);q.globalCompositeOperation='destination-in';q.drawImage(mask,0,0);if(alpha){const o=mk(),oq=o.getContext('2d');oq.globalAlpha=alpha;oq.drawImage(c,0,0);return o}return c};
+  const S=mk(),sq=S.getContext('2d'),P=gelo?['ghiaccio_base','ghiaccio_fondo','neve_riva','neve_bagnata']:['acqua_base','acqua_fonda','riva_sabbia','riva_bagnata'];
+  sq.drawImage(fill(P[2],dil(cp*.12)),0,0);
+  sq.drawImage(fill(P[3],dil(cp*.045)),0,0);
+  sq.drawImage(fill(P[0],M),0,0);
+  // profondita': piu' scuro al centro del lago
+  const E=mk(),eq=E.getContext('2d');eq.filter='blur('+(cp*.3).toFixed(1)+'px)';eq.drawImage(M,0,0);eq.filter='none';
+  const dp=fill(P[1],E);const dq=dp.getContext('2d');dq.globalCompositeOperation='destination-in';dq.drawImage(M,0,0);sq.globalAlpha=.85;sq.drawImage(dp,0,0);sq.globalAlpha=1;
+  // sprite: ninfee sull'acqua, canne e sassi sulla riva (posizioni fisse per ogni lago)
+  const hs=(x,y,k)=>{let n=((x*73856093)^(y*19349663)^(k*83492791))>>>0;n=(n^61)^(n>>>16);n=(n+(n<<3))>>>0;n^=n>>>4;n=Math.imul(n,0x27d4eb2d);n^=n>>>15;return(n>>>0)/4294967296};
+  const spr=(n,X,Y,S0,bottom)=>{const im=ORGT[n];if(im)sq.drawImage(im,X-S0/2,bottom?Y-S0*.88:Y-S0/2,S0,S0)};
+  for(const[x,y]of cells){
+    const cxp=(x+.5)*cp,cyp=(y+.5)*cph,nb=[[0,-1],[1,0],[0,1],[-1,0]].map(([dx,dy])=>has.has((x+dx)+','+(y+dy)));
+    if(!gelo&&nb.every(Boolean)&&hs(x,y,1)<.3)spr('ninfea_'+'abcd'[Math.floor(hs(x,y,2)*4)],cxp+(hs(x,y,3)-.5)*cp*.5,cyp+(hs(x,y,4)-.5)*cph*.4,cp*(.4+hs(x,y,5)*.25),false);
+    [[0,-1],[1,0],[0,1],[-1,0]].forEach(([dx,dy],i)=>{if(nb[i]||hs(x,y,10+i)>.42)return;
+      const px=cxp+dx*cp*.62+(dx===0?(hs(x,y,20+i)-.5)*cp*.6:0),py=cyp+dy*cph*.62+(dy===0?(hs(x,y,30+i)-.5)*cph*.6:0);
+      if(hs(x,y,40+i)<.6)spr('canne_'+'abc'[Math.floor(hs(x,y,50+i)*3)],px,py,cp*.55,true);else spr('sasso_riva_'+'abc'[Math.floor(hs(x,y,60+i)*3)],px,py,cp*.34,false)});
+  }
+  return {S,M,w,h,sc};
+}
+function drawOrganic(gelo,tk){
+  const cs=lay.cs,ph=cy(1)-cy(0),dpr=lay.dpr,cells=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(tileAt(g,x,y)==='L')cells.push([x,y]);
+  if(!cells.length)return;
+  const key=[Math.round(cs*dpr),Math.round(ph*dpr),W,H,tileSig(),gelo?1:0].join('|');
+  if(!ORG||ORGK!==key){ORG=orgBuild(cells,cs,ph,dpr,gelo);ORGK=key;ORGRF=null}
+  if(!ORG)return;
+  ctx.drawImage(ORG.S,cx(0),cy(0),ORG.w/dpr,ORG.h/dpr);
+  if(REDUCE)return;
+  // riflessi che scorrono piano (due strati a velocita' diverse)
+  if(!ORGRF){ORGRF=document.createElement('canvas');ORGRF.width=ORG.w;ORGRF.height=ORG.h}
+  const q=ORGRF.getContext('2d'),im=ORGT[gelo?'ghiaccio_riflessi':'acqua_riflessi'];if(!im)return;
+  q.globalCompositeOperation='source-over';q.clearRect(0,0,ORG.w,ORG.h);
+  [[1,.8,.55,-.4],[1.7,-.5,.35,.3]].forEach(([k,sx,al,sy])=>{const pt=q.createPattern(im,'repeat'),s2=ORG.sc*k,off=gelo?0:tk*cs*dpr*.06;pt.setTransform(new DOMMatrix().translate(off*sx,off*sy).scale(s2));q.globalAlpha=al;q.fillStyle=pt;q.fillRect(0,0,ORG.w,ORG.h)});
+  q.globalAlpha=1;q.globalCompositeOperation='destination-in';q.drawImage(ORG.M,0,0);
+  ctx.drawImage(ORGRF,cx(0),cy(0),ORG.w/dpr,ORG.h/dpr);
+}
 // Laghi e fiumi: le tessere d'acqua vicine si fondono (niente spazio ne' angoli tra l'una e l'altra) e l'acqua si muove piano.
 function drawWaterBodies(gelo,nebbia,seen,tk){
+  if(window.ORGON){orgLoad();if(window.ORGANICO&&(!gelo||window.ORGANICO_G)&&GP.on&&!(nebbia&&!window.FOGFX)){drawOrganic(gelo,tk);return}}
   if(!window.LAGO16||!GP.on||(nebbia&&!window.FOGFX))return;
   const cs=lay.cs,ph=cy(1)-cy(0),dpr=lay.dpr,P=gelo?'ghiaccio_m':'lago_m',mv=!REDUCE&&!gelo;
   const wl=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(tileAt(g,x,y)!=='L')continue;const nm=gpName('L',x,y,gelo);if(!nm||!nm.startsWith(P))continue;const im=gpPick(nm,cs*dpr);if(!im)continue;wl.push([x,y,im])}
