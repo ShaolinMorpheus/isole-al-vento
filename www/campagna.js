@@ -12,7 +12,7 @@ const wLv=w=>LV.filter(l=>l.world===w);
 const KEY='isole-camp';
 
 /* ------------------------------------------------ progressi (salvati sul telefono) */
-const STAT0={wins:0,plays:0,kills:0,lost:0,perfect:0,boss:0,erupt:0,fast:0,aids:0,daily:0,upg:0,wx:{}};
+const STAT0={lossRun:0,wins:0,plays:0,kills:0,lost:0,perfect:0,boss:0,erupt:0,fast:0,aids:0,daily:0,upg:0,wx:{}};
 function defState(){return {v:1,lv:{},perle:0,boost:{sereno:2,cura:2,rinforzo:1},up:{},ach:{},diff:1,stats:Object.assign({},STAT0,{wx:{}}),daily:{last:'',streak:0,done:''},wd:{},ads:0}}
 function load(){
   let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
@@ -37,8 +37,12 @@ const nextOf=l=>{const i=LV.indexOf(l);return LV[i+1]||null};
 const firstLevelOf=t=>LV.find(l=>(l.allow||[]).includes(t));
 const unitOpen=t=>'GAE'.includes(t)||(firstLevelOf(t)&&done(firstLevelOf(t).id));
 const upgCount=()=>Object.values(S.up).reduce((a,b)=>a+b,0);
-// Potenziamenti dell'Arsenale: 3 livelli per unità, cumulativi (vita e attacco in più). Valgono solo nella campagna.
-const UPB=[{hp:0,atk:0},{hp:1,atk:0},{hp:1,atk:1},{hp:3,atk:1}],UPC=[40,100,200];
+// Potenziamenti dell'Arsenale: 6 livelli per unità, cumulativi (vita e attacco in più). Valgono solo nella campagna.
+// Costi crescenti e ogni livello si apre con l'avanzare dei mondi: si arriva al massimo verso il mondo 10, non subito.
+const UPB=[{hp:0,atk:0},{hp:1,atk:0},{hp:1,atk:1},{hp:3,atk:1},{hp:3,atk:2},{hp:4,atk:2},{hp:5,atk:3}],UPC=[20,45,75,115,165,230],UPW=[1,2,3,5,7,9],UPN=6;
+const upGate=k=>k>=UPN?0:(UPW[k]||1); // mondo da aver raggiunto per comprare il livello k+1
+const upOk=k=>k<UPN&&(S.cheat||worldOpen(upGate(k)));
+const upCan=t=>{const k=S.up[t]||0;return unitOpen(t)&&k<UPN&&upOk(k)&&S.perle>=UPC[k]};
 function upgMap(d){const m={},pb=DF.pbonus[d===undefined?1:d]||{hp:0,atk:0};for(const t of Object.keys(UN)){const k=S.up[t]||0,b=UPB[k],hp=b.hp+pb.hp,atk=b.atk+pb.atk;if(hp||atk)m[t]={hp,atk}}return m}
 const DN=DF.names,dOf=rec=>rec&&rec.done?(rec.d===undefined?1:rec.d):-1;
 
@@ -267,6 +271,19 @@ const BOOST={
 };
 const boostTotal=()=>S.boost.sereno+S.boost.cura+S.boost.rinforzo;
 IAV.boostCount=boostTotal;
+
+// Conferma del potenziamento: mostra cosa cambia (es. Attacco 7 → 8) prima di spendere le perle.
+function askUpgrade(t){
+  const k=S.up[t]||0,T=UT[t],bn=UPB[k],nx=UPB[k+1];if(!nx||!upCan(t))return;
+  let o=$('ovUp');if(!o){o=el('div','ov');o.id='ovUp';document.body.appendChild(o)}
+  const line=(n,a,b)=>b!==a?`<div class="upRow"><span>${n}</span><b>${a} <i>→</i> <em>${b}</em></b></div>`:`<div class="upRow"><span>${n}</span><b>${a}</b></div>`;
+  o.innerHTML=`<div class="card upCard"><img class="sp" src="${IAV.unitImg(t)}" alt=""><h3>Potenzia ${T.n}</h3><p>Livello ${k} → ${k+1} di ${UPN}</p>`+
+    line('Vita',T.hp+bn.hp,T.hp+nx.hp)+line('Attacco',T.atk+bn.atk,T.atk+nx.atk)+
+    `<div class="ceBtns"><button type="button" class="cmBtn" id="upYes">${pearl.replace('<svg','<svg style="width:18px;height:18px"')}${UPC[k]} · Potenzia</button><button type="button" class="cmBtn alt" id="upNo">Annulla</button></div></div>`;
+  o.hidden=false;
+  $('upNo').onclick=()=>{o.hidden=true};
+  $('upYes').onclick=()=>{o.hidden=true;if(!upCan(t))return;S.perle-=UPC[k];S.up[t]=k+1;S.stats.upg=upgCount();save();IAV.sfx('recruit');note(T.n+' potenziato',1400);renderAll()};
+}
 function renderArsenal(b){
   const bx=el('div','cmP');bx.innerHTML='<h3>Scorte di aiuti</h3><p>Li usi durante un livello con il tasto a sinistra, sotto il menu. Ognuno una volta per livello.</p>';
   for(const k of Object.keys(BOOST)){
@@ -281,9 +298,9 @@ function renderArsenal(b){
     const open=unitOpen(t),k=S.up[t]||0,T=UT[t],bn=UPB[k],nx=UPB[k+1];
     const row=el('div','cmP arRow'+(open?'':' arLock'));
     const first=firstLevelOf(t);
-    row.innerHTML=`<img class="sp" src="${IAV.unitImg(t)}" alt=""><div class="tx"><b>${T.n}</b><span>Vita ${T.hp+bn.hp} · Attacco ${T.atk+bn.atk} · Passi ${T.mv} · Gittata ${T.rg}</span><div class="arPips">${[1,2,3].map(i=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><span>${open?(nx?'Prossimo: '+(nx.hp-bn.hp?'+'+(nx.hp-bn.hp)+' vita ':'')+(nx.atk-bn.atk?'+'+(nx.atk-bn.atk)+' attacco':''):'Potenziata al massimo'):'Si sblocca completando il livello '+first.id}</span></div>`;
-    if(open&&nx){const bt=el('button','cmBtn',`${pearl.replace('<svg','<svg style="width:18px;height:18px"')}${UPC[k]}`);bt.type='button';bt.disabled=S.perle<UPC[k];
-      bt.onclick=()=>{if(S.perle<UPC[k])return;S.perle-=UPC[k];S.up[t]=k+1;S.stats.upg=upgCount();save();IAV.sfx('recruit');note(T.n+' potenziato',1400);renderAll()};row.appendChild(bt)}
+    row.innerHTML=`<img class="sp" src="${IAV.unitImg(t)}" alt=""><div class="tx"><b>${T.n}</b><span>Vita ${T.hp+bn.hp} · Attacco ${T.atk+bn.atk} · Passi ${T.mv} · Gittata ${T.rg}</span><div class="arPips">${[1,2,3,4,5,6].map(i=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><span>${open?(nx?(upOk(k)?'Prossimo: ':'Dal mondo '+upGate(k)+' · ')+(nx.hp-bn.hp?'+'+(nx.hp-bn.hp)+' vita ':'')+(nx.atk-bn.atk?'+'+(nx.atk-bn.atk)+' attacco':''):'Potenziata al massimo'):'Si sblocca completando il livello '+first.id}</span></div>`;
+    if(open&&nx){const gate=upOk(k);const bt=el('button','cmBtn'+(gate?'':' alt'),gate?`${pearl.replace('<svg','<svg style="width:18px;height:18px"')}${UPC[k]}`:'Mondo '+upGate(k));bt.type='button';bt.disabled=!gate||S.perle<UPC[k];
+      bt.onclick=()=>askUpgrade(t);row.appendChild(bt)}
     b.appendChild(row);
   }
 }
@@ -327,7 +344,8 @@ const ACH=[
   ['aid5','Un aiutino','Usa 5 aiuti',()=>S.stats.aids,5,10,'pearl'],
   ['up3','Fabbro','Compra 3 potenziamenti',upgCount,3,15,'hammer'],
   ['up10','Armaiolo','Compra 10 potenziamenti',upgCount,10,40,'hammer'],
-  ['up27','Arsenale completo','Compra tutti i potenziamenti',upgCount,27,150,'hammer'],
+  ['up30','Maestro d\u2019armi','Compra 30 potenziamenti',upgCount,30,80,'hammer'],
+  ['up54','Arsenale completo','Compra tutti i potenziamenti',upgCount,54,200,'hammer'],
   ['d3','Costanza','Completa 3 sfide del giorno',()=>S.stats.daily,3,20,'cal'],
   ['d10','Abitudinario','Completa 10 sfide del giorno',()=>S.stats.daily,10,60,'cal'],
   ['w1','Alba conquistata','Completa il Mondo 1',()=>worldDone(1)?1:0,1,50,'flag'],
@@ -452,6 +470,7 @@ IAV.onFinish=(g,o)=>{
     if(worldDone(l.world)&&!S.wd[l.world]){S.wd[l.world]=1;perle+=100;for(const k of Object.keys(S.boost))S.boost[k]++;note.push('Mondo completato! +100 perle e un aiuto di ogni tipo.')}
     S.perle+=perle;
   }else{S.lv[id]=Object.assign({s:0,done:0},prev,{plays:(prev.plays||0)});}
+  S.stats.lossRun=win?0:(S.stats.lossRun||0)+1;
   save();
   const nx=nextOf(l),canNext=win&&nx&&unlocked(nx);
   let h='';
@@ -464,11 +483,14 @@ IAV.onFinish=(g,o)=>{
   for(const t of unlockedU)h+=`<div class="ceNote"><img src="${IAV.unitImg(t)}" alt="">Nuova unità: <b>${UT[t].n}</b> (ora anche nell’Arsenale)</div>`;
   if(drop)h+=`<div class="ceNote">Tre stelle! Ricevi un aiuto: <b>${BOOST[drop].n}</b></div>`;
   for(const n of note)h+=`<div class="ceNote">${n}</div>`;
+  const canUp=!win&&S.stats.lossRun>=2&&Object.keys(UN).some(upCan);
+  if(canUp)h+=`<div class="ceNote">Hai <b>${S.perle}</b> perle e delle unità si possono ancora potenziare: con truppe più forti i nemici fanno meno paura.</div>`;
   h+=`<div class="ceBtns"></div>`;box.innerHTML=h;
   const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=fn;bs.appendChild(b);return b};
   if(win&&ADS.on()&&perle>0){let dbl=add('▶ Raddoppia le perle (video)',true,()=>ADS.rewarded('perle doppie',ok=>{if(!ok)return;S.perle+=perle;save();dbl.disabled=true;dbl.textContent='Perle raddoppiate!';box.querySelector('.ceRew').innerHTML=pearl+'+'+perle*2;setTop()}))}
   if(canNext)add('Prossimo livello',false,()=>{$('ovEnd').hidden=true;startLevel(nx)});
-  add(win?'Rigioca il livello':'Riprova',!!canNext,()=>{$('ovEnd').hidden=true;startLevel(l)});
+  if(canUp)add('Vai ai potenziamenti',false,()=>{$('ovEnd').hidden=true;openCamp('arsenal')});
+  add(win?'Rigioca il livello':'Riprova',!!canNext||canUp,()=>{$('ovEnd').hidden=true;startLevel(l)});
   add('Torna alla mappa',true,()=>{$('ovEnd').hidden=true;openCamp('map',win&&nx&&unlocked(nx)?nx.id:l.id)});
   renderAll();
 };

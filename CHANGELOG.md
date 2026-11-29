@@ -4,6 +4,12 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v80 — 29 nov 2026 · Potenziamenti più ricchi e pedine più in basso
+- Potenziamenti: 6 livelli per unità (prima 3), costi 20/45/75/115/165/230 perle, i livelli si aprono ai mondi 1/2/3/5/7/9
+- Conferma prima di potenziare, con «prima → dopo» (vita e attacco)
+- Dopo 2 sconfitte di fila compare il promemoria per potenziare le truppe (se hai perle)
+- Pedine disegnate più in basso nella casella
+
 ## v79 — 29 nov 2026 · Vento: frecce di lato
 - Anteprima del vento: la freccia non copre più la pedina, è spostata di lato
 

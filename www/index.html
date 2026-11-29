@@ -1073,6 +1073,11 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:80,d:'29 nov 2026',t:'Potenziamenti piu\u2019 ricchi e pedine piu\u2019 in basso',n:[
+ 'Potenziamenti: ora 6 livelli per ogni unita\u2019 (prima 3), con costi crescenti e livelli che si aprono col procedere dei mondi: il massimo si raggiunge verso il mondo 10',
+ 'Prima di spendere le perle compare una conferma che mostra cosa cambia (es. Attacco 7 \u2192 8)',
+ 'Dopo 2 sconfitte di fila, se hai perle e potenziamenti da fare, compare un promemoria con il tasto per andare all\u2019Arsenale',
+ 'Le pedine sono disegnate piu\u2019 in basso nella casella: non sporgono piu\u2019 in quella sopra']},
 {v:79,d:'29 nov 2026',t:'Vento: frecce di lato',n:[
  'Anteprima del vento: la freccia viola/dorata non copre piu\u2019 la pedina, e\u2019 spostata di lato.']},
 {v:78,d:'29 nov 2026',t:'Nemici visibili dall\u2019inizio',n:[
@@ -1175,7 +1180,7 @@ const CHANGELOG=[
 'Nuovo tasto «Campagna» nel menu: 3 mondi, 24 livelli con campi da 7x9 fino a 13x17, ognuno con la sua mappa, il suo meteo e il suo obiettivo',
 'Obiettivi diversi: tieni le stazioni, elimina tutti, resisci alle ondate, porta il messaggero alla meta, sconfiggi il boss (un boss per mondo)',
 'Ogni livello ha 3 stelle: vittoria e due sfide bonus (pochi round, nessuna perdita, nessun aiuto...). Servono stelle per aprire i mondi 2 e 3',
-'Perle di ricompensa: nuove stelle, primo successo, boss e mondi completati. Con le perle potenzi le unita\' nell\'Arsenale (3 livelli ciascuna, valgono solo in campagna)',
+'Perle di ricompensa: nuove stelle, primo successo, boss e mondi completati. Con le perle potenzi le unita\' nell\'Arsenale (6 livelli ciascuna, valgono solo in campagna)',
 'Nuove unita\' da sbloccare completando i livelli: Lanciere, Sciamano, Cavaliere, Guaritore, Balestriere e Alfiere',
 'Aiuti in partita (tasto a sinistra sotto il menu): Cielo sereno, Cura e Rinforzo, una volta per livello. Li trovi come premio o dalle scorte',
 'Imprese: 31 obiettivi a lungo termine con ricompensa in perle',
@@ -2345,16 +2350,16 @@ function drawUnit(u,hidden,sc,al){
         if(walking){hop=Math.abs(Math.sin(tick*13))*cs*(u.t==='K'?.12:.09);lean=Math.sin(tick*13)*.05}
         if(u.t==='W')hop+=cs*.035; // lo sciamano resta sollevato da terra, senza oscillare
       }
-      const lift=bob*1.9+hop-(tired?cs*.04:0);
+      const lift=bob*1.9+hop-(tired?cs*.04:0),dyS=cs*.2; // disegno piu' in basso: non sporge nella casella sopra
       ctx.globalAlpha=al===undefined?1:al;
-      ctx.save();ctx.translate(x,gy);if(lean)ctx.rotate(lean);ctx.scale(1,sy);
+      ctx.save();ctx.translate(x,gy+dyS);if(lean)ctx.rotate(lean);ctx.scale(1,sy);
       // la posa stanca è già disegnata da Muse: nessun filtro
       ctx.drawImage(im,-128*k,-(h-24)*k-lift,256*k,h*k);
       ctx.filter='none';
       if(o&&o.fl>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=o.fl*.55*(al===undefined?1:al);ctx.drawImage(im,-128*k,-(h-24)*k-lift,256*k,h*k);ctx.globalCompositeOperation='source-over'}
       ctx.restore();
       ctx.globalAlpha=al===undefined?1:al;
-      hpBar(u,x,gy-(h-24)*k*sy-lift-Math.max(9,Math.round(cs*.22))*.8-cs*.03-(u.t==='G'?cs*.11:0),cs*.66*(1+(PSC[PSZ]-1)*.5));
+      hpBar(u,x,gy+dyS-(h-24)*k*sy-lift-Math.max(9,Math.round(cs*.22))*.8-cs*.03-(u.t==='G'?cs*.11:0),cs*.66*(1+(PSC[PSZ]-1)*.5));
       ctx.globalAlpha=1;
       if(ast==='done')actMarks(u,x,gy,ast,true);
       if(scaled)ctx.restore();
