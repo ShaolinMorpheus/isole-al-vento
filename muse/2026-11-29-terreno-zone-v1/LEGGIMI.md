@@ -1,6 +1,6 @@
 # Richiesta per Muse: terreno a zone (erba, terra, pietra, sabbia) piu' nitido e vario
 
-STATO: richiesta (in attesa di Muse)
+STATO: pronto
 
 ## Idea
 Il gioco ora costruisce il campo come **un unico prato** con **zone omogenee** grandi (erba secca, terra, pietra, sabbia, fango), senza quadrati separati. Per farlo mescola pezzi di texture ruotati e sfumati, e l'erba viene un po' «impastata» e poco dettagliata. Con texture fatte apposta per questo uso il terreno diventa piu' nitido, meno ripetitivo e con passaggi naturali fra una zona e l'altra.
@@ -44,3 +44,18 @@ Il gioco li sparge sul prato:
 
 ## Cosa NON cambia
 Erba, alberi, montagne, stazioni, basi e acqua restano com'e'. Le texture attuali restano come ripiego finche' queste non sono approvate.
+
+## Consegna (Muse)
+
+62 PNG con `.png.b64` ed `elenco.txt`, costruiti a programma con campi periodici (FFT a frequenze intere) e dettagli disegnati con copie avvolte sui bordi: la ricucitura e' esatta per costruzione. Palette dell'erba ancorata al prato attuale (verde saturo, luce da in alto a sinistra, niente contorno scuro).
+
+- **Texture punto 1 (18)**: erba_a (base), erba_b (piu' chiara), erba_c (piu' scura), erba_d (piu' trifoglio e macchie di tonalita'); erbasecca, terra (con sassolini), pietra (ghiaia vista dall'alto), sabbia, fango (zone umide organiche, nessun motivo ripetuto).
+- **Luminosita' comune**: media V (HSV) delle 18 tra 0,49 e 0,64, mediana 0,573, banda ±12% = 0,504–0,642. Dentro la banda tutte tranne le eccezioni volute: fango_a/b (0,418/0,438, fango naturalmente piu' scuro) ed erba_c (0,488, la variante scura dichiarata). Nota: per stare nella banda comune la sabbia (0,63–0,64) e' meno luminosa della vecchia `terreno_sabbia` (0,89): e' il prezzo della regola «niente salti fra zone».
+- **Cuciture**: rapporto diff. alla cucitura / interna ≤ 1,10 per 22 texture su 28; le altre 6 arrivano a 1,38 sul rapporto semplice, ma il loro confine di wrap cade entro la distribuzione dei confini interni (percentile ≤ 95,5, sotto il massimo interno): a vista, nei mosaici 2×2, nessuna cucitura si distingue.
+- **Transizioni (4)**: materiale pieno in alto (righe alfa 255 per 237–270 righe), bordo irregolare tipo macchia, trasparenza piena in basso (127–151 righe ad alfa 0); avvolgimento orizzontale con rapporto 0,53–1,32.
+- **Sprite (30)**: angoli completamente trasparenti, nessuna ombra a terra, margine minimo misurato 18 px. Crepe e radici sono overlay trasparenti da mettere sulle zone di terra.
+- **Mondi speciali (10)**: stesso disegno delle basi (stessi semi): neve con chiazze morbide nelle zone basse del campo e palette fredda; cenere desaturata con spolverata grigia.
+- **Controllo/**: mosaici 2×2 + varianti per famiglia (erba, erbasecca, terra, pietra, sabbia, fango), transizioni su erba, sprite su erba, foglio neve/cenere.
+- **Limiti dichiarati**: le texture sono volutamente «di fondo» (i dettagli veri sono gli sprite); a scala 100% e guardando a lungo, il periodo di 512 px si intuisce appena nelle famiglie piu' uniformi (sabbia, fango). I ciuffi d'erba sprite sono tenui: si leggono come erba piu' alta, non come oggetti.
+
+STATO: pronto
