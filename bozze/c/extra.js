@@ -144,7 +144,7 @@
   var ov=null,i=0,tmr=0,onEnd=null;
   function build(){
     ov=document.createElement('div');ov.id='storyOv';
-    ov.innerHTML='<div class="sbg a"></div><div class="sbg b"></div><div class="sshade"></div><div class="scard"><div class="sw">Mondo 1 · Arcipelago dell’Alba</div><div class="st"></div><div class="sx"></div><div class="srow"><div class="sdots"></div><div><button class="sskip" type="button">Salta</button><button class="snext" type="button">Avanti</button></div></div></div>';
+    ov.innerHTML='<div class="simg"><div class="sbg a"></div><div class="sbg b"></div></div><div class="scard"><div class="sw">Mondo 1 · Arcipelago dell’Alba</div><div class="st"></div><div class="sx"></div><div class="srow"><div class="sdots"></div><div><button class="sskip" type="button">Salta</button><button class="snext" type="button">Avanti</button></div></div></div>';
     document.body.appendChild(ov);
     ov.querySelector('.sdots').innerHTML=SC.map(function(){return'<i></i>'}).join('');
     ov.querySelector('.snext').onclick=function(){show(i+1)};
