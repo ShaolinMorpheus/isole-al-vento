@@ -6,7 +6,7 @@ Tipi di unità: G guerriero, A arciere, E esploratore, K cavaliere, W sciamano, 
 
 WORLDS = [
     dict(id=1, name='Arcipelago dell’Alba', sub='Dove il vento ti insegna a giocare', need=0,
-         story='Le prime isole, prati e boschi sotto un cielo quasi sempre limpido. Impara a muoverti, a tenere le stazioni e a leggere il vento.',
+         story='La Rosa dei Venti si è spezzata e Burrasca ha preso la prima scheggia. Prati e boschi sotto un cielo limpido: impara a muoverti, a tenere le stazioni e a leggere il vento.',
          boss='Capitano Burrasca', hue=0, sat=1.0, bri=1.0, accent='#ffd24a',
          wf='saturate(1.05) brightness(.96)', wg='linear-gradient(rgba(255,244,190,.1),rgba(20,70,60,.16))'),
     dict(id=2, name='Monti della Nebbia', sub='Vedi poco, pensa molto', need=10,
@@ -78,7 +78,7 @@ SPECS = [
          stars=[('rounds', 16), ('lost', 1)]),
 
     dict(id='1-6', name='Il messaggero', w=10, h=14, seed=106, sym=False,
-         desc='Un messaggero deve portare una notizia importante dall’altra parte dell’isola. Goblin e lupi gli danno la caccia.',
+         desc='Un messaggero di Mira deve portare la notizia della Rosa spezzata dall’altra parte dell’isola. Goblin e lupi gli danno la caccia.',
          tip='Il messaggero è veloce ma fragile: tienilo dietro le tue unità. Se cade, la missione è fallita.',
          terrain=dict(F=.18, M=.06, L=.05), stations=[(0.3, 0.5)], mirror_st=False, targets=[(0.14, 0.04)], blobs=[(0.7, 0.3, 1.6, 1.4, 'L')],
          goal=dict(t='reach', vip=True), rounds=14, coins=[3, 0], rules=dict(eNoRec=True, eNoRf=True, wild=True),
@@ -98,7 +98,7 @@ SPECS = [
          stars=[('rounds', 16), ('lost', 1)]),
 
     dict(id='1-8', name='Capitano Burrasca', w=10, h=14, seed=108, sym=False,
-         desc='Il Capitano Burrasca comanda queste acque. È un guerriero enorme e ha le sue guardie. Sconfiggilo!',
+         desc='Il Capitano Burrasca ha rubato la prima scheggia della Rosa dei Venti. È un guerriero enorme e ha le sue guardie. Sconfiggilo!',
          tip='Il boss ha il simbolo rosso sulla vita. Indebolisci prima le guardie, poi colpiscilo da lontano e in tanti.',
          terrain=dict(F=.12, M=.07, L=.03), stations=[(0.5, 0.5)], mirror_st=False,
          goal=dict(t='boss'), rounds=22, coins=[8, 0], rules=dict(eNoRec=True, eNoRf=True),

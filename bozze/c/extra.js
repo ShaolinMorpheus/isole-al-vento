@@ -137,10 +137,10 @@
    si rivede da Impostazioni → «Rivedi la storia del mondo 1». */
 (function(){
   var SC=[
-    {t:'L’alba sulle isole',x:'Il sole sorge sull’Arcipelago dell’Alba. Da generazioni ogni mattina porta nuove brezze, e chi sa leggerle non teme né la fame né il mare.'},
-    {t:'Cento isole, un solo vento',x:'Prati, boschi e piccoli laghi tra i canali. Sulle isole vegliano le stazioni meteo: da lì si governa il cielo, e chi le tiene guida il vento.'},
-    {t:'Vele nere all’orizzonte',x:'Ma stamattina il sole porta vele scure. Il Capitano Burrasca e la sua ciurma vogliono le stazioni, e con loro il comando di tutto l’arcipelago.'},
-    {t:'La tua isola',x:'Sei tu il comandante. Raduna i tuoi, tieni le stazioni e impara a leggere il vento: la tua storia comincia adesso.'}
+    {t:'L’alba sulle isole',x:'Ogni alba il sole risveglia la Rosa dei Venti, l’antica bussola che tiene in equilibrio il meteo di tutte le isole. Chi la sa leggere non teme né la fame né il mare.'},
+    {t:'Cento isole, un solo vento',x:'Prati, boschi e piccoli laghi tra i canali. Sulle isole vegliano le stazioni meteo, i fari della Rosa: chi le tiene guida il vento.'},
+    {t:'Vele nere all’orizzonte',x:'Ma stamattina la Rosa si è spezzata in dieci schegge e il cielo è impazzito. Il Capitano Burrasca ha rubato la prima e ora vuole anche le stazioni.'},
+    {t:'La tua isola',x:'Tu guidi la Compagnia dell’Alba, e Mira, la cartografa, porta la bussola rotta. Raduna i tuoi e riprendi le schegge una a una: si parte da qui.'}
   ];
   var ov=null,i=0,tmr=0,onEnd=null;
   function build(){

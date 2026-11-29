@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v77 — 29 nov 2026 · Storia più coerente
+- Rosa dei Venti, Mira e Compagnia dell’Alba nei testi dei livelli
+- Drago ferito fugge sempre (3-3, 7-7, 10-8, 10-10)
+- 10-3: scorta Mira; 10-7: Custode con le nove schegge
+
 ## v76 — 29 nov 2026 · Via i bip del meteo
 - Tolti i tintinnii acuti di pioggia e gelo a inizio round
 

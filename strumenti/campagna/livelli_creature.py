@@ -77,9 +77,9 @@ NEW = [
        waves=WV((2, 'UUZ', [.2, .5, .8]), (4, 'OUZ', [.2, .5, .8]), (6, 'UUUZZ', [.1, .3, .5, .7, .9]), (8, 'OOUU', [.2, .4, .6, .8]),
                 (10, 'OTUUZ', [.15, .35, .5, .65, .85])),
        wx=['pioggia', 'pioggia', 'pioggia', 'vento'], rules=dict(WILD_SV), ai=dict(mode='hunt'), stars=[('lost', 2), ('kills', 14)]),
-    lv('7-7', 'La cavalcata del drago', 13, 17, 'Il drago è tornato nella valle: vola sopra i laghi e soffia fuoco in linea. Tienilo lontano dalle file!',
+    lv('7-7', 'La cavalcata del drago', 13, 17, 'Il drago, schiavo di una scheggia, è tornato nella valle: vola sopra i laghi e soffia fuoco in linea. Feriscilo e fuggirà.',
        'elim', terrain=dict(F=.07, M=.05, L=.08), rounds=28, coins=9, p='GAELKWHB', sym=False,
-       e=[Gf('D', 0.5, 0.1), Gf('T', 0.3, 0.16), Gf('T', 0.7, 0.16), Gf('O', 0.5, 0.22), Gf('U', 0.2, 0.28), Gf('U', 0.8, 0.28)],
+       e=[Gf('D', 0.5, 0.1, flee=True), Gf('T', 0.3, 0.16), Gf('T', 0.7, 0.16), Gf('O', 0.5, 0.22), Gf('U', 0.2, 0.28), Gf('U', 0.8, 0.28)],
        wx=['pioggia', 'sereno', 'vento'], rules=dict(WILD), ai=dict(mode='guard', wake=5), stars=[('rounds', 22), ('lost', 3)]),
 
     # ---------------- MONDO 8 · Arcipelago Spezzato
@@ -99,7 +99,7 @@ NEW = [
        wx=['sereno', 'vento', 'gelo'], rules=dict(WILD), ai=dict(mode='guard', wake=4)),
 
     # ---------------- MONDO 10 · Occhio del Ciclone
-    lv('10-8', 'La caccia al drago', 13, 17, 'Il drago è ferito e fugge verso la fortezza: raggiungilo prima che si ritiri. Eruzioni, vento e creature in mezzo.',
+    lv('10-8', 'La caccia al drago', 13, 17, 'Il drago ferito fugge verso la fortezza del Signore dei Venti: raggiungilo prima che si ritiri. Eruzioni, vento e creature in mezzo.',
        'elim', terrain=dict(F=.07, M=.06, L=.04), vol=(0.5, 0.5), erupt=3, rounds=24, coins=10, p='GAELKWHB', sym=False,
        e=[dict(t='D', at=(0.5, 0.1), flee=True, mode='hunt'), Gf('T', 0.3, 0.16), Gf('T', 0.7, 0.16), Gf('Q', 0.5, 0.2), Gf('U', 0.2, 0.26), Gf('U', 0.8, 0.26), Gf('O', 0.5, 0.28)],
        wx=['sereno', 'vento', 'pioggia', 'gelo'], rules=dict(WILD), ai=dict(mode='guard', wake=5), stars=[('rounds', 18), ('lost', 3)]),
