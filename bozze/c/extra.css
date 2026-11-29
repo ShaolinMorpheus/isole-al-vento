@@ -68,3 +68,15 @@ body.gpui .stat .c img{width:18px;height:18px;vertical-align:-4px}
 #storyOv button{font:800 16px system-ui,sans-serif;border:0;border-radius:16px;padding:11px 22px;min-height:46px}
 #storyOv .snext{background:linear-gradient(#ffd24a,#f0a21c);color:#3a2300}
 #storyOv .sskip{background:transparent;color:#cfe3f2;padding:11px 10px}
+
+#storyOv .stg .lay{position:absolute;left:0;top:0;width:840px;height:1200px;background-size:100% 100%;background-repeat:no-repeat;will-change:transform}
+#storyOv .stg .drift{animation:cdrift 26s ease-in-out infinite alternate}
+#storyOv .stg .swell{animation:cswell 6s ease-in-out infinite alternate}
+#storyOv .stg .bob1{animation:cbob1 5.5s ease-in-out infinite alternate}
+#storyOv .stg .bob2{animation:cbob2 7s ease-in-out infinite alternate}
+#storyOv .stg .flg,#storyOv .stg .shp{position:absolute;background-size:100% 100%;background-repeat:no-repeat}
+#storyOv .stg .flg{width:160px;height:160px}
+@keyframes cdrift{from{transform:translateX(-26px) scale(1.04)}to{transform:translateX(26px) scale(1.04)}}
+@keyframes cswell{from{transform:translate(-8px,0) scale(1.02)}to{transform:translate(8px,5px) scale(1.02)}}
+@keyframes cbob1{from{transform:translate(0,-3px)}to{transform:translate(5px,3px)}}
+@keyframes cbob2{from{transform:translate(0,-4px) rotate(-.25deg)}to{transform:translate(-4px,4px) rotate(.25deg)}}

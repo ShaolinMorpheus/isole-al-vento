@@ -148,6 +148,25 @@
     9:{n:"Cratere Antico",sc:[{"t": "L’aria che brucia", "x": "Il cratere è enorme ed erutta sempre più spesso: l’aria brucia."}, {"t": "Le incisioni dei custodi", "x": "Gli antichi custodi hanno lasciato incisioni che spiegano come incanalare il fuoco."}, {"t": "Il Titano di Magma", "x": "Il Titano di Magma è nato dalla nona scheggia: senza di lei si spegne."}, {"t": "Il fuoco contro di lui", "x": "Il fuoco ferisce tutti: usalo contro di lui."}]},
     10:{n:"Occhio del Ciclone",sc:[{"t": "L’occhio della tempesta", "x": "Al centro di tutte le tempeste c’è un isolotto sospeso, calmo e silenzioso. Qui custodiscono la scheggia più grande."}, {"t": "Tutti insieme", "x": "Qui tornano tutti gli alleati che hai incontrato, per l’ultima battaglia."}, {"t": "Il Signore dei Venti", "x": "Il Signore dei Venti non vuole il potere: ha preso la scheggia più grande per non far sparire il vento. Il drago ferito lo segue ancora."}, {"t": "La Rosa intera", "x": "Rimetti insieme la Rosa: le tempeste restano, ma ora sai leggerle e le isole possono vivere con il vento."}]}
   },SC=[];
+  /* scene animate del mondo 1 (Muse): livelli sovrapposti con piccoli movimenti */
+  var AN='assets/storia/anim/',ANIM={1:{flags:{1:[378,689],3:[140,786],4:[433,656]},ship:{3:[291,512,1.1,200,316]}}},ptm=[];
+  function stopAnim(){ptm.forEach(clearInterval);ptm=[]}
+  function stage(w,n,box){
+    var cfg=ANIM[w],st=document.createElement('div');st.className='stg';
+    var bw=box.clientWidth||412,bh=box.clientHeight||600,sc=Math.max(bw/840,bh/1200);
+    st.style.cssText='position:absolute;width:840px;height:1200px;transform-origin:0 0;transform:scale('+sc+');left:'+((bw-840*sc)/2)+'px;top:'+((bh-1200*sc)*0.6)+'px';
+    var L=[['cielo',''],['nuvole','drift'],['mare','swell'],['lontano','bob1'],['vicino','bob2']],lay={};
+    L.forEach(function(a,k){
+      var d=document.createElement('div');d.className='lay '+a[1];d.style.backgroundImage='url('+AN+'s'+n+'_'+a[0]+'.webp)';st.appendChild(d);lay[a[0]]=d;
+    });
+    var fp=cfg.flags[n];
+    if(fp){var fl=document.createElement('div');fl.className='flg';fl.style.cssText='left:'+fp[0]+'px;top:'+fp[1]+'px';lay.vicino.appendChild(fl);
+      var fi=0;function nf(){fl.style.backgroundImage='url('+AN+'flag_'+(fi%6+1)+'.webp)';fi++}nf();ptm.push(setInterval(nf,120))}
+    var sp=cfg.ship[n];
+    if(sp){var sh=document.createElement('div');sh.className='shp';var sz=400*sp[2];sh.style.cssText='left:'+sp[0]+'px;top:'+sp[1]+'px;width:'+sz+'px;height:'+sz+'px';lay.lontano.appendChild(sh);
+      var si=0;function ns(){sh.style.backgroundImage='url('+AN+'nave_'+(si%8+1)+'.webp)';si++}ns();ptm.push(setInterval(ns,170))}
+    return st;
+  }
   var ov=null,i=0,tmr=0,onEnd=null,W=1;
   function build(){
     ov=document.createElement('div');ov.id='storyOv';
@@ -159,7 +178,9 @@
   function show(n){
     if(n>=SC.length){close();return}
     i=n;var s=SC[n],bgs=ov.querySelectorAll('.sbg'),cur=bgs[n%2],old=bgs[(n+1)%2];
-    cur.style.backgroundImage='url(assets/storia/mondo'+W+'_'+(n+1)+'.webp)';
+    stopAnim();cur.innerHTML='';
+    if(ANIM[W]){cur.style.backgroundImage='none';cur.appendChild(stage(W,n+1,cur))}
+    else cur.style.backgroundImage='url(assets/storia/mondo'+W+'_'+(n+1)+'.webp)';
     cur.classList.remove('on');void cur.offsetWidth;cur.classList.add('on');old.classList.remove('on');
     var x=ov.querySelector('.sx');x.style.opacity=0;
     var o2=ov;setTimeout(function(){if(!o2)return;o2.querySelector('.st').textContent=s.t;x.textContent=s.x;x.style.opacity=1},220);
@@ -168,7 +189,7 @@
   }
   function close(){
     try{localStorage.setItem('isole-story-'+W,'1')}catch(e){}
-    if(!ov)return;ov.classList.remove('on');var o=ov,cb=onEnd;ov=null;onEnd=null;setTimeout(function(){o.remove()},500);
+    stopAnim();if(!ov)return;ov.classList.remove('on');var o=ov,cb=onEnd;ov=null;onEnd=null;setTimeout(function(){o.remove()},500);
     if(cb)try{cb()}catch(e){}
   }
   window.StoryW1=function(w,cb){
