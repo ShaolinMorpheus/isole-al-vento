@@ -167,6 +167,19 @@
       var si=0;function ns(){sh.style.backgroundImage='url('+AN+'nave_'+(si%8+1)+'.webp)';si++}ns();ptm.push(setInterval(ns,170))}
     return st;
   }
+  /* musica di sottofondo del mondo, in dissolvenza; rispetta «Suoni: spenti» */
+  var mus=null,mfade=0;
+  function musicStart(w){
+    musicStop(true);
+    try{if(typeof SND!=='undefined'&&!SND)return;
+      var a=new Audio('assets/musica/mondo'+w+'.mp3');a.loop=true;a.volume=0;mus=a;var p=a.play();if(p&&p.catch)p.catch(function(){});
+      clearInterval(mfade);mfade=setInterval(function(){if(!mus){clearInterval(mfade);return}mus.volume=Math.min(.55,mus.volume+.03);if(mus.volume>=.55)clearInterval(mfade)},120)}catch(e){}
+  }
+  function musicStop(now){
+    clearInterval(mfade);var a=mus;mus=null;if(!a)return;
+    if(now){try{a.pause()}catch(e){}return}
+    mfade=setInterval(function(){try{a.volume=Math.max(0,a.volume-.06);if(a.volume<=0){clearInterval(mfade);a.pause()}}catch(e){clearInterval(mfade)}},90);
+  }
   var ov=null,i=0,tmr=0,onEnd=null,W=1;
   function build(){
     ov=document.createElement('div');ov.id='storyOv';
@@ -189,11 +202,11 @@
   }
   function close(){
     try{localStorage.setItem('isole-story-'+W,'1')}catch(e){}
-    stopAnim();if(!ov)return;ov.classList.remove('on');var o=ov,cb=onEnd;ov=null;onEnd=null;setTimeout(function(){o.remove()},500);
+    stopAnim();musicStop();if(!ov)return;ov.classList.remove('on');var o=ov,cb=onEnd;ov=null;onEnd=null;setTimeout(function(){o.remove()},500);
     if(cb)try{cb()}catch(e){}
   }
   window.StoryW1=function(w,cb){
-    if(ov)return;W=w||1;onEnd=cb||null;build();SC=STORY[W].sc;ov.querySelector('.sw').textContent='Mondo '+W+' · '+STORY[W].n;requestAnimationFrame(function(){ov.classList.add('on')});ov.querySelector('.sdots').innerHTML=SC.map(function(){return'<i></i>'}).join('');show(0);
+    if(ov)return;W=w||1;onEnd=cb||null;build();SC=STORY[W].sc;ov.querySelector('.sw').textContent='Mondo '+W+' · '+STORY[W].n;musicStart(W);requestAnimationFrame(function(){ov.classList.add('on')});ov.querySelector('.sdots').innerHTML=SC.map(function(){return'<i></i>'}).join('');show(0);
   };
   // prima del primo livello di un mondo con storia: mostra le scene, poi parte il livello
   (function hook(){
