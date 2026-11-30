@@ -144,6 +144,18 @@ root.querySelectorAll('.cmTab').forEach(b=>{b.onclick=()=>{tab=b.dataset.t;rende
 root.addEventListener('click',e=>{if(e.target.closest('button'))IAV.sfx('tap')},true);
 sheet.addEventListener('click',e=>{if(e.target.closest('button'))IAV.sfx('tap')},true);
 
+/* ------------------------------------------------ Rosa dei Venti: una scheggia per ogni mondo vinto */
+function rosaN(){let k=0;while(k<WORLDS.length&&worldDone(k+1))k++;return k}
+function openRosa(){
+  const k=rosaN(),card=el('div','card menu shCard');
+  const rows=WORLDS.map((W,i)=>`<div class="rsRow${i<k?' on':''}"><i style="background:${i<k?W.accent:'transparent'};border-color:${W.accent}"></i><span>${W.id} · ${W.name}</span><em>${i<k?'✓ '+W.boss:'?'}</em></div>`).join('');
+  card.innerHTML=`<div class="shHead"><div class="shTt"><h2>La Rosa dei Venti</h2><small>${k}/10 schegge recuperate</small></div><button type="button" class="shClose" id="shX" aria-label="Chiudi">×</button></div>
+  <div class="sc shBody" style="align-items:center"><div class="rsBox"><img id="rsOld" src="assets/rosa/rosa_${String(Math.max(0,k-1)).padStart(2,'0')}.webp" alt=""><img id="rsNew" src="assets/rosa/rosa_${String(k).padStart(2,'0')}.webp" alt=""></div>
+  <p class="shDesc" style="text-align:center">${k<10?'Ogni boss sconfitto restituisce una scheggia. Prossima: <b>'+WORLDS[k].name+'</b> · '+WORLDS[k].boss+'.':'Hai ricomposto la Rosa dei Venti!'}</p><div class="rsList">${rows}</div></div>`;
+  sheet.innerHTML='';sheet.appendChild(card);sheet.hidden=false;
+  card.querySelector('#shX').onclick=()=>{sheet.hidden=true};
+  const nw=card.querySelector('#rsNew');if(k>0&&S.rosaSeen!==k){nw.style.opacity=0;setTimeout(()=>{nw.style.transition='opacity 1.4s';nw.style.opacity=1},250);S.rosaSeen=k;save()}
+}
 /* ------------------------------------------------ mappa dei mondi */
 const PX=[34,66,38,70,32,64,40,58];
 const DEC={1:['pino_a','boschetto_a','pino_b','montagna_b','pino_c','boschetto_b','pino_a','pino_b'],2:['montagna_a','pino_b','montagna_b','pino_c','montagna_a','pino_a','montagna_b','pino_b'],3:['terreno_vulcano_arde','montagna_a','montagna_b','terreno_vulcano_calmo','montagna_a','pino_c','montagna_b','terreno_vulcano_arde'],
@@ -163,6 +175,9 @@ function renderMap(b){
   }
   const dn=doneCount(),all=dn===LV.length;
   const se=el('div','cmP cmSeason');se.innerHTML=`<h3>${S1_NAME}${all?' · completata!':''}</h3><p>${WORLDS.length} mondi · ${LV.length} livelli · ${dn} completati · ⭐ ${starsTotal()}/${LV.length*3}</p><div class="acBar"><i style="width:${Math.round(dn/LV.length*100)}%"></i></div>`;b.appendChild(se);
+  {const rk=rosaN(),rc=el('div','cmP cmRosa');rc.setAttribute('role','button');rc.tabIndex=0;
+    rc.innerHTML=`<img src="assets/rosa/rosa_${String(rk).padStart(2,'0')}.webp" alt="" width="84" height="84"><div style="flex:1;min-width:0"><h3>La Rosa dei Venti</h3><p>${rk}/10 schegge recuperate${rk<10?' · prossima: '+WORLDS[rk].name:' · completa!'}</p></div><span class="cmRosaGo">›</span>`;
+    rc.onclick=openRosa;rc.onkeydown=e=>{if(e.key==='Enter')openRosa()};b.appendChild(rc)}
   const jump=el('div','cmJump');jump.setAttribute('role','navigation');jump.setAttribute('aria-label','Vai al mondo');
   const secs={};
   for(const W of WORLDS){const j=el('button','cmJ'+(worldOpen(W.id)?'':' lock'),worldOpen(W.id)?String(W.id):W.id+lockI);j.type='button';j.dataset.w=W.id;j.setAttribute('aria-label','Mondo '+W.id+': '+W.name);
