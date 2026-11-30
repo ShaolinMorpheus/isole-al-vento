@@ -77,6 +77,7 @@ function goalText0(l){
   const G=l.goal||{t:'stations'};
   if(G.t==='elim')return ['Elimina tutti i nemici','Non servono le stazioni: basta eliminare ogni unità nemica.'];
   if(G.t==='survive')return ['Resisti fino alla fine del round '+l.rounds,'Il nemico arriva a ondate. Se resta un nemico sulla tua base a fine round, perdi.'];
+  if(G.t==='reach'&&G.all){const v=(l.p||[]).find(u=>u[3]&&u[3].vip);return ['Porta '+((v&&v[3].name)||'il protetto')+' su tutte le bandierine','Ogni bandierina dorata è una tappa, in qualunque ordine. Se il protetto cade, perdi.']}
   if(G.t==='reach'){const v=(l.p||[]).find(u=>u[3]&&u[3].vip);return G.vip&&v?['Porta '+(v[3].name||'il messaggero')+' alla meta','La meta è la casella con la bandiera dorata. Se cade, perdi.']:['Raggiungi la meta con una tua unità','La meta è la casella con la bandiera dorata. Hai '+l.rounds+' round.']}
   if(G.t==='boss'){const b=(l.e||[]).find(u=>u[3]&&u[3].boss);return ['Sconfiggi '+(b&&b[3].name||'il boss'),'Il boss ha il segno rosso accanto alla vita. Le guardie lo proteggono.']}
   return ['Tieni le stazioni meteo per '+(G.hold||3)+' round di fila','Devi occupare tutte le stazioni (bandierine) alla fine di ogni round.'];

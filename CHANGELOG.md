@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v110 — 30 nov 2026 · Scorte VIP diverse
+- VIP lento (6-5, 9-3) e scorta a tappe (2-5, 4-4, 8-6)
+
 ## v109 — 30 nov 2026 · Doma, stelle nuove, Titano
 - Doma delle creature (30% di vita, 3 monete), alleata nei livelli successivi
 - Stelle-sfida nuove su 16 livelli

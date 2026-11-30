@@ -209,6 +209,27 @@ STAR_TXT = {
     'erupt': lambda v: 'Vinci nel round di un’eruzione',
 }
 
+# scorte VIP più varie: VIP lento (si muove solo a round pari) e scorta a tappe (il VIP deve toccare tutte le bandierine)
+VIP_LENTI = ['6-5', '9-3']
+VIP_TAPPE = {'2-5': [(0.3, 0.55), (0.7, 0.3)], '4-4': [(0.3, 0.55), (0.7, 0.3)], '8-6': [(0.7, 0.55), (0.5, 0.3)]}
+
+def varia_vip(sp):
+    sp = dict(sp)
+    extra = 0
+    if sp['id'] in VIP_LENTI:
+        sp['p'] = [dict(u, slow=True) if isinstance(u, dict) and u.get('vip') else u for u in sp['p']]
+        sp['desc'] = sp['desc'] + ' Si muove solo nei round pari: aspettalo e coprilo.'
+        extra = 5
+    if sp['id'] in VIP_TAPPE:
+        sp['targets'] = list(sp['targets']) + VIP_TAPPE[sp['id']]
+        sp['goal'] = dict(sp.get('goal', {}), all=True)
+        sp['desc'] = sp['desc'] + ' Deve toccare tutte le bandierine, in qualunque ordine.'
+        extra = 3
+    if extra:
+        sp['rounds'] = sp['rounds'] + extra
+        sp['stars'] = [(t, v + extra) if t == 'rounds' else (t, v) for (t, v) in sp['stars']]
+    return sp
+
 # stelle-sfida più varie (secondo obiettivo al posto di «unità perse»)
 VARIANTI = {}
 for _i in ['2-1', '3-5', '4-5', '5-5', '6-6', '7-5', '8-5', '10-6']: VARIANTI[_i] = ('norec', 0)
@@ -259,6 +280,7 @@ if __name__ == '__main__':
     solo = sys.argv[sys.argv.index('--solo')+1] if '--solo' in sys.argv else None
     levels = []
     for sp in SPECS:
+        sp = varia_vip(sp)
         if sp['id'] in VARIANTI and sp.get('stars'):
             sp = dict(sp); sp['stars'] = [sp['stars'][0], VARIANTI[sp['id']]]
         lv = make_level(sp)
