@@ -1,0 +1,5 @@
+m10_s5_1_cielo.png
+m10_s5_2_nuvole.png
+m10_s5_3_terreno.png
+m10_s5_4_lontano.png
+m10_s5_5_vicino.png
