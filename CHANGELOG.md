@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v117 — 30 nov 2026 · Sfide libere e diario
+- Scheda Sfida: missione a sorpresa e Sopravvivenza (20 round, record), con 5 modificatori; premi per le prime 3 vittorie del giorno
+- Diario della Rosa dei Venti e 4 imprese nuove
+
 ## v116 — 30 nov 2026 · Meccaniche nuove
 - Caselle speciali (correnti, ghiaccio, vortici, lava) in 17 livelli; nebbia di guerra in 4
 - Missioni nuove: Faro (4-2), Marea (8-8), Contrabbando (5-6), Ostaggio (5-7), Silenzio (7-6), Tesoro (3-7); alleato prigioniero (5-2)
