@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v105 — 30 nov 2026 · Gioca contro il computer bloccato
+- La sezione non si apre più; sotto resta l'avviso «disabilitato per il momento»
+
 ## v104 — 30 nov 2026 · Menu semplificato
 - Difficoltà, continua, gioca e numero mappa dentro «Gioca contro il computer» (disabilitato, avviso evidente)
 - Livello e stelle sotto Campagna più grandi

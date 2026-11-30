@@ -16,6 +16,8 @@ html,body{background:#2b7a8f}
 #boot .bb i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(#fff3c4,#f8cf72);transition:width .2s ease}
 #boot .bp{font-size:14px;opacity:.9}
 .qoff{margin:0;padding:12px 10px;border-radius:12px;background:#7a1f1a;border:2px solid #ffb3a8;color:#fff;font:800 17px/1.2 var(--disp,system-ui);text-align:center;letter-spacing:.4px;box-shadow:0 0 14px #e5483b88}
+#dtQuick summary::after{display:none!important}
+body.gpui #ovStart #dtQuick summary::after{display:none}
 </style>
 <style>
 /* Layout: schermata unica a colonna. Barra meteo in alto, mappa 7x9 che riempie lo spazio, pannello unità e comandi in basso. Gioco con un solo aspetto (mare al tramonto). */
@@ -420,9 +422,8 @@ setTimeout(finish,25000);
     <div class="sc">
     <p>Due isole, un solo cielo. Il meteo cambia ogni turno e cambia le regole.</p>
     <button class="btn" id="bCamp" type="button" aria-label="Campagna"><span class="cb">Campagna</span><span class="cs" id="campSub"></span><i class="cbd" id="campBadge" hidden>1</i></button>
-    <details class="dt" id="dtQuick"><summary>Gioca contro il computer</summary>
-      <div class="qbox" style="display:flex;flex-direction:column;gap:10px;padding-bottom:12px">
-      <p class="qoff">⛔ DISABILITATO PER IL MOMENTO</p>
+    <details class="dt" id="dtQuick" style="opacity:.6;filter:grayscale(.6)"><summary onclick="event.preventDefault()" style="cursor:default;pointer-events:none">Gioca contro il computer</summary>
+      <div class="qbox" hidden>
     <div class="seg" id="seg" inert style="opacity:.5;filter:grayscale(.6)" role="group" aria-label="Livello del computer"></div>
     <p class="st" id="stats"></p>
     <button class="btn" id="bCont" type="button" style="min-height:48px" hidden>Continua partita</button>
@@ -430,6 +431,7 @@ setTimeout(finish,25000);
     <input id="seedIn" disabled type="text" inputmode="numeric" maxlength="9" placeholder="Mappa n. (vuoto = a caso)" aria-label="Numero della mappa" style="min-height:40px;border-radius:12px;border:1px solid #2c4a5c;background:#0f2433;color:#e8f1f4;text-align:center;font:inherit;padding:0 10px">
       </div>
     </details>
+    <p class="qoff">⛔ DISABILITATO PER IL MOMENTO</p>
     <button class="btn alt" id="bTut" type="button" style="min-height:44px" aria-label="Tutorial"><img class="tx" src="assets/menu/menu_t_tutorial.png" alt="" style="width:140px;transform:translateY(-2px)"></button>
     <details class="dt"><summary aria-label="Come si gioca"><img class="tx" src="assets/menu/menu_t_comesigioca.png" alt="" style="width:233px;height:40px;margin-left:-66px"></summary>
       <ul>
@@ -1220,6 +1222,8 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:105,d:'30 nov 2026',t:'Gioca contro il computer bloccato',n:[
+ 'La sezione «Gioca contro il computer» non si apre piu\u2019: sotto c\u2019e\u2019 solo l\u2019avviso evidente che e\u2019 disabilitata per il momento']},
 {v:104,d:'30 nov 2026',t:'Menu semplificato',n:[
  'Difficolta, continua partita, gioca e numero mappa ora stanno dentro «Gioca contro il computer», con avviso evidente che e\u2019 disabilitato per il momento',
  'Livello e stelle sotto Campagna molto piu\u2019 grandi']},
