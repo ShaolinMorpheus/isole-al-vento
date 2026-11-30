@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v104 — 30 nov 2026 · Menu semplificato
+- Difficoltà, continua, gioca e numero mappa dentro «Gioca contro il computer» (disabilitato, avviso evidente)
+- Livello e stelle sotto Campagna più grandi
+
 ## v103 — 30 nov 2026 · Visualizzatore: scene intere
 - Il visualizzatore usa una sola immagine per scena più gli effetti sopra: niente più rettangoli mancanti sul telefono
 
