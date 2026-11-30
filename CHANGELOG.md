@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v103 — 30 nov 2026 · Visualizzatore: scene intere
+- Il visualizzatore usa una sola immagine per scena più gli effetti sopra: niente più rettangoli mancanti sul telefono
+
 ## v102 — 30 nov 2026 · Scene ferme e partita veloce disabilitata
 - Scene dei mondi ferme (immagini Muse); animazioni solo nel visualizzatore con password
 - Partita veloce contro il computer disabilitata per il momento

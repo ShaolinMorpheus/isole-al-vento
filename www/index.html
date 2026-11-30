@@ -1216,6 +1216,8 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:103,d:'30 nov 2026',t:'Visualizzatore: scene intere',n:[
+ 'Il visualizzatore animazioni ora usa una sola immagine per scena piu\u2019 gli effetti sopra: niente piu\u2019 rettangoli mancanti o zone piatte sul telefono']},
 {v:102,d:'30 nov 2026',t:'Scene ferme e partita veloce disabilitata',n:[
  'Le scene dei mondi sono mostrate ferme (con le nuove immagini di Muse) finche\u2019 le animazioni non saranno a posto; il visualizzatore con password le mostra ancora animate',
  'Partita veloce contro il computer disabilitata per il momento (livello, continua, gioca, numero mappa)']},
@@ -3827,7 +3829,7 @@ window.IAV={
   },SC=[];
   /* scene animate del mondo 1 (Muse): livelli sovrapposti con piccoli movimenti */
   var ANIMON=false /* animazioni spente: scene fisse */,AN='assets/storia/anim/',LL=[['cielo',''],['lontano',''],['terreno',''],['nuvole',''],['vicino','']],
-  ANIM={1:{pre:'s',L:[['cielo',''],['nuvole','drift'],['mare',''],['lontano',''],['vicino','']],flags:{1:[378,689],3:[140,786],4:[433,656]},ship:{3:[291,512,1.1,200,316]},fires:{}},
+  ANIM={1:{pre:'s',L:[['cielo',''],['nuvole','drift'],['mare',''],['lontano',''],['vicino','']],flags:{1:[378,689],3:[140,786],4:[433,656]},ship:{},fires:{}},
     2:{pre:'m2_s',L:LL,flags:{},ship:{},fireK:'m2_fuoco',fz:130,fires:{2:[[307,750,1],[550,668,.6],[585,820,1.1],[112,850,.7]],4:[[542,768,1],[554,640,.8],[296,700,.8],[527,550,.5],[291,590,.5],[420,490,.4]]}},
     3:{pre:'m3_s',L:LL,fireK:'m3_fuoco',fires:{1:[[215,903,1],[630,790,1]],2:[[414,903,1]],4:[[254,775,1]]},fxAt:'terreno',sparkK:'m3_scintille',sparks:{1:[20,700,440,300],3:[80,800,500,280],4:[40,620,360,230]}},
     4:{pre:'m4_s',L:LL,boltK:'m4_fulmine',bolts:{1:[[560,169]],2:[[572,104]],3:[[12,52],[544,142],[342,189]],4:[[24,46]]},rainK:'m4_pioggia'},
@@ -3840,7 +3842,7 @@ window.IAV={
   function stopAnim(){animTk++;ptm.forEach(function(t){clearInterval(t);clearTimeout(t)});ptm=[]}
   var PL={};
   function fr(k,c){var u=[];for(var i=1;i<=6;i++)u.push(AN+k+'_'+i+'.webp');return u}
-  function urlsOf(w,n,force){var c=ANIM[w];if(!c||(!ANIMON&&!force))return['assets/storia/fermo/mondo'+w+'_'+n+'.webp'];var u=c.L.map(function(a){return AN+c.pre+n+'_'+(c.pre==='s'?'':({cielo:1,nuvole:2,terreno:3,lontano:4,vicino:5}[a[0]])+'_')+a[0]+'.webp'});
+  function urlsOf(w,n,force){var c=ANIM[w],u=['assets/storia/fermo/mondo'+w+'_'+n+'.webp'];if(!c||(!ANIMON&&!force))return u;
     if(c.flags&&c.flags[n])for(var k=1;k<=6;k++)u.push(AN+'flag_'+k+'.webp');if(c.ship&&c.ship[n])for(k=1;k<=8;k++)u.push(AN+'nave_'+k+'.webp');
     if(c.fires&&c.fires[n])u=u.concat(fr(c.fireK));if(c.sparks&&c.sparks[n])u=u.concat(fr(c.sparkK));if(c.bolts&&c.bolts[n])u=u.concat(fr(c.boltK));
     if(c.rainK)u=u.concat(fr(c.rainK));if(c.flagAt&&c.flagAt[n])u=u.concat(fr(c.flagK));return u}
@@ -3852,10 +3854,9 @@ window.IAV={
     var cfg=ANIM[w],st=document.createElement('div');st.className='stg';
     var bw=box.clientWidth||412,bh=box.clientHeight||600,sc=Math.max(bw/840,bh/1200);
     st.style.cssText='position:absolute;width:840px;height:1200px;transform-origin:0 0;transform:scale('+sc+');left:'+((bw-840*sc)/2)+'px;top:'+((bh-1200*sc)*0.6)+'px';
-    var L=cfg.L,lay={};
-    L.forEach(function(a,k){
-      var d=document.createElement('div');d.className='lay '+a[1];d.style.backgroundImage='url('+AN+cfg.pre+n+'_'+(cfg.pre==='s'?'':({cielo:1,nuvole:2,terreno:3,lontano:4,vicino:5}[a[0]])+'_')+a[0]+'.webp)';st.appendChild(d);lay[a[0]]=d;
-    });
+    /* un'unica immagine di base (livelli gia' fusi): niente pile di strati giganti, che su alcuni telefoni si disegnano a pezzi */
+    var base=document.createElement('div');base.className='lay';base.style.willChange='auto';base.style.backgroundImage='url(assets/storia/fermo/mondo'+w+'_'+n+'.webp)';st.appendChild(base);
+    var lay={cielo:base,nuvole:base,mare:base,terreno:base,lontano:base,vicino:base};
     var fp=cfg.flags&&cfg.flags[n];
     if(fp){var fl=document.createElement('div');fl.className='flg';fl.style.cssText='left:'+fp[0]+'px;top:'+fp[1]+'px';lay.vicino.appendChild(fl);
       var fi=0;function nf(){fl.style.backgroundImage='url('+AN+'flag_'+(fi%6+1)+'.webp)';fi++}nf();ptm.push(setInterval(nf,120))}
