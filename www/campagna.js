@@ -13,12 +13,12 @@ const KEY='isole-camp';
 
 /* ------------------------------------------------ progressi (salvati sul telefono) */
 const STAT0={lossRun:0,wins:0,plays:0,kills:0,lost:0,perfect:0,boss:0,erupt:0,fast:0,aids:0,daily:0,upg:0,wx:{}};
-function defState(){return {v:1,lv:{},perle:0,boost:{sereno:2,cura:2,rinforzo:1},up:{},ach:{},diff:1,stats:Object.assign({},STAT0,{wx:{}}),daily:{last:'',streak:0,done:''},free:{best:0,day:'',n:0,wins:0,plays:0},wd:{},ads:0,tu:{}}}
+function defState(){return {v:1,lv:{},perle:0,boost:{sereno:2,cura:2,rinforzo:1},up:{},ach:{},diff:1,stats:Object.assign({},STAT0,{wx:{}}),daily:{last:'',streak:0,done:''},free:{best:0,day:'',n:0,wins:0,plays:0},week:null,tower:{best:0,run:null},wd:{},ads:0,tu:{}}}
 function load(){
   let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
   const d=defState();if(!o||typeof o!=='object')return d;
   const s=Object.assign(d,o);s.stats=Object.assign({},STAT0,o.stats||{});s.stats.wx=Object.assign({},(o.stats||{}).wx||{});
-  s.boost=Object.assign({sereno:0,cura:0,rinforzo:0},o.boost||{});if(![0,1,2].includes(s.diff))s.diff=1;s.daily=Object.assign({last:'',streak:0,done:''},o.daily||{});s.free=Object.assign({best:0,day:'',n:0,wins:0,plays:0},o.free||{});
+  s.boost=Object.assign({sereno:0,cura:0,rinforzo:0},o.boost||{});if(![0,1,2].includes(s.diff))s.diff=1;s.daily=Object.assign({last:'',streak:0,done:''},o.daily||{});s.free=Object.assign({best:0,day:'',n:0,wins:0,plays:0},o.free||{});s.week=o.week||null;s.tower=Object.assign({best:0,run:null},o.tower||{});
   return s;
 }
 let S=load();
@@ -407,10 +407,10 @@ const ACH=[
   ['up10','Armaiolo','Compra 10 potenziamenti',upgCount,10,40,'hammer'],
   ['up30','Maestro d\u2019armi','Compra 30 potenziamenti',upgCount,30,80,'hammer'],
   ['up54','Arsenale completo','Compra tutti i potenziamenti',upgCount,54,200,'hammer'],
-  ['sv10','Resistente','Resisti fino al round 10 in una Sopravvivenza',()=>S.free.best,10,25,'shield'],
-  ['sv20','Inespugnabile','Resisti fino al round 20 in una Sopravvivenza',()=>S.free.best,20,60,'shield'],
-  ['fw5','Sfidante','Vinci 5 sfide libere',()=>S.free.wins,5,30,'cal'],
-  ['fw20','Veterano delle sfide','Vinci 20 sfide libere',()=>S.free.wins,20,80,'cal'],
+  ['wk1','Settimana perfetta','Completa le 3 prove di una settimana',()=>S.stats.weeks||0,1,50,'cal'],
+  ['wk5','Costanza settimanale','Completa 5 settimane di prove',()=>S.stats.weeks||0,5,150,'cal'],
+  ['tw5','Scalatore','Raggiungi il piano 5 della Torre',()=>(S.tower&&S.tower.best)||0,5,40,'flag'],
+  ['tw10','Signore della Torre','Conquista la Torre delle Prove',()=>(S.tower&&S.tower.best)||0,10,150,'flag'],
   ['d3','Costanza','Completa 3 sfide del giorno',()=>S.stats.daily,3,20,'cal'],
   ['d10','Abitudinario','Completa 10 sfide del giorno',()=>S.stats.daily,10,60,'cal'],
   ['w1','Alba conquistata','Completa il Mondo 1',()=>worldDone(1)?1:0,1,50,'flag'],
@@ -429,7 +429,7 @@ function renderGoals(b){
   const head=el('div','cmP','<h3>Imprese</h3><p>Completale per ricevere perle. Sono sempre a portata di mano: gioca come ti piace.</p>');b.appendChild(head);
   {const t=S.stats,mondi=WORLDS.filter(w=>worldDone(w.id)).length,mx=LV.length*3;
    const row=(k,v)=>`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.12)"><span>${k}</span><b>${v}</b></div>`;
-   const dr=el('div','cmP','<h3>Diario della Rosa dei Venti</h3>'+row('Livelli completati',doneCount()+' / '+LV.length)+row('Stelle',starsTotal()+' / '+mx)+row('Mondi completati',mondi+' / '+WORLDS.length)+row('Partite giocate',t.plays||0)+row('Vittorie',t.wins||0)+row('Nemici sconfitti',t.kills||0)+row('Unità perse',t.lost||0)+row('Boss sconfitti',t.boss||0)+row('Creature domate',t.tamed||0)+row('Sfide del giorno',t.daily||0)+row('Sfide libere vinte',S.free.wins||0)+row('Record sopravvivenza','round '+(S.free.best||0)));b.appendChild(dr)}
+   const dr=el('div','cmP','<h3>Diario della Rosa dei Venti</h3>'+row('Livelli completati',doneCount()+' / '+LV.length)+row('Stelle',starsTotal()+' / '+mx)+row('Mondi completati',mondi+' / '+WORLDS.length)+row('Partite giocate',t.plays||0)+row('Vittorie',t.wins||0)+row('Nemici sconfitti',t.kills||0)+row('Unità perse',t.lost||0)+row('Boss sconfitti',t.boss||0)+row('Creature domate',t.tamed||0)+row('Sfide del giorno',t.daily||0)+row('Settimane completate',t.weeks||0)+row('Torre delle Prove','piano '+((S.tower&&S.tower.best)||0)));b.appendChild(dr)}
   const list=ACH.slice().sort((a,c)=>{const ra=!S.ach[a.id]&&a.val()>=a.goal,rc=!S.ach[c.id]&&c.val()>=c.goal;if(ra!==rc)return ra?-1:1;if(!!S.ach[a.id]!==!!S.ach[c.id])return S.ach[a.id]?1:-1;return 0});
   for(const a of list){
     const v=Math.min(a.val(),a.goal),got=!!S.ach[a.id],rdy=!got&&v>=a.goal;
@@ -482,24 +482,24 @@ function renderDaily(b){
   const bt=el('button','cmBtn',dn?'Completata · torna domani':'Gioca la sfida');bt.type='button';bt.disabled=dn;bt.style.width='100%';bt.onclick=()=>startDaily();c.appendChild(bt);
   if(dn){const p=el('p','','Puoi comunque rigiocarla per allenarti: non dà altre ricompense.');p.style.marginTop='8px';c.appendChild(p);const r=el('button','cmBtn alt','Rigioca per allenarti');r.type='button';r.style.cssText='width:100%;margin-top:8px';r.onclick=()=>startDaily();c.appendChild(r)}
   b.appendChild(c);
-  renderFree(b);
+  renderWeek(b);renderTower(b);
   const info=el('div','cmP','<h3>Serie di giorni</h3><p>Se giochi ogni giorno la serie sale e il premio cresce. Il settimo giorno ricevi anche un aiuto di ogni tipo. Se salti un giorno, si riparte dal primo.</p>');b.appendChild(info);
 }
 /* ------------------------------------------------ Sfide libere: missione a sorpresa e sopravvivenza, con modificatori */
 const FMODS={fog:['Nebbia di guerra','Vedi solo a 3 caselle'],tough:['Nemici coriacei','+2 vita a ogni nemico'],norec:['Niente reclute','Non puoi reclutare'],cur:['Correnti','Correnti sul campo'],storm:['Meteo impazzito','Il meteo cambia di colpo']};
 let freeMods=new Set(),lastFree=null;
 const FMISS=['elim','stations','tesoro','silenzio','ostaggio'];
-function freeDef(kind,mods){
-  const seed=(Math.random()*8e8|0)+1000,rows=IAV.boardRows(seed),h=rows.length,w=rows[0].length;
+function freeDef(kind,mods,o){
+  o=o||{};const rnd=o.rnd||Math.random,seed=o.seed||(rnd()*8e8|0)+1000,rows=IAV.boardRows(seed),h=rows.length,w=rows[0].length;
   const WALKF='.FS12T',walk=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&WALKF.includes(rows[y][x]);
   const find=c=>{for(let y=0;y<h;y++){const x=rows[y].indexOf(c);if(x>=0)return[x,y]}};
   const b0=find('1'),b1=find('2');
   const near=(b,k)=>{const out=[];for(let r=1;r<6&&out.length<k;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.abs(dx)+Math.abs(dy)!==r)continue;const x=b[0]+dx,y=b[1]+dy;if(x<0||y<0||x>=w||y>=h)continue;if('.F'.includes(rows[y][x])&&!out.some(q=>q[0]===x&&q[1]===y)&&out.length<k)out.push([x,y])}return out};
   const mk=(types,b,ex)=>{const c=near(b,types.length);return types.map((t,i)=>[t,c[i][0],c[i][1],ex||{}])};
   const bfs=(st,bad)=>{const seen=new Set([st+'']),q=[st];while(q.length){const [x,y]=q.shift();for(const [dx,dy] of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(!walk(nx,ny)||seen.has(nx+','+ny)||(bad&&bad(nx,ny)))continue;seen.add(nx+','+ny);q.push([nx,ny])}}return [...seen].map(k=>k.split(',').map(Number))};
-  const rnd=()=>Math.random();
-  const def={id:'free',world:0,n:0,name:'',desc:'',tip:'',map:rows,seed,p:mk(['G','A','E'],b0),e:[],coins:[3,0],rounds:24,maxu:8,erupt:4,goal:{t:'elim'},rules:{},ai:{mode:'hunt'},lvl:'normale',weather:{pool:['sereno','vento','pioggia']},allow:['G','A','E','L','W','K','H','B','R'],stars:[],reward:{},mk:''};
-  let miss=kind==='surv'?'surv':FMISS[(rnd()*FMISS.length)|0];
+  const def={id:o.id||'free',world:0,n:0,name:'',desc:'',tip:'',map:rows,seed,p:mk(['G','A','E'],b0),e:[],coins:[3,0],rounds:24,maxu:8,erupt:4,goal:{t:'elim'},rules:{},ai:{mode:'hunt'},lvl:'normale',weather:{pool:['sereno','vento','pioggia']},allow:['G','A','E','L','W','K','H','B','R'],stars:[],reward:{},mk:''};
+  if(o.army){const c=near(b0,o.army.length);def.p=o.army.map((a,i)=>[a[0],c[i][0],c[i][1],{hp:a[1],bh:a[2]||0,ba:a[3]||0}])}
+  let miss=kind==='surv'?'surv':(o.miss||FMISS[(rnd()*FMISS.length)|0]);
   const wavePos=()=>[[b1[0],Math.min(h-1,b1[1]+3)],[Math.max(0,b1[0]-3),Math.min(h-1,b1[1]+3)],[Math.min(w-1,b1[0]+3),Math.min(h-1,b1[1]+3)]].filter(q=>walk(q[0],q[1]));
   if(miss==='surv'){
     def.name='Sopravvivenza';def.desc='Ondate sempre più forti, fino al round 20. Resisti il più a lungo possibile: il tuo record viene salvato.';def.rounds=20;def.coins=[7,0];def.goal={t:'survive'};def.rules={eNoRec:true,eNoRf:true,baseFall:true};def.lvl='difficile';
@@ -532,38 +532,86 @@ function freeDef(kind,mods){
     if(sp.length)def.sp=sp}
   if(ms.includes('storm'))def.events=[{r:6,wx:'pioggia',msg:'Tempesta improvvisa!'},{r:12,wx:'nebbia',msg:'La nebbia cala di colpo!'}];
   if(ms.length)def.desc+=' Modificatori: '+ms.map(k=>FMODS[k][0]).join(', ')+'.';
-  def.fm=ms;def.fk=kind;
+  if(o.bh){for(const u of def.e)u[3]=Object.assign({},u[3],{bh:(u[3]&&u[3].bh||0)+o.bh});for(const wv of def.waves||[])for(const u of wv.u)u[1]=Object.assign({},u[1],{bh:(u[1]&&u[1].bh||0)+o.bh})}
+  if(o.name)def.name=o.name;
+  def.fm=ms;def.fk=kind;def.wk=o.wk;def.fl=o.fl;
   return def;
 }
-function startFree(kind){lastFree={kind,mods:[...freeMods]};root.hidden=true;IAV.startLevel(freeDef(kind,freeMods),{upg:upgMap(1),allow:null})}
-function renderFree(b){
-  const c=el('div','cmP');
-  c.innerHTML=`<h3>Sfide libere</h3><p>Una partita senza campagna: scegli i modificatori (ognuno aumenta il premio) e gioca. Premi per le prime 3 vittorie del giorno. Record di sopravvivenza: <b>round ${S.free.best||0}</b>.</p>`;
-  const row=el('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:8px 0';
-  for(const k of Object.keys(FMODS)){const bt=el('button','cmBtn'+(freeMods.has(k)?'':' alt'),FMODS[k][0]);bt.type='button';bt.style.cssText='flex:1 1 44%;min-height:44px;font-size:14px';bt.title=FMODS[k][1];bt.onclick=()=>{freeMods.has(k)?freeMods.delete(k):freeMods.add(k);renderAll()};row.appendChild(bt)}
-  c.appendChild(row);
-  const sel=el('p','',[...freeMods].map(k=>FMODS[k][1]).join(' · ')||'Nessun modificatore selezionato.');sel.style.margin='0 0 8px';c.appendChild(sel);
-  const a=el('button','cmBtn','Missione a sorpresa');a.type='button';a.style.cssText='width:100%;margin-bottom:8px';a.onclick=()=>startFree('sorpresa');c.appendChild(a);
-  const s2=el('button','cmBtn alt','Sopravvivenza (20 round)');s2.type='button';s2.style.width='100%';s2.onclick=()=>startFree('surv');c.appendChild(s2);
+
+function srng(seed){let a=(seed>>>0)||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const MODK=Object.keys(FMODS);
+/* ---- Settimana di prove: 3 prove uguali per tutti, nuove ogni lunedì ---- */
+function weekId(){const d=new Date(),t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=t.getUTCFullYear(),w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return y+'-W'+pad(w)}
+function weekTrials(id){
+  const r=srng(hashStr(id)),pickM=n=>{const a=MODK.slice().sort(()=>r()-.5);return a.slice(0,n)},ms=['elim','tesoro','silenzio','ostaggio','stations'].sort(()=>r()-.5);
+  return [{miss:ms[0],mods:pickM(1),rew:25},{miss:ms[1],mods:pickM(2),rew:35},{kind:'surv',mods:pickM(1),rew:50}].map((t,i)=>Object.assign(t,{i,seed:hashStr(id+'#'+i)}));
+}
+function weekState(){const id=weekId();if(!S.week||S.week.id!==id)S.week={id,done:[0,0,0],bonus:0};return S.week}
+function startWeek(i){const id=weekId(),T=weekTrials(id)[i];root.hidden=true;IAV.startLevel(freeDef(T.kind||'sorpresa',new Set(T.mods),{seed:T.seed,rnd:srng(T.seed+7),miss:T.miss,wk:i,id:'week',name:'Prova '+(i+1)}),{upg:upgMap(1),allow:null})}
+function renderWeek(b){
+  const st=weekState(),T=weekTrials(st.id),c=el('div','cmP'),nd=st.done.filter(Boolean).length;
+  c.innerHTML=`<h3>Settimana di prove</h3><p>Tre prove nuove ogni settimana, uguali per tutti. Ogni prova dà perle una sola volta; completale tutte e tre per un bonus di <b>40 perle</b>. Completate: <b>${nd}/3</b>.</p>`;
+  T.forEach((t,i)=>{
+    const nm=t.kind==='surv'?'Sopravvivenza':({elim:'Elimina i nemici',tesoro:'Caccia al tesoro',silenzio:'Silenzio',ostaggio:'Ostaggio',stations:'Tieni le stazioni'})[t.miss];
+    const bt=el('button','cmBtn'+(st.done[i]?' alt':''),(st.done[i]?'✓ ':'')+'Prova '+(i+1)+' · '+nm+' · +'+t.rew);bt.type='button';bt.style.cssText='width:100%;margin-top:8px;min-height:44px;font-size:14px';bt.onclick=()=>startWeek(i);c.appendChild(bt);
+    const p=el('p','',t.mods.map(k=>FMODS[k][0]).join(' · '));p.style.cssText='margin:2px 0 0;font-size:13px;opacity:.85';c.appendChild(p);
+  });
   b.appendChild(c);
 }
-function finishFree(g,win,box){
-  const ds=todayStr(),fm=(g.camp&&g.camp.fm)||[],surv=g.camp&&g.camp.fk==='surv';let perle=0,h='';
-  S.stats.plays++;const st=g.st||{};S.stats.kills+=st.kills||0;S.stats.lost+=st.lost||0;S.stats.erupt+=st.erupt||0;S.free.plays++;
-  if(S.free.day!==ds){S.free.day=ds;S.free.n=0}
-  const rd=Math.min(g.round,20),newBest=surv&&rd>S.free.best;if(newBest)S.free.best=rd;
-  if(win)S.free.wins++;
-  if((win||surv)&&S.free.n<3){perle=surv?Math.min(40,rd*2)+fm.length*5:20+fm.length*10;if(!win&&!surv)perle=0;S.free.n++;S.perle+=perle}
+function finishWeek(g,win,box){
+  const i=g.camp.wk,st=weekState(),surv=g.camp.fk==='surv',T=weekTrials(st.id)[i];let h='',perle=0,bonus=0;
+  S.stats.plays++;const sx=g.st||{};S.stats.kills+=sx.kills||0;S.stats.lost+=sx.lost||0;
+  const rd=Math.min(g.round,20);if(surv&&rd>S.free.best)S.free.best=rd;
+  const ok=surv?(win||rd>=12):win;
+  if(ok&&!st.done[i]){st.done[i]=1;perle=T.rew;S.perle+=perle;if(st.done.every(Boolean)&&!st.bonus){st.bonus=1;bonus=40;S.perle+=bonus;S.stats.weeks=(S.stats.weeks||0)+1}}
   save();
-  if(win)h+=`<div class="ceStars">${star(true).replace('<svg','<svg class="pop"')}</div>`;
-  h+=surv?`<div class="ceNote">Hai resistito fino al round ${rd}${newBest?' · nuovo record!':' · record: '+S.free.best}</div>`:(win?'':'<div class="ceNote">Non è andata: puoi riprovare quante volte vuoi.</div>');
-  if(perle)h+=`<div class="ceRew">${pearl}+${perle}</div>`;else if(win||surv)h+='<div class="ceNote">Premi esauriti per oggi: puoi comunque giocare.</div>';
+  h+=ok?`<div class="ceStars">${star(true).replace('<svg','<svg class="pop"')}</div>`:'<div class="ceNote">Non è andata: puoi riprovare quante volte vuoi.</div>';
+  if(surv)h+=`<div class="ceNote">Round raggiunto: ${rd}. La prova si supera arrivando al round 12.</div>`;
+  if(perle)h+=`<div class="ceRew">${pearl}+${perle+bonus}</div>`+(bonus?'<div class="ceNote">Settimana completata: bonus incluso!</div>':'');
   h+='<div class="ceBtns"></div>';box.innerHTML=h;
   const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=fn;bs.appendChild(b)};
-  add('Un’altra partita',false,()=>{$('ovEnd').hidden=true;freeMods=new Set((lastFree&&lastFree.mods)||[]);startFree((lastFree&&lastFree.kind)||'sorpresa')});
+  if(!ok)add('Riprova',false,()=>{$('ovEnd').hidden=true;startWeek(i)});
+  add('Torna alle sfide',ok,()=>{$('ovEnd').hidden=true;openCamp('daily')});
+  renderAll();
+}
+/* ---- Torre delle Prove: 10 piani di fila, l'esercito si porta dietro le ferite ---- */
+const TW_MISS=['elim','stations','tesoro','silenzio','ostaggio','elim','stations','tesoro','silenzio','surv'];
+function towerState(){if(!S.tower)S.tower={best:0,run:null};return S.tower}
+function towerDef(run){
+  const f=run.floor,r=srng(run.seed*31+f),nm=f>=10?3:f>=7?2:f>=4?1:0,mods=MODK.slice().sort(()=>r()-.5).slice(0,nm),m=TW_MISS[f-1];
+  return freeDef(m==='surv'?'surv':'sorpresa',new Set(mods),{seed:run.seed+f*97,rnd:srng(run.seed*13+f),miss:m==='surv'?undefined:m,army:run.army,bh:f>>1,fl:f,id:'tower',name:'Piano '+f+' di 10'});
+}
+function startTower(){const t=towerState();root.hidden=true;IAV.startLevel(towerDef(t.run),{upg:upgMap(1),allow:null})}
+function newRun(){const t=towerState();t.run={floor:1,seed:(Math.random()*1e6|0)+10,army:[['G',10],['G',10],['A',6],['E',6],['L',9]]};save();startTower()}
+function renderTower(b){
+  const t=towerState(),c=el('div','cmP');
+  c.innerHTML=`<h3>Torre delle Prove</h3><p>Dieci piani di fila, uno più duro dell'altro. I tuoi soldati restano feriti da un piano all'altro (recuperano solo 3 vita) e quelli caduti non tornano. Se la squadra cade, la scalata finisce. Record: <b>piano ${t.best||0}</b>.</p>`;
+  const go=(txt,alt,fn)=>{const bt=el('button','cmBtn'+(alt?' alt':''),txt);bt.type='button';bt.style.cssText='width:100%;margin-top:8px';bt.onclick=fn;c.appendChild(bt)};
+  if(t.run){go('Continua dal piano '+t.run.floor+' · '+t.run.army.length+' soldati',false,startTower);go('Abbandona e ricomincia',true,newRun)}
+  else go('Inizia la scalata',false,newRun);
+  b.appendChild(c);
+}
+function finishTower(g,win,box){
+  const t=towerState(),run=t.run,f=run?run.floor:(g.camp.fl||1);let h='',perle=0;
+  S.stats.plays++;const sx=g.st||{};S.stats.kills+=sx.kills||0;S.stats.lost+=sx.lost||0;
+  let next=false,done=false;
+  if(win&&run){
+    const prev=t.best;t.best=Math.max(t.best,f);if(f>prev)perle=f===10?150:10+f*2;
+    if(f>=10){done=true;t.run=null;S.stats.tower=(S.stats.tower||0)+1}
+    else{const army=g.units.filter(u=>u.o===0&&!u.capt&&!u.vip&&!u.pet).slice(0,8).map(u=>[u.t,Math.min(IAV.mhp(u),u.hp+3)]);run.floor=f+1;run.army=army;next=true}
+  }else if(run){t.run=null}
+  S.perle+=perle;save();
+  h+=win?`<div class="ceStars">${star(true).replace('<svg','<svg class="pop"')}</div>`:'';
+  h+=done?'<div class="ceNote">Hai conquistato la Torre delle Prove!</div>':next?`<div class="ceNote">Piano ${f} superato. Ti restano ${run.army.length} soldati.</div>`:`<div class="ceNote">La scalata finisce al piano ${f}. Record: piano ${t.best}.</div>`;
+  if(perle)h+=`<div class="ceRew">${pearl}+${perle}</div>`;
+  h+='<div class="ceBtns"></div>';box.innerHTML=h;
+  const bs=box.querySelector('.ceBtns'),add=(tx,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),tx);b.type='button';b.onclick=fn;bs.appendChild(b)};
+  if(next)add('Piano '+(f+1),false,()=>{$('ovEnd').hidden=true;startTower()});
+  else add('Nuova scalata',false,()=>{$('ovEnd').hidden=true;newRun()});
   add('Torna alle sfide',true,()=>{$('ovEnd').hidden=true;openCamp('daily')});
   renderAll();
 }
+
 function dailyReward(n){const i=((n-1)%7)+1;return {perle:[15,20,25,30,35,40,60][i-1],boost:i===7}}
 function startDaily(){root.hidden=true;IAV.startLevel(dailyDef(todayStr()),{upg:upgMap(1),allow:null})}
 
@@ -601,7 +649,8 @@ function evalStars(l,g,win){
 IAV.onFinish=(g,o)=>{
   const box=$('campEnd'),win=o===0,id=g.camp.id;
   if(id==='daily')return finishDaily(g,win,box);
-  if(id==='free')return finishFree(g,win,box);
+  if(id==='week')return finishWeek(g,win,box);
+  if(id==='tower')return finishTower(g,win,box);
   const l=byId[id];if(!l)return;
   const dd=g.camp.diff===undefined?1:g.camp.diff;
   const st=g.st||{lost:0,kills:0,erupt:0,burn:0},ev=evalStars(l,g,win),prev=S.lv[id]||{s:0,done:0};

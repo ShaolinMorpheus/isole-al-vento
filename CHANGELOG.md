@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v118 — 30 nov 2026 · Settimana di prove e Torre
+- Settimana di prove: 3 prove uguali per tutti, nuove ogni settimana, con modificatori; bonus se completate tutte
+- Torre delle Prove: 10 piani, esercito che si porta dietro le ferite, record salvato
+- Al posto delle sfide libere (la sfida del giorno resta)
+
 ## v117 — 30 nov 2026 · Sfide libere e diario
 - Scheda Sfida: missione a sorpresa e Sopravvivenza (20 round, record), con 5 modificatori; premi per le prime 3 vittorie del giorno
 - Diario della Rosa dei Venti e 4 imprese nuove
