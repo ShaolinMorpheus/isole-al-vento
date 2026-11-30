@@ -535,7 +535,9 @@ function refreshHome(){
   const ba=$('bAds');if(ba)ba.textContent='Pubblicità (prova): '+(ADS.on()?'accesa':'spenta');
 }
 if($('bCamp'))$('bCamp').onclick=()=>openCamp('map');
-function cheatLabel(){const b=$('bCheat');if(b)b.textContent=S.cheat?'Tutti i livelli sbloccati (tocca per bloccare)':'Sblocca livelli (password)'}
+function cheatLabel(){const b=$('bCheat');if(b)b.textContent=S.cheat?'Tutti i livelli sbloccati (tocca per bloccare)':'Sblocca livelli (password)';
+  let v=$('bAnimView');if(S.cheat&&!v&&b){v=document.createElement('button');v.id='bAnimView';v.type='button';v.className='btn alt';v.style.minHeight='44px';v.textContent='Visualizzatore animazioni mondi';v.onclick=()=>window.StoryView&&window.StoryView();b.insertAdjacentElement('afterend',v)}
+  if(!S.cheat&&v)v.remove()}
 if($('bCheat')){
   $('bCheat').onclick=()=>{
     if(S.cheat){S.cheat=0;save();cheatLabel();renderAll();refreshHome();return}

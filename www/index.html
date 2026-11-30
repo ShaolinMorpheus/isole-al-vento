@@ -334,17 +334,17 @@ body.gpui .stat .c img{width:18px;height:18px;vertical-align:-4px}
 #storyOv .snext{background:linear-gradient(#ffd24a,#f0a21c);color:#3a2300}
 #storyOv .sskip{background:transparent;color:#cfe3f2;padding:11px 10px}
 
-#storyOv .stg .lay{position:absolute;left:0;top:0;width:840px;height:1200px;background-size:100% 100%;background-repeat:no-repeat;will-change:transform}
-#storyOv .stg .drift{animation:cdrift 26s ease-in-out infinite alternate}
-#storyOv .stg .swell{animation:cswell 6s ease-in-out infinite alternate}
-#storyOv .stg .bob1{animation:cbob1 5.5s ease-in-out infinite alternate}
-#storyOv .stg .bob2{animation:cbob2 7s ease-in-out infinite alternate}
-#storyOv .stg .flg,#storyOv .stg .shp{position:absolute;background-size:100% 100%;background-repeat:no-repeat}
-#storyOv .stg .flg{width:160px;height:160px}
-#storyOv .stg .spk{position:absolute;background-size:240px 240px;background-repeat:repeat;pointer-events:none;-webkit-mask-image:linear-gradient(to right,transparent,#000 18%,#000 82%,transparent),linear-gradient(to bottom,transparent,#000 30%,#000 80%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 18%,#000 82%,transparent),linear-gradient(to bottom,transparent,#000 30%,#000 80%,transparent);mask-composite:intersect}
-#storyOv .stg .blt{position:absolute;width:240px;height:360px;background-size:100% 100%;pointer-events:none}
-#storyOv .stg .rain{position:absolute;left:0;top:0;width:840px;height:1200px;background-size:420px 600px;background-repeat:repeat;pointer-events:none}
-#storyOv .stg .fir{position:absolute;background-size:100% 100%;background-repeat:no-repeat;pointer-events:none}
+:is(#storyOv,#storyView) .stg .lay{position:absolute;left:0;top:0;width:840px;height:1200px;background-size:100% 100%;background-repeat:no-repeat;will-change:transform}
+:is(#storyOv,#storyView) .stg .drift{animation:cdrift 26s ease-in-out infinite alternate}
+:is(#storyOv,#storyView) .stg .swell{animation:cswell 6s ease-in-out infinite alternate}
+:is(#storyOv,#storyView) .stg .bob1{animation:cbob1 5.5s ease-in-out infinite alternate}
+:is(#storyOv,#storyView) .stg .bob2{animation:cbob2 7s ease-in-out infinite alternate}
+:is(#storyOv,#storyView) .stg .flg,#storyOv .stg .shp{position:absolute;background-size:100% 100%;background-repeat:no-repeat}
+:is(#storyOv,#storyView) .stg .flg{width:160px;height:160px}
+:is(#storyOv,#storyView) .stg .spk{position:absolute;background-size:240px 240px;background-repeat:repeat;pointer-events:none;-webkit-mask-image:linear-gradient(to right,transparent,#000 18%,#000 82%,transparent),linear-gradient(to bottom,transparent,#000 30%,#000 80%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 18%,#000 82%,transparent),linear-gradient(to bottom,transparent,#000 30%,#000 80%,transparent);mask-composite:intersect}
+:is(#storyOv,#storyView) .stg .blt{position:absolute;width:240px;height:360px;background-size:100% 100%;pointer-events:none}
+:is(#storyOv,#storyView) .stg .rain{position:absolute;left:0;top:0;width:840px;height:1200px;background-size:420px 600px;background-repeat:repeat;pointer-events:none}
+:is(#storyOv,#storyView) .stg .fir{position:absolute;background-size:100% 100%;background-repeat:no-repeat;pointer-events:none}
 @keyframes cdrift{from{transform:translateX(-26px) scale(1.04)}to{transform:translateX(26px) scale(1.04)}}
 @keyframes cswell{from{transform:translate(-8px,0) scale(1.02)}to{transform:translate(8px,5px) scale(1.02)}}
 @keyframes cbob1{from{transform:translate(0,-3px)}to{transform:translate(5px,3px)}}
@@ -1216,6 +1216,8 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:101,d:'30 nov 2026',t:'Visualizzatore animazioni dei mondi',n:[
+ 'In Impostazioni, dopo la password, nuovo tasto «Visualizzatore animazioni mondi»: scegli mondo (1–10) e scena (1–4) e guardi solo l\u2019animazione a tutto schermo']},
 {v:100,d:'30 nov 2026',t:'Scene animate di tutti i mondi',n:[
  'Mondi 3–10: scene di Muse animate con fiamme, braci, lucciole, fulmini, pioggia, neve e bandiere; i livelli di sfondo restano fermi (niente effetti strani)',
  'Fulmini a intervalli casuali, pioggia e neve a tutto schermo, scintille con bordi sfumati']},
@@ -3930,6 +3932,25 @@ window.IAV={
       return orig.apply(this,arguments);
     };
   })();
+  /* visualizzatore animazioni (solo con la password): scegli mondo e scena, nessun testo */
+  window.StoryView=function(){
+    if(document.getElementById('storyView'))return;
+    var v=document.createElement('div');v.id='storyView';
+    v.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column';
+    var box=document.createElement('div');box.style.cssText='position:relative;flex:1;overflow:hidden';
+    var bar=document.createElement('div');bar.style.cssText='padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0b1620;display:flex;flex-direction:column;gap:6px';
+    var rw=document.createElement('div'),rs=document.createElement('div');rw.style.cssText=rs.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center';
+    var lab=document.createElement('div');lab.style.cssText='color:#ffd36a;font:700 13px system-ui;min-width:100%';
+    var cw=1,cn=1,bw={},bs={};
+    function mk(t,f){var b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='min-width:44px;min-height:44px;border-radius:10px;border:2px solid #3a566b;background:#14303f;color:#fff;font:700 15px system-ui;padding:0 10px';b.onclick=f;return b}
+    function sel(){Object.keys(bw).forEach(function(k){bw[k].style.background=(+k===cw)?'#b8860b':'#14303f'});Object.keys(bs).forEach(function(k){bs[k].style.background=(+k===cn)?'#b8860b':'#14303f'})}
+    function go(){stopAnim();box.innerHTML='';sel();lab.textContent='Mondo '+cw+' · '+STORY[cw].n+' · scena '+cn+': '+STORY[cw].sc[cn-1].t;
+      loadScene(cw,cn).then(function(){if(!document.getElementById('storyView'))return;box.innerHTML='';stopAnim();box.appendChild(stage(cw,cn,box))});if(cn<4)loadScene(cw,cn+1)}
+    for(var k=1;k<=10;k++)(function(k){bw[k]=mk(k,function(){cw=k;go()});rw.appendChild(bw[k])})(k);
+    for(var j=1;j<=4;j++)(function(j){bs[j]=mk('Scena '+j,function(){cn=j;go()});rs.appendChild(bs[j])})(j);
+    rs.appendChild(mk('Chiudi',function(){stopAnim();v.remove()}));
+    bar.appendChild(lab);bar.appendChild(rw);bar.appendChild(rs);v.appendChild(box);v.appendChild(bar);document.body.appendChild(v);go();
+  };
   // tasto nelle Impostazioni
   function addBtn(){
     var box=null;document.querySelectorAll('details.dt').forEach(function(d){var m=d.querySelector('summary');if(m&&/Impostazioni/.test(m.textContent))box=d.querySelector('.dtb')});if(!box||document.getElementById('bStory'))return;

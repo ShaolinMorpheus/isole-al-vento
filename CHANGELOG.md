@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v101 — 30 nov 2026 · Visualizzatore animazioni dei mondi
+- Con la password, in Impostazioni: tasto per vedere le scene animate di ogni mondo, senza testo
+
 ## v100 — 30 nov 2026 · Scene animate di tutti i mondi
 - Mondi 3–10 animati: fiamme, braci, lucciole, fulmini, pioggia, neve, bandiere; livelli di sfondo fermi per evitare difetti
 
