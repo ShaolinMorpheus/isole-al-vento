@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v113 — 30 nov 2026 · Consegne di Muse
+- Quinta carta Mondo 10, Cristallo di Muse, pilota animazioni M1+M3 nel visualizzatore
+
 ## v112 — 30 nov 2026 · Mira scortata, meteo a copione, Titano segnalato
 - 2-3 con Mira da scortare; meteo a copione in 10 livelli; stella «protetto + nessuna perdita»; segnale sul Titano
 
