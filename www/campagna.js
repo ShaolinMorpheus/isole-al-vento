@@ -77,6 +77,7 @@ function goalText0(l){
   const G=l.goal||{t:'stations'};
   if(G.t==='elim')return ['Elimina tutti i nemici','Non servono le stazioni: basta eliminare ogni unità nemica.'];
   if(G.t==='survive')return ['Resisti fino alla fine del round '+l.rounds,'Il nemico arriva a ondate. Se resta un nemico sulla tua base a fine round, perdi.'];
+  if(G.t==='carry')return ['Porta il Cristallo della Tempesta alla tua base','Il cristallo è sulla riva nemica (casella luminosa). Chi lo porta fa un passo in meno; se cade, lo può riprendere un compagno.']
   if(G.t==='reach'&&G.all){const v=(l.p||[]).find(u=>u[3]&&u[3].vip);return ['Porta '+((v&&v[3].name)||'il protetto')+' su tutte le bandierine','Ogni bandierina dorata è una tappa, in qualunque ordine. Se il protetto cade, perdi.']}
   if(G.t==='reach'){const v=(l.p||[]).find(u=>u[3]&&u[3].vip);return G.vip&&v?['Porta '+(v[3].name||'il messaggero')+' alla meta','La meta è la casella con la bandiera dorata. Se cade, perdi.']:['Raggiungi la meta con una tua unità','La meta è la casella con la bandiera dorata. Hai '+l.rounds+' round.']}
   if(G.t==='boss'){const b=(l.e||[]).find(u=>u[3]&&u[3].boss);return ['Sconfiggi '+(b&&b[3].name||'il boss'),'Il boss ha il segno rosso accanto alla vita. Le guardie lo proteggono.']}
@@ -499,7 +500,7 @@ function evalStars(l,g,win){
   for(const c of l.stars||[]){
     let r=false;
     if(c.t==='rounds')r=g.round<=c.v;else if(c.t==='lost')r=st.lost<=c.v;else if(c.t==='kills')r=st.kills>=c.v;
-    else if(c.t==='norec')r=!(st.rec>0);else if(c.t==='erupt')r=!!g.erupted;else if(c.t==='noaid')r=!g.boostN;else if(c.t==='vipsafe')r=!st.vipHit;else if(c.t==='units')r=g.units.filter(u=>u.o===0).length>=c.v;
+    else if(c.t==='norec')r=!(st.rec>0);else if(c.t==='erupt')r=!!g.erupted;else if(c.t==='together')r=!!st.held;else if(c.t==='nothaw')r=!(st.thawed>0);else if(c.t==='noaid')r=!g.boostN;else if(c.t==='vipsafe')r=!st.vipHit;else if(c.t==='units')r=g.units.filter(u=>u.o===0).length>=c.v;
     ok.push(r);
   }
   return {s:1+ok.filter(Boolean).length,ok};
@@ -512,7 +513,7 @@ IAV.onFinish=(g,o)=>{
   const st=g.st||{lost:0,kills:0,erupt:0,burn:0},ev=evalStars(l,g,win),prev=S.lv[id]||{s:0,done:0};
   S.stats.plays++;S.stats.kills+=st.kills||0;S.stats.lost+=st.lost||0;S.stats.erupt+=st.erupt||0;
   let perle=0,first=false,unlockedU=[],note=[],drop=null;
-  if(win){
+  if(win){const al=g.units.filter(u=>u.o===0&&u.pet).map(u=>u.t);S.pets=al.slice(0,2);
     first=!prev.done;const newS=Math.max(0,ev.s-prev.s);
     perle=newS*10+(first?20+((l.reward&&l.reward.bonus)||0):0)+((!first&&!newS)?3:0);
     perle=Math.max(1,Math.round(perle*DF.mult[dd]));

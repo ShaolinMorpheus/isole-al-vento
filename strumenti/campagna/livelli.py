@@ -207,6 +207,8 @@ STAR_TXT = {
     'units': lambda v: 'Finisci con almeno %d unità' % v,
     'norec': lambda v: 'Vinci senza reclutare',
     'erupt': lambda v: 'Vinci nel round di un’eruzione',
+    'together': lambda v: 'Tieni tutte le stazioni insieme per almeno 1 round',
+    'nothaw': lambda v: 'Nessuna unità sul ghiaccio quando il gelo finisce',
 }
 
 # scorte VIP più varie: VIP lento (si muove solo a round pari) e scorta a tappe (il VIP deve toccare tutte le bandierine)
@@ -216,6 +218,11 @@ VIP_TAPPE = {'2-5': [(0.3, 0.55), (0.7, 0.3)], '4-4': [(0.3, 0.55), (0.7, 0.3)],
 def varia_vip(sp):
     sp = dict(sp)
     extra = 0
+    if sp['id'] in CARRY:
+        sp['goal'] = dict(t='carry')
+        sp['desc'] = CARRY[sp['id']]
+        sp['tip'] = 'La meta è tornare alla base con il cristallo: un tuo compagno può prenderlo se chi lo porta cade.'
+        extra = 6
     if sp['id'] in VIP_LENTI:
         sp['p'] = [dict(u, slow=True) if isinstance(u, dict) and u.get('vip') else u for u in sp['p']]
         sp['desc'] = sp['desc'] + ' Si muove solo nei round pari: aspettalo e coprilo.'
@@ -234,7 +241,13 @@ def varia_vip(sp):
 VARIANTI = {}
 for _i in ['2-1', '3-5', '4-5', '5-5', '6-6', '7-5', '8-5', '10-6']: VARIANTI[_i] = ('norec', 0)
 for _i in ['3-2', '3-6', '9-2', '9-8']: VARIANTI[_i] = ('erupt', 0)
-for _i in ['2-6', '4-3', '6-4', '8-2']: VARIANTI[_i] = ('noaid', 0)
+for _i in ['2-6', '4-3', '8-2']: VARIANTI[_i] = ('noaid', 0)
+for _i in ['6-4', '7-2', '10-2']: VARIANTI[_i] = ('together', 0)
+for _i in ['6-7', '8-7']: VARIANTI[_i] = ('nothaw', 0)
+
+# scorta al contrario: il Cristallo della Tempesta va portato dalla zona nemica alla propria base
+CARRY = {'5-6': 'Il Cristallo della Tempesta è nascosto sulla riva nemica, oltre il torrente. Prendilo e riportalo alla tua base: chi lo porta rallenta di un passo.',
+         '8-3': 'Il Cristallo della Tempesta è sull’altra riva del canale. Attraversa, prendilo e torna alla tua base: chi lo porta rallenta di un passo.'}
 
 def star_txt(t, v, units):
     if t == 'vipsafe':
@@ -262,7 +275,7 @@ def make_level(spec):
     }
     if spec.get('aiOv'): lv['aiOv'] = spec['aiOv']
     if spec.get('waves'): lv['waves'] = fix_wave_at(g, info, spec)
-    if goal['t'] == 'reach':
+    if goal['t'] in ('reach', 'carry'):
         goal['cells'] = [list(c) for c in info['targets']]
     return lv
 

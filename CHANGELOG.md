@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v111 — 30 nov 2026 · Scorta inversa e rifiniture
+- Scorta al contrario con il Cristallo della Tempesta (5-6, 8-3)
+- Stelle-sfida «stazioni insieme» e «nessuno sul ghiaccio»
+- Tutor del Doma; le domate cadute non tornano
+
 ## v110 — 30 nov 2026 · Scorte VIP diverse
 - VIP lento (6-5, 9-3) e scorta a tappe (2-5, 4-4, 8-6)
 
