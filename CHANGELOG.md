@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v120 — 1 dic 2026 · Meteo, aiuti e prospettiva
+- Riquadro meteo: «Poi» e nome del meteo dentro il riquadro, senza tagli
+- Badge degli aiuti più piccolo, cresce verso destra
+- Menu sviluppatore: «Prospettiva inclinata (prova)» (inclinazione CSS del campo, tocco corretto)
+
 ## v119 — 1 dic 2026 · Correzioni
 - Il ciclo di disegno non si ferma più dopo un errore (causa dello schermo vuoto su tutti i livelli); se succede compare un messaggio con l'errore
 - Mappa campagna: Partita in corso, Stagione 1 e Rosa dei Venti spostate in basso

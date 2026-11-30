@@ -362,7 +362,20 @@ body.bzc #zoomBox.inmap{position:absolute;right:6px;bottom:8px;flex-direction:co
 #mmx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4}
 #mmap{position:absolute;inset:6px 6px auto auto;width:auto;height:auto;z-index:5;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(10,24,34,.72);touch-action:none}
 body.bzc #zoomBox.inmap{display:none}
-</style></head><body>
+</style><style>/* v120: meteo nel riquadro, badge aiuti, prospettiva (prova) */
+.top{height:max(env(safe-area-inset-top,0px),60px)}
+.top .wbox{margin-bottom:0;padding-top:1px;padding-bottom:1px;gap:0;justify-content:center}
+.top .wbox .wnow,.top .wbox .wnext{line-height:1.15;min-height:0}
+.top .wbox .wnow span{font-size:13px;line-height:1.15}
+.top .wbox .wnext{padding-top:1px;margin-top:0;gap:4px;white-space:nowrap}
+.top .wbox .wnext em{font-size:10.5px}
+.top .wbox .wnext span,.top .wbox .wnext b{font-size:11px;line-height:1.15}
+.top .wbox .wnext img,.top .wbox .wnext svg{width:13px;height:13px}
+@keyframes aidBadge{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
+#bAid span{right:-9px;top:-3px;transform-origin:0 60%}
+body.tilt #cv{transform:perspective(900px) rotateX(28deg) scale(.88);transform-origin:50% 50%}
+</style>
+</head><body>
 <div id="boot"><img id="bootImg" src="assets/menu/menu_simbolo.png" alt=""><div class="bt">Isole al Vento</div><div class="bb"><i id="bootBar"></i></div><div class="bp" id="bootTxt">Preparo il gioco…</div></div>
 <script>
 /* Schermata di caricamento: aspetta immagini e font prima di mostrare il gioco, cosi' non compaiono a pezzi */
@@ -467,6 +480,7 @@ setTimeout(finish,25000);
         <button class="btn alt" id="bLook" type="button" style="min-height:44px"></button>
         <button class="btn alt" id="bSea" type="button" style="min-height:44px"></button>
         <button class="btn alt" id="bPsz" type="button" style="min-height:44px"></button>
+        <button class="btn alt" id="bTilt" type="button" style="min-height:44px"></button>
         <button class="btn alt" id="bAds" type="button" style="min-height:44px"></button>
         <button class="btn alt" id="bCheat" type="button" style="min-height:44px"></button>
         <div id="cheatRow" hidden><input id="cheatIn" type="password" placeholder="Password" autocomplete="off" style="flex:1;min-height:44px;font-size:16px;border-radius:12px;border:2px solid #6aa;padding:0 10px"><button class="btn" id="cheatOk" type="button" style="min-height:44px">OK</button></div>
@@ -1304,6 +1318,11 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:120,d:'1 dic 2026',t:'Meteo, aiuti e prospettiva',n:[
+ 'Riquadro del meteo: «Poi» e il nome del meteo ora stanno dentro il riquadro, senza tagli',
+ 'Aiuti: il numero che lampeggia è più piccolo e cresce verso destra, senza coprire la casella sopra',
+ 'Menu sviluppatore: «Prospettiva inclinata (prova)» inclina il campo di gioco per vedere come starebbe una vista in diagonale'
+]},
 {v:119,d:'1 dic 2026',t:'Correzioni',n:[
  'Schermo vuoto dopo un errore grafico: il disegno non si ferma più e, se capita, compare un messaggio con il motivo',
  'Mappa campagna: «Partita in corso», Stagione 1 e Rosa dei Venti ora stanno in basso, vicino al Mondo 1'
@@ -3890,7 +3909,18 @@ for(const [a,b] of [['pSnd','bSnd'],['pMus','bMus'],['pGP','bGP'],['pG3','bG3'],
 $('pVib').onclick=()=>{const off=LS.get('isole-vib')!=='0';LS.set('isole-vib',off?'0':'1');vibLabel();if(!off)buzz(30)};
 // Un tocco breve sceglie/muove/attacca; un dito che si sposta trascina la mappa; due dita zoomano.
 const ptrs=new Map();let gest=null;
-const cvPos=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+let TILT=LS.get('isole-tilt')==='1';
+const TLT={a:28*Math.PI/180,d:900,oy:.5,k:.88};
+const cvPos=e=>{
+  if(TILT){ // inversa della prospettiva CSS: perspective(900px) rotateX(28deg) scale(.88) con origine al centro
+    const r=$('stage').getBoundingClientRect(),X=e.clientX-r.left-r.width/2,Y=e.clientY-r.top-r.height*TLT.oy,sn=Math.sin(TLT.a),cs=Math.cos(TLT.a);
+    const v=Y*TLT.d/(TLT.d*cs+Y*sn),sc=TLT.d/(TLT.d-v*sn);
+    return {x:X/sc/TLT.k+r.width/2,y:v/TLT.k+r.height*TLT.oy};
+  }
+  const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+function tiltLabel(){$('bTilt').textContent='Prospettiva inclinata (prova): '+(TILT?'accesa':'spenta');document.body.classList.toggle('tilt',TILT)}
+$('bTilt').onclick=()=>{TILT=!TILT;LS.set('isole-tilt',TILT?'1':'0');tiltLabel()};
+tiltLabel();
 function tapAt(px,py){tap(Math.floor((px-lay.ox)/lay.cs),Math.floor((py-lay.oy)/lay.cs))}
 cv.addEventListener('pointerdown',e=>{
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
