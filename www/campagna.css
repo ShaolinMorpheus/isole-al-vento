@@ -144,8 +144,8 @@
 /* pubblicità: striscia in prova e finto video */
 .adBan{flex:none;display:flex;align-items:center;justify-content:center;height:50px;margin:0 auto;width:min(100%,320px);border-radius:6px;background:repeating-linear-gradient(45deg,#e9eef0,#e9eef0 10px,#dbe3e6 10px,#dbe3e6 20px);color:#4d6168;font:700 12px var(--body);border:1px solid #9fb2b8}
 .adBan[hidden]{display:none}
-#ovCamp .adBan{margin:0 auto 2px}
-#ovStart .adBan{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 2px);transform:translateX(-50%);z-index:5}
+#ovCamp .adBan{margin:2px auto 4px}
+#ovStart .adBan{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 2px);transform:translateX(-50%);z-index:5}
 #ovAd{background:#0b1620}
 #ovAd .adBox{width:min(92%,340px);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
 #ovAd .adVid{width:100%;aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,#2b4a63,#4d2b63);display:flex;align-items:center;justify-content:center;font:600 54px var(--disp);color:#fff}

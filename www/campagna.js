@@ -100,6 +100,14 @@ const ADS={
   on(){return this.mode!=='off'},
   set(m){this.mode=m;try{localStorage.setItem('isole-ads',m)}catch(e){}this.refresh()},
   refresh(){document.body.classList.toggle('adson',this.on());document.querySelectorAll('.adBan').forEach(b=>{b.hidden=!this.on()});renderAll()},
+  last:0,n:0,
+  due(){ // a schermo intero solo tra un livello e l'altro: ogni 4 passaggi e mai prima di 3 minuti dall'ultimo
+    if(!this.on())return false;this.n++;
+    if(this.n%4!==0||Date.now()-this.last<180000)return false;return true},
+  interstitial(done){ // annuncio a schermo intero di prova: 5 secondi, poi si può chiudere
+    const ov=$('ovAd'),num=ov.querySelector('.adVid'),msg=ov.querySelector('p'),bt=$('adClose');
+    this.last=Date.now();ov.hidden=false;bt.hidden=true;let n=5;num.textContent=n;msg.textContent='Annuncio a schermo intero di prova. Nel gioco vero comparirà solo tra un livello e l\u2019altro, mai durante la partita.';bt.textContent='Chiudi';
+    const iv=setInterval(()=>{n--;if(n>0){num.textContent=n;return}clearInterval(iv);num.textContent='✓';bt.hidden=false;bt.onclick=()=>{ov.hidden=true;bt.textContent='Prendi la ricompensa';done&&done()}},1000)},
   rewarded(why,cb){ // chiede un video e chiama cb(true) solo se è stato visto fino in fondo
     if(!this.on()){cb(false);return}
     const ov=$('ovAd'),num=ov.querySelector('.adVid'),msg=ov.querySelector('p'),bt=$('adClose');
@@ -111,13 +119,13 @@ const ADS={
 /* ------------------------------------------------ struttura delle schermate */
 const root=el('div');root.id='ovCamp';root.hidden=true;
 root.innerHTML=`<div class="cmTop"><button type="button" class="cmBack" id="cmBack" aria-label="Indietro"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="cmTt" id="cmTt">Campagna</div><div class="cmChip" id="cmStars"></div><div class="cmChip" id="cmPearls"></div></div>
-<div class="cmBody" id="cmBody"></div>
+<div class="adBan" hidden>Spazio pubblicitario (prova)</div><div class="cmBody" id="cmBody"></div>
 <div class="cmTabs" role="tablist">
 <button type="button" class="cmTab" role="tab" data-t="map">${ico('flag')}Campagna</button>
 <button type="button" class="cmTab" role="tab" data-t="daily">${ico('cal')}Sfida<i hidden id="dyBadge">1</i></button>
 <button type="button" class="cmTab" role="tab" data-t="arsenal">${ico('shield')}Arsenale</button>
 <button type="button" class="cmTab" role="tab" data-t="goals">${ico('trophy')}Imprese<i hidden id="acBadge">1</i></button></div>
-<div class="adBan" hidden>Spazio pubblicitario (prova)</div>`;
+`;
 document.body.appendChild(root);
 const sheet=el('div','ov');sheet.id='ovCmSheet';sheet.hidden=true;document.body.appendChild(sheet);
 const aid=el('div','ov');aid.id='ovAid';aid.hidden=true;document.body.appendChild(aid);
@@ -571,7 +579,7 @@ function finishWeek(g,win,box){
   if(surv)h+=`<div class="ceNote">Round raggiunto: ${rd}. La prova si supera arrivando al round 12.</div>`;
   if(perle)h+=`<div class="ceRew">${pearl}+${perle+bonus}</div>`+(bonus?'<div class="ceNote">Settimana completata: bonus incluso!</div>':'');
   h+='<div class="ceBtns"></div>';box.innerHTML=h;
-  const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=fn;bs.appendChild(b)};
+  const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=()=>adGate(fn);bs.appendChild(b)};
   if(!ok)add('Riprova',false,()=>{$('ovEnd').hidden=true;startWeek(i)});
   add('Torna alle sfide',ok,()=>{$('ovEnd').hidden=true;openCamp('daily')});
   renderAll();
@@ -607,7 +615,7 @@ function finishTower(g,win,box){
   h+=done?'<div class="ceNote">Hai conquistato la Torre delle Prove!</div>':next?`<div class="ceNote">Piano ${f} superato. Ti restano ${run.army.length} soldati.</div>`:`<div class="ceNote">La scalata finisce al piano ${f}. Record: piano ${t.best}.</div>`;
   if(perle)h+=`<div class="ceRew">${pearl}+${perle}</div>`;
   h+='<div class="ceBtns"></div>';box.innerHTML=h;
-  const bs=box.querySelector('.ceBtns'),add=(tx,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),tx);b.type='button';b.onclick=fn;bs.appendChild(b)};
+  const bs=box.querySelector('.ceBtns'),add=(tx,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),tx);b.type='button';b.onclick=()=>adGate(fn);bs.appendChild(b)};
   if(next)add('Piano '+(f+1),false,()=>{$('ovEnd').hidden=true;startTower()});
   else add('Nuova scalata',false,()=>{$('ovEnd').hidden=true;newRun()});
   add('Torna alle sfide',true,()=>{$('ovEnd').hidden=true;openCamp('daily')});
@@ -688,7 +696,7 @@ IAV.onFinish=(g,o)=>{
   if(canUp)h+=`<div class="ceNote">Hai <b>${S.perle}</b> perle e delle unità si possono ancora potenziare: con truppe più forti i nemici fanno meno paura.</div>`;
   h+=`<div class="ceBtns"></div>`;box.innerHTML=h;
   S.tu=S.tu||{};{const nw=unlockedU.filter(t=>!S.tu[t]);if(nw.length){nw.forEach(t=>S.tu[t]=1);S.tu.pend=(S.tu.pend||[]).concat(nw);save();for(const t of nw)box.querySelector('.ceBtns').insertAdjacentHTML('beforebegin',`<div class="ceNote">Alla prossima partita proverai <b>${UT[t].n}</b> su un campo di prova.</div>`)}}
-  const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=fn;bs.appendChild(b);return b};
+  const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=()=>adGate(fn);bs.appendChild(b);return b};
   if(win&&ADS.on()&&perle>0){let dbl=add('▶ Raddoppia le perle (video)',true,()=>ADS.rewarded('perle doppie',ok=>{if(!ok)return;S.perle+=perle;save();dbl.disabled=true;dbl.textContent='Perle raddoppiate!';box.querySelector('.ceRew').innerHTML=pearl+'+'+perle*2;setTop()}))}
   if(canNext)add('Prossimo livello',false,()=>{$('ovEnd').hidden=true;startLevel(nx)});
   if(canUp)add('Vai ai potenziamenti',false,()=>{$('ovEnd').hidden=true;openCamp('arsenal')});
@@ -707,7 +715,7 @@ function finishDaily(g,win,box){
   if(win){h+=`<div class="ceStars">${star(true).replace('<svg','<svg class="pop"')}</div>`;h+=perle?`<div class="ceRew">${pearl}+${perle}</div><div class="ceNote">Serie: ${S.daily.streak} ${S.daily.streak===1?'giorno':'giorni'}${boost?' · ricevi un aiuto di ogni tipo':''}</div>`:'<div class="ceNote">Già completata oggi: nessuna altra ricompensa, ma ottimo allenamento.</div>'}
   else h+=`<div class="ceNote">Non è andata: puoi riprovare quante volte vuoi.</div>`;
   h+='<div class="ceBtns"></div>';box.innerHTML=h;
-  const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=fn;bs.appendChild(b)};
+  const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=()=>adGate(fn);bs.appendChild(b)};
   if(!win||perle===0)add('Riprova',false,()=>{$('ovEnd').hidden=true;startDaily()});
   add('Torna alla campagna',win&&perle>0?false:true,()=>{$('ovEnd').hidden=true;openCamp('daily')});
   renderAll();
@@ -738,6 +746,7 @@ if($('bCheat')){
 if($('bAds'))$('bAds').onclick=()=>ADS.set(ADS.on()?'off':'prova');
 IAV.openCamp=()=>openCamp('map');
 IAV.onMenu=()=>{root.hidden=true;refreshHome()};
+function adGate(fn){if(ADS.due())ADS.interstitial(fn);else fn()}
 IAV.ADS=ADS;
 window.IAVCamp={S:()=>S,reset:()=>{S=defState();save();renderAll()},open:openCamp,levels:LV,worlds:WORLDS,startLevel,dailyDef,evalStars,unlocked,done,give:o=>{Object.assign(S,o);save();renderAll()},finish:IAV.onFinish};
 ADS.refresh();refreshHome();

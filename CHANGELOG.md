@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v121 — 1 dic 2026 · Pubblicità di prova
+- Striscia in alto (menu e campagna); annuncio a schermo intero di prova tra un livello e l'altro (ogni 4 passaggi, min. 3 minuti)
+
 ## v120 — 1 dic 2026 · Meteo, aiuti e prospettiva
 - Riquadro meteo: «Poi» e nome del meteo dentro il riquadro, senza tagli
 - Badge degli aiuti più piccolo, cresce verso destra
