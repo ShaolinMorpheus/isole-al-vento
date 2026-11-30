@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v100 — 30 nov 2026 · Scene animate di tutti i mondi
+- Mondi 3–10 animati: fiamme, braci, lucciole, fulmini, pioggia, neve, bandiere; livelli di sfondo fermi per evitare difetti
+
 ## v99 — 30 nov 2026 · Scene più fluide, stelle e tutorial da giocare
 - Scene dei mondi precaricate e mostrate sempre al primo livello di ogni mondo; animazioni solo su nebbia, fiamme, bandiere, nave
 - Stella centrale della vittoria non più tagliata
