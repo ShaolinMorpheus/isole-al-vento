@@ -1304,6 +1304,10 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:119,d:'1 dic 2026',t:'Correzioni',n:[
+ 'Schermo vuoto dopo un errore grafico: il disegno non si ferma più e, se capita, compare un messaggio con il motivo',
+ 'Mappa campagna: «Partita in corso», Stagione 1 e Rosa dei Venti ora stanno in basso, vicino al Mondo 1'
+]},
 {v:118,d:'30 nov 2026',t:'Settimana di prove e Torre',n:[
  'Scheda Sfida: Settimana di prove (3 prove nuove ogni settimana, perle e bonus se le fai tutte) e Torre delle Prove (10 piani di fila, i soldati restano feriti tra un piano e l\u2019altro)',
  'Tolte le sfide libere; la sfida del giorno resta com\u2019era'
@@ -3329,7 +3333,7 @@ function dangerLabel(x,y,txt,al){ // numero del danno nella casella: grande, con
   ctx.lineWidth=4.5;ctx.strokeStyle='rgba(70,18,8,.92)';ctx.strokeText(txt,cx(x)+cs*.1,cy(y)+cs*.04);ctx.fillStyle='#fff1dc';ctx.fillText(txt,cx(x)+cs*.1,cy(y)+cs*.04);ctx.restore();
 }
 let last=0,tick=0,flash=0;
-function draw(ts){
+function drawFrame(ts){
   const dt=Math.min(50,ts-last||16);last=ts;tick+=dt/1000;
   camLayout();
   if(tut)tutLayout();
@@ -3589,6 +3593,16 @@ function draw(ts){
   }
   g.fx=g.fx.filter(f=>f.life>0);
   ctx.restore();
+}
+// il ciclo di disegno non deve mai fermarsi: se un fotogramma va in errore, si ripristina la tela e si continua
+let drawErrN=0;
+function draw(ts){
+  try{drawFrame(ts)}catch(e){
+    drawErrN++;
+    if(/FOGFX/.test(String(e&&e.stack)))window.FOGFX=null;
+    if(drawErrN<=40){try{size()}catch(_){}}
+    if(drawErrN<=2){try{console.error(e);toast('Errore grafico: '+String(e&&e.message||e).slice(0,90),5000)}catch(_){}}
+  }
   requestAnimationFrame(draw);
 }
 

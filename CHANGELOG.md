@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v119 — 1 dic 2026 · Correzioni
+- Il ciclo di disegno non si ferma più dopo un errore (causa dello schermo vuoto su tutti i livelli); se succede compare un messaggio con l'errore
+- Mappa campagna: Partita in corso, Stagione 1 e Rosa dei Venti spostate in basso
+
 ## v118 — 30 nov 2026 · Settimana di prove e Torre
 - Settimana di prove: 3 prove uguali per tutti, nuove ogni settimana, con modificatori; bonus se completate tutte
 - Torre delle Prove: 10 piani, esercito che si porta dietro le ferite, record salvato

@@ -198,16 +198,17 @@ const DEC={1:['pino_a','boschetto_a','pino_b','montagna_b','pino_c','boschetto_b
 10:['montagna_b','pino_b','terreno_vulcano_calmo','montagna_a','pino_c','boschetto_a','montagna_b','terreno_vulcano_arde','pino_a','montagna_a']};
 const S1_NAME='Stagione 1';
 function renderMap(b){
+  const tailF=document.createDocumentFragment();
   const sv=IAV.saveInfo();
   if(sv&&byId[sv.id]){
     const c=el('div','cmP cmCont');c.innerHTML=`<div style="flex:1;min-width:0"><h3>Partita in corso</h3><p>${byId[sv.id].id} · ${byId[sv.id].name} · round ${sv.round}</p></div>`;
-    const bt=el('button','cmBtn','Riprendi');bt.type='button';bt.onclick=()=>{root.hidden=true;IAV.resume()};c.appendChild(bt);b.appendChild(c);
+    const bt=el('button','cmBtn','Riprendi');bt.type='button';bt.onclick=()=>{root.hidden=true;IAV.resume()};c.appendChild(bt);tailF.appendChild(c);
   }
   const dn=doneCount(),all=dn===LV.length;
-  const se=el('div','cmP cmSeason');se.innerHTML=`<h3>${S1_NAME}${all?' · completata!':''}</h3><p>${WORLDS.length} mondi · ${LV.length} livelli · ${dn} completati · ⭐ ${starsTotal()}/${LV.length*3}</p><div class="acBar"><i style="width:${Math.round(dn/LV.length*100)}%"></i></div>`;b.appendChild(se);
+  const se=el('div','cmP cmSeason');se.innerHTML=`<h3>${S1_NAME}${all?' · completata!':''}</h3><p>${WORLDS.length} mondi · ${LV.length} livelli · ${dn} completati · ⭐ ${starsTotal()}/${LV.length*3}</p><div class="acBar"><i style="width:${Math.round(dn/LV.length*100)}%"></i></div>`;tailF.appendChild(se);
   {const rk=rosaN(),rc=el('div','cmP cmRosa');rc.setAttribute('role','button');rc.tabIndex=0;
     rc.innerHTML=`<img src="assets/rosa/rosa_${String(rk).padStart(2,'0')}.webp" alt="" width="84" height="84"><div style="flex:1;min-width:0"><h3>La Rosa dei Venti</h3><p>${rk}/10 schegge recuperate${rk<10?' · prossima: '+WORLDS[rk].name:' · completa!'}</p></div><span class="cmRosaGo">›</span>`;
-    rc.onclick=openRosa;rc.onkeydown=e=>{if(e.key==='Enter')openRosa()};b.appendChild(rc)}
+    rc.onclick=openRosa;rc.onkeydown=e=>{if(e.key==='Enter')openRosa()};tailF.appendChild(rc)}
   const jump=el('div','cmJump');jump.setAttribute('role','navigation');jump.setAttribute('aria-label','Vai al mondo');
   const secs={};
   for(const W of WORLDS){const j=el('button','cmJ'+(worldOpen(W.id)?'':' lock'),worldOpen(W.id)?String(W.id):W.id+lockI);j.type='button';j.dataset.w=W.id;j.setAttribute('aria-label','Mondo '+W.id+': '+W.name);
@@ -239,6 +240,7 @@ function renderMap(b){
     if(!open){const g=el('div','cmGate');g.innerHTML=`<div class="cmP"><h3>${lockI.replace('<svg','<svg style="width:28px;height:28px;vertical-align:-6px;margin-right:4px"')}Mondo bloccato</h3><p>${gateText(W)}</p></div>`;sec.appendChild(g)}
     b.appendChild(sec);secs[W.id]=sec;
   }
+  b.appendChild(tailF);
   const sy=()=>{const y=b.scrollTop+jump.offsetHeight+30;let cur=WORLDS[0].id,bt=-1e9;for(const W of WORLDS){const t=topIn(secs[W.id],b);if(t<=y&&t>bt){bt=t;cur=W.id}}
     jump.querySelectorAll('.cmJ').forEach(j=>{const on=+j.dataset.w===cur;j.classList.toggle('on',on);if(on&&!j._seen){}});
     const a=jump.querySelector('.cmJ.on');if(a){const l=a.offsetLeft-jump.clientWidth/2+a.offsetWidth/2;if(Math.abs(jump.scrollLeft-l)>6)jump.scrollLeft=l}};
