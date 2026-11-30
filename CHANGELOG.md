@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v102 — 30 nov 2026 · Scene ferme e partita veloce disabilitata
+- Scene dei mondi ferme (immagini Muse); animazioni solo nel visualizzatore con password
+- Partita veloce contro il computer disabilitata per il momento
+
 ## v101 — 30 nov 2026 · Visualizzatore animazioni dei mondi
 - Con la password, in Impostazioni: tasto per vedere le scene animate di ogni mondo, senza testo
 
