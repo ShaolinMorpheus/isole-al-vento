@@ -79,3 +79,12 @@
    il riquadro include spazio vuoto a sinistra. L'ho mantenuto identico,
    come richiesto (stesse coordinate del pilota), ma va saputo se si
    confrontano i riquadri tra loro.
+
+---
+
+## Note di Claude (integrazione)
+
+- Integrati nel visualizzatore: pioggia M4/M7 e neve M6 (10 frame, sostituiscono i vecchi da 6), bandiere oro M1 S1/S3/S4 e bandierine M1 S3 (8 frame, stesse coordinate). In gioco le animazioni restano spente per scelta di Davide.
+- NON integrato: `loop_m4_s4_bandiera` — manca la pulita del Mondo 4 con l'asta ripristinata. Se Davide vuole l'animazione lì, serve quella pulita.
+- Restano col metodo vecchio `m8_bandiera` e `m10_bandiera`; M4 S2/S3 non hanno loop.
+- La cucitura della neve la verifichiamo a occhio sul telefono di Davide.

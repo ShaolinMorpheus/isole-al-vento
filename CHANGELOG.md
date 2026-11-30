@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v115 — 30 nov 2026 · Loop meteo e bandiere nuovi
+- Pioggia M4/M7 e neve M6 a 10 frame (tile 420×600 senza cucitura); bandiere oro e bandierine M1 con onda vera a 8 frame. Solo nel visualizzatore: in gioco le animazioni restano spente
+- Non integrato: loop bandiera M4 S4 (serve la scena pulita del Mondo 4 con l'asta)
+
 ## v114 — 30 nov 2026 · Salvataggio e codice
 - Autosave ogni 8 s e all'uscita; codice di salvataggio da copiare/incollare
 

@@ -1246,6 +1246,9 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:115,d:'30 nov 2026',t:'Loop meteo e bandiere nuovi',n:[
+ 'Visualizzatore: pioggia (Mondi 4 e 7) e neve (Mondo 6) rifatte a 10 frame senza stacco; bandiere oro e bandierine del Mondo 1 con onda vera a 8 frame (animazioni sempre spente in gioco)'
+]},
 {v:114,d:'30 nov 2026',t:'Salvataggio e codice',n:[
  'Salvataggio automatico: la partita in corso si salva ogni 8 secondi e quando esci o metti l\u2019app in secondo piano',
  'Nuova sezione «Salvataggio e codice» nel menu: genera un codice di circa 250 caratteri con progressi e partita in corso, da copiare e incollare su un altro dispositivo (web o APK); il codice ha un controllo contro errori di copia']},
@@ -3988,9 +3991,9 @@ window.IAV={
     10:{pre:'m10_s',L:LL,sparkK:'m10_scintille',sparks:{1:[250,120,340,320],2:[100,300,640,300],3:[250,110,340,330],4:[120,40,600,440]},flagK:'m10_bandiera',flagAt:{2:[565,468]}}},ptm=[],animTk=0;
   function stopAnim(){animTk++;ptm.forEach(function(t){clearInterval(t);clearTimeout(t)});ptm=[]}
   var PL={};
-  function fr(k,c){var u=[];for(var i=1;i<=6;i++)u.push(AN+k+'_'+i+'.webp');return u}
+  function fr(k,c){var u=[];var N=/pioggia|neve/.test(k)?10:6;for(var i=1;i<=N;i++)u.push(AN+k+'_'+i+'.webp');return u}
   /* pilota animazioni (Muse): scena pulita + loop dei soli elementi mobili, posati alle coordinate della scena 840x1200; solo nel visualizzatore */
-  var PIL={"1":{"1":[["loop_m1_s1_bandiera",378,689,160,160,6,8],["loop_m1_s1_schiuma",80,679,718,493,6,6]],"2":[["loop_m1_s2_schiuma",0,581,790,510,6,6]],"3":[["loop_m1_s3_vele3",540,377,300,328,6,6],["loop_m1_s3_vele2",400,491,240,294,6,6],["loop_m1_s3_vele1",197,408,219,277,6,6],["loop_m1_s3_bandierina1",317,390,57,25,6,10],["loop_m1_s3_bandierina2",564,458,75,41,6,10],["loop_m1_s3_bandierina3",709,346,59,39,6,10],["loop_m1_s3_schiuma1",128,618,284,94,6,6],["loop_m1_s3_schiuma2",368,703,274,99,6,6],["loop_m1_s3_schiuma3",538,558,299,99,6,6],["loop_m1_s3_bandiera",140,786,160,160,6,8]],"4":[["loop_m1_s4_bandiera",433,656,160,160,6,8],["loop_m1_s4_schiuma",34,672,652,477,6,6]]},"3":{"1":[["loop_m3_s1_fumo",270,0,490,300,6,5],["loop_m3_s1_fuoco1",135,823,160,160,6,9],["loop_m3_s1_fuoco2",550,710,160,160,6,9]],"2":[["loop_m3_s2_fumo",255,0,435,285,6,5],["loop_m3_s2_fiamme2",89,1050,77,59,6,9],["loop_m3_s2_fiamme3",664,1045,86,65,6,9],["loop_m3_s2_fuoco",278,778,279,254,6,9]],"3":[["loop_m3_s3_fiamme",50,920,190,182,6,9],["loop_m3_s3_fiamme2",560,817,195,97,6,9],["loop_m3_s3_soffio",337,112,503,461,6,8]],"4":[["loop_m3_s4_fuoco1",174,695,160,160,6,9],["loop_m3_s4_scintille",40,620,360,230,6,8]]}};
+  var PIL={"1":{"1":[["loop_m1_s1_bandiera",378,689,160,160,8,8],["loop_m1_s1_schiuma",80,679,718,493,6,6]],"2":[["loop_m1_s2_schiuma",0,581,790,510,6,6]],"3":[["loop_m1_s3_vele3",540,377,300,328,6,6],["loop_m1_s3_vele2",400,491,240,294,6,6],["loop_m1_s3_vele1",197,408,219,277,6,6],["loop_m1_s3_bandierina1",317,390,57,25,8,10],["loop_m1_s3_bandierina2",564,458,75,41,8,10],["loop_m1_s3_bandierina3",709,346,59,39,8,10],["loop_m1_s3_schiuma1",128,618,284,94,6,6],["loop_m1_s3_schiuma2",368,703,274,99,6,6],["loop_m1_s3_schiuma3",538,558,299,99,6,6],["loop_m1_s3_bandiera",140,786,160,160,8,8]],"4":[["loop_m1_s4_bandiera",433,656,160,160,8,8],["loop_m1_s4_schiuma",34,672,652,477,6,6]]},"3":{"1":[["loop_m3_s1_fumo",270,0,490,300,6,5],["loop_m3_s1_fuoco1",135,823,160,160,6,9],["loop_m3_s1_fuoco2",550,710,160,160,6,9]],"2":[["loop_m3_s2_fumo",255,0,435,285,6,5],["loop_m3_s2_fiamme2",89,1050,77,59,6,9],["loop_m3_s2_fiamme3",664,1045,86,65,6,9],["loop_m3_s2_fuoco",278,778,279,254,6,9]],"3":[["loop_m3_s3_fiamme",50,920,190,182,6,9],["loop_m3_s3_fiamme2",560,817,195,97,6,9],["loop_m3_s3_soffio",337,112,503,461,6,8]],"4":[["loop_m3_s4_fuoco1",174,695,160,160,6,9],["loop_m3_s4_scintille",40,620,360,230,6,8]]}};
   function pilOf(w,n){return PIL[w]&&PIL[w][n]}
   function pilUrls(w,n){var u=['assets/storia/pilota/m'+w+'_s'+n+'_pulita.webp'];pilOf(w,n).forEach(function(q){for(var k=1;k<=q[5];k++)u.push('assets/storia/pilota/'+q[0]+'_'+k+'.webp')});return u}
   function urlsOf(w,n,force){if(force&&pilOf(w,n))return pilUrls(w,n);var c=ANIM[w],u=['assets/storia/fermo/mondo'+w+'_'+n+'.webp'];if(!c||(!ANIMON&&!force))return u;
@@ -4021,7 +4024,7 @@ window.IAV={
     if(sp){var sh=document.createElement('div');sh.className='shp';var sz=400*sp[2];sh.style.cssText='left:'+sp[0]+'px;top:'+sp[1]+'px;width:'+sz+'px;height:'+sz+'px';lay.lontano.appendChild(sh);
       var si=0;function ns(){sh.style.backgroundImage='url('+AN+'nave_'+(si%8+1)+'.webp)';si++}ns();ptm.push(setInterval(ns,170))}
     var tk0=animTk,host=(cfg.fxAt==='terreno'?lay.terreno:lay.vicino);
-    function bg(el,k,i){el.style.backgroundImage='url('+AN+k+'_'+(i%6+1)+'.webp)'}
+    function bg(el,k,i){el.style.backgroundImage='url('+AN+k+'_'+(i%(/pioggia|neve/.test(k)?10:6)+1)+'.webp)'}
     function loopFrames(list,k,ms){list.forEach(function(a){bg(a[0],k,a[1])});var i=0;ptm.push(setInterval(function(){i++;list.forEach(function(a){bg(a[0],k,i+a[1])})},ms))}
     var fires=null;
     if(fires){var fe=[],fz=cfg.fz||160;fires.forEach(function(q,k){var f=document.createElement('div'),z=fz*q[2];f.className='fir';
@@ -4033,7 +4036,7 @@ window.IAV={
     var bo=cfg.bolts&&cfg.bolts[n];
     if(bo)bo.forEach(function(q,k){var b=document.createElement('div');b.className='blt';b.style.cssText='left:'+q[0]+'px;top:'+q[1]+'px;opacity:0';st.appendChild(b);
       (function cyc(){var d=1800+Math.random()*4200+k*900;var t=setTimeout(function(){if(tk0!==animTk)return;var i=0;(function step(){if(tk0!==animTk)return;if(i>=6){b.style.opacity=0;cyc();return}bg(b,cfg.boltK,i);b.style.opacity=1;i++;var t2=setTimeout(step,85);ptm.push(t2)})()},d);ptm.push(t)})()});
-    if(cfg.rainK){var r=document.createElement('div');r.className='rain';if(cfg.slow)r.style.opacity=.7;st.appendChild(r);loopFrames([[r,0]],cfg.rainK,cfg.slow?150:75)}
+    if(cfg.rainK){var r=document.createElement('div');r.className='rain';if(cfg.slow)r.style.opacity=.7;st.appendChild(r);loopFrames([[r,0]],cfg.rainK,cfg.slow?125:100)}
     return st;
   }
   /* musica di sottofondo del mondo, in dissolvenza; rispetta «Suoni: spenti» */
