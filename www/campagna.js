@@ -113,6 +113,7 @@ root.innerHTML=`<div class="cmTop"><button type="button" class="cmBack" id="cmBa
 document.body.appendChild(root);
 const sheet=el('div','ov');sheet.id='ovCmSheet';sheet.hidden=true;document.body.appendChild(sheet);
 const aid=el('div','ov');aid.id='ovAid';aid.hidden=true;document.body.appendChild(aid);
+IAV.onTame=t=>{S.pets=(S.pets||[]);S.pets.push(t);if(S.pets.length>2)S.pets.shift();S.stats.tamed=(S.stats.tamed||0)+1;save();note('Creatura domata: dal prossimo livello combatte con te',2600)};
 IAV.onUsed=k=>{S.boost[k]--;S.stats.aids++;save();renderAll()};
 const adOv=el('div','ov');adOv.id='ovAd';adOv.hidden=true;adOv.innerHTML='<div class="adBox"><div class="adVid">4</div><p></p><button type="button" class="cmBtn" id="adClose" hidden>Prendi la ricompensa</button></div>';document.body.appendChild(adOv);
 {const b=el('div','adBan','Spazio pubblicitario (prova)');b.hidden=true;$('ovStart').appendChild(b)}
@@ -299,7 +300,7 @@ function openSheet(l){
 }
 function startLevel(l,d){
   d=d===undefined?S.diff:d;root.hidden=true;sheet.hidden=true;
-  const go=()=>IAV.startLevel(DF.apply(l,d),{upg:upgMap(d),allow:l.allow||null});
+  const go=()=>IAV.startLevel(DF.apply(l,d),{upg:upgMap(d),allow:l.allow||null,pets:(S.pets||[]).slice(0,2)});
   S.tu=S.tu||{};
   if(l.id==='1-1'&&!S.tu.intro&&IAV.practiceIntro){ // primo livello: prima il campo di prova guidato su tutte le truppe
     S.tu.intro=1;['G','A','E'].forEach(t=>S.tu[t]=1);save();
@@ -497,7 +498,7 @@ function evalStars(l,g,win){
   for(const c of l.stars||[]){
     let r=false;
     if(c.t==='rounds')r=g.round<=c.v;else if(c.t==='lost')r=st.lost<=c.v;else if(c.t==='kills')r=st.kills>=c.v;
-    else if(c.t==='noaid')r=!g.boostN;else if(c.t==='vipsafe')r=!st.vipHit;else if(c.t==='units')r=g.units.filter(u=>u.o===0).length>=c.v;
+    else if(c.t==='norec')r=!(st.rec>0);else if(c.t==='erupt')r=!!g.erupted;else if(c.t==='noaid')r=!g.boostN;else if(c.t==='vipsafe')r=!st.vipHit;else if(c.t==='units')r=g.units.filter(u=>u.o===0).length>=c.v;
     ok.push(r);
   }
   return {s:1+ok.filter(Boolean).length,ok};

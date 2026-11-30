@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v109 — 30 nov 2026 · Doma, stelle nuove, Titano
+- Doma delle creature (30% di vita, 3 monete), alleata nei livelli successivi
+- Stelle-sfida nuove su 16 livelli
+- Titano di Magma vulnerabile vicino all'eruzione
+
 ## v108 — 30 nov 2026 · Mappa verso l'alto e storia
 - Mappa capovolta: si sale dal basso
 - Carte-storia coerenti con i livelli; battute di Mira e dei boss; 10-8 «Libera il drago»

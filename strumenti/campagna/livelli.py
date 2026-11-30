@@ -205,7 +205,15 @@ STAR_TXT = {
     'noaid': lambda v: 'Vinci senza usare aiuti',
     'vipsafe': lambda v: 'Il protetto non subisce mai danni',
     'units': lambda v: 'Finisci con almeno %d unità' % v,
+    'norec': lambda v: 'Vinci senza reclutare',
+    'erupt': lambda v: 'Vinci nel round di un’eruzione',
 }
+
+# stelle-sfida più varie (secondo obiettivo al posto di «unità perse»)
+VARIANTI = {}
+for _i in ['2-1', '3-5', '4-5', '5-5', '6-6', '7-5', '8-5', '10-6']: VARIANTI[_i] = ('norec', 0)
+for _i in ['3-2', '3-6', '9-2', '9-8']: VARIANTI[_i] = ('erupt', 0)
+for _i in ['2-6', '4-3', '6-4', '8-2']: VARIANTI[_i] = ('noaid', 0)
 
 def star_txt(t, v, units):
     if t == 'vipsafe':
@@ -251,6 +259,8 @@ if __name__ == '__main__':
     solo = sys.argv[sys.argv.index('--solo')+1] if '--solo' in sys.argv else None
     levels = []
     for sp in SPECS:
+        if sp['id'] in VARIANTI and sp.get('stars'):
+            sp = dict(sp); sp['stars'] = [sp['stars'][0], VARIANTI[sp['id']]]
         lv = make_level(sp)
         levels.append(lv)
         if not solo or solo == sp['id']: show(lv)

@@ -299,9 +299,9 @@ SPECS_B = [
        waves=WV((2, 'GEA', [.5]), (4, 'GALK', [.15, .85]), (6, 'KGAWG', [.15, .5, .85]), (8, 'LGBKH', [.3, .7]), (10, 'KKGWBL', [.15, .5, .85]),
                 (12, 'KGGLWK', [.2, .8])),
        wx=['sereno', 'pioggia', 'vento', 'nebbia'], lvl='difficile'),
-    lv('9-8', 'Titano di Magma', 13, 17, 'Il Titano di Magma dorme nel cratere. Più è vicino all’eruzione, più è vulnerabile: scegli il momento.',
+    lv('9-8', 'Titano di Magma', 13, 17, 'Il Titano di Magma dorme nel cratere. Nel round prima dell’eruzione e in quello dell’eruzione subisce +2 danni: scegli il momento.',
        'boss', terrain=dict(F=.08, M=.08, L=.03), vol=(0.5, 0.5), stations=[(0.25, 0.65), (0.75, 0.5)], rounds=28, coins=10, erupt=3, p='GAELKW',
-       e=[BOSS('G', 0.5, 0.28, 'Titano di Magma', 30, 2, 3), G('K', 0.28, 0.16), G('K', 0.72, 0.16), G('B', 0.4, 0.08), G('B', 0.6, 0.08),
+       e=[dict(BOSS('G', 0.5, 0.28, 'Titano di Magma', 30, 2, 3), vuln=1), G('K', 0.28, 0.16), G('K', 0.72, 0.16), G('B', 0.4, 0.08), G('B', 0.6, 0.08),
           G('W', 0.3, 0.07), G('W', 0.7, 0.07)],
        wx=['sereno', 'vento', 'pioggia'], stars=[('rounds', 20), ('lost', 3)], reward=dict(bonus=150)),
 

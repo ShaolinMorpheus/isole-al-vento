@@ -401,6 +401,7 @@ setTimeout(finish,25000);
   <div class="foot">
     <div id="info"></div>
     <div class="btns">
+      <button class="btn alt" id="bTame" type="button" hidden>Doma · 3</button>
       <button class="btn alt" id="bRec" type="button">Recluta</button>
       <button class="btn alt" id="bUndo" type="button">Annulla</button>
       <button class="btn" id="bEnd" type="button">Fine turno</button>
@@ -440,6 +441,7 @@ setTimeout(finish,25000);
       <li>Il meteo del round dopo è annunciato in alto. Col vento, i cerchi tratteggiati mostrano dove finiranno le unità.</li>
       <li>Ogni 3 round arriva un rinforzo gratuito: scegli una di due unità, la stessa offerta per te e per il computer. Con la base libera puoi anche reclutare spendendo monete (non nel livello Facile): Guerriero, Lanciere, Arciere, Balestriere, Esploratore, Cavaliere, Sciamano (spinge i nemici), Guaritore (cura i vicini) e Alfiere (dà 1 passo in più ai vicini).</li>
       <li>La mappa è grande: pizzica con due dita per ingrandire, trascina per spostarti, oppure usa i pulsanti + e −.</li>
+      <li>Una creatura selvatica ferita (30% di vita o meno) accanto a una tua unità si può domare con «Doma» (3 monete): dal livello dopo combatte con te.</li>
       <li>Il vulcano al centro erutta ogni 4 round: chi è vicino si ferisce e il prato attorno diventa cenere.</li>
       <li>Le due stazioni meteo danno +1 moneta a round a chi le occupa e mostrano un round di meteo in più.</li>
     </ul>
@@ -685,7 +687,7 @@ function mkUnit(g,t,o,x,y,ex){
   const u={id:g.nid++,t,o,x,y,vx:x,vy:y,hp:0,moved:false,done:false,aid:false};
   const bh=(up?up.hp||0:0)+((ex&&ex.bh)||0),ba=(up?up.atk||0:0)+((ex&&ex.ba)||0);
   if(bh)u.bh=bh;if(ba)u.ba=ba;
-  if(ex){if(ex.boss)u.boss=1;if(ex.vip)u.vip=1;if(ex.name)u.nm=ex.name;if(ex.mode)u.mode=ex.mode;if(ex.anchor)u.anchor=ex.anchor;if(ex.wake)u.wake=ex.wake;if(ex.flee)u.flee=1}
+  if(ex){if(ex.boss)u.boss=1;if(ex.vip)u.vip=1;if(ex.name)u.nm=ex.name;if(ex.mode)u.mode=ex.mode;if(ex.anchor)u.anchor=ex.anchor;if(ex.wake)u.wake=ex.wake;if(ex.flee)u.flee=1;if(ex.vuln)u.vuln=1}
   u.hp=mhp(u);
   return u;
 }
@@ -762,7 +764,7 @@ function targetsFrom(g,u,x,y){
   const r=rgOf(g,u),p={x,y};
   return g.units.filter(e=>e.o!==u.o&&sees(g,u.o,e)&&md(p,e)>=1&&md(p,e)<=r&&(u.t!=='D'||md(p,e)<=1||x===e.x||y===e.y));
 }
-function dmgOf(g,a,d){let v=atkOf(g,a);if(tileAt(g,d.x,d.y)==='F')v-=1;if(d.t==='Q')v-=1;return Math.max(1,v)}
+function dmgOf(g,a,d){let v=atkOf(g,a);if(d.vuln&&eruptionRound(g)-g.round<=1)v+=2;if(tileAt(g,d.x,d.y)==='F')v-=1;if(d.t==='Q')v-=1;return Math.max(1,v)}
 // Lo Sciamano spinge il bersaglio di una casella lontano da sé (lungo l'asse più lungo).
 // Casella libera: si sposta. Ostacolo (monte, vulcano, lago, unità, bordo): +1 danno. Una base non si tocca.
 function pushInfo(g,a,d,ax,ay){
@@ -919,6 +921,7 @@ function canRecruit(g,o,t){
 function doRecruit(g,o,t){
   if(canRecruit(g,o,t))return false;
   const b=BASE[o];g.coins[o]-=UT[t].cost;
+  if(o===0){g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};g.st.rec=(g.st.rec||0)+1}
   {const nu=mkUnit(g,t,o,b.x,b.y);nu.moved=true;nu.done=true;nu.aid=true;g.units.push(nu)}
   return true;
 }
@@ -1222,6 +1225,10 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:109,d:'30 nov 2026',t:'Doma, stelle nuove, Titano',n:[
+ 'Doma delle creature: con una tua unita\u2019 accanto a una creatura selvatica al 30% di vita o meno compare «Doma» (3 monete): diventa tua (grafica oro) e dal livello dopo combatte con te (fino a 2)',
+ 'Stelle-sfida piu\u2019 varie su 16 livelli: «Vinci senza reclutare», «Vinci nel round di un\u2019eruzione», «Vinci senza usare aiuti»',
+ 'Titano di Magma (9-8): subisce +2 danni nel round prima dell\u2019eruzione e in quello dell\u2019eruzione']},
 {v:108,d:'30 nov 2026',t:'Mappa verso l\u2019alto e storia',n:[
  'Mappa della Campagna capovolta: si sale dal basso (mondo 1 in fondo, boss in cima, Stagione 2 in alto)',
  'Carte-storia riscritte su cio\u2019 che i livelli contengono davvero (vento, temporali, maree, eruzioni, alleati)',
@@ -1977,7 +1984,22 @@ function canUndo(){
 function renderBtns(){
   {const ba=$('bAid');if(ba){ba.hidden=!(g.camp&&started&&g.over===null);const n=window.IAV&&IAV.boostCount?IAV.boostCount():0;$('aidN').textContent=n;$('aidN').hidden=!n;ba.classList.toggle('rdy',!!n&&g.turn===0&&!busy&&g.over===null&&started)}}
   const pl=g.turn===0&&!busy&&g.over===null&&started;
+  {const tt=tameTarget();$('bTame').hidden=!tt}
   $('bRec').hidden=norec(g);$('coins').hidden=norec(g);$('bEnd').disabled=!pl;$('bRec').disabled=!pl;$('bUndo').disabled=!(canUndo()||canUndoRec());
+}
+const TAME_COST=3;
+/* Doma: una creatura selvatica sotto il 30% di vita, accanto a una tua unità che non ha ancora agito, diventa tua (costa monete) */
+function tameTarget(){
+  if(!g||!started||g.over!==null||g.turn!==0||busy||!sel||sel.o!==0||!g.units.includes(sel)||sel.done)return null;
+  if((g.coins[0]||0)<TAME_COST)return null;
+  return g.units.find(u=>u.o===1&&'OUZTQD'.includes(u.t)&&md(sel,u)===1&&u.hp*10<=mhp(u)*3&&sees(g,0,u))||null;
+}
+function doTame(){
+  const u=tameTarget();if(!u)return;
+  g.coins[0]-=TAME_COST;u.o=0;u.hp=Math.max(u.hp,Math.ceil(mhp(u)*.4));delete u.flee;u.moved=true;u.done=true;sel.moved=true;sel.done=true;
+  addFx(g,u.x,u.y,'Domato!','#ffd24a');sfx('recruit');buzz(30);toast(UT[u.t].n+' ora combatte per te');
+  if(window.IAV&&IAV.onTame)IAV.onTame(u.t);
+  sel=null;inspect=null;checkElim(g);afterAction();
 }
 function refreshUI(){renderTop();renderInfo();renderBtns();tutCheck();rfCheck()}
 
@@ -3554,6 +3576,7 @@ function startLevel(def,opt){
   tutEnd();
   strikes.length=0;ghosts.length=0;vfx.length=0;uoff.clear();shake=0;rbT=0;
   g=newLevel(def,opt);spawnWaves(g);g.waveN=0;lastSeed=0;sel=null;inspect=null;tinfo=null;busy=false;started=true;
+  if(opt&&opt.pets&&g.camp)for(const t of opt.pets){const c=freeNear(g,BASE[0]);if(!c||!UT[t])continue;const pu=mkUnit(g,t,0,c.x,c.y);g.units.push(pu)}
   cv.setAttribute('aria-label','Campo di gioco, '+W+' colonne per '+H+' righe. Pizzica per ingrandire, trascina per spostarti.');
   size();camFit();saveGame();
   setTimeout(()=>weatherCue(true),700);
@@ -3577,7 +3600,7 @@ function startGame(withTut,seed){
 }
 $('bEnd').onclick=playerEnd;
 $('bAid').onclick=()=>{if(window.IAV&&IAV.onAid&&canPlay())IAV.onAid()};
-$('bUndo').onclick=undoMove;
+$('bUndo').onclick=undoMove;$('bTame').onclick=doTame;
 $('bRec').onclick=()=>{if(!canPlay())return;recSheet();$('ovRec').hidden=false};
 $('bRecClose').onclick=()=>{$('ovRec').hidden=true};
 $('bPlay').onclick=()=>{toast('Gioca contro il computer: temporaneamente non disponibile')};
