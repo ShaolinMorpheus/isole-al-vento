@@ -447,6 +447,17 @@ setTimeout(finish,25000);
     </ul>
       <div class="wl" id="wl"></div>
     </details>
+    <details class="dt" id="dtSave"><summary>Salvataggio e codice</summary>
+      <div class="dtb" style="display:flex;flex-direction:column;gap:8px">
+        <p class="st" style="margin:0">Il gioco salva da solo ogni pochi secondi e quando esci dall'app: campagna, stelle e partita in corso restano sul telefono. Per passare i progressi su un altro dispositivo, genera un codice, copialo e incollalo di là.</p>
+        <button class="btn alt" id="bCodeGen" type="button" style="min-height:44px">Genera codice di salvataggio</button>
+        <textarea id="codeOut" readonly rows="3" placeholder="Qui compare il codice" style="display:none;width:100%;box-sizing:border-box;font-size:12px;border-radius:10px;padding:8px"></textarea>
+        <button class="btn alt" id="bCodeCopy" type="button" style="min-height:44px;display:none">Copia il codice</button>
+        <textarea id="codeIn" rows="3" placeholder="Incolla qui un codice di salvataggio" style="width:100%;box-sizing:border-box;font-size:14px;border-radius:10px;padding:8px"></textarea>
+        <button class="btn alt" id="bCodeLoad" type="button" style="min-height:44px">Carica il codice incollato</button>
+        <p class="st" id="codeMsg" style="margin:0;min-height:1.2em"></p>
+      </div>
+    </details>
     <details class="dt"><summary>Impostazioni e prove grafiche</summary>
       <div class="dtb">
         <button class="btn alt" id="bSnd" type="button" style="min-height:44px"></button>
@@ -1235,6 +1246,9 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:114,d:'30 nov 2026',t:'Salvataggio e codice',n:[
+ 'Salvataggio automatico: la partita in corso si salva ogni 8 secondi e quando esci o metti l\u2019app in secondo piano',
+ 'Nuova sezione «Salvataggio e codice» nel menu: genera un codice di circa 250 caratteri con progressi e partita in corso, da copiare e incollare su un altro dispositivo (web o APK); il codice ha un controllo contro errori di copia']},
 {v:113,d:'30 nov 2026',t:'Consegne di Muse',n:[
  'Nuova quinta carta del Mondo 10: «Il drago e\u2019 libero» (scena di Muse)',
  'Cristallo della Tempesta con la grafica di Muse (a terra e portato, con pulsazione)',
@@ -3620,6 +3634,43 @@ function resumeGame(k){
   g=o.g;g.ev=[];g.fx=[];g.trail=[];sel=null;inspect=null;tinfo=null;busy=false;started=true;useBoard(g);size();camFit();
   refreshUI();toast('Partita ripresa · '+wName(wNow(g)),1800);
 }
+/* ---- salvataggio automatico + codice da copiare/incollare ---- */
+const SAVE_KEYS=['isole-camp','isole-save-camp','isole-save','isole-level'];
+function b64e(u){let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function b64d(t){const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function sum32(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+async function pipe(bytes,T){const x=new T('deflate-raw'),w=x.writable.getWriter();w.write(bytes);w.close();return new Uint8Array(await new Response(x.readable).arrayBuffer())}
+async function makeCode(){
+  try{saveGame()}catch(e){}
+  const k={};SAVE_KEYS.forEach(n=>{const v=LS.get(n);if(v)k[n]=v});
+  const raw=new TextEncoder().encode(JSON.stringify({a:'iav',t:Date.now(),k}));
+  let body;if(window.CompressionStream)body='IAV2:'+b64e(await pipe(raw,CompressionStream));else body='IAV1:'+b64e(raw);
+  return body+'.'+sum32(body);
+}
+async function readCode(code){
+  code=String(code||'').replace(/\s+/g,'');const i=code.lastIndexOf('.');if(i<6)throw 0;
+  const body=code.slice(0,i);if(sum32(body)!==code.slice(i+1))throw 0;
+  const kind=body.slice(0,5),u=b64d(body.slice(5));
+  const raw=kind==='IAV2:'?await pipe(u,DecompressionStream):kind==='IAV1:'?u:null;if(!raw)throw 0;
+  const o=JSON.parse(new TextDecoder().decode(raw));if(!o||o.a!=='iav'||!o.k||!o.k['isole-camp'])throw 0;
+  const c=JSON.parse(o.k['isole-camp']);if(!c||typeof c.lv!=='object')throw 0;
+  return o;
+}
+function saveUI(){
+  const msg=t=>{$('codeMsg').textContent=t};
+  $('bCodeGen').onclick=async()=>{try{const c=await makeCode();$('codeOut').value=c;$('codeOut').style.display='block';$('bCodeCopy').style.display='block';msg('Codice pronto ('+c.length+' caratteri): copialo e conservalo.')}catch(e){msg('Non riesco a generare il codice su questo dispositivo.')}};
+  $('bCodeCopy').onclick=async()=>{const t=$('codeOut').value;try{await navigator.clipboard.writeText(t);msg('Codice copiato.')}catch(e){$('codeOut').select();try{document.execCommand('copy');msg('Codice copiato.')}catch(e2){msg('Tieni premuto sul codice per copiarlo.')}}};
+  $('bCodeLoad').onclick=async()=>{
+    let o;try{o=await readCode($('codeIn').value)}catch(e){msg('Codice non valido o incompleto: controlla di averlo incollato per intero.');return}
+    if(!confirm('Sostituire i progressi di questo dispositivo con quelli del codice?'))return;
+    SAVE_KEYS.forEach(n=>{try{LS.set(n,o.k[n]||'')}catch(e){}});
+    msg('Progressi caricati: riavvio…');setTimeout(()=>location.reload(),500);
+  };
+}
+setInterval(()=>{try{saveGame()}catch(e){}},8000);
+addEventListener('pagehide',()=>{try{saveGame()}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){try{saveGame()}catch(e){}}});
+saveUI();
 let lastSeed=0;
 /* Livello della campagna: stessa schermata di gioco, campo e regole del livello. */
 function startLevel(def,opt){

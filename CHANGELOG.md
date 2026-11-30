@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v114 — 30 nov 2026 · Salvataggio e codice
+- Autosave ogni 8 s e all'uscita; codice di salvataggio da copiare/incollare
+
 ## v113 — 30 nov 2026 · Consegne di Muse
 - Quinta carta Mondo 10, Cristallo di Muse, pilota animazioni M1+M3 nel visualizzatore
 
