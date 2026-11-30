@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v108 — 30 nov 2026 · Mappa verso l'alto e storia
+- Mappa capovolta: si sale dal basso
+- Carte-storia coerenti con i livelli; battute di Mira e dei boss; 10-8 «Libera il drago»
+
 ## v107 — 30 nov 2026 · Rosa dei Venti
 - Scheda «La Rosa dei Venti» nella mappa della Campagna: una scheggia per ogni boss sconfitto
 

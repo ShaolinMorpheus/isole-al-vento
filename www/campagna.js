@@ -144,6 +144,27 @@ root.querySelectorAll('.cmTab').forEach(b=>{b.onclick=()=>{tab=b.dataset.t;rende
 root.addEventListener('click',e=>{if(e.target.closest('button'))IAV.sfx('tap')},true);
 sheet.addEventListener('click',e=>{if(e.target.closest('button'))IAV.sfx('tap')},true);
 
+/* ------------------------------------------------ battute: boss (a inizio e fine livello-boss) e Mira (primo livello di ogni mondo) */
+const BOSSQ={1:['«La Rosa è mia, ragazzo. Le isole le comando io, e il vento con loro!»','«Ahi… tieniti la scheggia. Il vento mi ha voltato le spalle.»'],
+2:['«Chi entra nella nebbia non esce. Io la scheggia non la mollo.»','«Ora vedi anche tu quanto è fredda la solitudine… prendila.»'],
+3:['«Il vulcano erutterà quando lo dico io. E nessuno mi ferma!»','«Il fuoco non obbedisce più a nessuno… la scheggia è tua.»'],
+4:['«Ogni tempesta è un mio ordine. Vediamo se il vento ti ascolta!»','«Il vento si è girato… avevi ragione tu. Prendi la scheggia.»'],
+5:['«Il bosco è il mio esercito. Ogni albero ti ascolta… e ti giudica.»','«La foresta si è calmata. La scheggia torni al suo posto.»'],
+6:['«Fermerò il tempo, e nessuno invecchierà più. Perché dovrei lasciarti la scheggia?»','«Il ghiaccio si scioglie… forse il tempo doveva scorrere davvero.»'],
+7:['«Il tuono parla per me. Un passo ancora e il fulmine ti trova.»','«Il menhir tace. Prendi la scheggia, e libera il drago.»'],
+8:['«I canali sono i miei confini. Nessuno passa senza il mio permesso.»','«La marea cala… i passaggi sono tuoi. Va’, la scheggia ti aspetta.»'],
+9:['«Dal cratere nascono i titani. Senza la scheggia mi spengo: non la darò!»','«Il fuoco… si spegne. Eri più forte della lava.»'],
+10:['«Non voglio il potere: ho preso la scheggia per non far sparire il vento. Ma tu non puoi capire.»','«Allora è vero: il vento può vivere libero. Prendi la scheggia, e libera il drago.»']};
+const MIRAQ={1:['«La mia bussola è rotta, ma i tuoi occhi vedono lontano. Guidami tu!»','«Una scheggia alla volta: la Rosa si ricomporrà.»'],
+2:['«La nebbia ha cancellato la mia mappa… ora disegno a memoria.»','«Se vedi una lanterna, seguila: è un amico.»'],
+3:['«Quel drago è legato alla scheggia, lo sento. Non è lui il nemico.»','«La cenere è calda: guarda dove metti i piedi!»'],
+4:['«Il vento cambia ogni minuto. Per fortuna so segnarmelo sulla mappa.»','«I cerchi tratteggiati ti dicono dove soffierà: fidati di loro.»'],
+5:['«Shh… gli alberi ripetono tutto. Parla piano.»','«Qui conviene scegliere dove combattere, non farsi trovare.»'],
+6:['«La mia bussola si è ghiacciata a metà. Sembra indicare… il nulla.»','«Quando il gelo finisce i laghi si riaprono: occhio al ghiaccio!»'],
+7:['«Questa valle è piena di fulmini. Resta in movimento!»','«Ho visto il drago nel cielo, prigioniero della scheggia.»'],
+8:['«Ogni canale è un confine, ormai. Teniamo i passaggi!»','«La mappa è tutta da rifare… ma noi andiamo avanti.»'],
+9:['«Il cratere erutta sempre più spesso. Controlla il ritmo delle eruzioni.»','«Il fuoco ferisce tutti, anche noi: usalo con giudizio.»'],
+10:['«Siamo arrivati all’occhio del ciclone. Manca solo l’ultima scheggia.»','«Qualunque cosa accada, sono fiera di averti accompagnato.»']};
 /* ------------------------------------------------ Rosa dei Venti: una scheggia per ogni mondo vinto */
 function rosaN(){let k=0;while(k<WORLDS.length&&worldDone(k+1))k++;return k}
 function openRosa(){
@@ -183,16 +204,20 @@ function renderMap(b){
   for(const W of WORLDS){const j=el('button','cmJ'+(worldOpen(W.id)?'':' lock'),worldOpen(W.id)?String(W.id):W.id+lockI);j.type='button';j.dataset.w=W.id;j.setAttribute('aria-label','Mondo '+W.id+': '+W.name);
     j.onclick=()=>{const t=secs[W.id];if(t)b.scrollTo({top:Math.max(0,topIn(t,b)-jump.offsetHeight-8),behavior:'auto'})};jump.appendChild(j)}
   b.appendChild(jump);
-  for(const W of WORLDS){
+  // stagione 2 in cima (ancora chiusa): si sale dal basso, mondo 1 in fondo
+  const s2=el('section','cmW s2');s2.style.setProperty('--wf','grayscale(.75) brightness(.5)');s2.style.setProperty('--wg','linear-gradient(rgba(10,16,34,.5),rgba(10,16,34,.35))');
+  {const c2=el('div','cmP cmS2');c2.innerHTML=`${lockI.replace('<svg','<svg class="lk"')}<h3>Stagione 2</h3><p>Nuovi mondi, nuovi nemici e nuove sfide.</p><span class="soon">Arriverà prossimamente</span>`;s2.appendChild(c2);
+  const pp=el('div','cmPath');pp.style.height='170px';[[74,50],[52,92],[28,40]].forEach(q=>{const n=el('div','cmNode lock');n.style.left=q[0]+'%';n.style.top=q[1]+'px';n.innerHTML='<div class="md">?</div>';pp.appendChild(n)});s2.appendChild(pp);b.appendChild(s2)}
+  for(const W of [...WORLDS].reverse()){
     const ws=wLv(W.id),open=worldOpen(W.id),H=ws.length*104+64;
     const sec=el('section','cmW w'+W.id);sec.dataset.w=W.id;if(W.wf)sec.style.setProperty('--wf',W.wf);if(W.wg)sec.style.setProperty('--wg',W.wg);
     const hd=el('div','cmP cmWH',`<h3>Mondo ${W.id} · ${W.name}</h3><p>${W.sub}</p><div class="cmWS">${star(true)}${worldStars(W.id)}/${ws.length*3}</div>`);
     sec.appendChild(hd);
     const path=el('div','cmPath');path.style.height=H+'px';
-    const pts=ws.map((l,i)=>({x:i===ws.length-1?50:PX[i%PX.length],y:48+i*104}));
+    const pts=ws.map((l,i)=>({x:i===ws.length-1?50:PX[i%PX.length],y:H-48-i*104}));
     let d='M'+pts[0].x+' '+pts[0].y;for(let i=1;i<pts.length;i++){const a=pts[i-1],c=pts[i],my=(a.y+c.y)/2;d+=' C'+a.x+' '+my+' '+c.x+' '+my+' '+c.x+' '+c.y}
     path.innerHTML=`<svg class="cmLine" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
-    (DEC[W.id]||DEC[1]).forEach((n,i)=>{if(i>=ws.length)return;const left=i%2===0,im=el('img','cmDec');im.src='assets/oggetti/'+n+'.png';im.alt='';const sz=n.startsWith('terreno')?96:n.startsWith('montagna')?84:60;im.style.width=sz+'px';im.style[left?'left':'right']='0px';im.style.top=(40+i*104-sz/3)+'px';im.style.opacity=.95;path.appendChild(im)});
+    (DEC[W.id]||DEC[1]).forEach((n,i)=>{if(i>=ws.length)return;const left=i%2===0,im=el('img','cmDec');im.src='assets/oggetti/'+n+'.png';im.alt='';const sz=n.startsWith('terreno')?96:n.startsWith('montagna')?84:60;im.style.width=sz+'px';im.style[left?'left':'right']='0px';im.style.top=(H-56-i*104-sz/3)+'px';im.style.opacity=.95;path.appendChild(im)});
     ws.forEach((l,i)=>{
       const un=open&&unlocked(l),dn=done(l.id),cur=un&&!dn,boss=l.goal.t==='boss';
       const n=el('button','cmNode'+(dn?' done':'')+(un?'':' lock')+(cur?' cur':'')+(boss?' boss':''));n.type='button';n.dataset.id=l.id;
@@ -205,14 +230,7 @@ function renderMap(b){
     if(!open){const g=el('div','cmGate');g.innerHTML=`<div class="cmP"><h3>${lockI.replace('<svg','<svg style="width:28px;height:28px;vertical-align:-6px;margin-right:4px"')}Mondo bloccato</h3><p>${gateText(W)}</p></div>`;sec.appendChild(g)}
     b.appendChild(sec);secs[W.id]=sec;
   }
-  // in fondo alla mappa: la prossima stagione, ancora chiusa
-  const s2=el('section','cmW s2');s2.style.setProperty('--wf','grayscale(.75) brightness(.5)');s2.style.setProperty('--wg','linear-gradient(rgba(10,16,34,.5),rgba(10,16,34,.35))');
-  const pp=el('div','cmPath');pp.style.height='170px';
-  [[28,40],[52,92],[74,50]].forEach(q=>{const n=el('div','cmNode lock');n.style.left=q[0]+'%';n.style.top=q[1]+'px';n.innerHTML='<div class="md">?</div>';pp.appendChild(n)});
-  s2.appendChild(pp);
-  const c2=el('div','cmP cmS2');c2.innerHTML=`${lockI.replace('<svg','<svg class="lk"')}<h3>Stagione 2</h3><p>Nuovi mondi, nuovi nemici e nuove sfide.</p><span class="soon">Arriverà prossimamente</span>`;s2.appendChild(c2);
-  b.appendChild(s2);
-  const sy=()=>{const y=b.scrollTop+jump.offsetHeight+30;let cur=WORLDS[0].id;for(const W of WORLDS){if(topIn(secs[W.id],b)<=y)cur=W.id}
+  const sy=()=>{const y=b.scrollTop+jump.offsetHeight+30;let cur=WORLDS[0].id,bt=-1e9;for(const W of WORLDS){const t=topIn(secs[W.id],b);if(t<=y&&t>bt){bt=t;cur=W.id}}
     jump.querySelectorAll('.cmJ').forEach(j=>{const on=+j.dataset.w===cur;j.classList.toggle('on',on);if(on&&!j._seen){}});
     const a=jump.querySelector('.cmJ.on');if(a){const l=a.offsetLeft-jump.clientWidth/2+a.offsetWidth/2;if(Math.abs(jump.scrollLeft-l)>6)jump.scrollLeft=l}};
   b.onscroll=sy;
@@ -245,6 +263,11 @@ function drawMini(cv,l){
     c.fillStyle=boss?'#ef4a3a':vip?'#6fd0ff':col;c.strokeStyle='#1a1424';c.lineWidth=1.4;c.beginPath();c.arc(u[1]*cs+cs/2,u[2]*cs+cs/2,cs*(boss?.42:.3),0,7);c.fill();c.stroke();
   }
 }
+function shQuote(l,boss){
+  if(boss&&BOSSQ[l.world]){const e=(l.e||[]).find(u=>u[3]&&u[3].boss);return `<div class="shQuote boss"><b>${e&&e[3].name||'Il boss'}</b>${BOSSQ[l.world][0]}</div>`}
+  if(l.n===1&&MIRAQ[l.world])return `<div class="shQuote"><b>Mira</b>${MIRAQ[l.world][0]}<br>${MIRAQ[l.world][1]}</div>`;
+  return '';
+}
 function openSheet(l){
   const W=WORLDS.find(x=>x.id===l.world),rec=S.lv[l.id]||{s:0},g=goalText(l),boss=l.goal.t==='boss';
   const sv=IAV.saveInfo(),same=sv&&sv.id===l.id;
@@ -256,6 +279,7 @@ function openSheet(l){
   card.innerHTML=`<div class="shHead"><div class="shNum${boss?' boss':''}">${l.id}</div><div class="shTt"><h2>${l.name}</h2><small>Mondo ${W.id} · ${W.name}</small></div><button type="button" class="shClose" id="shX" aria-label="Chiudi">×</button></div>
   <div class="sc shBody">
   <p class="shDesc">${l.desc}</p>
+  ${shQuote(l,boss)}
   <div class="shDiff" role="group" aria-label="Difficoltà">${[0,1,2].map(i=>`<button type="button" class="shD" data-d="${i}" aria-pressed="${i===d}">${DN[i]}</button>`).join('')}<button type="button" class="shD lock" id="shIns" aria-disabled="true" aria-label="Insane, bloccata">${lockI}${DN[3]}</button></div>
   <div class="shMid"><canvas class="shMap" id="shMap"></canvas><div class="shSide"><div class="shGoalT">${ico('flag').replace('<svg','<svg style="width:18px;height:18px;flex:none"')}<b>${g[0]}</b></div><div class="shStars">${starRows}</div></div></div>
   <div class="shNote">${g[1]} Limite: ${l.rounds} round · campo ${l.map[0].length}×${l.map.length}.</div>
@@ -508,6 +532,7 @@ IAV.onFinish=(g,o)=>{
   else h+=`<div class="ceRow no">${cross}<span>Riprova: puoi cambiare strategia. Ogni livello ha un modo per vincere.</span></div>`;
   h+=`</div>`;
   if(win)h+=`<div class="ceRew">${pearl}+${perle}</div>`+(dd!==1?`<div class="ceNote">Difficoltà ${DN[dd]}: perle ×${DF.mult[dd]}</div>`:'');
+  if(win&&first&&l.goal.t==='boss'&&BOSSQ[l.world])h+=`<div class="ceNote"><b>${((l.e||[]).find(u=>u[3]&&u[3].boss)||[0,0,0,{}])[3].name||'Il boss'}:</b> ${BOSSQ[l.world][1]}</div>`;
   for(const t of unlockedU)h+=`<div class="ceNote"><img src="${IAV.unitImg(t)}" alt="">Nuova unità: <b>${UT[t].n}</b> (ora anche nell’Arsenale)</div>`;
   if(drop)h+=`<div class="ceNote">Tre stelle! Ricevi un aiuto: <b>${BOOST[drop].n}</b></div>`;
   for(const n of note)h+=`<div class="ceNote">${n}</div>`;
