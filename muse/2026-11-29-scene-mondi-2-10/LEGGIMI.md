@@ -110,3 +110,52 @@ Ancore (centro fiamma nel quadro 840×1200 → origine del frame 160×160):
 - S3: le guglie ai lati conservano alla base qualche pixel di riva pallida (il colore è quasi identico alla roccia; tagliarle oltre avrebbe mangiato la base delle guglie).
 - S4: le due lanternine più lontane sul sentiero sono piccole e in parte assorbite dalla foschia/montagne lontane: le ancore sono date anche per loro, ma la fiamma animata rende soprattutto sui pali principali.
 - La scheggia di S3 porta con sé il suo alone luminoso (parte dell'elemento); la Signora è tagliata sulla sagoma, senza riflesso (il riflesso è nel terreno).
+
+## Consegna Mondo 3 (Muse) — «Terre di Fuoco»
+
+Metodo: come i Mondi 1–2. Per ogni scena UNA madre dipinta 840×1200 nello stile del gioco (niente testo), poi i 5 livelli DERIVATI dalla madre (taglio + ricostruzione delle parti coperte), con verifica di ricomposizione. Nomi: `m3_sN_1_cielo.png`, `m3_sN_2_nuvole.png` (qui la fascia di FUMO e cenere che scorre), `m3_sN_3_terreno.png`, `m3_sN_4_lontano.png`, `m3_sN_5_vicino.png`. Elenco completo: `elenco-mondo3.txt` (32 file, con i due loop). Palette del mondo: roccia lavica nera, cielo rosso, magma arancio, cenere e braci.
+
+**Ordine di disegno:** `1_cielo` → `4_lontano` → `3_terreno` → `2_nuvole` (il fumo sta SOPRA il terreno e sotto il primo piano) → `5_vicino`.
+
+### Le 4 scene
+1. `m3_s1` «Il cielo rosso» — un grande vulcano centrato sotto un cielo rosso, terra nera fumante, pozze di lava luminose alla base, braci nell'aria, guglie di roccia ai lati (in vicino). Nessun personaggio.
+2. `m3_s2` «La fucina perduta» — villaggio di fabbri: tre capanne di pietra con finestre accese, la FUCINA con fiamma viva e incudine al centro in basso (sorgente di luce della scena), due fabbri al lavoro, rastrelliere di spade/asce/martelli (in vicino, coi fabbri). Il vulcano eruttante è in lontano, centrato.
+3. `m3_s3` «Il Re del Vulcano» — il Re con corona e armatura rosso-oro in vicino, tagliato stretto, con la scheggia dorata luminosa sopra la testa (l'alone della scheggia è parte dell'elemento, sta in vicino). Il drago rosso in lontano, in alto a sinistra, con la sua fiammata (la fiamma sta col drago, in lontano). Pozza di lava ai piedi del Re, nel terreno.
+4. `m3_s4` «Il fuoco contro il fuoco» — la Compagnia (4 figure di spalle: mantello rosso, Mira col cappello e il mantello blu e la bussola rotta in mano, verde col bastone, giallo) in vicino davanti al muro di lava; il drago ferito vola via in alto a destra, piccolo e lontano (in lontano, con la sua scia di fumo nella fascia 2_nuvole).
+
+Nota S4: il riferimento Blender non mostra il drago, ma la descrizione scritta di questa cartella lo prescrive («il drago ferito vola via»): la madre segue la descrizione scritta.
+
+### Soggetto centrato (misurato sulle maschere finali, centro quadro = 420)
+- S1: apice/vertice del vulcano **428**; la sagoma intera del cono misura 439 perché la base dipinta si allarga più a destra (la cima, il soggetto che si legge, è centrata). ✓
+- S2: vulcano in lontano **431**; centroide della fucina (fabbri + incudine + fiamma) **401**, centro della fiamma **(414, 903)**. ✓
+- S3: testa del Re **419**, scheggia **410**. La sagoma intera del Re misura 380 perché il mantello sventola più a sinistra: testa, torso e scheggia — l'asse del soggetto — sono centrati. ✓
+- S4: centroide del gruppo della Compagnia **408** (le quattro figure si stendono da x≈180 a x≈630); drago in lontano a **(719, 152)**. ✓
+
+### Ricomposizione (differenza media assoluta per pixel vs madre, scala 0–255)
+S1 **2,75** · S2 **2,24** · S3 **0,48** · S4 **2,58**. Più alte del Mondo 2 perché il cielo di questo mondo è molto strutturato (nubi di fumo e bagliori): per S1, S2 e S4 gli scarti stanno quasi tutti nella fascia cielo/fumo (il cielo è per costruzione gradiente + madre sfumata); la S3 fa eccezione dopo la correzione v2 (vedi limiti): cielo a texture dalla madre e fiammata intera in lontano. Vulcano, capanne, Re, scheggia, drago e Compagnia ricompongono quasi identici. Fogli di controllo: `controllo/ricomposta_m3_sN.png` (madre | ricomposizione).
+
+### Tagli stretti (nota 2 dell'utente)
+Nessun alone di terreno intorno alle sagome: lontano e vicino sono sagome tracciate sulla madre e tagli colore aderenti (piuma ~1 px). I personaggi (Re, fabbri, Compagnia) sono tagliati sulla figura, mai fusi col terreno; le ombre di contatto restano al terreno. Il drago di S3 porta con sé la sua fiammata; la scheggia porta il suo alone luminoso.
+
+### Loop fiamma fucina — `m3_fuoco_1..6.png` (160×160, trasparente)
+Fiamma grande e calda da fucina + alone, tremolio sinusoidale (scala/alone/ondeggiamento), loop chiuso: il frame 7 coincide col frame 1 (verificato numericamente, differenza 0). Il centro della fiamma è in **(80, 80)** del frame: origine del frame = centro desiderato − 80. Striscia di controllo: `controllo/m3_fuoco_striscia.png`.
+
+Ancore fiamma (centro misurato sulle madri → origine del frame 160×160):
+- **S2** — fiamma della fucina: centro **(414, 903)** → origine **(334, 823)**.
+- **S1** — pozza di lava grande in basso a sinistra: centro bagliore **(215, 903)** → origine **(135, 823)**; pozza media al centro (punto più luminoso): centro **(630, 790)** → origine **(550, 710)**.
+- **S4** — pozza principale davanti al muro di lava: centro bagliore **(254, 775)** → origine **(174, 695)**.
+
+### Loop scintille — `m3_scintille_1..6.png` (240×240, trasparente)
+Scintille arancio (alcune bianco-calde) che salgono con ondeggiamento e scintillio. Campo con periodo verticale 120 px e salita a multipli del periodo: ciò che esce dall'alto rientra dal basso senza salti; loop chiuso (frame 7 = frame 1, verificato numericamente, differenza 0; continuità del wrap verificata: differenza media alfa fra il campo e sé stesso spostato di 120 px = 0,003). Striscia di controllo: `controllo/m3_scintille_striscia.png`.
+
+Zone di piazzamento consigliate (x, y, larghezza, altezza — sopra la lava, le scintille salgono dal bordo inferiore della zona):
+- **S1**: (20, 700, 440, 300) — sopra la pozza grande e la valle.
+- **S3**: (80, 800, 500, 280) — sopra la pozza ai piedi del Re.
+- **S4**: (40, 620, 360, 230) — sopra le pozze davanti al muro di lava.
+
+### Limiti dichiarati
+- S1: la sagoma intera del cono misura 439 (base dipinta asimmetrica); l'apice è a 428. Le pareti laterali in vicino includono alla base un tratto di pendio roccioso (stessa roccia, senza lava né terreno piatto).
+- S2: dietro il cono, ai lati, il cielo ricostruito è più liscio della madre e le montagne lontanissime si perdono nel gradiente (zona di foschia voluta, ma è la parte meno dettagliata della scena). La fucina come gruppo misura 401 perché i due fabbri e le rastrelliere si stendono più a sinistra; la fiamma è a 414.
+- S3: la sagoma intera del Re misura 380 per il mantello sventolato a sinistra (testa 419, scheggia 410). Sotto le braccia aperte, dentro la sagoma, restano due piccole falde di parete scura (si notano solo se il livello vicino si sposta molto). **Correzione v2**: nella prima versione il cielo dietro drago e fiammata ricomponeva come una toppa beige piatta e rettangolare, con una colatura chiara nei vuoti tra fiamma e parete destra — i cancelli colore della fiamma perdevano il corpo arancio saturo e le code fumose scure, e sotto traspariva il cielo (gradiente + madre sfumata). Ora la maschera della fiamma copre l'intera fiammata (nucleo giallo-bianco, corpo arancio, code scure; sta in lontano col drago, sono i pixel della madre, niente ridipinto) e il livello `1_cielo` di S3 è costruito in deroga al metodo standard: madre privata degli elementi con riempimento a texture (grana dipinta trapiantata dalla madre stessa, non gradiente sfumato). Toppa e colatura sparite; ricomposizione S3 **0,48**. Bordo di carta dell'acquerello: la madre lo aveva agli angoli inferiori e a fiocchi lungo i bordi — 15.781 px inclusi l'alone grigio-beige e i granelli scuri interni — rimosso nella madre stessa e sostituito con la texture della scena (roccia lavica): a quadro intero non resta nessuna traccia di carta. Stessa pulizia, in piccolo, sui bordi di S2 (1.530 px) e di S1 (222 px, una scheggia all'angolo inferiore destro); S4 non aveva bordo di carta (verificato agli angoli: solo lavaggi del dipinto).
+- S4: il drago lontano è piccolo e in parte assorbito dalle nubi: la maschera copre ~80% dei suoi pixel stimati (corpo e ali leggibili nella ricomposizione); la sua scia di fumo sta nella fascia 2_nuvole, non col drago.
+- Tutte le scene: le braci dipinte nella madre restano nei livelli dove sono state tagliate (cielo/terreno); le scintille animate del loop sono un'aggiunta sopra.
