@@ -128,7 +128,7 @@
 /* risultati */
 #campEnd{display:flex;flex-direction:column;gap:9px}
 #campEnd[hidden]{display:none}
-.ceStars{display:flex;justify-content:center;gap:6px;margin:0 0 2px}
+.ceStars{display:flex;justify-content:center;gap:6px;margin:0 0 2px;padding-top:18px;overflow:visible}
 .ceStars svg{width:60px;height:60px;filter:drop-shadow(0 3px 3px rgba(8,40,52,.5))}
 .ceStars svg:nth-child(2){margin-top:-12px}
 .ceStars svg.pop{animation:cePop .6s cubic-bezier(.2,1.5,.4,1) both}

@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v99 — 30 nov 2026 · Scene più fluide, stelle e tutorial da giocare
+- Scene dei mondi precaricate e mostrate sempre al primo livello di ogni mondo; animazioni solo su nebbia, fiamme, bandiere, nave
+- Stella centrale della vittoria non più tagliata
+- Il tutorial termina con una mini battaglia da giocare
+
 ## v98 — 30 nov 2026 · Scene animate del Mondo 2
 - Le 4 scene del Mondo 2 di Muse (5 livelli ciascuna + fiamme delle lanterne) sono nel gioco, animate come quelle del Mondo 1
 
