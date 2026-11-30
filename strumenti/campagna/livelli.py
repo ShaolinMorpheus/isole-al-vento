@@ -207,6 +207,7 @@ STAR_TXT = {
     'units': lambda v: 'Finisci con almeno %d unità' % v,
     'norec': lambda v: 'Vinci senza reclutare',
     'erupt': lambda v: 'Vinci nel round di un’eruzione',
+    'vipclean': lambda v: 'Il protetto arriva e nessuna unità amica cade',
     'together': lambda v: 'Tieni tutte le stazioni insieme per almeno 1 round',
     'nothaw': lambda v: 'Nessuna unità sul ghiaccio quando il gelo finisce',
 }
@@ -215,9 +216,34 @@ STAR_TXT = {
 VIP_LENTI = ['6-5', '9-3']
 VIP_TAPPE = {'2-5': [(0.3, 0.55), (0.7, 0.3)], '4-4': [(0.3, 0.55), (0.7, 0.3)], '8-6': [(0.7, 0.55), (0.5, 0.3)]}
 
+# meteo a copione: un livello per mondo ha la sequenza di meteo sempre uguale, da imparare
+COPIONE = {
+    '1-3': ['sereno', 'vento:E', 'vento:E', 'sereno', 'pioggia', 'sereno', 'vento:N', 'sereno'],
+    '2-3': ['sereno', 'nebbia', 'nebbia', 'gelo', 'gelo', 'gelo', 'sereno', 'nebbia', 'gelo', 'gelo', 'sereno', 'nebbia'],
+    '3-1': ['sereno', 'vento:E', 'sereno', 'pioggia', 'sereno', 'vento:W', 'sereno', 'pioggia'],
+    '4-5': ['vento:E', 'vento:E', 'pioggia', 'vento:N', 'vento:N', 'sereno', 'vento:W', 'pioggia'],
+    '5-5': ['nebbia', 'pioggia', 'nebbia', 'sereno', 'pioggia', 'nebbia', 'sereno', 'sereno'],
+    '6-2': ['sereno', 'sereno', 'gelo', 'gelo', 'gelo', 'sereno', 'sereno', 'gelo', 'gelo', 'gelo', 'sereno', 'sereno'],
+    '7-5': ['pioggia', 'nebbia', 'pioggia', 'pioggia', 'sereno', 'pioggia', 'nebbia', 'sereno'],
+    '8-3': ['sereno', 'vento:E', 'gelo', 'gelo', 'gelo', 'sereno', 'sereno', 'gelo', 'gelo', 'sereno'],
+    '9-5': ['sereno', 'sereno', 'vento:E', 'sereno', 'pioggia', 'sereno', 'vento:W', 'sereno'],
+    '10-6': ['sereno', 'vento:E', 'pioggia', 'nebbia', 'gelo', 'gelo', 'sereno', 'vento:N', 'pioggia', 'nebbia', 'gelo'],
+}
+
 def varia_vip(sp):
     sp = dict(sp)
     extra = 0
+    if sp['id'] == '2-3':   # Mira scortata oltre il lago ghiacciato
+        sp['p'] = [dict(t='E', vip=True, name='Mira', bh=4)] + [u for u in sp['p'] if not (isinstance(u, dict) and u.get('vip'))]
+        sp['goal'] = dict(t='reach', vip=True)
+        sp['desc'] = 'La nebbia ha cancellato la mappa di Mira. Scortala sull’altra riva: il lago si attraversa solo con il gelo, ma se il gelo finisce mentre sei sul ghiaccio, torni a riva.'
+        sp['stars'] = [sp['stars'][0], ('vipsafe', 0)]
+    if sp['id'] in COPIONE:
+        w = dict(sp.get('weather') or {})
+        w.setdefault('pool', ['sereno', 'vento', 'pioggia'])
+        w['seq'] = COPIONE[sp['id']]
+        sp['weather'] = w
+        sp['desc'] = sp['desc'] + ' Meteo a copione: la sequenza è sempre la stessa, imparala.'
     if sp['id'] in CARRY:
         sp['goal'] = dict(t='carry')
         sp['desc'] = CARRY[sp['id']]
@@ -243,11 +269,12 @@ for _i in ['2-1', '3-5', '4-5', '5-5', '6-6', '7-5', '8-5', '10-6']: VARIANTI[_i
 for _i in ['3-2', '3-6', '9-2', '9-8']: VARIANTI[_i] = ('erupt', 0)
 for _i in ['2-6', '4-3', '8-2']: VARIANTI[_i] = ('noaid', 0)
 for _i in ['6-4', '7-2', '10-2']: VARIANTI[_i] = ('together', 0)
+for _i in ['5-3', '8-6', '10-7']: VARIANTI[_i] = ('vipclean', 0)
 for _i in ['6-7', '8-7']: VARIANTI[_i] = ('nothaw', 0)
 
 # scorta al contrario: il Cristallo della Tempesta va portato dalla zona nemica alla propria base
 CARRY = {'5-6': 'Il Cristallo della Tempesta è nascosto sulla riva nemica, oltre il torrente. Prendilo e riportalo alla tua base: chi lo porta rallenta di un passo.',
-         '8-3': 'Il Cristallo della Tempesta è sull’altra riva del canale. Attraversa, prendilo e torna alla tua base: chi lo porta rallenta di un passo.'}
+         '8-3': 'Il Cristallo della Tempesta è sull’altra riva del canale. Attraversa, prendilo e torna alla tua base: chi lo porta rallenta di un passo. Meteo a copione: la sequenza è sempre la stessa, imparala.'}
 
 def star_txt(t, v, units):
     if t == 'vipsafe':

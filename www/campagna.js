@@ -500,7 +500,7 @@ function evalStars(l,g,win){
   for(const c of l.stars||[]){
     let r=false;
     if(c.t==='rounds')r=g.round<=c.v;else if(c.t==='lost')r=st.lost<=c.v;else if(c.t==='kills')r=st.kills>=c.v;
-    else if(c.t==='norec')r=!(st.rec>0);else if(c.t==='erupt')r=!!g.erupted;else if(c.t==='together')r=!!st.held;else if(c.t==='nothaw')r=!(st.thawed>0);else if(c.t==='noaid')r=!g.boostN;else if(c.t==='vipsafe')r=!st.vipHit;else if(c.t==='units')r=g.units.filter(u=>u.o===0).length>=c.v;
+    else if(c.t==='norec')r=!(st.rec>0);else if(c.t==='erupt')r=!!g.erupted;else if(c.t==='vipclean')r=!st.vipHit&&!(st.lost>0);else if(c.t==='together')r=!!st.held;else if(c.t==='nothaw')r=!(st.thawed>0);else if(c.t==='noaid')r=!g.boostN;else if(c.t==='vipsafe')r=!st.vipHit;else if(c.t==='units')r=g.units.filter(u=>u.o===0).length>=c.v;
     ok.push(r);
   }
   return {s:1+ok.filter(Boolean).length,ok};

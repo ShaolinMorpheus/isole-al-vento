@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v112 — 30 nov 2026 · Mira scortata, meteo a copione, Titano segnalato
+- 2-3 con Mira da scortare; meteo a copione in 10 livelli; stella «protetto + nessuna perdita»; segnale sul Titano
+
 ## v111 — 30 nov 2026 · Scorta inversa e rifiniture
 - Scorta al contrario con il Cristallo della Tempesta (5-6, 8-3)
 - Stelle-sfida «stazioni insieme» e «nessuno sul ghiaccio»
