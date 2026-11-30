@@ -324,6 +324,8 @@ if __name__ == '__main__':
         if sp['id'] in VARIANTI and sp.get('stars'):
             sp = dict(sp); sp['stars'] = [sp['stars'][0], VARIANTI[sp['id']]]
         lv = make_level(sp)
+        from livelli_mecc import applica
+        lv = applica(lv)
         levels.append(lv)
         if not solo or solo == sp['id']: show(lv)
     out = os.path.join(os.path.dirname(__file__), '..', '..', 'www', 'campagna-livelli.js')

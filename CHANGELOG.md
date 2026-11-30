@@ -4,6 +4,12 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v116 — 30 nov 2026 · Meccaniche nuove
+- Caselle speciali (correnti, ghiaccio, vortici, lava) in 17 livelli; nebbia di guerra in 4
+- Missioni nuove: Faro (4-2), Marea (8-8), Contrabbando (5-6), Ostaggio (5-7), Silenzio (7-6), Tesoro (3-7); alleato prigioniero (5-2)
+- Eventi meteo a sorpresa in 11 livelli
+- Codice: `strumenti/campagna/livelli_mecc.py` (applica le meccaniche ai livelli generati)
+
 ## v115 — 30 nov 2026 · Loop meteo e bandiere nuovi
 - Pioggia M4/M7 e neve M6 a 10 frame (tile 420×600 senza cucitura); bandiere oro e bandierine M1 con onda vera a 8 frame. Solo nel visualizzatore: in gioco le animazioni restano spente
 - Non integrato: loop bandiera M4 S4 (serve la scena pulita del Mondo 4 con l'asta)

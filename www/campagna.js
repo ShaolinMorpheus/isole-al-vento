@@ -75,6 +75,12 @@ function goalText(l){
 }
 function goalText0(l){
   const G=l.goal||{t:'stations'};
+  if(l.mk==='faro')return ['Difendi il Faro fino al round '+l.rounds,'Il Faro non si muove. Se cade, perdi. Il nemico arriva a ondate.'];
+  if(l.mk==='marea')return ['Resisti fino al round '+l.rounds+' mentre sale la marea','Ogni 3 round una riga di campo finisce sott’acqua (−2 vita). Risali e difendi la tua posizione.'];
+  if(l.mk==='contrabbando')return ['Porta le '+(G.n||2)+' casse alla tua base','Una alla volta: chi porta una cassa fa un passo in meno. La seconda compare dopo la prima consegna.'];
+  if(l.mk==='ostaggio')return ['Libera il prigioniero e portalo alla base','Avvicinati al prigioniero per liberarlo, poi scortalo alla casella dorata vicino alla tua base. Se cade, perdi.'];
+  if(l.mk==='silenzio')return ['Raggiungi la meta senza farti vedere','Se una tua unità arriva a '+((l.rules&&l.rules.stealth)||2)+' caselle da una guardia, scatta l’allarme e perdi.'];
+  if(l.mk==='tesoro')return ['Trova i '+(G.cells||[]).length+' forzieri nascosti','I forzieri compaiono quando una tua unità è a 2 caselle. Raccoglili tutti, in qualunque ordine.'];
   if(G.t==='elim')return ['Elimina tutti i nemici','Non servono le stazioni: basta eliminare ogni unità nemica.'];
   if(G.t==='survive')return ['Resisti fino alla fine del round '+l.rounds,'Il nemico arriva a ondate. Se resta un nemico sulla tua base a fine round, perdi.'];
   if(G.t==='carry')return ['Porta il Cristallo della Tempesta alla tua base','Il cristallo è sulla riva nemica (casella luminosa). Chi lo porta fa un passo in meno; se cade, lo può riprendere un compagno.']
