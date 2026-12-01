@@ -734,6 +734,9 @@ if($('bCamp'))$('bCamp').onclick=()=>openCamp('map');
 function cheatLabel(){const b=$('bCheat');if(b)b.textContent=S.cheat?'Tutti i livelli sbloccati (tocca per bloccare)':'Sblocca livelli (password)';
   let v=$('bAnimView');if(S.cheat&&!v&&b){v=document.createElement('button');v.id='bAnimView';v.type='button';v.className='btn alt';v.style.minHeight='44px';v.textContent='Visualizzatore animazioni mondi';v.onclick=()=>window.StoryView&&window.StoryView();b.insertAdjacentElement('afterend',v)}
   let w=$('bV34');if(S.cheat&&!w&&b){w=document.createElement('button');w.id='bV34';w.type='button';w.className='btn alt';w.style.minHeight='44px';w.textContent='Vista 3/4 (prova di Muse)';w.onclick=()=>View34();b.insertAdjacentElement('afterend',w)}
+  let t=$('bV34t');if(S.cheat&&!t&&b){t=document.createElement('button');t.id='bV34t';t.type='button';t.className='btn alt';t.style.minHeight='44px';t.onclick=()=>{window.V34Toggle&&window.V34Toggle();cheatLabel()};b.insertAdjacentElement('afterend',t)}
+  if(t)t.textContent='Campo in vista 3/4 – livelli 1-1, 1-2, 1-3 (prova): '+(window.V34State&&window.V34State()?'acceso':'spento');
+  if(!S.cheat&&t)t.remove();
   if(!S.cheat&&w)w.remove();
   if(!S.cheat&&v)v.remove()}
 /* Prova nuova grafica: i livelli 1-1, 1-2, 1-3 in vista 3/4 (immagini di Muse, solo da guardare) */
