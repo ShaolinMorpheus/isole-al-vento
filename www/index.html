@@ -1344,6 +1344,7 @@ const CHANGELOG=[
 {v:122,d:'1 dic 2026',t:'Il computer non salta più i turni',n:[
  'Quando il computer non ha nulla di utile da fare (o salta l\u2019azione di proposito) fa comunque una piccola mossa tranquilla, senza attaccare né avanzare, così il turno non passa in un lampo',
  'Il turno del computer dura più a lungo se ha più unità, anche quando non muove nulla (se resta fermo compare «…» sull\u2019unità)',
+ 'Il computer muove più piano, un\u2019unità alla volta, così si vede in sequenza cosa fa',
  'Recluta e rinforzi: accanto a ogni unità c\u2019è la sua pedina vera, al posto dell\u2019icona'
 ]},
 {v:121,d:'1 dic 2026',t:'Pubblicità di prova',n:[
@@ -3470,11 +3471,11 @@ function drawFrame(ts){
   for(const u of g.units){
     if(u.wait>0&&!fast)u.wait-=dt/1000;
     else if(u.path&&u.path.length&&!fast){ // cammina casella per casella, a passo costante
-      const w0=u.path[0],ddx=w0.x-u.vx,ddy=w0.y-u.vy,dd=Math.hypot(ddx,ddy),stp=dt/1000*6;
+      const w0=u.path[0],ddx=w0.x-u.vx,ddy=w0.y-u.vy,dd=Math.hypot(ddx,ddy),stp=dt/1000*(u.o===1?3.2:6);
       if(dd<=stp){u.vx=w0.x;u.vy=w0.y;u.path.shift();if(!u.path.length)u.path=null}
       else{u.vx+=ddx/dd*stp;u.vy+=ddy/dd*stp}
     }
-    else{u.path=null;u.vx+=(u.x-u.vx)*(fast?1:.28);u.vy+=(u.y-u.vy)*(fast?1:.28)}
+    else{u.path=null;const lk=fast?1:(u.o===1?.12:.28);u.vx+=(u.x-u.vx)*lk;u.vy+=(u.y-u.vy)*lk}
     if(u.hv===undefined)u.hv=u.hp;
     if(u.hold>0)u.hold-=dt/1000;
     else{u.hv+=(u.hp-u.hv)*(fast?1:.14);if(Math.abs(u.hp-u.hv)<.02)u.hv=u.hp}
@@ -3758,7 +3759,7 @@ async function computerTurn(){
     if(a.recruit){sfx('recruit');await sleep(350);continue}
     if(a.moved)sfx('move');
     if(a.attacked)setTimeout(()=>sfx('hit'),fast?0:250);
-    await sleep(a.moved?420:a.idle?260:60);
+    await sleep(a.moved?Math.max(750,((a.unit.path?a.unit.path.length-1:1)/3.2)*1000+450):a.idle?500:a.attacked?150:60);
     if(a.attacked)await sleep(a.res&&a.res.counter?1000:650);
   }
   if(g.over===null){
