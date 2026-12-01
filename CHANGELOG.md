@@ -10,6 +10,7 @@
 - Avvio: il caricamento non si ripete più due volte (la pagina non si ricarica più da sola); banner del menu in basso, in campagna resta in alto
 - Menu sviluppatore (password): «Vista 3/4 (prova di Muse)» mostra i livelli 1-1/1-2/1-3 nella nuova grafica obliqua, le pedine e i pezzi (solo da guardare)
 - Menu sviluppatore (password): «Campo in vista 3/4 (prova)» rende giocabili 1-1, 1-2, 1-3 con la grafica obliqua di Muse (righe 128×96, pezzi e pedine dipinti); spento = come prima
+- Drago (3-3, 3-4, 3-8, 7-7, 10-8, 10-10): avviso, striscia di fuoco fino a 10 caselle che ferisce tutti, terreno bruciato; zone gialle di pericolo più trasparenti; menu livelli con nome del mondo all'inizio e nomi non tagliati
 - Il turno dura di più con più unità; mai un turno lampo
 - Recluta e rinforzi: icone sostituite dalle pedine vere
 

@@ -22,6 +22,11 @@ NOTE_SP = {
     'vor': 'I vortici viola si collegano a coppie: entrando in uno, esci dall’altro.',
     'lava': 'La lava arancione toglie 1 vita a fine round a chi ci resta sopra.',
 }
+# drago: sputa fuoco su una striscia di caselle (avviso un round prima, a fine round ferisce tutti e brucia il terreno)
+DRAGHI = {
+    '3-3': dict(from_=2, every=4, len=8, dmg=2), '3-4': dict(from_=2, every=3, len=10, dmg=3), '3-8': dict(from_=3, every=4, len=10, dmg=3),
+    '7-7': dict(from_=2, every=3, len=10, dmg=3), '10-8': dict(from_=2, every=3, len=10, dmg=3), '10-10': dict(from_=3, every=4, len=10, dmg=3),
+}
 NEBBIA = {'7-5': 3, '6-6': 3, '9-5': 3, '5-5': 3}
 EVENTI = {
     '1-7': [dict(r=6, wx='pioggia', msg='Burrasca improvvisa!')],
@@ -222,6 +227,10 @@ def applica(lv):
     before = repr(lv)
     if lv['id'] in MISSIONI: MISSIONI[lv['id']](lv, rnd)
     _speciali(lv, rnd)
+    if lv['id'] in DRAGHI:
+        d = dict(DRAGHI[lv['id']]); d['from'] = d.pop('from_')
+        lv['dragon'] = d
+        lv['desc'] += ' Il drago vola sopra il campo: le caselle segnate sono la sua prossima striscia di fuoco, ferisce tutti e brucia il terreno.'
     if lv['id'] in NEBBIA:
         lv['rules'] = dict(lv.get('rules') or {}, fog=NEBBIA[lv['id']])
         lv['desc'] += ' Nebbia di guerra: vedi solo a ' + str(NEBBIA[lv['id']]) + ' caselle dalle tue unità.'

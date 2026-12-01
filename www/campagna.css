@@ -55,7 +55,7 @@
 .cmNode .st svg{width:17px;height:17px}
 .cmNode .nm{margin-top:2px;font:600 12px/1.1 var(--disp);text-shadow:0 1px 3px rgba(8,40,52,.9);text-align:center;max-width:100px}
 .cmDec{position:absolute;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(8,40,52,.35))}
-.cmGate{position:absolute;inset:0;z-index:3;display:flex;align-items:flex-start;justify-content:center;background:rgba(8,36,50,.55);padding:150px 20px 20px;text-align:center}
+.cmGate{position:absolute;inset:0;z-index:3;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,36,50,.55);padding:20px 20px 120px;text-align:center}
 .cmGate .cmP{margin:0;max-width:300px}
 .cmW{scroll-margin-top:60px}
 .cmSeason{margin-bottom:8px}.cmSeason h3{font-size:21px}

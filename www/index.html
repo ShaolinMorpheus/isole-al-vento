@@ -740,6 +740,7 @@ function newLevel(def,opt){
   const seed=def.seed||1,lv=AI_LEVELS[def.lvl||'normale']?def.lvl||'normale':'normale';
   const g={seed,off:0,bonus:[0,(def.rules&&def.rules.eBonus!==undefined)?def.rules.eBonus:AI_LEVELS[lv].bonus],board,map,wx:genWeather(seed,def.weather),round:1,turn:0,first:0,step:0,coins:def.coins?def.coins.slice():[3,3],units:[],over:null,why:'',nid:1,fx:[],log:[],trail:[],windN:0,thawN:0,erupted:false,eruptN:0,ev:[],
     sp:spFrom(def.sp),flood:def.flood?Object.assign({},def.flood):null,events:(def.events||[]).map(e=>Object.assign({},e)),lvl:lv,goal:G,rules:Object.assign({norec:false},def.rules),ai:Object.assign({mode:'stations'},def.ai),aiOv:def.aiOv||null,allow:opt.allow||def.allow||null,upg:opt.upg||null,waves:(def.waves||[]).map(x=>Object.assign({},x,{done:false})),camp:{id:def.id,name:def.name,diff:def.diff===undefined?1:def.diff,fm:def.fm||[],fk:def.fk||'',wk:def.wk,fl:def.fl}};
+  if(def.dragon)g.dr=Object.assign({from:2,every:3,len:10,dmg:3,warn:null},def.dragon);
   for(const [t,x,y,ex] of (def.p||[])){const u=mkUnit(g,t,0,x,y,ex);g.units.push(u);if(ex&&ex.vip){g.vipId=u.id;g.vipName=ex.name||UT[t].n}}
   for(const [t,x,y,ex] of (def.e||[])){const u=mkUnit(g,t,1,x,y,ex);g.units.push(u);if(ex&&ex.boss){g.bossId=u.id;g.bossName=ex.name||UT[t].n}}
   return g;
@@ -1098,6 +1099,32 @@ function thaw(g){
 // Il vulcano erutta a fine round 4, 8, 12... Chi è a 1 casella perde 3 vita, a 2 caselle 1.
 // I prati attorno diventano cenere (costano 2 passi, nessun riparo).
 function eruptionRound(g){return Math.ceil(g.round/ERUPT)*ERUPT}
+/* Drago: a un certo round annuncia una striscia di caselle (fino a 10, in riga o in colonna); a fine round sputa fuoco e ferisce tutti
+   (anche i suoi); prato e bosco della striscia diventano cenere. Si sposta di volta in volta perché vola. */
+function dragonPick(g){
+  const d=g.dr,horiz=Math.random()<.5,N=horiz?W:H,Ln=Math.min(d.len,N),pl=g.units.filter(u=>u.o===0);
+  let line;
+  if(pl.length&&Math.random()<.6){const u=pl[Math.floor(Math.random()*pl.length)];line=horiz?u.y:u.x}else line=Math.floor(Math.random()*(horiz?H:W));
+  const s0=Math.floor(Math.random()*(N-Ln+1)),cells=[];
+  for(let i=0;i<Ln;i++){const a=s0+i;cells.push(horiz?{x:a,y:line}:{x:line,y:a})}
+  if(Math.random()<.5)cells.reverse();
+  return cells;
+}
+function dragonEnd(g){
+  const d=g.dr;if(!d)return;
+  if(d.warn&&d.warn.r===g.round){
+    g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};let hit=0,burnt=0;
+    const cells=d.warn.cells;
+    for(const u of g.units)if(u.t!=='Q'&&u.t!=='D'&&cells.some(c=>c.x===u.x&&c.y===u.y)){u.hp-=d.dmg;addFx(g,u.x,u.y,'−'+d.dmg,'#ff8a78');hit++;g.st.burn++}
+    for(const c of cells){const t=g.map[c.y][c.x];if(t==='P'||t==='F'){g.map[c.y][c.x]='C';burnt++}}
+    for(const u of g.units)if(u.hp<=0){g.ev.push({k:'die',u});if(u.o===0)g.st.lost++;else g.st.kills++}
+    g.units=g.units.filter(u=>u.hp>0);
+    g.dragonFired={cells,hit,burnt};d.warn=null;
+    checkElim(g);
+  }
+  const r2=g.round+1;
+  if(r2>=d.from&&(r2-d.from)%d.every===0&&g.over===null)d.warn={r:r2,cells:dragonPick(g)};
+}
 function erupt(g){
   g.erupted=false;g.eruptN=0;g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};
   if(g.hot){ // la cenere dell'eruzione scotta ancora per un round
@@ -1133,13 +1160,15 @@ function startTurnOf(g,o){
 function endTurn(g){
   checkCapture(g);
   if(g.over!==null)return;
-  g.windN=0;g.thawN=0;g.erupted=false;g.eruptN=0;g.waveN=0;
+  g.windN=0;g.thawN=0;g.erupted=false;g.eruptN=0;g.waveN=0;g.dragonFired=null;
   if(g.step===0){
     g.step=1;
     startTurnOf(g,1-g.first);
   }else{
     windPush(g);
     erupt(g);
+    if(g.over!==null)return;
+    dragonEnd(g);
     if(g.over!==null)return;
     spEnd(g);
     if(g.over!==null)return;
@@ -1342,6 +1371,9 @@ const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedin
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
 {v:122,d:'1 dic 2026',t:'Il computer non salta più i turni',n:[
+ 'Drago nei livelli 3-3, 3-4, 3-8, 7-7, 10-8 e 10-10: un round prima segna una striscia di fino a 10 caselle, poi a fine round vola e sputa fuoco ferendo tutti; prato e bosco della striscia diventano cenere. (Il drago è un segnaposto disegnato a codice, Muse farà quello vero.)',
+ 'Le zone gialle di pericolo del vulcano e della cenere sono molto più trasparenti: le pedine sotto si vedono, restano il bordo e il numero del danno',
+ 'Menu dei livelli: il nome del mondo sta all\u2019inizio (in basso, da dove si parte) e il nome del primo livello non è più tagliato',
  'Nuovo tasto (dopo la password) «Campo in vista 3/4 (prova)»: se acceso, i livelli 1-1, 1-2 e 1-3 si giocano con la grafica obliqua di Muse (pezzi dipinti, pedine 3/4); spento, tutto resta come prima',
  'Dopo la password, nuovo tasto «Vista 3/4 (prova di Muse)»: scegli il livello 1-1, 1-2 o 1-3 nella nuova grafica obliqua, le pedine 3/4 e i pezzi; è solo una prova da guardare, il gioco non cambia',
  'All\u2019avvio il caricamento non si ripete più due volte; il banner nel menu sta in basso (nella campagna resta in alto)',
@@ -3407,7 +3439,27 @@ function dangerLabel(x,y,txt,al){ // numero del danno nella casella: grande, con
   const cs=lay.cs;ctx.save();ctx.globalAlpha=al;ctx.font=`700 ${Math.round(cs*.34)}px Fredoka, sans-serif`;ctx.textAlign='left';ctx.textBaseline='top';ctx.lineJoin='round';
   ctx.lineWidth=4.5;ctx.strokeStyle='rgba(70,18,8,.92)';ctx.strokeText(txt,cx(x)+cs*.1,cy(y)+cs*.04);ctx.fillStyle='#fff1dc';ctx.fillText(txt,cx(x)+cs*.1,cy(y)+cs*.04);ctx.restore();
 }
-let last=0,tick=0,flash=0;
+let last=0,tick=0,flash=0,dfx=null;
+function startDfx(f){dfx={cells:f.cells,t:0,dur:REDUCE?.8:2.6};try{GCACHE.clear()}catch(e){}if(!REDUCE){flash=1;rbT=RB0}sfx('erupt')}
+function dragonDraw(px,py,ang,L,flap,al,breath){ // drago visto dall'alto, disegnato a codice (segnaposto in attesa della grafica di Muse)
+  ctx.save();ctx.globalAlpha=al;
+  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(px,py+L*.55,L*.4,L*.1,0,0,7);ctx.fill();
+  ctx.translate(px,py);ctx.rotate(ang);
+  const f=Math.sin(flap),span=L*(.38+.26*Math.abs(f));
+  for(const sgn of [-1,1]){
+    ctx.fillStyle='#7d1f17';ctx.strokeStyle='#d9573f';ctx.lineWidth=Math.max(1,L*.015);
+    ctx.beginPath();ctx.moveTo(L*.12,sgn*L*.07);ctx.lineTo(-L*.02,sgn*span);ctx.quadraticCurveTo(-L*.12,sgn*span*.62,-L*.2,sgn*span*.8);ctx.quadraticCurveTo(-L*.26,sgn*span*.4,-L*.3,sgn*L*.09);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(L*.1,sgn*L*.07);ctx.lineTo(-L*.02,sgn*span);ctx.moveTo(L*.04,sgn*L*.07);ctx.lineTo(-L*.2,sgn*span*.8);ctx.stroke();
+  }
+  ctx.fillStyle='#a8281c';ctx.beginPath();ctx.moveTo(-L*.3,0);ctx.quadraticCurveTo(-L*.55,L*.09*Math.sin(flap*.5),-L*.8,L*.04*Math.sin(flap*.5+1));ctx.quadraticCurveTo(-L*.55,-L*.02*Math.sin(flap*.5),-L*.28,-L*.07);ctx.lineTo(-L*.28,L*.07);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,0,L*.34,L*.11,0,0,7);ctx.fill();
+  ctx.fillStyle='#c4392a';ctx.beginPath();ctx.ellipse(L*.38,0,L*.15,L*.085,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(L*.5,-L*.05);ctx.lineTo(L*.62,0);ctx.lineTo(L*.5,L*.05);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffd24a';ctx.beginPath();ctx.arc(L*.4,-L*.045,L*.018,0,7);ctx.arc(L*.4,L*.045,L*.018,0,7);ctx.fill();
+  ctx.fillStyle='#4a0f0a';ctx.beginPath();ctx.moveTo(L*.34,-L*.07);ctx.lineTo(L*.28,-L*.13);ctx.lineTo(L*.4,-L*.08);ctx.moveTo(L*.34,L*.07);ctx.lineTo(L*.28,L*.13);ctx.lineTo(L*.4,L*.08);ctx.fill();
+  if(breath){const gr=ctx.createRadialGradient(L*.66,0,0,L*.66,0,L*.3);gr.addColorStop(0,'rgba(255,240,150,.95)');gr.addColorStop(.5,'rgba(255,130,30,.7)');gr.addColorStop(1,'rgba(255,60,10,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(L*.66,0,L*.3,0,7);ctx.fill()}
+  ctx.restore();
+}
 function v34Pawn(u){const tn=GU.T[u.t];if(!tn||u.o>1)return null;const im=V34IM['pedina_'+tn+'_'+(u.o===0?'oro':'blu')];return im&&im.naturalWidth?im:null}
 function v34Piece(im,xc,bot,sx){const k=lay.cs/256*(sx||1);ctx.drawImage(im,xc-im.naturalWidth*k/2,bot-im.naturalHeight*lay.cs/256,im.naturalWidth*k,im.naturalHeight*lay.cs/256)}
 function v34Ground(){
@@ -3582,8 +3634,8 @@ function drawFrame(ts){
   if(started&&g.over===null&&g.hot&&g.hot.length){ // cenere ancora calda
     const ph=.55+.45*Math.sin(tick*4);
     for(const h of g.hot){const [fx0,fy0,fw0,fh0]=faceR(h.x,h.y,0);
-      ctx.fillStyle='rgba(255,80,34,'+(.18+.14*ph).toFixed(2)+')';rr(...faceR(h.x,h.y,1),6);ctx.fill();
-      if(geReady()){ctx.globalAlpha=.55+.35*ph;ctx.drawImage(GE.im.ui_casella_pericolo,fx0-2,fy0-2,fw0+4,fh0+4);ctx.globalAlpha=1}
+      ctx.fillStyle='rgba(255,80,34,'+(.07+.05*ph).toFixed(2)+')';rr(...faceR(h.x,h.y,1),6);ctx.fill();
+      if(geReady()){ctx.globalAlpha=.2+.12*ph;ctx.drawImage(GE.im.ui_casella_pericolo,fx0-2,fy0-2,fw0+4,fh0+4);ctx.globalAlpha=1}
       ctx.strokeStyle='rgba(255,150,60,'+(.45+.35*ph).toFixed(2)+')';ctx.lineWidth=2.5;rr(...faceR(h.x,h.y,1),6);ctx.stroke();
       dangerLabel(h.x,h.y,'−1',.95)}
   }
@@ -3595,11 +3647,41 @@ function drawFrame(ts){
       const d=md({x,y},VOL);if(d<1||d>2)continue;
       const t=tileAt(g,x,y);if(t==='M'||t==='V'||t==='L')continue;
       const n0=nErupt===0;
-      ctx.fillStyle='rgba(255,70,30,'+(n0?(d===1?.3:.2)+.16*pulse:(d===1?.2:.13)+.07*pulse).toFixed(3)+')';rr(...faceR(x,y,1),6);ctx.fill();
-      if(geReady()){const [fx0,fy0,fw0,fh0]=faceR(x,y,0);ctx.globalAlpha=n0?Math.min(1,(d===1?.92:.82)+.1*pulse):(d===1?.75:.55);ctx.drawImage(GE.im.ui_casella_pericolo,fx0-2,fy0-2,fw0+4,fh0+4);ctx.globalAlpha=1}
+      ctx.fillStyle='rgba(255,70,30,'+(n0?(d===1?.12:.08)+.06*pulse:(d===1?.07:.05)+.03*pulse).toFixed(3)+')';rr(...faceR(x,y,1),6);ctx.fill();
+      if(geReady()){const [fx0,fy0,fw0,fh0]=faceR(x,y,0);ctx.globalAlpha=n0?(d===1?.3:.22)+.08*pulse:(d===1?.2:.14);ctx.drawImage(GE.im.ui_casella_pericolo,fx0-2,fy0-2,fw0+4,fh0+4);ctx.globalAlpha=1}
       ctx.strokeStyle='rgba(255,150,60,'+(n0?.6+.35*pulse:.45+.15*pulse).toFixed(2)+')';ctx.lineWidth=n0?3:2;rr(...faceR(x,y,1),6);ctx.stroke();
       dangerLabel(x,y,d===1?'−3':'−1',n0?.97:.8);
     }
+  }
+  // drago: avviso (striscia + drago in volo) e sputo di fuoco
+  if(started&&g.dr&&g.dr.warn&&g.over===null&&!dfx){
+    const w=g.dr.warn,ph=.5+.5*Math.sin(tick*5),c0=w.cells[0],c1=w.cells[1]||w.cells[0],vx=c1.x-c0.x,vy=c1.y-c0.y;
+    ctx.save();ctx.setLineDash([7,5]);
+    for(const c of w.cells){ctx.fillStyle='rgba(255,90,30,'+(.08+.05*ph).toFixed(2)+')';rr(...faceR(c.x,c.y,1),6);ctx.fill();
+      ctx.strokeStyle='rgba(255,170,70,'+(.5+.3*ph).toFixed(2)+')';ctx.lineWidth=2;rr(...faceR(c.x,c.y,1),6);ctx.stroke();dangerLabel(c.x,c.y,'−'+g.dr.dmg,.8)}
+    ctx.restore();
+    const bob=Math.sin(tick*3)*cs*.08;
+    dragonDraw(gcx(c0.x-vx*.4),gcy(c0.y-vy*.4)-cs*.45+bob,Math.atan2(vy*lay.ry,vx),cs*1.7,tick*7,.95,false);
+  }
+  if(dfx){
+    dfx.t+=dt/1000;const p=Math.min(1,dfx.t/dfx.dur),L=dfx.cells.length,c0=dfx.cells[0],c1=dfx.cells[1]||c0,vx=c1.x-c0.x,vy=c1.y-c0.y,T=.62;
+    const sd=-1.5+Math.min(1,p/T)*(L+3);
+    for(let i=0;i<L;i++){
+      const ti=((i-.3)+1.5)/(L+3)*T,age=(p-ti)/.07;if(age<=0)continue;
+      let it=Math.min(1,age);if(p>.72)it*=Math.max(0,1-(p-.72)/.28);if(it<=0)continue;
+      const c=dfx.cells[i],X=gcx(c.x),Y=gcy(c.y)+lay.fh*.18,w=cs*.9;
+      const gl=ctx.createRadialGradient(X,Y,0,X,Y,w*.62);gl.addColorStop(0,'rgba(255,200,90,'+(.55*it).toFixed(2)+')');gl.addColorStop(1,'rgba(255,80,20,0)');
+      ctx.fillStyle=gl;ctx.beginPath();ctx.ellipse(X,Y,w*.62,w*.42,0,0,7);ctx.fill();
+      for(let k=0;k<4;k++){
+        const bx=X+(k-1.5)*cs*.2,fl=.55+.45*Math.sin(tick*17+i*2.3+k*1.9),h=cs*(.5+.75*fl)*it,sw=Math.sin(tick*9+k+i)*cs*.06;
+        const gr=ctx.createLinearGradient(bx,Y,bx,Y-h);gr.addColorStop(0,'rgba(255,230,120,'+(.95*it).toFixed(2)+')');gr.addColorStop(.5,'rgba(255,130,30,'+(.85*it).toFixed(2)+')');gr.addColorStop(1,'rgba(200,40,10,0)');
+        ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(bx-cs*.11,Y);ctx.quadraticCurveTo(bx-cs*.06+sw,Y-h*.55,bx+sw,Y-h);ctx.quadraticCurveTo(bx+cs*.06+sw,Y-h*.55,bx+cs*.11,Y);ctx.fill();
+      }
+      if(p>.6){ctx.fillStyle='rgba(60,50,50,'+(.28*(1-it)*Math.min(1,(p-.6)*4)).toFixed(2)+')';ctx.beginPath();ctx.arc(X+Math.sin(tick*2+i)*cs*.1,Y-cs*(.5+(p-.6)*1.4),cs*.22,0,7);ctx.fill()}
+    }
+    const al=p>.9?(1-p)/.1:1;
+    dragonDraw(gcx(c0.x+vx*sd),gcy(c0.y+vy*sd)-cs*.5,Math.atan2(vy*lay.ry,vx),cs*1.7,tick*11,Math.max(0,al),p<T);
+    if(dfx.t>=dfx.dur)dfx=null;
   }
   // tracce delle ultime mosse del computer (solo dove le vedi)
   if(started&&g.trail.length){
@@ -3845,13 +3927,14 @@ async function computerTurn(){
 }
 // Dopo ogni fine turno: partita finita, ancora il computer (può muovere due volte di fila tra un round e l'altro) o tocca a te.
 function afterEnd(){
+  if(g.dragonFired&&!g.dragonFired.shown){g.dragonFired.shown=1;busy=true;startDfx(g.dragonFired);setTimeout(afterEnd,REDUCE?900:2800);return}
   if(g.over!==null){busy=false;finish();return}
   if(g.turn===1){computerTurn();return}
   busy=false;refreshUI();
   if(g.erupted){sfx('erupt');geEruption();if(!REDUCE){flash=1;rbT=RB0}}else sfx('turn');
   setTimeout(()=>weatherCue(false),900);
   saveGame();
-  toast(g.waveN?'Nuova ondata nemica!':g.erupted?'Il vulcano erutta! '+(g.eruptN?g.eruptN+(g.eruptN===1?' unità colpita':' unità colpite'):'Nessuno colpito'):g.thawN?'Il ghiaccio si scioglie':g.windN?'Il vento sposta '+g.windN+' unità':'Round '+g.round+' · '+wName(wNow(g)),1800);
+  toast(g.waveN?'Nuova ondata nemica!':g.dragonFired?'Il drago ha sputato fuoco! '+(g.dragonFired.hit?g.dragonFired.hit+(g.dragonFired.hit===1?' unità colpita':' unità colpite'):'Nessuno colpito'):g.dr&&g.dr.warn&&g.dr.warn.r===g.round?'Il drago sta per sputare fuoco: lascia le caselle segnate!':g.erupted?'Il vulcano erutta! '+(g.eruptN?g.eruptN+(g.eruptN===1?' unità colpita':' unità colpite'):'Nessuno colpito'):g.thawN?'Il ghiaccio si scioglie':g.windN?'Il vento sposta '+g.windN+' unità':'Round '+g.round+' · '+wName(wNow(g)),1800);
 }
 function playerEnd(){
   if(!canPlay())return;
