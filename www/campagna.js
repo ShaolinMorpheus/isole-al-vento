@@ -733,7 +733,41 @@ function refreshHome(){
 if($('bCamp'))$('bCamp').onclick=()=>openCamp('map');
 function cheatLabel(){const b=$('bCheat');if(b)b.textContent=S.cheat?'Tutti i livelli sbloccati (tocca per bloccare)':'Sblocca livelli (password)';
   let v=$('bAnimView');if(S.cheat&&!v&&b){v=document.createElement('button');v.id='bAnimView';v.type='button';v.className='btn alt';v.style.minHeight='44px';v.textContent='Visualizzatore animazioni mondi';v.onclick=()=>window.StoryView&&window.StoryView();b.insertAdjacentElement('afterend',v)}
+  let w=$('bV34');if(S.cheat&&!w&&b){w=document.createElement('button');w.id='bV34';w.type='button';w.className='btn alt';w.style.minHeight='44px';w.textContent='Vista 3/4 (prova di Muse)';w.onclick=()=>View34();b.insertAdjacentElement('afterend',w)}
+  if(!S.cheat&&w)w.remove();
   if(!S.cheat&&v)v.remove()}
+/* Prova nuova grafica: i livelli 1-1, 1-2, 1-3 in vista 3/4 (immagini di Muse, solo da guardare) */
+function View34(){
+  if($('v34'))return;
+  const D='assets/v34/',v=document.createElement('div');v.id='v34';
+  v.style.cssText='position:fixed;inset:0;z-index:99999;background:#1b2a1f;display:flex;flex-direction:column';
+  const box=document.createElement('div');box.style.cssText='flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;text-align:center';
+  const bar=document.createElement('div');bar.style.cssText='padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0b1620;display:flex;flex-wrap:wrap;gap:6px;align-items:center';
+  const lab=document.createElement('div');lab.style.cssText='color:#ffd36a;font:700 13px system-ui;min-width:100%';
+  const btns={};let cur='1_1',big=false;
+  const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='min-width:44px;min-height:44px;border-radius:10px;border:2px solid #3a566b;background:#14303f;color:#fff;font:700 14px system-ui;padding:0 10px';b.onclick=f;return b};
+  const NAMES={'1_1':'1-1 Primi passi','1_2':'1-2 Vento di prua','1_3':'1-3 Lance e scudi',ped:'Pedine 3/4',pez:'Pezzi'};
+  function go(k){
+    cur=k;Object.keys(btns).forEach(q=>{btns[q].style.background=q===k?'#b8860b':'#14303f'});
+    lab.textContent='Vista 3/4 · PROVA · '+NAMES[k]+(k[0]==='1'?' (pizzica per ingrandire)':'');
+    box.innerHTML='';box.scrollTop=0;
+    if(k==='ped'){
+      box.style.background='#6f9a45 url('+D+'terreno_erba.webp)';box.style.backgroundSize='128px 96px';
+      const g=document.createElement('div');g.style.cssText='display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:flex-end;padding:16px 8px';
+      ['guerriero_oro','guerriero_blu','arciere_oro','arciere_blu','esploratore_oro','esploratore_blu','lanciere_blu'].forEach(n=>{const i=new Image();i.src=D+'pedina_'+n+'.webp';i.style.cssText='height:'+(n.startsWith('lanciere')?'210':'160')+'px;width:auto';g.appendChild(i)});
+      box.appendChild(g);return;
+    }
+    box.style.background='#6f9a45';
+    const i=new Image();i.src=D+(k==='pez'?'foglio_pezzi':'livello_'+k)+'.webp';
+    i.style.cssText='display:block;margin:0 auto;width:'+(big?'200%':'100%')+';max-width:'+(big?'none':'900px')+';height:auto';
+    box.appendChild(i);
+  }
+  Object.keys(NAMES).forEach(k=>{btns[k]=mk(k==='ped'?'Pedine':k==='pez'?'Pezzi':k.replace('_','-'),()=>go(k));bar.appendChild(btns[k])});
+  bar.appendChild(mk('Zoom',()=>{big=!big;go(cur)}));
+  bar.appendChild(mk('Chiudi',()=>v.remove()));
+  bar.insertBefore(lab,bar.firstChild);v.appendChild(box);v.appendChild(bar);document.body.appendChild(v);go('1_1');
+}
+window.View34=View34;
 if($('bCheat')){
   $('bCheat').onclick=()=>{
     if(S.cheat){S.cheat=0;save();cheatLabel();renderAll();refreshHome();return}
