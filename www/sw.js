@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
   // pagina e resto: prima la rete (cosi' gli aggiornamenti arrivano), cache se non c'e' rete
   e.respondWith((async () => {
     try {
-      const res = await fetch(r);
+      const res = await fetch(r, { cache: 'no-cache' }); // sempre la pagina aggiornata, mai quella vecchia della cache del telefono
       if (res.ok) { const c = await caches.open(V); c.put(r, res.clone()); }
       return res;
     } catch (err) {

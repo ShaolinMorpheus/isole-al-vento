@@ -7,6 +7,7 @@
 ## v122 — 1 dic 2026 · Il computer non salta più i turni
 - Se non ha mosse utili o salta l'azione, fa una piccola mossa tranquilla (senza attaccare né avanzare); se proprio non può muoversi resta fermo con «…»
 - Il computer cammina più piano e fa una pausa tra un'unità e l'altra
+- Avvio: il caricamento non si ripete più due volte (la pagina non si ricarica più da sola); banner del menu in basso, in campagna resta in alto
 - Il turno dura di più con più unità; mai un turno lampo
 - Recluta e rinforzi: icone sostituite dalle pedine vere
 
