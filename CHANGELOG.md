@@ -9,7 +9,7 @@
 - Il drago in campo sputa un getto di fuoco (fiamme dipinte) al posto della freccia
 - Fuoco del drago: stessa gittata (10 caselle) a ogni difficoltà, danno 1 Facile / 2 Normale / 3 Difficile
 - Drago in campo: resta fermo davanti alla striscia finché non sputa
-- Fiamme del drago: restano accese circa 2 secondi su ogni casella, poi si spengono
+- Fiamme del drago: restano accese 3 secondi su ogni casella, poi si spengono in 2 secondi
 - Drago in campo: striscia di fuoco segnata nel tuo turno, soffio a fine turno più lento; niente più sparo da lontano
 - Se non ha mosse utili o salta l'azione, fa una piccola mossa tranquilla (senza attaccare né avanzare); se proprio non può muoversi resta fermo con «…»
 - Il computer cammina più piano e fa una pausa tra un'unità e l'altra
