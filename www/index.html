@@ -744,6 +744,7 @@ function newLevel(def,opt){
   for(const [t,x,y,ex] of (def.p||[])){const u=mkUnit(g,t,0,x,y,ex);g.units.push(u);if(ex&&ex.vip){g.vipId=u.id;g.vipName=ex.name||UT[t].n}}
   for(const [t,x,y,ex] of (def.e||[])){const u=mkUnit(g,t,1,x,y,ex);g.units.push(u);if(ex&&ex.boss){g.bossId=u.id;g.bossName=ex.name||UT[t].n}}
   if(!g.dr&&g.units.some(u=>u.t==='D'&&u.o===1))g.dr={from:2,every:3,len:10,dmg:3,warn:null,unit:1};
+  if(g.dr)g.dr.dmg={facile:1,normale:2,difficile:3}[lv]||2; // la gittata è sempre quella, cambia il danno
   return g;
 }
 const tileAt=(g,x,y)=>g.map[y][x];
@@ -1381,7 +1382,7 @@ const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedin
 const CHANGELOG=[
 {v:122,d:'1 dic 2026',t:'Il computer non salta più i turni',n:[
  'Drago nei livelli 3-4 e 3-8 (nei livelli con il drago in campo non c\u2019è un secondo drago): un round prima segna una striscia di fino a 10 caselle, poi a fine round vola e sputa fuoco ferendo tutti; prato e bosco della striscia diventano cenere. Ora è il drago dipinto da Muse: in attesa sopra la striscia con la sua ombra, poi in volo che sputa fuoco, fiamme a terra che si spengono e caselle di cenere (prato e bosco) che restano.',
- 'Il drago in campo ora annuncia il soffio: nel tuo turno vedi le 10 caselle dove colpirà (−3) e a fine turno sputa il fuoco, più lento e ben visibile. Non lancia più colpi da lontano.',
+ 'Il drago in campo ora annuncia il soffio: nel tuo turno vedi le 10 caselle dove colpirà (danno: 1 Facile, 2 Normale, 3 Difficile) e a fine turno sputa il fuoco, più lento e ben visibile. Non lancia più colpi da lontano.',
  'Il drago in campo non lancia più una freccia: sputa un getto di fuoco (le fiamme di Muse) verso il bersaglio.',
  'Computer più lento: le unità nemiche camminano più piano e tra un\u2019azione e l\u2019altra c\u2019è più pausa (anche negli attacchi). Il drago arriva in volo sulla striscia prima di colpire, con l\u2019ombra più leggera.',
  'Le zone gialle di pericolo del vulcano e della cenere sono molto più trasparenti: le pedine sotto si vedono, restano il bordo e il numero del danno',
