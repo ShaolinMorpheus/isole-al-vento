@@ -1116,7 +1116,7 @@ function dragonEnd(g){
     g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};let hit=0,burnt=0;
     const cells=d.warn.cells;
     for(const u of g.units)if(u.t!=='Q'&&u.t!=='D'&&cells.some(c=>c.x===u.x&&c.y===u.y)){u.hp-=d.dmg;addFx(g,u.x,u.y,'−'+d.dmg,'#ff8a78');hit++;g.st.burn++}
-    for(const c of cells){const t=g.map[c.y][c.x];if(t==='P'||t==='F'){g.map[c.y][c.x]='C';burnt++}}
+    g.dburn=g.dburn||{};for(const c of cells){const t=g.map[c.y][c.x];if(t==='P'||t==='F'){g.map[c.y][c.x]='C';g.dburn[c.x+','+c.y]=(t==='F'?'bosco_':'prato_')+(((c.x*7+c.y*3)&1)?'b':'a');burnt++}}
     for(const u of g.units)if(u.hp<=0){g.ev.push({k:'die',u});if(u.o===0)g.st.lost++;else g.st.kills++}
     g.units=g.units.filter(u=>u.hp>0);
     g.dragonFired={cells,hit,burnt};d.warn=null;
@@ -1371,7 +1371,7 @@ const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedin
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
 {v:122,d:'1 dic 2026',t:'Il computer non salta più i turni',n:[
- 'Drago nei livelli 3-3, 3-4, 3-8, 7-7, 10-8 e 10-10: un round prima segna una striscia di fino a 10 caselle, poi a fine round vola e sputa fuoco ferendo tutti; prato e bosco della striscia diventano cenere. (Il drago è un segnaposto disegnato a codice, Muse farà quello vero.)',
+ 'Drago nei livelli 3-3, 3-4, 3-8, 7-7, 10-8 e 10-10: un round prima segna una striscia di fino a 10 caselle, poi a fine round vola e sputa fuoco ferendo tutti; prato e bosco della striscia diventano cenere. Ora è il drago dipinto da Muse: in attesa sopra la striscia con la sua ombra, poi in volo che sputa fuoco, fiamme a terra che si spengono e caselle di cenere (prato e bosco) che restano.',
  'Le zone gialle di pericolo del vulcano e della cenere sono molto più trasparenti: le pedine sotto si vedono, restano il bordo e il numero del danno',
  'Menu dei livelli: il nome del mondo sta all\u2019inizio (in basso, da dove si parte) e il nome del primo livello non è più tagliato',
  'Nuovo tasto (dopo la password) «Campo in vista 3/4 (prova)»: se acceso, i livelli 1-1, 1-2 e 1-3 si giocano con la grafica obliqua di Muse (pezzi dipinti, pedine 3/4); spento, tutto resta come prima',
@@ -3441,24 +3441,24 @@ function dangerLabel(x,y,txt,al){ // numero del danno nella casella: grande, con
 }
 let last=0,tick=0,flash=0,dfx=null;
 function startDfx(f){dfx={cells:f.cells,t:0,dur:REDUCE?.8:2.6};try{GCACHE.clear()}catch(e){}if(!REDUCE){flash=1;rbT=RB0}sfx('erupt')}
-function dragonDraw(px,py,ang,L,flap,al,breath){ // drago visto dall'alto, disegnato a codice (segnaposto in attesa della grafica di Muse)
-  ctx.save();ctx.globalAlpha=al;
-  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(px,py+L*.55,L*.4,L*.1,0,0,7);ctx.fill();
-  ctx.translate(px,py);ctx.rotate(ang);
-  const f=Math.sin(flap),span=L*(.38+.26*Math.abs(f));
-  for(const sgn of [-1,1]){
-    ctx.fillStyle='#7d1f17';ctx.strokeStyle='#d9573f';ctx.lineWidth=Math.max(1,L*.015);
-    ctx.beginPath();ctx.moveTo(L*.12,sgn*L*.07);ctx.lineTo(-L*.02,sgn*span);ctx.quadraticCurveTo(-L*.12,sgn*span*.62,-L*.2,sgn*span*.8);ctx.quadraticCurveTo(-L*.26,sgn*span*.4,-L*.3,sgn*L*.09);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.beginPath();ctx.moveTo(L*.1,sgn*L*.07);ctx.lineTo(-L*.02,sgn*span);ctx.moveTo(L*.04,sgn*L*.07);ctx.lineTo(-L*.2,sgn*span*.8);ctx.stroke();
-  }
-  ctx.fillStyle='#a8281c';ctx.beginPath();ctx.moveTo(-L*.3,0);ctx.quadraticCurveTo(-L*.55,L*.09*Math.sin(flap*.5),-L*.8,L*.04*Math.sin(flap*.5+1));ctx.quadraticCurveTo(-L*.55,-L*.02*Math.sin(flap*.5),-L*.28,-L*.07);ctx.lineTo(-L*.28,L*.07);ctx.closePath();ctx.fill();
-  ctx.beginPath();ctx.ellipse(0,0,L*.34,L*.11,0,0,7);ctx.fill();
-  ctx.fillStyle='#c4392a';ctx.beginPath();ctx.ellipse(L*.38,0,L*.15,L*.085,0,0,7);ctx.fill();
-  ctx.beginPath();ctx.moveTo(L*.5,-L*.05);ctx.lineTo(L*.62,0);ctx.lineTo(L*.5,L*.05);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#ffd24a';ctx.beginPath();ctx.arc(L*.4,-L*.045,L*.018,0,7);ctx.arc(L*.4,L*.045,L*.018,0,7);ctx.fill();
-  ctx.fillStyle='#4a0f0a';ctx.beginPath();ctx.moveTo(L*.34,-L*.07);ctx.lineTo(L*.28,-L*.13);ctx.lineTo(L*.4,-L*.08);ctx.moveTo(L*.34,L*.07);ctx.lineTo(L*.28,L*.13);ctx.lineTo(L*.4,L*.08);ctx.fill();
-  if(breath){const gr=ctx.createRadialGradient(L*.66,0,0,L*.66,0,L*.3);gr.addColorStop(0,'rgba(255,240,150,.95)');gr.addColorStop(.5,'rgba(255,130,30,.7)');gr.addColorStop(1,'rgba(255,60,10,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(L*.66,0,L*.3,0,7);ctx.fill()}
-  ctx.restore();
+const DRI={},DRN=['drago_ombra'].concat([1,2,3,4].map(n=>'drago_attesa_'+n),[1,2,3,4].map(n=>'drago_fuoco_'+n),[1,2,3,4,5,6].map(n=>'fiamma_'+n),[1,2,3,4].map(n=>'spegnimento_'+n),['cenere_prato_a','cenere_prato_b','cenere_bosco_a','cenere_bosco_b']);let DRL=false;
+function drLoad(){if(DRL)return;DRL=true;for(const n of DRN){const i=new Image();i.src='assets/drago/'+n+'.webp';DRI[n]=i}}
+const drOk=n=>DRI[n]&&DRI[n].complete&&DRI[n].naturalWidth>0;
+function dragonDraw(px,py,ang,L,flap,al,breath){ // grafica di Muse: drago 512x512, ancora (266,304), ombra spostata (+26,+30)
+  drLoad();const fr=1+(Math.floor(flap/ (Math.PI*2)*4)%4+4)%4,im=DRI[(breath?'drago_fuoco_':'drago_attesa_')+fr],sh=DRI.drago_ombra;
+  if(!drOk('drago_ombra')||!im||!im.naturalWidth)return;
+  const k=lay.cs/256*.9,left=Math.cos(ang)<0;
+  const put=(img,ox,oy)=>{ctx.save();ctx.translate(px+ox*k,py+oy*k);if(left){ctx.scale(-1,1);ctx.rotate(Math.PI-ang)}else ctx.rotate(ang);ctx.drawImage(img,-266*k,-304*k,512*k,512*k);ctx.restore()};
+  ctx.save();ctx.globalAlpha=al;put(sh,26,30);put(im,0,0);ctx.restore();
+}
+function burntDraw(g){
+  if(!g.dburn)return;drLoad();
+  for(const key in g.dburn){const [x,y]=key.split(',').map(Number);if(tileAt(g,x,y)!=='C')continue;const im=DRI['cenere_'+g.dburn[key]];if(!im||!im.naturalWidth)continue;
+    const [fx,fy,fw,fh]=faceR(x,y,0);ctx.save();rr(fx,fy,fw,fh,6);ctx.clip();ctx.drawImage(im,fx-1,fy-1,fw+2,fh+2);ctx.restore()}
+}
+function flameDraw(c,i,it,ext){
+  const k=ext<0?Math.floor(tick*11+i*2)%6+1:Math.min(4,1+Math.floor(ext*4)),im=DRI[(ext<0?'fiamma_':'spegnimento_')+k];if(!im||!im.naturalWidth)return;
+  const w=lay.cs*1.6,h=w*.75;ctx.save();ctx.globalAlpha=Math.min(1,it);ctx.drawImage(im,gcx(c.x)-w/2,gcy(c.y)+lay.fh*.5-h*.82,w,h);ctx.restore();
 }
 function v34Pawn(u){const tn=GU.T[u.t];if(!tn||u.o>1)return null;const im=V34IM['pedina_'+tn+'_'+(u.o===0?'oro':'blu')];return im&&im.naturalWidth?im:null}
 function v34Piece(im,xc,bot,sx){const k=lay.cs/256*(sx||1);ctx.drawImage(im,xc-im.naturalWidth*k/2,bot-im.naturalHeight*lay.cs/256,im.naturalWidth*k,im.naturalHeight*lay.cs/256)}
@@ -3531,6 +3531,7 @@ function drawFrame(ts){
   drawWaterBodies(gelo,nebbia,seen,tick);
   if(!gpReady()){drawBaseMark(0);drawBaseMark(1)}
   }
+  burntDraw(g);
   // stazioni occupate: bordo del colore di chi le tiene
   for(const st of STATIONS){
     const u=unitAt(g,st.x,st.y);if(!u)continue;
@@ -3668,16 +3669,9 @@ function drawFrame(ts){
     const sd=-1.5+Math.min(1,p/T)*(L+3);
     for(let i=0;i<L;i++){
       const ti=((i-.3)+1.5)/(L+3)*T,age=(p-ti)/.07;if(age<=0)continue;
-      let it=Math.min(1,age);if(p>.72)it*=Math.max(0,1-(p-.72)/.28);if(it<=0)continue;
-      const c=dfx.cells[i],X=gcx(c.x),Y=gcy(c.y)+lay.fh*.18,w=cs*.9;
-      const gl=ctx.createRadialGradient(X,Y,0,X,Y,w*.62);gl.addColorStop(0,'rgba(255,200,90,'+(.55*it).toFixed(2)+')');gl.addColorStop(1,'rgba(255,80,20,0)');
-      ctx.fillStyle=gl;ctx.beginPath();ctx.ellipse(X,Y,w*.62,w*.42,0,0,7);ctx.fill();
-      for(let k=0;k<4;k++){
-        const bx=X+(k-1.5)*cs*.2,fl=.55+.45*Math.sin(tick*17+i*2.3+k*1.9),h=cs*(.5+.75*fl)*it,sw=Math.sin(tick*9+k+i)*cs*.06;
-        const gr=ctx.createLinearGradient(bx,Y,bx,Y-h);gr.addColorStop(0,'rgba(255,230,120,'+(.95*it).toFixed(2)+')');gr.addColorStop(.5,'rgba(255,130,30,'+(.85*it).toFixed(2)+')');gr.addColorStop(1,'rgba(200,40,10,0)');
-        ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(bx-cs*.11,Y);ctx.quadraticCurveTo(bx-cs*.06+sw,Y-h*.55,bx+sw,Y-h);ctx.quadraticCurveTo(bx+cs*.06+sw,Y-h*.55,bx+cs*.11,Y);ctx.fill();
-      }
-      if(p>.6){ctx.fillStyle='rgba(60,50,50,'+(.28*(1-it)*Math.min(1,(p-.6)*4)).toFixed(2)+')';ctx.beginPath();ctx.arc(X+Math.sin(tick*2+i)*cs*.1,Y-cs*(.5+(p-.6)*1.4),cs*.22,0,7);ctx.fill()}
+      
+      const c=dfx.cells[i],ex=(p-.7)/.22;
+      if(ex>=1)continue;flameDraw(c,i,Math.min(1,age),ex>0?ex:-1);
     }
     const al=p>.9?(1-p)/.1:1;
     dragonDraw(gcx(c0.x+vx*sd),gcy(c0.y+vy*sd)-cs*.5,Math.atan2(vy*lay.ry,vx),cs*1.7,tick*11,Math.max(0,al),p<T);
