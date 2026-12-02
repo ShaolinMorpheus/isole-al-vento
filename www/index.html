@@ -582,7 +582,7 @@ const UT={
   Z:{n:'Goblin',hp:3,atk:2,mv:3,rg:1,cost:99,d:'Selvatico, fragile: arriva a sciami'},
   T:{n:'Troll',hp:16,atk:4,mv:2,rg:1,cost:99,d:'Selvatico. Rigenera 2 vita a ogni suo turno'},
   Q:{n:'Golem',hp:20,atk:4,mv:1,rg:1,cost:99,d:'Di roccia: -1 a ogni colpo subito, immune a fuoco e cenere'},
-  D:{n:'Drago',hp:22,atk:5,mv:4,rg:1,cost:99,d:'Vola sopra tutto. Soffio di fuoco in linea retta fino a 3 caselle, ogni 3 turni'}
+  D:{n:'Drago',hp:22,atk:5,mv:4,rg:1,cost:99,d:'Vola sopra tutto. Ogni 3 turni prepara un soffio di fuoco su una striscia di 4 caselle: le vedi segnate nel tuo turno, colpisce a fine turno'}
 };
 const WE={
   sereno:{n:'Sereno',d:'Nessun effetto.'},
@@ -743,6 +743,7 @@ function newLevel(def,opt){
   if(def.dragon)g.dr=Object.assign({from:2,every:3,len:10,dmg:3,warn:null},def.dragon);
   for(const [t,x,y,ex] of (def.p||[])){const u=mkUnit(g,t,0,x,y,ex);g.units.push(u);if(ex&&ex.vip){g.vipId=u.id;g.vipName=ex.name||UT[t].n}}
   for(const [t,x,y,ex] of (def.e||[])){const u=mkUnit(g,t,1,x,y,ex);g.units.push(u);if(ex&&ex.boss){g.bossId=u.id;g.bossName=ex.name||UT[t].n}}
+  if(!g.dr&&g.units.some(u=>u.t==='D'&&u.o===1))g.dr={from:2,every:3,len:4,dmg:2,warn:null,unit:1};
   return g;
 }
 const tileAt=(g,x,y)=>g.map[y][x];
@@ -750,7 +751,7 @@ const unitAt=(g,x,y)=>g.units.find(u=>u.x===x&&u.y===y);
 const wNow=g=>g.wx[g.round-1];
 const wNext=g=>g.wx[g.round];
 function mvOf(g,u){if(u.still||u.capt)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv;if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);return v}
-function rgOf(g,u){let v=UT[u.t].rg;if(u.t==='D'&&!(u.fire>0))v=3;if(wNow(g).t==='nebbia')v=Math.min(v,1);return v}
+function rgOf(g,u){let v=UT[u.t].rg;if(wNow(g).t==='nebbia')v=Math.min(v,1);return v}
 function atkOf(g,u){let v=UT[u.t].atk+(u.ba||0);
   if(u.t==='O'&&u.hp*2<=mhp(u))v+=2;
   if(u.t==='U')v+=g.units.filter(a=>a!==u&&a.o===u.o&&a.t==='U'&&md(a,u)<=1).length;if(wNow(g).t==='pioggia'&&UT[u.t].rg>1)v=Math.max(1,v-1);return v}
@@ -1110,8 +1111,16 @@ function dragonPick(g){
   if(Math.random()<.5)cells.reverse();
   return cells;
 }
+function dragonPickU(g){
+  const D=g.units.find(u=>u.t==='D'&&u.o===1),pl=g.units.filter(u=>u.o===0);if(!D||!pl.length)return null;
+  let b=pl[0];for(const u of pl)if(md(D,u)<md(D,b))b=u;
+  const dx=b.x-D.x,dy=b.y-D.y,horiz=Math.abs(dx)>=Math.abs(dy),sx=horiz?Math.sign(dx)||1:0,sy=horiz?0:Math.sign(dy)||1,cells=[];
+  for(let i=1;i<=g.dr.len;i++){const x=D.x+sx*i,y=D.y+sy*i;if(x<0||y<0||x>=W||y>=H)break;cells.push({x,y})}
+  return cells.length?cells:null;
+}
 function dragonEnd(g){
   const d=g.dr;if(!d)return;
+  if(d.unit&&!g.units.some(u=>u.t==='D'&&u.o===1)){d.warn=null;return}
   if(d.warn&&d.warn.r===g.round){
     g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};let hit=0,burnt=0;
     const cells=d.warn.cells;
@@ -1123,7 +1132,7 @@ function dragonEnd(g){
     checkElim(g);
   }
   const r2=g.round+1;
-  if(r2>=d.from&&(r2-d.from)%d.every===0&&g.over===null)d.warn={r:r2,cells:dragonPick(g)};
+  if(r2>=d.from&&(r2-d.from)%d.every===0&&g.over===null){const cl=d.unit?dragonPickU(g):dragonPick(g);if(cl)d.warn={r:r2,cells:cl}}
 }
 function erupt(g){
   g.erupted=false;g.eruptN=0;g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};
@@ -1372,6 +1381,7 @@ const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedin
 const CHANGELOG=[
 {v:122,d:'1 dic 2026',t:'Il computer non salta più i turni',n:[
  'Drago nei livelli 3-4 e 3-8 (nei livelli con il drago in campo non c\u2019è un secondo drago): un round prima segna una striscia di fino a 10 caselle, poi a fine round vola e sputa fuoco ferendo tutti; prato e bosco della striscia diventano cenere. Ora è il drago dipinto da Muse: in attesa sopra la striscia con la sua ombra, poi in volo che sputa fuoco, fiamme a terra che si spengono e caselle di cenere (prato e bosco) che restano.',
+ 'Il drago in campo ora annuncia il soffio: nel tuo turno vedi le 4 caselle dove colpirà (−2) e a fine turno sputa il fuoco, più lento e ben visibile. Non lancia più colpi da lontano.',
  'Il drago in campo non lancia più una freccia: sputa un getto di fuoco (le fiamme di Muse) verso il bersaglio.',
  'Computer più lento: le unità nemiche camminano più piano e tra un\u2019azione e l\u2019altra c\u2019è più pausa (anche negli attacchi). Il drago arriva in volo sulla striscia prima di colpire, con l\u2019ombra più leggera.',
  'Le zone gialle di pericolo del vulcano e della cenere sono molto più trasparenti: le pedine sotto si vedono, restano il bordo e il numero del danno',
@@ -3447,7 +3457,7 @@ function dangerLabel(x,y,txt,al){ // numero del danno nella casella: grande, con
   ctx.lineWidth=4.5;ctx.strokeStyle='rgba(70,18,8,.92)';ctx.strokeText(txt,cx(x)+cs*.1,cy(y)+cs*.04);ctx.fillStyle='#fff1dc';ctx.fillText(txt,cx(x)+cs*.1,cy(y)+cs*.04);ctx.restore();
 }
 let last=0,tick=0,flash=0,dfx=null;
-function startDfx(f){dfx={cells:f.cells,t:0,dur:REDUCE?.8:2.6};try{GCACHE.clear()}catch(e){}if(!REDUCE){flash=1;rbT=RB0}sfx('erupt')}
+function startDfx(f){dfx={cells:f.cells,t:0,dur:REDUCE?.8:4};try{GCACHE.clear()}catch(e){}if(!REDUCE){flash=1;rbT=RB0}sfx('erupt')}
 const DRI={},DRN=['drago_ombra'].concat([1,2,3,4].map(n=>'drago_attesa_'+n),[1,2,3,4].map(n=>'drago_fuoco_'+n),[1,2,3,4,5,6].map(n=>'fiamma_'+n),[1,2,3,4].map(n=>'spegnimento_'+n),['cenere_prato_a','cenere_prato_b','cenere_bosco_a','cenere_bosco_b']);let DRL=false;
 function drLoad(){if(DRL)return;DRL=true;for(const n of DRN){const i=new Image();i.src='assets/drago/'+n+'.webp';DRI[n]=i}}
 const drOk=n=>DRI[n]&&DRI[n].complete&&DRI[n].naturalWidth>0;
@@ -3670,7 +3680,7 @@ function drawFrame(ts){
     ctx.restore();
     const bob=Math.sin(tick*3)*cs*.08;if(w.fly===undefined)w.fly=REDUCE?1:0;else if(w.fly<1)w.fly=Math.min(1,w.fly+dt/1500);
     const fe=1-Math.pow(1-w.fly,3),back=(1-fe)*(w.cells.length+4);
-    dragonDraw(gcx(c0.x-vx*(.4+back)),gcy(c0.y-vy*(.4+back))-cs*.45+bob,Math.atan2(vy*lay.ry,vx),cs*1.7,tick*7,.95,false);
+    if(!g.dr.unit)dragonDraw(gcx(c0.x-vx*(.4+back)),gcy(c0.y-vy*(.4+back))-cs*.45+bob,Math.atan2(vy*lay.ry,vx),cs*1.7,tick*7,.95,false);
   }
   if(dfx){
     dfx.t+=dt/1000;const p=Math.min(1,dfx.t/dfx.dur),L=dfx.cells.length,c0=dfx.cells[0],c1=dfx.cells[1]||c0,vx=c1.x-c0.x,vy=c1.y-c0.y,T=.62;
@@ -3682,7 +3692,7 @@ function drawFrame(ts){
       if(ex>=1)continue;flameDraw(c,i,Math.min(1,age),ex>0?ex:-1);
     }
     const al=p>.9?(1-p)/.1:1;
-    dragonDraw(gcx(c0.x+vx*sd),gcy(c0.y+vy*sd)-cs*.5,Math.atan2(vy*lay.ry,vx),cs*1.7,tick*11,Math.max(0,al),p<T);
+    if(!(g.dr&&g.dr.unit))dragonDraw(gcx(c0.x+vx*sd),gcy(c0.y+vy*sd)-cs*.5,Math.atan2(vy*lay.ry,vx),cs*1.7,tick*11,Math.max(0,al),p<T);
     if(dfx.t>=dfx.dur)dfx=null;
   }
   // tracce delle ultime mosse del computer (solo dove le vedi)
@@ -3929,7 +3939,7 @@ async function computerTurn(){
 }
 // Dopo ogni fine turno: partita finita, ancora il computer (può muovere due volte di fila tra un round e l'altro) o tocca a te.
 function afterEnd(){
-  if(g.dragonFired&&!g.dragonFired.shown){g.dragonFired.shown=1;busy=true;startDfx(g.dragonFired);setTimeout(afterEnd,REDUCE?900:2800);return}
+  if(g.dragonFired&&!g.dragonFired.shown){g.dragonFired.shown=1;busy=true;startDfx(g.dragonFired);setTimeout(afterEnd,REDUCE?900:4300);return}
   if(g.over!==null){busy=false;finish();return}
   if(g.turn===1){computerTurn();return}
   busy=false;refreshUI();
