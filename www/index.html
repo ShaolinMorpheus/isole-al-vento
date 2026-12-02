@@ -1372,6 +1372,7 @@ const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedin
 const CHANGELOG=[
 {v:122,d:'1 dic 2026',t:'Il computer non salta più i turni',n:[
  'Drago nei livelli 3-4 e 3-8 (nei livelli con il drago in campo non c\u2019è un secondo drago): un round prima segna una striscia di fino a 10 caselle, poi a fine round vola e sputa fuoco ferendo tutti; prato e bosco della striscia diventano cenere. Ora è il drago dipinto da Muse: in attesa sopra la striscia con la sua ombra, poi in volo che sputa fuoco, fiamme a terra che si spengono e caselle di cenere (prato e bosco) che restano.',
+ 'Il drago in campo non lancia più una freccia: sputa un getto di fuoco (le fiamme di Muse) verso il bersaglio.',
  'Computer più lento: le unità nemiche camminano più piano e tra un\u2019azione e l\u2019altra c\u2019è più pausa (anche negli attacchi). Il drago arriva in volo sulla striscia prima di colpire, con l\u2019ombra più leggera.',
  'Le zone gialle di pericolo del vulcano e della cenere sono molto più trasparenti: le pedine sotto si vedono, restano il bordo e il numero del danno',
  'Menu dei livelli: il nome del mondo sta all\u2019inizio (in basso, da dove si parte) e il nome del primo livello non è più tagliato',
@@ -3298,8 +3299,8 @@ function spawnAnim(e){
   const ld=e.lead||0;
   const pd=e.push?[e.push.tx-e.push.fx,e.push.ty-e.push.fy]:null;
   const cd=Math.abs((e.push?e.push.tx:e.dx)-e.ax)+Math.abs((e.push?e.push.ty:e.dy)-e.ay); // distanza del contrattacco (dopo l'eventuale spinta)
-  strikes.push({from:e.aU.id,to:e.dU.id,fx:e.ax,fy:e.ay,tx:e.dx,ty:e.dy,start:ld,ranged,o:e.aU.o,t:0,hit:false,wind:e.aU.t==='W',bump:e.bump||0,pd,gh:e.killed?gh(e.dU):null});
-  if(e.counter>0)strikes.push({from:e.dU.id,to:e.aU.id,fx:e.push?e.push.tx:e.dx,fy:e.push?e.push.ty:e.dy,tx:e.ax,ty:e.ay,start:ld+T_COUNTER,ranged:cd>1,o:e.dU.o,t:0,hit:false,wind:e.dU.t==='W',bump:0,pd:null,gh:e.died?gh(e.aU):null});
+  strikes.push({from:e.aU.id,to:e.dU.id,fx:e.ax,fy:e.ay,tx:e.dx,ty:e.dy,start:ld,ranged,o:e.aU.o,t:0,hit:false,wind:e.aU.t==='W',fire:ranged&&e.aU.t==='D',bump:e.bump||0,pd,gh:e.killed?gh(e.dU):null});
+  if(e.counter>0)strikes.push({from:e.dU.id,to:e.aU.id,fx:e.push?e.push.tx:e.dx,fy:e.push?e.push.ty:e.dy,tx:e.ax,ty:e.ay,start:ld+T_COUNTER,ranged:cd>1,o:e.dU.o,t:0,hit:false,wind:e.dU.t==='W',fire:cd>1&&e.dU.t==='D',bump:0,pd:null,gh:e.died?gh(e.aU):null});
 }
 // Calcola per ogni unità lo spostamento e il lampo del momento (dt in secondi).
 function stepAnims(dt){
@@ -3351,7 +3352,12 @@ function drawProjectiles(){
   const cs=lay.cs;
   for(const s of strikes){
     if(!s.ranged)continue;
-    const l=s.t-s.start;if(l<.04||l>=T_RANGED)continue;
+    const l=s.t-s.start;if(s.fire){if(l<.04||l>=T_RANGED+.35)continue;drLoad();
+      const pf=Math.min(1,(l-.04)/(T_RANGED-.04)),ax=gcx(s.fx),ay=gcy(s.fy)-cs*.1,bx=gcx(s.tx),by=gcy(s.ty)-cs*.1,dd=Math.hypot(bx-ax,by-ay),n=Math.max(2,Math.round(dd/(cs*.4))),fade=l>T_RANGED?1-(l-T_RANGED)/.35:1;
+      for(let i=1;i<=n;i++){const q=i/n;if(q>pf+.02)break;const im=DRI['fiamma_'+((Math.floor(tick*12+i*2)%6)+1)];if(!im||!im.naturalWidth)continue;
+        const w=cs*(.7+.7*q),h=w*.75;ctx.save();ctx.globalAlpha=Math.max(0,fade)*(.55+.45*q);ctx.drawImage(im,ax+(bx-ax)*q-w/2,ay+(by-ay)*q-h*.7,w,h);ctx.restore()}
+      continue}
+    if(l<.04||l>=T_RANGED)continue;
     const p=(l-.04)/(T_RANGED-.04);
     const x0=gcx(s.fx),y0=gcy(s.fy)-cs*.04,x1=gcx(s.tx),y1=gcy(s.ty)-cs*.04;
     const x=x0+(x1-x0)*p,y=y0+(y1-y0)*p,a=Math.atan2(y1-y0,x1-x0),ca=Math.cos(a),sa=Math.sin(a),L=cs*.3;

@@ -6,6 +6,7 @@
 
 ## v122 — 1 dic 2026 · Il computer non salta più i turni
 - Il drago che vola c'è solo nei livelli 3-4 e 3-8 (niente doppio drago); arriva in volo sulla striscia; computer e attacchi più lenti
+- Il drago in campo sputa un getto di fuoco (fiamme dipinte) al posto della freccia
 - Se non ha mosse utili o salta l'azione, fa una piccola mossa tranquilla (senza attaccare né avanzare); se proprio non può muoversi resta fermo con «…»
 - Il computer cammina più piano e fa una pausa tra un'unità e l'altra
 - Avvio: il caricamento non si ripete più due volte (la pagina non si ricarica più da sola); banner del menu in basso, in campagna resta in alto
