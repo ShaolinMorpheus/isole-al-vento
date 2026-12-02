@@ -1061,6 +1061,7 @@ function windPlan(g){
   const occ=new Set(g.units.map(u=>u.x+','+u.y));
   const plan=[];
   for(const u of order){
+    if(u.t==='D')continue; // il drago non si lascia spostare dal vento
     const p=pos.get(u);
     if(tileAt(g,p.x,p.y)==='F')continue;
     const nx=p.x+dx,ny=p.y+dy;
@@ -1112,11 +1113,13 @@ function dragonPick(g){
   if(Math.random()<.5)cells.reverse();
   return cells;
 }
-function dragonPickU(g){
+function dragonPickU(g,r2){
   const D=g.units.find(u=>u.t==='D'&&u.o===1),pl=g.units.filter(u=>u.o===0);if(!D||!pl.length)return null;
   let b=pl[0];for(const u of pl)if(md(D,u)<md(D,b))b=u;
   const dx=b.x-D.x,dy=b.y-D.y,horiz=Math.abs(dx)>=Math.abs(dy),sx=horiz?Math.sign(dx)||1:0,sy=horiz?0:Math.sign(dy)||1,cells=[];
-  for(let i=1;i<=g.dr.len;i++){const x=D.x+sx*i,y=D.y+sy*i;if(x<0||y<0||x>=W||y>=H)break;cells.push({x,y})}
+  let Ln=g.dr.len;g.dr.note=null;const wr=g.wx&&g.wx[(r2||g.round)-1];
+  if(wr&&wr.t==='vento'){const [wx,wy]=DIRS[wr.dir],dot=sx*wx+sy*wy;if(dot>0){Ln+=3;g.dr.note='Vento a favore: il fuoco arriva più lontano.'}else if(dot<0){Ln=Math.max(3,Ln-3);g.dr.note='Vento contrario: il fuoco arriva meno lontano.'}}
+  for(let i=1;i<=Ln;i++){const x=D.x+sx*i,y=D.y+sy*i;if(x<0||y<0||x>=W||y>=H)break;cells.push({x,y})}
   return cells.length?cells:null;
 }
 function dragonEnd(g){
@@ -1133,7 +1136,7 @@ function dragonEnd(g){
     checkElim(g);
   }
   const r2=g.round+1;
-  if(r2>=d.from&&(r2-d.from)%d.every===0&&g.over===null){const cl=d.unit?dragonPickU(g):dragonPick(g);if(cl){d.warn={r:r2,cells:cl};if(d.unit){const D=g.units.find(u=>u.t==='D'&&u.o===1);if(D)D.aim=1}}}
+  if(r2>=d.from&&(r2-d.from)%d.every===0&&g.over===null){const cl=d.unit?dragonPickU(g,r2):dragonPick(g);if(cl){d.warn={r:r2,cells:cl,note:d.unit?d.note:null};if(d.unit){const D=g.units.find(u=>u.t==='D'&&u.o===1);if(D)D.aim=1}}}
 }
 function erupt(g){
   g.erupted=false;g.eruptN=0;g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};
@@ -3946,7 +3949,7 @@ function afterEnd(){
   if(g.erupted){sfx('erupt');geEruption();if(!REDUCE){flash=1;rbT=RB0}}else sfx('turn');
   setTimeout(()=>weatherCue(false),900);
   saveGame();
-  toast(g.waveN?'Nuova ondata nemica!':g.dragonFired?'Il drago ha sputato fuoco! '+(g.dragonFired.hit?g.dragonFired.hit+(g.dragonFired.hit===1?' unità colpita':' unità colpite'):'Nessuno colpito'):g.dr&&g.dr.warn&&g.dr.warn.r===g.round?'Il drago sta per sputare fuoco: lascia le caselle segnate!':g.erupted?'Il vulcano erutta! '+(g.eruptN?g.eruptN+(g.eruptN===1?' unità colpita':' unità colpite'):'Nessuno colpito'):g.thawN?'Il ghiaccio si scioglie':g.windN?'Il vento sposta '+g.windN+' unità':'Round '+g.round+' · '+wName(wNow(g)),1800);
+  toast(g.waveN?'Nuova ondata nemica!':g.dragonFired?'Il drago ha sputato fuoco! '+(g.dragonFired.hit?g.dragonFired.hit+(g.dragonFired.hit===1?' unità colpita':' unità colpite'):'Nessuno colpito'):g.dr&&g.dr.warn&&g.dr.warn.r===g.round?'Il drago sta per sputare fuoco: lascia le caselle segnate!'+(g.dr.warn.note?' '+g.dr.warn.note:''):g.erupted?'Il vulcano erutta! '+(g.eruptN?g.eruptN+(g.eruptN===1?' unità colpita':' unità colpite'):'Nessuno colpito'):g.thawN?'Il ghiaccio si scioglie':g.windN?'Il vento sposta '+g.windN+' unità':'Round '+g.round+' · '+wName(wNow(g)),1800);
 }
 function playerEnd(){
   if(!canPlay())return;
