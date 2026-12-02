@@ -24,8 +24,8 @@ NOTE_SP = {
 }
 # drago: sputa fuoco su una striscia di caselle (avviso un round prima, a fine round ferisce tutti e brucia il terreno)
 DRAGHI = {
-    '3-3': dict(from_=2, every=4, len=8, dmg=2), '3-4': dict(from_=2, every=3, len=10, dmg=3), '3-8': dict(from_=3, every=4, len=10, dmg=3),
-    '7-7': dict(from_=2, every=3, len=10, dmg=3), '10-8': dict(from_=2, every=3, len=10, dmg=3), '10-10': dict(from_=3, every=4, len=10, dmg=3),
+    # solo nei livelli senza drago-unità in campo (un solo drago per livello)
+    '3-4': dict(from_=2, every=3, len=10, dmg=3), '3-8': dict(from_=3, every=4, len=10, dmg=3),
 }
 NEBBIA = {'7-5': 3, '6-6': 3, '9-5': 3, '5-5': 3}
 EVENTI = {
