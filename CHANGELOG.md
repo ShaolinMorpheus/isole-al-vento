@@ -8,6 +8,7 @@
 - Il drago che vola c'è solo nei livelli 3-4 e 3-8 (niente doppio drago); arriva in volo sulla striscia; computer e attacchi più lenti
 - Il drago in campo sputa un getto di fuoco (fiamme dipinte) al posto della freccia
 - Fuoco del drago: stessa gittata (10 caselle) a ogni difficoltà, danno 1 Facile / 2 Normale / 3 Difficile
+- Drago in campo: resta fermo davanti alla striscia finché non sputa
 - Drago in campo: striscia di fuoco segnata nel tuo turno, soffio a fine turno più lento; niente più sparo da lontano
 - Se non ha mosse utili o salta l'azione, fa una piccola mossa tranquilla (senza attaccare né avanzare); se proprio non può muoversi resta fermo con «…»
 - Il computer cammina più piano e fa una pausa tra un'unità e l'altra

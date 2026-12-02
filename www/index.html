@@ -751,7 +751,7 @@ const tileAt=(g,x,y)=>g.map[y][x];
 const unitAt=(g,x,y)=>g.units.find(u=>u.x===x&&u.y===y);
 const wNow=g=>g.wx[g.round-1];
 const wNext=g=>g.wx[g.round];
-function mvOf(g,u){if(u.still||u.capt)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv;if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);return v}
+function mvOf(g,u){if(u.still||u.capt||u.aim)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv;if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);return v}
 function rgOf(g,u){let v=UT[u.t].rg;if(wNow(g).t==='nebbia')v=Math.min(v,1);return v}
 function atkOf(g,u){let v=UT[u.t].atk+(u.ba||0);
   if(u.t==='O'&&u.hp*2<=mhp(u))v+=2;
@@ -1129,11 +1129,11 @@ function dragonEnd(g){
     g.dburn=g.dburn||{};for(const c of cells){const t=g.map[c.y][c.x];if(t==='P'||t==='F'){g.map[c.y][c.x]='C';g.dburn[c.x+','+c.y]=(t==='F'?'bosco_':'prato_')+(((c.x*7+c.y*3)&1)?'b':'a');burnt++}}
     for(const u of g.units)if(u.hp<=0){g.ev.push({k:'die',u});if(u.o===0)g.st.lost++;else g.st.kills++}
     g.units=g.units.filter(u=>u.hp>0);
-    g.dragonFired={cells,hit,burnt};d.warn=null;
+    g.dragonFired={cells,hit,burnt};d.warn=null;for(const u of g.units)delete u.aim;
     checkElim(g);
   }
   const r2=g.round+1;
-  if(r2>=d.from&&(r2-d.from)%d.every===0&&g.over===null){const cl=d.unit?dragonPickU(g):dragonPick(g);if(cl)d.warn={r:r2,cells:cl}}
+  if(r2>=d.from&&(r2-d.from)%d.every===0&&g.over===null){const cl=d.unit?dragonPickU(g):dragonPick(g);if(cl){d.warn={r:r2,cells:cl};if(d.unit){const D=g.units.find(u=>u.t==='D'&&u.o===1);if(D)D.aim=1}}}
 }
 function erupt(g){
   g.erupted=false;g.eruptN=0;g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};
