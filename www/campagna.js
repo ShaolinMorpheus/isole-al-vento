@@ -133,6 +133,9 @@ IAV.onTame=t=>{S.pets=(S.pets||[]);S.pets.push(t);if(S.pets.length>2)S.pets.shif
 IAV.onUsed=k=>{S.boost[k]--;S.stats.aids++;save();renderAll()};
 const adOv=el('div','ov');adOv.id='ovAd';adOv.hidden=true;adOv.innerHTML='<div class="adBox"><div class="adVid">4</div><p></p><button type="button" class="cmBtn" id="adClose" hidden>Prendi la ricompensa</button></div>';document.body.appendChild(adOv);
 {const b=el('div','adBan','Spazio pubblicitario (prova)');b.hidden=true;$('ovStart').appendChild(b)}
+{const pr=el('button','btn alt','');pr.id='pRew';pr.type='button';pr.style.minHeight='44px';pr.hidden=true;$('pBack').after(pr);
+ $('bPause').addEventListener('click',()=>{const ok=ADS.on()&&IAV.rewindOk&&IAV.rewindOk()&&RW<3;pr.hidden=!ok;if(ok)pr.textContent='▶ Guarda un video: annulla questo turno ('+(3-RW)+' rimasti)'});
+ pr.onclick=()=>ADS.rewarded('annulla il turno',ok=>{if(!ok)return;if(IAV.rewindTurn()){RW++;$('ovPause').hidden=true}})}
 let tab='map',focusId=null;
 
 function setTop(){
@@ -310,14 +313,20 @@ function openSheet(l){
   sheet.innerHTML='';sheet.appendChild(card);sheet.hidden=false;
   drawMini(card.querySelector('#shMap'),l);
   card.querySelector('#shX').onclick=()=>{sheet.hidden=true};
-  card.querySelector('#shGo').onclick=()=>{sheet.hidden=true;startLevel(l)};
+  let xtra=null;
+  card.querySelector('#shGo').onclick=()=>{sheet.hidden=true;startLevel(l,undefined,xtra)};
+  if(ADS.on()&&l.id!=='1-1'&&!same){const v=el('button','cmBtn alt','▶ Guarda un video: +1 unità in questo livello');v.type='button';v.style.cssText='width:100%;margin-top:8px';
+    v.onclick=()=>ADS.rewarded('unità in più',ok=>{if(!ok)return;xtra=[extraU(l)];v.disabled=true;v.textContent='✓ Unità in più pronta: parte con te'});
+    card.querySelector('.shBody').appendChild(v)}
   card.querySelectorAll('.shD[data-d]').forEach(b=>{b.onclick=()=>{S.diff=+b.dataset.d;save();openSheet(l)}});
   card.querySelector('#shIns').onclick=()=>note('Insane è bloccata: arriverà più avanti.',1900);
   const r=card.querySelector('#shRes');if(r)r.onclick=()=>{sheet.hidden=true;root.hidden=true;IAV.resume()};
 }
-function startLevel(l,d){
-  d=d===undefined?S.diff:d;root.hidden=true;sheet.hidden=true;
-  const go=()=>IAV.startLevel(DF.apply(l,d),{upg:upgMap(d),allow:l.allow||null,pets:(S.pets||[]).slice(0,2)});
+let RW=0;
+function extraU(l){const a=(l.allow&&l.allow.length)?l.allow:['G'];return a.includes('G')?'G':a[0]}
+function startLevel(l,d,extra){
+  d=d===undefined?S.diff:d;root.hidden=true;sheet.hidden=true;RW=0;
+  const go=()=>IAV.startLevel(DF.apply(l,d),{upg:upgMap(d),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});
   S.tu=S.tu||{};
   if(l.id==='1-1'&&!S.tu.intro&&IAV.practiceIntro){ // primo livello: prima il campo di prova guidato su tutte le truppe
     S.tu.intro=1;['G','A','E'].forEach(t=>S.tu[t]=1);save();
@@ -699,6 +708,8 @@ IAV.onFinish=(g,o)=>{
   if(win&&ADS.on()&&perle>0){let dbl=add('▶ Raddoppia le perle (video)',true,()=>ADS.rewarded('perle doppie',ok=>{if(!ok)return;S.perle+=perle;save();dbl.disabled=true;dbl.textContent='Perle raddoppiate!';box.querySelector('.ceRew').innerHTML=pearl+'+'+perle*2;setTop()}))}
   if(canNext)add('Prossimo livello',false,()=>{$('ovEnd').hidden=true;startLevel(nx)});
   if(canUp)add('Vai ai potenziamenti',false,()=>{$('ovEnd').hidden=true;openCamp('arsenal')});
+  if(!win&&ADS.on()&&l.id!=='1-1'){const v=el('button','cmBtn','▶ Riprova con un\u2019unità in più (video)');v.type='button';
+    v.onclick=()=>ADS.rewarded('unità in più',ok=>{if(!ok)return;$('ovEnd').hidden=true;startLevel(l,undefined,[extraU(l)])});bs.appendChild(v)}
   add(win?'Rigioca il livello':'Riprova',!!canNext||canUp,()=>{$('ovEnd').hidden=true;startLevel(l)});
   add('Torna alla mappa',true,()=>{$('ovEnd').hidden=true;openCamp('map',win&&nx&&unlocked(nx)?nx.id:l.id)});
   renderAll();
@@ -715,6 +726,8 @@ function finishDaily(g,win,box){
   else h+=`<div class="ceNote">Non è andata: puoi riprovare quante volte vuoi.</div>`;
   h+='<div class="ceBtns"></div>';box.innerHTML=h;
   const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=()=>adGate(fn);bs.appendChild(b)};
+  if(win&&perle>0&&ADS.on()){const v=el('button','cmBtn alt','▶ Raddoppia il premio (video)');v.type='button';
+    v.onclick=()=>ADS.rewarded('premio doppio',ok=>{if(!ok)return;S.perle+=perle;save();v.disabled=true;v.textContent='Premio raddoppiato!';const r=box.querySelector('.ceRew');if(r)r.innerHTML=pearl+'+'+perle*2;setTop()});bs.appendChild(v)}
   if(!win||perle===0)add('Riprova',false,()=>{$('ovEnd').hidden=true;startDaily()});
   add('Torna alla campagna',win&&perle>0?false:true,()=>{$('ovEnd').hidden=true;openCamp('daily')});
   renderAll();

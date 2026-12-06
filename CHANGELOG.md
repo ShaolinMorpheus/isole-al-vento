@@ -4,6 +4,13 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v127 — 6 dic 2026 · Premi con video (prova)
+- Dopo una sconfitta: «Riprova con un'unità in più» (video)
+- Menu pausa: «Annulla questo turno» (video, 3 volte per livello): si torna a come era a inizio turno
+- Scheda livello: «+1 unità in questo livello» (video, tranne 1-1)
+- Sfida del giorno: «Raddoppia il premio» (video)
+- I video sono ancora finti («prova»): si attivano da «Pubblicità (prova)»; gli annunci veri arrivano con AdMob al lancio su Play Store
+
 ## v126 — 6 dic 2026 · Design mix (prova)
 - Impostazioni grafiche: «Design mix» acceso/spento. Solo livello 1-1: campo rialzato con dirupi, ponti e vuoto (grafica provvisoria disegnata dal codice, non di Muse)
 - Nuova casella «ponte» (si attraversa come terreno normale); il vuoto è invalicabile

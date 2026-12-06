@@ -1191,6 +1191,7 @@ function startTurnOf(g,o){
     const wv=g.units.filter(u=>u.o===o&&u.t==='U'&&g.units.some(w=>w!==u&&w.o===o&&w.t==='U'&&md(w,u)<=3));
     if(wv.length){wv.forEach(u=>{u.how=1});g.ev.push({k:'howl',u:wv[0]})}
   }
+  if(o===0)setTimeout(()=>turnSnap(g),0);
 }
 function endTurn(g){
   checkCapture(g);
@@ -1405,6 +1406,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:127,d:'6 dic 2026',t:'Premi con video (prova)',n:['Dopo una sconfitta: riprova con un’unità in più guardando un video','Menu pausa: annulla il turno (3 volte per livello) guardando un video','Scheda livello: +1 unità all’inizio guardando un video','Sfida del giorno: premio doppio guardando un video']},
 {v:126,d:'6 dic 2026',t:'Design mix (prova, solo livello 1-1)',n:['Opzione «Design mix» nelle impostazioni grafiche: campo rialzato con dirupi, ponti e vuoto, caselle chiare','Solo il livello 1-1: due ponti da attraversare per raggiungere le stazioni']},
 {v:125,d:'6 dic 2026',t:'Terreno a zone (prova)',n:['Nuovo terreno di Muse senza altezze: erba alta, prato, terra, pietra, sabbia, fango, acqua con transizioni, griglia e dettagli','Si attiva dal pulsante «Terreno (prova)»: ultima opzione «zone di Muse»']},
 {v:124,d:'6 dic 2026',t:'Effetti per orso, lupi e goblin',n:['Orso: spinge indietro di 1 casella e a volte stordisce (salta il turno); la casella colpita si segna un attimo prima','Lupi: aura del branco e, ogni 4 round, ululato che dà +1 passo ai lupi vicini','Goblin: ruba 1 moneta e si nasconde in una nuvola di fumo (da lontano non si può colpire)']},
@@ -4253,7 +4255,7 @@ function clearSave(k){try{LS.set(k||SAVEK,'')}catch(e){}}
 function loadSave(k){try{const t=LS.get(k||SAVEK);if(!t)return null;const o=JSON.parse(t);return o&&o.g&&Array.isArray(o.g.units)&&o.g.over===null?o:null}catch(e){return null}}
 function contButton(){const o=loadSave();$('bCont').hidden=!o;$('bCont').disabled=true;$('bCont').style.cssText='min-height:48px;opacity:.55;filter:grayscale(.6)';if(o)$('bCont').textContent='Continua partita · round '+o.g.round+' · mappa '+o.g.seed}
 function resumeGame(k){
-  const o=loadSave(k);if(!o)return;
+  const o=loadSave(k);if(!o)return;TSNAP=null;
   $('ovStart').hidden=true;$('ovEnd').hidden=true;$('ovRec').hidden=true;tutEnd();
   strikes.length=0;ghosts.length=0;vfx.length=0;uoff.clear();shake=0;rbT=0;camFit();
   if(AI_LEVELS[o.level]){level=o.level;LS.set('isole-level',level)}
@@ -4299,15 +4301,26 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){try{saveGa
 saveUI();
 let lastSeed=0;
 /* Livello della campagna: stessa schermata di gioco, campo e regole del livello. */
+let TSNAP=null;
+function turnSnap(gg){if(gg===g&&gg.turn===0&&!gg.tutor&&gg.over===null){try{TSNAP=JSON.stringify(Object.assign({},gg,{ev:[],fx:[],trail:[]}))}catch(e){TSNAP=null}}}
+function rewindOk(){return !!TSNAP&&started&&g.over===null&&g.turn===0&&!g.tutor&&!busy}
+function rewindTurn(){
+  if(!rewindOk())return false;
+  strikes.length=0;ghosts.length=0;vfx.length=0;uoff.clear();shake=0;rbT=0;
+  g=JSON.parse(TSNAP);g.ev=[];g.fx=[];g.trail=[];sel=null;inspect=null;tinfo=null;busy=false;useBoard(g);size();camFit();
+  refreshUI();saveGame();toast('Turno annullato: si riparte da qui',1800);return true;
+}
 function startLevel(def,opt){
+  TSNAP=null;
   $('ovStart').hidden=true;$('ovEnd').hidden=true;$('ovRec').hidden=true;$('ovRf').hidden=true;$('ovPause').hidden=true;
   tutEnd();
   strikes.length=0;ghosts.length=0;vfx.length=0;uoff.clear();shake=0;rbT=0;
   const mixOn=MIX&&def.id==='1-1';
   g=newLevel(mixOn?Object.assign({},def,{map:MIXMAP}):def,opt);if(mixOn)g.mix=1;spawnWaves(g);g.waveN=0;lastSeed=0;sel=null;inspect=null;tinfo=null;busy=false;started=true;
+  if(opt&&opt.extra)for(const t of opt.extra){const c=freeNear(g,BASE[0]);if(!c||!UT[t])continue;g.units.push(mkUnit(g,t,0,c.x,c.y))}
   if(opt&&opt.pets&&g.camp)for(const t of opt.pets){const c=freeNear(g,BASE[0]);if(!c||!UT[t])continue;const pu=mkUnit(g,t,0,c.x,c.y);pu.pet=1;g.units.push(pu)}
   cv.setAttribute('aria-label','Campo di gioco, '+W+' colonne per '+H+' righe. Pizzica per ingrandire, trascina per spostarti.');
-  size();camFit();saveGame();
+  size();camFit();saveGame();turnSnap(g);
   setTimeout(()=>weatherCue(true),700);
   refreshUI();toast((def.name||'Livello')+' · '+wName(wNow(g))+' · tocca a te',2200);
 }
@@ -4318,6 +4331,7 @@ function useBoostUI(k){
   return r;
 }
 function startGame(withTut,seed){
+  TSNAP=null;
   $('ovStart').hidden=true;$('ovEnd').hidden=true;$('ovRec').hidden=true;
   tutEnd();
   strikes.length=0;ghosts.length=0;vfx.length=0;uoff.clear();shake=0;rbT=0;camFit();
@@ -4449,7 +4463,7 @@ legend();buildSeg();size();refreshUI();requestAnimationFrame(draw);
 window.V34Toggle=()=>{V34=!V34;try{localStorage.setItem('isole-v34',V34?'1':'0')}catch(_){}if(V34)v34Load();return V34};window.V34State=()=>V34;
 window.IAV={
   lesson,introPages,unitPage,practiceIntro,practiceUnit,tutLive:()=>tutStart(),
-  UT,AI_LEVELS,WE,startLevel,mhp,newLevel,aiStep,endTurn,
+  UT,AI_LEVELS,WE,startLevel,mhp,newLevel,aiStep,endTurn,rewindOk,rewindTurn,
   get g(){return g},get started(){return started},
   resume:()=>resumeGame(SAVEKC),
   saveInfo:()=>{const o=loadSave(SAVEKC);return o?{id:o.g.camp&&o.g.camp.id,name:o.g.camp&&o.g.camp.name,round:o.g.round}:null},
@@ -4825,7 +4839,7 @@ window.IAV={
 /* Bozza C: terreno continuo (niente solchi tra le caselle) con griglia sottile ma ben leggibile. */
 window.ORGON=true;window.ZONES=false; // acqua organica di Muse (laghi e fiumi di forma libera)
 
-window.Isole={dbg:{attack:(a,d)=>doAttack(g,a,d),mk:(t,o,x,y)=>{const u=mkUnit(g,t,o,x,y);u.vx=x;u.vy=y;g.units.push(u);return u},turn:o=>startTurnOf(g,o)},setLook:(n)=>{LOOK=n;LS.set('isole-look',String(n))},
+window.Isole={dbg:{attack:(a,d)=>doAttack(g,a,d),mk:(t,o,x,y)=>{const u=mkUnit(g,t,o,x,y);u.vx=x;u.vy=y;g.units.push(u);return u},turn:o=>startTurnOf(g,o),after:()=>afterAction()},setLook:(n)=>{LOOK=n;LS.set('isole-look',String(n))},
   reach:(u)=>reach(g,u),
   audio:{weatherSfx,musStart,info:()=>({ac:AC&&AC.state,mus:musTimer>0})},
   state:()=>g,setFast:v=>{fast=v},tap,endTurn:playerEnd,lay:()=>lay,
