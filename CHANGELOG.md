@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v129 — 6 dic 2026 · Mappa dall'alto
+- Mappa della campagna come in origine: mondo 1 in alto, si scende; Stagione 2 in fondo; carte (Stagione, Rosa dei Venti) in cima
+
 ## v128 — 6 dic 2026 · Invita un amico
 - Menu: pulsante «Invita un amico»: menu di condivisione del telefono con tutte le app (serve il nuovo APK, plugin Share); altrimenti pannello con WhatsApp, Telegram, Facebook, X, SMS, Email e copia link
 

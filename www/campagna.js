@@ -220,24 +220,21 @@ function renderMap(b){
   {const rk=rosaN(),rc=el('div','cmP cmRosa');rc.setAttribute('role','button');rc.tabIndex=0;
     rc.innerHTML=`<img src="assets/rosa/rosa_${String(rk).padStart(2,'0')}.webp" alt="" width="84" height="84"><div style="flex:1;min-width:0"><h3>La Rosa dei Venti</h3><p>${rk}/10 schegge recuperate${rk<10?' · prossima: '+WORLDS[rk].name:' · completa!'}</p></div><span class="cmRosaGo">›</span>`;
     rc.onclick=openRosa;rc.onkeydown=e=>{if(e.key==='Enter')openRosa()};tailF.appendChild(rc)}
+  b.appendChild(tailF);
   const jump=el('div','cmJump');jump.setAttribute('role','navigation');jump.setAttribute('aria-label','Vai al mondo');
   const secs={};
   for(const W of WORLDS){const j=el('button','cmJ'+(worldOpen(W.id)?'':' lock'),worldOpen(W.id)?String(W.id):W.id+lockI);j.type='button';j.dataset.w=W.id;j.setAttribute('aria-label','Mondo '+W.id+': '+W.name);
-    j.onclick=()=>{const t=secs[W.id];if(t)b.scrollTo({top:Math.max(0,topIn(t,b)+t.offsetHeight-b.clientHeight+10),behavior:'auto'})};jump.appendChild(j)}
+    j.onclick=()=>{const t=secs[W.id];if(t)b.scrollTo({top:Math.max(0,topIn(t,b)-jump.offsetHeight-8),behavior:'auto'})};jump.appendChild(j)}
   b.appendChild(jump);
-  // stagione 2 in cima (ancora chiusa): si sale dal basso, mondo 1 in fondo
-  const s2=el('section','cmW s2');s2.style.setProperty('--wf','grayscale(.75) brightness(.5)');s2.style.setProperty('--wg','linear-gradient(rgba(10,16,34,.5),rgba(10,16,34,.35))');
-  {const c2=el('div','cmP cmS2');c2.innerHTML=`${lockI.replace('<svg','<svg class="lk"')}<h3>Stagione 2</h3><p>Nuovi mondi, nuovi nemici e nuove sfide.</p><span class="soon">Arriverà prossimamente</span>`;s2.appendChild(c2);
-  const pp=el('div','cmPath');pp.style.height='170px';[[74,50],[52,92],[28,40]].forEach(q=>{const n=el('div','cmNode lock');n.style.left=q[0]+'%';n.style.top=q[1]+'px';n.innerHTML='<div class="md">?</div>';pp.appendChild(n)});s2.appendChild(pp);b.appendChild(s2)}
-  for(const W of [...WORLDS].reverse()){
-    const ws=wLv(W.id),open=worldOpen(W.id),H=ws.length*104+96;
+  for(const W of WORLDS){
+    const ws=wLv(W.id),open=worldOpen(W.id),H=ws.length*104+64;
     const sec=el('section','cmW w'+W.id);sec.dataset.w=W.id;if(W.wf)sec.style.setProperty('--wf',W.wf);if(W.wg)sec.style.setProperty('--wg',W.wg);
     const hd=el('div','cmP cmWH',`<h3>Mondo ${W.id} · ${W.name}</h3><p>${W.sub}</p><div class="cmWS">${star(true)}${worldStars(W.id)}/${ws.length*3}</div>`);
     const path=el('div','cmPath');path.style.height=H+'px';
-    const pts=ws.map((l,i)=>({x:i===ws.length-1?50:PX[i%PX.length],y:H-80-i*104}));
+    const pts=ws.map((l,i)=>({x:i===ws.length-1?50:PX[i%PX.length],y:48+i*104}));
     let d='M'+pts[0].x+' '+pts[0].y;for(let i=1;i<pts.length;i++){const a=pts[i-1],c=pts[i],my=(a.y+c.y)/2;d+=' C'+a.x+' '+my+' '+c.x+' '+my+' '+c.x+' '+c.y}
     path.innerHTML=`<svg class="cmLine" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
-    (DEC[W.id]||DEC[1]).forEach((n,i)=>{if(i>=ws.length)return;const left=i%2===0,im=el('img','cmDec');im.src='assets/oggetti/'+n+'.png';im.alt='';const sz=n.startsWith('terreno')?96:n.startsWith('montagna')?84:60;im.style.width=sz+'px';im.style[left?'left':'right']='0px';im.style.top=(H-56-i*104-sz/3)+'px';im.style.opacity=.95;path.appendChild(im)});
+    (DEC[W.id]||DEC[1]).forEach((n,i)=>{if(i>=ws.length)return;const left=i%2===0,im=el('img','cmDec');im.src='assets/oggetti/'+n+'.png';im.alt='';const sz=n.startsWith('terreno')?96:n.startsWith('montagna')?84:60;im.style.width=sz+'px';im.style[left?'left':'right']='0px';im.style.top=(40+i*104-sz/3)+'px';im.style.opacity=.95;path.appendChild(im)});
     ws.forEach((l,i)=>{
       const un=open&&unlocked(l),dn=done(l.id),cur=un&&!dn,boss=l.goal.t==='boss';
       const n=el('button','cmNode'+(dn?' done':'')+(un?'':' lock')+(cur?' cur':'')+(boss?' boss':''));n.type='button';n.dataset.id=l.id;
@@ -246,11 +243,14 @@ function renderMap(b){
       n.onclick=()=>{if(!open){note(gateText(W),2200);return}if(!un){note('Completa prima il livello '+(i?ws[i-1].id:'precedente'),1800);return}openSheet(l)};
       path.appendChild(n);
     });
-    sec.appendChild(path);sec.appendChild(hd); // il nome del mondo sta all'inizio (in basso, da dove si parte)
+    sec.appendChild(hd);sec.appendChild(path);
     if(!open){const g=el('div','cmGate');g.innerHTML=`<div class="cmP"><h3>${lockI.replace('<svg','<svg style="width:28px;height:28px;vertical-align:-6px;margin-right:4px"')}Mondo bloccato</h3><p>${gateText(W)}</p></div>`;sec.appendChild(g)}
     b.appendChild(sec);secs[W.id]=sec;
   }
-  b.appendChild(tailF);
+  // in fondo alla mappa: la prossima stagione, ancora chiusa
+  {const s2=el('section','cmW s2');s2.style.setProperty('--wf','grayscale(.75) brightness(.5)');s2.style.setProperty('--wg','linear-gradient(rgba(10,16,34,.5),rgba(10,16,34,.35))');
+  const pp=el('div','cmPath');pp.style.height='170px';[[28,40],[52,92],[74,50]].forEach(q=>{const n=el('div','cmNode lock');n.style.left=q[0]+'%';n.style.top=q[1]+'px';n.innerHTML='<div class="md">?</div>';pp.appendChild(n)});s2.appendChild(pp);
+  const c2=el('div','cmP cmS2');c2.innerHTML=`${lockI.replace('<svg','<svg class="lk"')}<h3>Stagione 2</h3><p>Nuovi mondi, nuovi nemici e nuove sfide.</p><span class="soon">Arriverà prossimamente</span>`;s2.appendChild(c2);b.appendChild(s2)}
   const sy=()=>{const y=b.scrollTop+jump.offsetHeight+30;let cur=WORLDS[0].id,bt=-1e9;for(const W of WORLDS){const t=topIn(secs[W.id],b);if(t<=y&&t>bt){bt=t;cur=W.id}}
     jump.querySelectorAll('.cmJ').forEach(j=>{const on=+j.dataset.w===cur;j.classList.toggle('on',on);if(on&&!j._seen){}});
     const a=jump.querySelector('.cmJ.on');if(a){const l=a.offsetLeft-jump.clientWidth/2+a.offsetWidth/2;if(Math.abs(jump.scrollLeft-l)>6)jump.scrollLeft=l}};
