@@ -437,6 +437,7 @@ setTimeout(finish,25000);
     <div class="sc">
     <p>Due isole, un solo cielo. Il meteo cambia ogni turno e cambia le regole.</p>
     <button class="btn" id="bCamp" type="button" aria-label="Campagna"><span class="cb">Campagna</span><span class="cs" id="campSub"></span><i class="cbd" id="campBadge" hidden>1</i></button>
+    <button class="btn alt" id="bShare" type="button" style="min-height:44px">Invita un amico</button>
     <details class="dt" id="dtQuick" style="opacity:.8"><summary onclick="event.preventDefault()" style="cursor:default;pointer-events:none"><span style="display:flex;flex-direction:column;gap:2px;line-height:1.1">Gioca contro il computer<b class="qoff2">⛔ DISABILITATO PER IL MOMENTO</b></span></summary>
       <div class="qbox" hidden>
     <div class="seg" id="seg" inert style="opacity:.5;filter:grayscale(.6)" role="group" aria-label="Livello del computer"></div>
@@ -1406,6 +1407,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:128,d:'6 dic 2026',t:'Invita un amico',n:['Nuovo pulsante «Invita un amico» nel menu: condivide il link del gioco']},
 {v:127,d:'6 dic 2026',t:'Premi con video (prova)',n:['Dopo una sconfitta: riprova con un’unità in più guardando un video','Menu pausa: annulla il turno (3 volte per livello) guardando un video','Scheda livello: +1 unità all’inizio guardando un video','Sfida del giorno: premio doppio guardando un video']},
 {v:126,d:'6 dic 2026',t:'Design mix (prova, solo livello 1-1)',n:['Opzione «Design mix» nelle impostazioni grafiche: campo rialzato con dirupi, ponti e vuoto, caselle chiare','Solo il livello 1-1: due ponti da attraversare per raggiungere le stazioni']},
 {v:125,d:'6 dic 2026',t:'Terreno a zone (prova)',n:['Nuovo terreno di Muse senza altezze: erba alta, prato, terra, pietra, sabbia, fango, acqua con transizioni, griglia e dettagli','Si attiva dal pulsante «Terreno (prova)»: ultima opzione «zone di Muse»']},
@@ -4286,6 +4288,9 @@ async function readCode(code){
 }
 function saveUI(){
   const msg=t=>{$('codeMsg').textContent=t};
+  $('bShare').onclick=async()=>{const url='https://shaolinmorpheus.github.io/isole-al-vento/',txt='Prova Isole al Vento: un gioco di strategia dove il meteo cambia le regole. Giochi gratis dal telefono: '+url;
+    try{if(navigator.share){await navigator.share({title:'Isole al Vento',text:'Prova Isole al Vento: un gioco di strategia dove il meteo cambia le regole.',url});return}}catch(e){if(e&&e.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(txt);toast('Link copiato: incollalo a un amico')}catch(e){toast('Copia questo link: '+url,6000)}};
   $('bCodeGen').onclick=async()=>{try{const c=await makeCode();$('codeOut').value=c;$('codeOut').style.display='block';$('bCodeCopy').style.display='block';msg('Codice pronto ('+c.length+' caratteri): copialo e conservalo.')}catch(e){msg('Non riesco a generare il codice su questo dispositivo.')}};
   $('bCodeCopy').onclick=async()=>{const t=$('codeOut').value;try{await navigator.clipboard.writeText(t);msg('Codice copiato.')}catch(e){$('codeOut').select();try{document.execCommand('copy');msg('Codice copiato.')}catch(e2){msg('Tieni premuto sul codice per copiarlo.')}}};
   $('bCodeLoad').onclick=async()=>{

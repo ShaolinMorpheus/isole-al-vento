@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v128 — 6 dic 2026 · Invita un amico
+- Menu: pulsante «Invita un amico» (condivisione del sistema, altrimenti copia il link)
+
 ## v127 — 6 dic 2026 · Premi con video (prova)
 - Dopo una sconfitta: «Riprova con un'unità in più» (video)
 - Menu pausa: «Annulla questo turno» (video, 3 volte per livello): si torna a come era a inizio turno
