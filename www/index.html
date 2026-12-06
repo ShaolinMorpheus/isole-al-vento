@@ -1403,6 +1403,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:125,d:'6 dic 2026',t:'Terreno a zone (prova)',n:['Nuovo terreno di Muse senza altezze: erba alta, prato, terra, pietra, sabbia, fango, acqua con transizioni, griglia e dettagli','Si attiva dal pulsante «Terreno (prova)»: ultima opzione «zone di Muse»']},
 {v:124,d:'6 dic 2026',t:'Effetti per orso, lupi e goblin',n:['Orso: spinge indietro di 1 casella e a volte stordisce (salta il turno); la casella colpita si segna un attimo prima','Lupi: aura del branco e, ogni 4 round, ululato che dà +1 passo ai lupi vicini','Goblin: ruba 1 moneta e si nasconde in una nuvola di fumo (da lontano non si può colpire)']},
 {v:123,d:'6 dic 2026',t:'Custodi della Rosa, scene rifatte, drago e vento',n:[
   'Nuovo nome del gruppo: «I Custodi della Rosa» (al posto della Compagnia dell\u2019Alba); la cartografa Mira ora si chiama Ginevra e il Custode Ruggero (nomi provvisori)',
@@ -2826,6 +2827,76 @@ function groundOne(gelo,nebbia,seen){
 }
 // caselle separate (angoli arrotondati e spazio tra l'una e l'altra) ritagliate da un unico prato sfumato
 let GOFF=null,GOFFK='';
+
+/* ===== Terreno a zone (Muse, gruppo A): nessuna altezza, texture di zona + transizioni + griglia + dettagli. Opzione «Terreno (prova)» n.8 ===== */
+const ZN={im:{},st:0,off:null,key:''};
+const ZMAT=['erbaalta','prato','terra','pietra','sabbia','fango','acqua'],ZVAR={erbaalta:3,prato:3,terra:2,pietra:2,sabbia:2,fango:2,acqua:2};
+function zLoad(){if(ZN.st)return;ZN.st=1;const names=[];
+  for(const m of ZMAT){for(let i=0;i<ZVAR[m];i++)names.push(m+'_'+'abc'[i]);for(const t of['n','o','a'])names.push('tr_'+m+'_'+t)}
+  names.push('griglia_chiara','griglia_scura','masso_a','masso_b','cespuglio_a','cespuglio_b','fiore_a','fiore_b','tronco_a','tronco_b');
+  let n=0;for(const nm of names){const im=new Image();im.onload=()=>{ZN.im[nm]=im;if(++n===names.length){ZN.st=2;ZN.key=''}};im.onerror=()=>{n++};im.src='assets/terreno-zone/'+nm+'.webp'}}
+function zMats(gelo){
+  const sd=((typeof g.seed==='number'?g.seed:0)*2654435761)>>>0;
+  const hs=(x,y,k)=>{let n=(Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(k+sd,83492791))>>>0;n=Math.imul(n^(n>>>15),2246822519);n=Math.imul(n^(n>>>13),3266489917);return((n^(n>>>16))>>>0)/4294967296};
+  const vn=(x,y,sc,k)=>{const fx=x/sc,fy=y/sc,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,sm=t=>t*t*(3-2*t);
+    const a=hs(x0,y0,k),b=hs(x0+1,y0,k),c=hs(x0,y0+1,k),d=hs(x0+1,y0+1,k);return a+(b-a)*sm(tx)+(c-a)*sm(ty)+(a-b-c+d)*sm(tx)*sm(ty)};
+  const m=[];
+  for(let y=0;y<H;y++){m.push([]);for(let x=0;x<W;x++){
+    const t=tileAt(g,x,y);let r;
+    if(t==='L')r='acqua';
+    else if(t==='M'||t==='V')r='pietra';
+    else if(t==='C')r='terra';
+    else{const a=vn(x,y,3.2,1),b=vn(x,y,2.6,2),c=vn(x,y,2.2,3);
+      r=a<.45?'erbaalta':'prato';
+      if(b>.84)r='terra';
+      if(c>.88&&b<.5)r='fango';}
+    m[y].push(r)}}
+  // sabbia di riva intorno ai laghi; basi e stazioni restano su prato
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(m[y][x]==='acqua')continue;
+    if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>m[y+dy]&&m[y+dy][x+dx]==='acqua')&&tileAt(g,x,y)==='P')m[y][x]='sabbia';
+    const t=tileAt(g,x,y);if(t==='S'||BASE.some(b=>b.x===x&&b.y===y)||(g.rules&&g.rules.wild&&false))m[y][x]='prato';
+  }
+  return m;
+}
+function groundZone(gelo,nebbia,seen){
+  zLoad();if(ZN.st!==2)return false;
+  const cs=lay.cs,ph=cy(1)-cy(0),dpr=lay.dpr,fh=lay.fh;
+  const key=[Math.round(cs*dpr),W,H,gelo?1:0,g.seed,tileSig()].join('|');
+  if(!ZN.off||ZN.key!==key){
+    const cv=ZN.off=ZN.off||document.createElement('canvas');cv.width=Math.ceil(W*cs*dpr);cv.height=Math.ceil(H*ph*dpr);
+    const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
+    c.setTransform(dpr,0,0,dpr,-cx(0)*dpr,-cy(0)*dpr);c.imageSmoothingQuality='high';
+    const M=zMats(gelo),hh=(x,y,k)=>(((Math.imul(x,73856093)^Math.imul(y,19349663))>>>0)+k*2654435761>>>0);
+    const rank={erbaalta:0,prato:1,terra:2,pietra:3,sabbia:4,fango:5,acqua:6};
+    const mat=(x,y)=>x>=0&&y>=0&&x<W&&y<H?M[y][x]:null;
+    const put=(im,x,y,fx,fy)=>{if(!im)return;const X=cx(x),Y=cy(y);c.save();c.translate(X+cs/2,Y+ph/2);c.scale(fx?-1:1,fy?-1:1);c.drawImage(im,-cs/2-.4,-ph/2-.4,cs+.8,ph+.8);c.restore()};
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const h=hh(x,y,1),mm=M[y][x];put(ZN.im[mm+'_'+'abc'[h%ZVAR[mm]]],x,y,(h>>>4)&1,(h>>>5)&1)}
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const mm=M[y][x],h=hh(x,y,2);
+      // lati: il materiale di rango più alto entra nella cella di rango più basso
+      for(const [dx,dy,pc,fx,fy] of [[0,-1,'n',0,0],[0,1,'n',0,1],[-1,0,'o',0,0],[1,0,'o',1,0]]){
+        const nb=mat(x+dx,y+dy);if(!nb||nb===mm||rank[nb]<=rank[mm])continue;
+        put(ZN.im['tr_'+nb+'_'+pc],x,y,fx||((pc==='n'&&(h>>>3)&1)?1:0),fy||((pc==='o'&&(h>>>3)&1)?1:0))}
+      // angoli
+      for(const [dx,dy,fx,fy] of [[-1,-1,0,0],[1,-1,1,0],[-1,1,0,1],[1,1,1,1]]){
+        const nb=mat(x+dx,y+dy);if(!nb||nb===mm||rank[nb]<=rank[mm])continue;
+        if(mat(x+dx,y)!==mm||mat(x,y+dy)!==mm)continue;put(ZN.im['tr_'+nb+'_a'],x,y,fx,fy)}}
+    // griglia
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++)put(ZN.im[(x+y)&1?'griglia_scura':'griglia_chiara'],x,y,0,0);
+    c.strokeStyle='rgba(46,59,30,.55)';c.lineWidth=cs*3/256;c.beginPath();c.moveTo(cx(W),cy(0));c.lineTo(cx(W),cy(H));c.moveTo(cx(0),cy(H));c.lineTo(cx(W),cy(H));c.stroke();
+    // dettagli su prato/erba alta libera
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      if(tileAt(g,x,y)!=='P'||BASE.some(b=>b.x===x&&b.y===y))continue;const mm=M[y][x];if(mm!=='prato'&&mm!=='erbaalta')continue;
+      const r=(hh(x,y,7)%1000)/1000;let nm=null;
+      if(r<.07)nm='fiore_'+'ab'[hh(x,y,8)&1];else if(r<.10)nm='cespuglio_'+'ab'[hh(x,y,9)&1];else if(r<.12)nm='masso_'+'ab'[hh(x,y,10)&1];else if(r<.14)nm='tronco_'+'ab'[hh(x,y,11)&1];
+      if(nm)put(ZN.im[nm],x,y,0,0)}
+    if(gelo){c.fillStyle='rgba(235,245,255,.35)';for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(M[y][x]==='acqua')c.fillRect(cx(x),cy(y),cs,ph)}
+    ZN.key=key;
+  }
+  ctx.drawImage(ZN.off,cx(0),cy(0),W*cs,H*ph);
+  if(nebbia&&!window.FOGFX)for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!seen.has(x+','+y)){ctx.fillStyle='rgba(205,220,226,.62)';ctx.fillRect(cx(x),cy(y),cs,fh)}
+  return true;
+}
 function groundCells(gelo,nebbia,seen){
   const cs=lay.cs,ph=cy(1)-cy(0),dpr=lay.dpr,fh=lay.fh,k=cs/40,r=5*k;
   if(!['prato_a','prato_b'].every(n=>GP.mips[n]))return false;
@@ -3661,9 +3732,9 @@ function drawFrame(ts){
   }else{
   if(SEAON&&gpReady())drawSea(dt/1000,w);
   drawPlinth();
-  if(!(GP.on&&(LOOK===5?groundOne(gelo,nebbia,seen):LOOK===6&&groundCells(gelo,nebbia,seen))))
+  if(!(GP.on&&(LOOK===5?groundOne(gelo,nebbia,seen):LOOK===6?groundCells(gelo,nebbia,seen):LOOK===7&&groundZone(gelo,nebbia,seen))))
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)drawBlock(x,y,tileAt(g,x,y),gelo,tick,nebbia&&!seen.has(x+','+y));
-  drawWaterBodies(gelo,nebbia,seen,tick);
+  if(!(LOOK===7&&ZN.st===2))drawWaterBodies(gelo,nebbia,seen,tick);
   if(!gpReady()){drawBaseMark(0);drawBaseMark(1)}
   }
   burntDraw(g);
@@ -4180,8 +4251,8 @@ function sndLabel(){$('bSnd').textContent='Suoni: '+(SND?'accesi':'spenti')}
 sndLabel();contButton();
 $('bTut').onclick=()=>practiceIntro(()=>{started=false;$('ovStart').hidden=false;contButton()});
 $('bG3').onclick=()=>{G3=!G3;LS.set('isole-g3',G3?'1':'0');g3Label()};
-const LOOKN=['a caselle separate','continuo','continuo + linee sottili','continuo + sfumature','continuo e variato','tutt’uno (sfumato)','caselle separate su prato unico'];
-$('bLook').onclick=()=>{LOOK=(LOOK+1)%7;LS.set('isole-look',String(LOOK));lookLabel()};
+const LOOKN=['a caselle separate','continuo','continuo + linee sottili','continuo + sfumature','continuo e variato','tutt’uno (sfumato)','caselle separate su prato unico','zone di Muse (nuovo, senza altezze)'];
+$('bLook').onclick=()=>{LOOK=(LOOK+1)%8;LS.set('isole-look',String(LOOK));lookLabel()};
 $('bSea').onclick=()=>{SEAON=!SEAON;LS.set('isole-mare',SEAON?'1':'0');seaLabel();size()};
 $('bPsz').onclick=()=>{PSZ=(PSZ+1)%3;LS.set('isole-psz',String(PSZ));pszLabel()};
 function pszLabel(){$('bPsz').textContent='Dimensione pedine (prova): '+PSZN[PSZ]}

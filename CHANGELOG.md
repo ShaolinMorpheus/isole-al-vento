@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v125 — 6 dic 2026 · Terreno a zone (prova)
+- Nuovo terreno di Muse senza altezze: 7 materiali con transizioni, griglia e dettagli; si attiva dal pulsante «Terreno (prova)» (ultima opzione). Nessuna regola cambiata
+
 ## v124 — 6 dic 2026 · Effetti per orso, lupi e goblin
 - Orso: spinge indietro di 1 casella e a volte stordisce (salta il turno); la casella colpita si segna un attimo prima del colpo
 - Lupi: aura del branco (+1 danno per lupo vicino) e, ogni 4 round, ululato che dà +1 passo ai lupi vicini
