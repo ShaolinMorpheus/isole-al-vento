@@ -2846,10 +2846,10 @@ function zMats(gelo){
     if(t==='L')r='acqua';
     else if(t==='M'||t==='V')r='pietra';
     else if(t==='C')r='terra';
-    else{const a=vn(x,y,2.4,1)*.65+vn(x,y,1.2,4)*.35,b=vn(x,y,2.0,2),c=vn(x,y,1.8,3);
-      r=a<.47?'erbaalta':'prato';
-      if(b>.87)r='terra';
-      else if(c>.91)r=b<.4?'fango':'pietra';}
+    else{const a=vn(x,y,1.9,1)*.5+vn(x,y,.9,4)*.5,b=vn(x,y,1.6,2),c=vn(x,y,1.5,3);
+      r=a<.5?'erbaalta':'prato';
+      if(b>.80)r='terra';
+      else if(c>.88)r=b<.4?'fango':'pietra';}
     m[y].push(r)}}
   // sabbia di riva intorno ai laghi; basi e stazioni restano su prato
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -2892,7 +2892,10 @@ function groundZone(gelo,nebbia,seen){
         if(r<.14)nm='fiore_'+'ab'[hh(x,y,8)&1];else if(r<.21)nm='cespuglio_'+'ab'[hh(x,y,9)&1];else if(r<.26)nm='masso_'+'ab'[hh(x,y,10)&1];else if(r<.30)nm='tronco_'+'ab'[hh(x,y,11)&1];
       }else if(mm==='terra'||mm==='pietra'||mm==='sabbia'){if(r<.10)nm='masso_'+'ab'[hh(x,y,10)&1];else if(r<.14&&mm!=='sabbia')nm='cespuglio_'+'ab'[hh(x,y,9)&1]}
       else if(mm==='fango'&&r<.12)nm='tronco_'+'ab'[hh(x,y,11)&1];
-      if(nm)put(ZN.im[nm],x,y,(hh(x,y,12)>>>2)&1,0)
+      if(nm){const sm=.78,ox=((hh(x,y,13)%100)/100-.5)*cs*.35,oy=((hh(x,y,14)%100)/100-.5)*ph*.3;
+        c.save();c.translate(ox,oy);put(ZN.im[nm],x,y,(hh(x,y,12)>>>2)&1,0);c.restore()}
+      if((mm==='prato'||mm==='erbaalta')&&(hh(x,y,15)%100)<34){const n2=['fiore_a','fiore_b','cespuglio_a','cespuglio_b','masso_b'][hh(x,y,16)%5],ox=((hh(x,y,17)%100)/100-.5)*cs*.6,oy=((hh(x,y,18)%100)/100-.5)*ph*.5;
+        c.save();c.translate(ox,oy);put(ZN.im[n2],x,y,(hh(x,y,19)>>>1)&1,0);c.restore()}
       if(nm&&r<.05&&(mm==='prato'||mm==='erbaalta'))put(ZN.im['fiore_'+'ba'[hh(x,y,8)&1]],x,y,1,1)}
     if(gelo){c.fillStyle='rgba(235,245,255,.35)';for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(M[y][x]==='acqua')c.fillRect(cx(x),cy(y),cs,ph)}
     ZN.key=key;
