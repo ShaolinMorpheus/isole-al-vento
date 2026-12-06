@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v130 — 6 dic 2026 · Livello unità e vento
+- Arsenale: «Liv. N» (da 1 a 7) su ogni unità; in partita, toccando una tua pedina compare «Liv. N» nel pannello
+- Corretto: nei livelli 3-1, 4-5 e 9-5 il vento da ovest (scritto «W» invece di «O») bloccava il gioco a fine turno
+- Strumento di sviluppo `Isole.simLevel` per le prove di bilanciamento
+
 ## v129 — 6 dic 2026 · Mappa dall'alto
 - Mappa della campagna come in origine: mondo 1 in alto, si scende; Stagione 2 in fondo; carte (Stagione, Rosa dei Venti) in cima
 

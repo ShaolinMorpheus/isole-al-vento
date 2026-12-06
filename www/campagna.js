@@ -43,7 +43,7 @@ const UPB=[{hp:0,atk:0},{hp:1,atk:0},{hp:1,atk:1},{hp:3,atk:1},{hp:3,atk:2},{hp:
 const upGate=k=>k>=UPN?0:(UPW[k]||1); // mondo da aver raggiunto per comprare il livello k+1
 const upOk=k=>k<UPN&&(S.cheat||worldOpen(upGate(k)));
 const upCan=t=>{const k=S.up[t]||0;return unitOpen(t)&&k<UPN&&upOk(k)&&S.perle>=UPC[k]};
-function upgMap(d){const m={},pb=DF.pbonus[d===undefined?1:d]||{hp:0,atk:0};for(const t of Object.keys(UN)){const k=S.up[t]||0,b=UPB[k],hp=b.hp+pb.hp,atk=b.atk+pb.atk;if(hp||atk)m[t]={hp,atk}}return m}
+function upgMap(d){const m={},pb=DF.pbonus[d===undefined?1:d]||{hp:0,atk:0};for(const t of Object.keys(UN)){const k=S.up[t]||0,b=UPB[k],hp=b.hp+pb.hp,atk=b.atk+pb.atk;m[t]={hp,atk,lv:k+1}}return m}
 const DN=DF.names,dOf=rec=>rec&&rec.done?(rec.d===undefined?1:rec.d):-1;
 
 /* messaggio breve sopra a tutte le schermate della campagna (il «toast» del gioco sta sotto e qui non si vedrebbe) */
@@ -377,7 +377,7 @@ function renderArsenal(b){
     const open=unitOpen(t),k=S.up[t]||0,T=UT[t],bn=UPB[k],nx=UPB[k+1];
     const row=el('div','cmP arRow'+(open?'':' arLock'));
     const first=firstLevelOf(t);
-    row.innerHTML=`<img class="sp" src="${IAV.unitImg(t)}" alt=""><div class="tx"><b>${T.n}</b><span>Vita ${T.hp+bn.hp} · Attacco ${T.atk+bn.atk} · Passi ${T.mv} · Gittata ${T.rg}</span><div class="arPips">${[1,2,3,4,5,6].map(i=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><span>${open?(nx?(upOk(k)?'Prossimo: ':'Dal mondo '+upGate(k)+' · ')+(nx.hp-bn.hp?'+'+(nx.hp-bn.hp)+' vita ':'')+(nx.atk-bn.atk?'+'+(nx.atk-bn.atk)+' attacco':''):'Potenziata al massimo'):'Si sblocca completando il livello '+first.id}</span></div>`;
+    row.innerHTML=`<i class="arLv${k>=UPN?' max':''}">${open?'Liv. '+(k+1)+(k>=UPN?' · MAX':''):''}</i><img class="sp" src="${IAV.unitImg(t)}" alt=""><div class="tx"><b>${T.n}</b><span>Vita ${T.hp+bn.hp} · Attacco ${T.atk+bn.atk} · Passi ${T.mv} · Gittata ${T.rg}</span><div class="arPips">${[1,2,3,4,5,6].map(i=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><span>${open?(nx?(upOk(k)?'Prossimo: ':'Dal mondo '+upGate(k)+' · ')+(nx.hp-bn.hp?'+'+(nx.hp-bn.hp)+' vita ':'')+(nx.atk-bn.atk?'+'+(nx.atk-bn.atk)+' attacco':''):'Potenziata al massimo'):'Si sblocca completando il livello '+first.id}</span></div>`;
     if(open&&nx){const gate=upOk(k);const bt=el('button','cmBtn'+(gate?'':' alt'),gate?`${pearl.replace('<svg','<svg style="width:18px;height:18px"')}${UPC[k]}`:'Mondo '+upGate(k));bt.type='button';bt.disabled=!gate||S.perle<UPC[k];
       bt.onclick=()=>askUpgrade(t);row.appendChild(bt)}
     b.appendChild(row);

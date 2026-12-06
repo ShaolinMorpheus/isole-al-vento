@@ -709,7 +709,7 @@ function genMap(seed){
 function genWeather(seed,opt){
   const r=rng(seed*17+5),pool=(opt&&opt.pool)||['sereno','vento','vento','pioggia','pioggia','nebbia','gelo'];
   const out=[{t:'sereno'}];
-  if(opt&&opt.seq&&opt.seq.length){out.length=0;for(const k of opt.seq){const [t,d]=String(k).split(':');out.push({t,dir:t==='vento'?(d||'E'):null})}}
+  if(opt&&opt.seq&&opt.seq.length){out.length=0;for(const k of opt.seq){const [t,d]=String(k).split(':');out.push({t,dir:t==='vento'?(d==='W'?'O':(d||'E')):null})}}
   while(out.length<MAXR+3){
     let t,tr=0;do{t=pool[Math.floor(r()*pool.length)]}while(t===out[out.length-1].t&&pool.length>1&&++tr<50);
     out.push({t,dir:t==='vento'?'NESO'[Math.floor(r()*4)]:null});
@@ -731,7 +731,7 @@ function mkUnit(g,t,o,x,y,ex){
   const up=(o===0&&g.upg&&g.upg[t])||null;
   const u={id:g.nid++,t,o,x,y,vx:x,vy:y,hp:0,moved:false,done:false,aid:false};
   const bh=(up?up.hp||0:0)+((ex&&ex.bh)||0),ba=(up?up.atk||0:0)+((ex&&ex.ba)||0);
-  if(bh)u.bh=bh;if(ba)u.ba=ba;
+  if(bh)u.bh=bh;if(ba)u.ba=ba;if(up&&up.lv)u.lv=up.lv;
   if(ex){if(ex.boss)u.boss=1;if(ex.vip)u.vip=1;if(ex.name)u.nm=ex.name;if(ex.mode)u.mode=ex.mode;if(ex.anchor)u.anchor=ex.anchor;if(ex.wake)u.wake=ex.wake;if(ex.flee)u.flee=1;if(ex.vuln)u.vuln=1;if(ex.slow)u.slow=1;if(ex.still)u.still=1;if(ex.capt)u.capt=1}
   u.hp=mhp(u);if(ex&&ex.hp)u.hp=Math.min(u.hp,ex.hp);
   return u;
@@ -1424,6 +1424,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:130,d:'6 dic 2026',t:'Livello delle unità e correzione vento',n:['Il livello di ogni unità si vede nell’Arsenale e toccando la pedina in partita','Corretto un blocco nei livelli 3-1, 4-5 e 9-5 quando il vento arrivava da ovest','Strumento di prova per il bilanciamento dei livelli (solo sviluppo)']},
 {v:129,d:'6 dic 2026',t:'Mappa campagna di nuovo dall\u2019alto',n:['Mondo 1 in alto, si scende fino alla Stagione 2; carte (Stagione, Rosa) in cima']},
 {v:128,d:'6 dic 2026',t:'Invita un amico',n:['Nuovo pulsante «Invita un amico» nel menu: apre il menu di condivisione del telefono (tutte le app), altrimenti un pannello con WhatsApp, Telegram, Facebook, X, SMS, Email e copia link']},
 {v:127,d:'6 dic 2026',t:'Premi con video (prova)',n:['Dopo una sconfitta: riprova con un’unità in più guardando un video','Menu pausa: annulla il turno (3 volte per livello) guardando un video','Scheda livello: +1 unità all’inizio guardando un video','Sfida del giorno: premio doppio guardando un video']},
@@ -2254,7 +2255,7 @@ function renderInfo(){
     const tg=(u.o===0&&!u.done)?targetsFrom(g,u,u.x,u.y).length:0;
     let h='Unità nemica.';
     if(u.o===0)h=u.done?'Ha già agito.':tg?'Rosso = danno, arancio = contrattacco.':u.moved?'Mosso. Nessun nemico a tiro.':'Tocca una casella chiara per muoverti.';
-    el.innerHTML=`<b>${u.o===0?'':'Nemico: '}${u.nm||T.n} · ${u.hp}/${mhp(u)} vita</b><span class="sub">Attacco ${atkOf(g,u)} · Passi ${mvOf(g,u)} · Gittata ${rgOf(g,u)} · ${terr}${u.t==='W'?' · Spinge il nemico':u.t==='K'?' · Bosco: 3 passi':''}</span><span class="sub">${h}</span>`;
+    el.innerHTML=`<b>${u.o===0?'':'Nemico: '}${u.nm||T.n}${u.o===0&&u.lv?' · Liv. '+u.lv:''} · ${u.hp}/${mhp(u)} vita</b><span class="sub">Attacco ${atkOf(g,u)} · Passi ${mvOf(g,u)} · Gittata ${rgOf(g,u)} · ${terr}${u.t==='W'?' · Spinge il nemico':u.t==='K'?' · Bosco: 3 passi':''}</span><span class="sub">${h}</span>`;
   }else if(tinfo){
     const [n,d]=terrInfo(tinfo.x,tinfo.y);
     el.innerHTML=`<b>${n}</b><span class="sub">${d}</span>`;
@@ -4880,6 +4881,16 @@ window.Isole={dbg:{attack:(a,d)=>doAttack(g,a,d),mk:(t,o,x,y)=>{const u=mkUnit(g
   start:()=>{$('bPlay').click()},
   newGame:s=>{g=freshGame(s);sel=null;inspect=null;tinfo=null;busy=false;refreshUI()},
   setLevel:k=>{level=k;buildSeg()},undo:undoMove,tut:()=>tut?{i:tut.i,n:tut.S.length}:null,anim:()=>({strikes:strikes.length,ghosts:ghosts.length,vfx:vfx.length}),changelog:()=>CHANGELOG,cam:()=>({z:cam.z,fit:cam.fit,ox:lay.ox,oy:lay.oy,cs:lay.cs,cw:lay.cw,ch:lay.ch}),
+  simLevel:(def,opt,pl,maxSteps)=>{ // prova di bilanciamento: un livello della campagna, computer (giocatore) contro computer (nemico), senza disegno
+    const G=newLevel(def,opt);spawnWaves(G);G.waveN=0;let n=0;
+    const PL=Object.assign({},AI_LEVELS.normale,pl||{}),EL=Object.assign({},AI_LEVELS[G.lvl]||AI_LEVELS.normale,G.aiOv||{});
+    while(G.over===null&&n++<(maxSteps||400)){
+      const o=G.turn,LV=o===0?PL:EL;
+      for(let guard=0;guard<40&&G.over===null;guard++){if(!aiStep(G,o,LV))break}
+      if(G.over===null)endTurn(G);
+    }
+    return {over:G.over,round:G.round,mine:G.units.filter(u=>u.o===0).length,foes:G.units.filter(u=>u.o===1).length,lost:(G.st&&G.st.lost)||0};
+  },
   sim:(seed,maxSteps)=>{ // computer contro computer, senza disegno
     const G=newGame(seed);let n=0;
     while(G.over===null&&n++<maxSteps){
