@@ -514,6 +514,23 @@ setTimeout(finish,25000);
     </div>
   </div>
 </div>
+<div class="ov" id="ovShare" hidden>
+  <div class="card menu">
+    <h2>Invita un amico</h2>
+    <div class="sc">
+      <p class="st" style="margin:0;text-align:center">Scegli come mandargli il gioco</p>
+      <button class="btn" data-sh="wa" type="button" style="min-height:48px">WhatsApp</button>
+      <button class="btn" data-sh="tg" type="button" style="min-height:48px">Telegram</button>
+      <button class="btn" data-sh="fb" type="button" style="min-height:48px">Facebook</button>
+      <button class="btn" data-sh="x" type="button" style="min-height:48px">X</button>
+      <button class="btn" data-sh="sms" type="button" style="min-height:48px">Messaggio (SMS)</button>
+      <button class="btn" data-sh="mail" type="button" style="min-height:48px">Email</button>
+      <button class="btn alt" data-sh="copy" type="button" style="min-height:48px">Copia solo il link</button>
+      <p class="st" style="margin:0;text-align:center;font-size:.8em">Instagram: copia il link e incollalo in un messaggio o in una storia.</p>
+      <button class="btn alt" id="shClose" type="button" style="min-height:44px">Chiudi</button>
+    </div>
+  </div>
+</div>
 <div class="ov" id="ovLog" hidden>
   <div class="card log">
     <h2>Novità e modifiche</h2>
@@ -1407,7 +1424,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
-{v:128,d:'6 dic 2026',t:'Invita un amico',n:['Nuovo pulsante «Invita un amico» nel menu: condivide il link del gioco']},
+{v:128,d:'6 dic 2026',t:'Invita un amico',n:['Nuovo pulsante «Invita un amico» nel menu: apre il menu di condivisione del telefono (tutte le app), altrimenti un pannello con WhatsApp, Telegram, Facebook, X, SMS, Email e copia link']},
 {v:127,d:'6 dic 2026',t:'Premi con video (prova)',n:['Dopo una sconfitta: riprova con un’unità in più guardando un video','Menu pausa: annulla il turno (3 volte per livello) guardando un video','Scheda livello: +1 unità all’inizio guardando un video','Sfida del giorno: premio doppio guardando un video']},
 {v:126,d:'6 dic 2026',t:'Design mix (prova, solo livello 1-1)',n:['Opzione «Design mix» nelle impostazioni grafiche: campo rialzato con dirupi, ponti e vuoto, caselle chiare','Solo il livello 1-1: due ponti da attraversare per raggiungere le stazioni']},
 {v:125,d:'6 dic 2026',t:'Terreno a zone (prova)',n:['Nuovo terreno di Muse senza altezze: erba alta, prato, terra, pietra, sabbia, fango, acqua con transizioni, griglia e dettagli','Si attiva dal pulsante «Terreno (prova)»: ultima opzione «zone di Muse»']},
@@ -4288,9 +4305,19 @@ async function readCode(code){
 }
 function saveUI(){
   const msg=t=>{$('codeMsg').textContent=t};
-  $('bShare').onclick=async()=>{const url='https://shaolinmorpheus.github.io/isole-al-vento/',txt='Prova Isole al Vento: un gioco di strategia dove il meteo cambia le regole. Giochi gratis dal telefono: '+url;
-    try{if(navigator.share){await navigator.share({title:'Isole al Vento',text:'Prova Isole al Vento: un gioco di strategia dove il meteo cambia le regole.',url});return}}catch(e){if(e&&e.name==='AbortError')return}
-    try{await navigator.clipboard.writeText(txt);toast('Link copiato: incollalo a un amico')}catch(e){toast('Copia questo link: '+url,6000)}};
+  /* Invita un amico: prima il menu nativo del telefono (tutte le app, copia link); se non c'e', un pannello nostro. Quando il gioco sara su Google Play: cambiare SHARE_URL col link dello store. */
+  const SHARE_URL='https://shaolinmorpheus.github.io/isole-al-vento/',SHARE_T='Prova Isole al Vento: un gioco di strategia dove il meteo cambia le regole. È gratis!';
+  const shCopy=async()=>{try{await navigator.clipboard.writeText(SHARE_URL);toast('Link copiato: incollalo a un amico',2200)}catch(e){try{const t=document.createElement('textarea');t.value=SHARE_URL;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();toast('Link copiato: incollalo a un amico',2200)}catch(e2){toast('Copia questo link: '+SHARE_URL,6000)}}};
+  const shOpen=u=>{try{const w=window.open(u,'_blank');if(!w)location.href=u}catch(e){location.href=u}};
+  async function shareNative(){
+    try{const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.Share;if(P&&(!C.isPluginAvailable||C.isPluginAvailable('Share'))){await P.share({title:'Isole al Vento',text:SHARE_T,url:SHARE_URL,dialogTitle:'Invita un amico'});return true}}catch(e){if(e&&/cancel|dismiss/i.test(String(e.message||e)))return true}
+    try{if(navigator.share){await navigator.share({title:'Isole al Vento',text:SHARE_T,url:SHARE_URL});return true}}catch(e){if(e&&e.name==='AbortError')return true}
+    return false}
+  $('bShare').onclick=async()=>{if(!(await shareNative()))$('ovShare').hidden=false};
+  $('shClose').onclick=()=>{$('ovShare').hidden=true};
+  document.querySelectorAll('#ovShare [data-sh]').forEach(b=>b.onclick=()=>{const k=b.dataset.sh,u=encodeURIComponent(SHARE_URL),t=encodeURIComponent(SHARE_T),tu=encodeURIComponent(SHARE_T+' '+SHARE_URL);
+    if(k==='copy'){shCopy();return}
+    shOpen(k==='wa'?'https://wa.me/?text='+tu:k==='tg'?'https://t.me/share/url?url='+u+'&text='+t:k==='fb'?'https://www.facebook.com/sharer/sharer.php?u='+u:k==='x'?'https://twitter.com/intent/tweet?text='+t+'&url='+u:k==='sms'?'sms:?&body='+tu:'mailto:?subject='+encodeURIComponent('Isole al Vento')+'&body='+tu)});
   $('bCodeGen').onclick=async()=>{try{const c=await makeCode();$('codeOut').value=c;$('codeOut').style.display='block';$('bCodeCopy').style.display='block';msg('Codice pronto ('+c.length+' caratteri): copialo e conservalo.')}catch(e){msg('Non riesco a generare il codice su questo dispositivo.')}};
   $('bCodeCopy').onclick=async()=>{const t=$('codeOut').value;try{await navigator.clipboard.writeText(t);msg('Codice copiato.')}catch(e){$('codeOut').select();try{document.execCommand('copy');msg('Codice copiato.')}catch(e2){msg('Tieni premuto sul codice per copiarlo.')}}};
   $('bCodeLoad').onclick=async()=>{
