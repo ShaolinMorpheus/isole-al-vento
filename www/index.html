@@ -751,7 +751,7 @@ const tileAt=(g,x,y)=>g.map[y][x];
 const unitAt=(g,x,y)=>g.units.find(u=>u.x===x&&u.y===y);
 const wNow=g=>g.wx[g.round-1];
 const wNext=g=>g.wx[g.round];
-function mvOf(g,u){if(u.still||u.capt||u.aim)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv;if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);return v}
+function mvOf(g,u){if(u.still||u.capt||u.aim)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv;if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);if(u.how)v+=1;return v}
 function rgOf(g,u){let v=UT[u.t].rg;if(wNow(g).t==='nebbia')v=Math.min(v,1);return v}
 function atkOf(g,u){let v=UT[u.t].atk+(u.ba||0);
   if(u.t==='O'&&u.hp*2<=mhp(u))v+=2;
@@ -791,7 +791,7 @@ function sees(g,o,e){
 }
 function targetsFrom(g,u,x,y){
   const r=rgOf(g,u),p={x,y};
-  return g.units.filter(e=>e.o!==u.o&&sees(g,u.o,e)&&md(p,e)>=1&&md(p,e)<=r&&(u.t!=='D'||md(p,e)<=1||x===e.x||y===e.y));
+  return g.units.filter(e=>e.o!==u.o&&sees(g,u.o,e)&&md(p,e)>=1&&md(p,e)<=r&&!(e.cloud>0&&md(p,e)>1)&&(u.t!=='D'||md(p,e)<=1||x===e.x||y===e.y));
 }
 function dmgOf(g,a,d){let v=atkOf(g,a);if(d.vuln&&eruptionRound(g)-g.round<=1)v+=2;if(tileAt(g,d.x,d.y)==='F')v-=1;if(d.t==='Q')v-=1;return Math.max(1,v)}
 // Lo Sciamano spinge il bersaglio di una casella lontano da sé (lungo l'asse più lungo).
@@ -890,13 +890,27 @@ function doMove(g,u,x,y){
 }
 function doAttack(g,a,d){
   // lead: se l'attaccante sta ancora camminando verso la casella, il colpo parte dopo l'arrivo
-  const lead=a.path&&a.path.length?a.path.length*.17+.1:Math.hypot((a.vx===undefined?a.x:a.vx)-a.x,(a.vy===undefined?a.y:a.vy)-a.y)>.15?T_LEAD:0;
+  let lead=a.path&&a.path.length?a.path.length*.17+.1:Math.hypot((a.vx===undefined?a.x:a.vx)-a.x,(a.vy===undefined?a.y:a.vy)-a.y)>.15?T_LEAD:0;
+  if(a.t==='O'&&md(a,d)===1)lead+=.5; // l'orso carica: si vede la casella segnata prima del colpo
   const dist=md(a,d),h=hitOf(g,a,d),dm=h.dm,tHit=(dist>1?T_RANGED:T_MELEE)+lead;
   const aHp0=a.hp,dHp0=d.hp,dx0=d.x,dy0=d.y;
   d.hp-=dm;addFx(g,dx0,dy0,'−'+dm,h.bump?'#ffb36b':'#ff8a78',tHit);d.hold=tHit;
   // spinta dello Sciamano: l'unità scivola via quando il colpo arriva
   let pushed=null;
   if(d.hp>0&&h.push){pushed={fx:dx0,fy:dy0,tx:h.push.x,ty:h.push.y};d.x=h.push.x;d.y=h.push.y;d.wait=tHit}
+  // creature: orso spinge di 1 casella (e a volte stordisce), goblin ruba 1 moneta e si nasconde nel fumo
+  let cr=null;
+  if(a.t==='O'&&dist===1&&d.hp>0){
+    cr={k:'O'};const ux=Math.abs(dx0-a.x)>=Math.abs(dy0-a.y)?Math.sign(dx0-a.x):0,uy=ux?0:Math.sign(dy0-a.y);cr.dir=ux>0?'est':ux<0?'ovest':uy>0?'sud':'nord';
+    if(!pushed){const nx=dx0+ux,ny=dy0+uy;
+      if(nx>=0&&ny>=0&&nx<W&&ny<H&&stepCost(g,nx,ny,d)!==Infinity&&!unitAt(g,nx,ny)&&!BASE.some(b=>b.x===nx&&b.y===ny)){pushed={fx:dx0,fy:dy0,tx:nx,ty:ny};d.x=nx;d.y=ny;d.wait=tHit}}
+    if((((g.seed|0)*31+g.round*17+(a.id|0)*7+(d.id|0)*3)>>>0)%3===0){d.stun=2;cr.stun=1}
+  }
+  if(a.t==='Z'&&dist===1){
+    cr={k:'Z'};
+    if(g.coins[d.o]>0){g.coins[d.o]--;g.coins[a.o]++;cr.steal=1;addFx(g,a.x,a.y,'+1 moneta','#f2d36b',tHit+.3)}
+    if(a.hp>0&&!(a.cloud>0)){a.cloud=1;cr.cloud=1}
+  }
   let counter=0;
   if(d.hp>0&&md(a,d)<=rgOf(g,d)){counter=counterOf(g,d,a);a.hp-=counter;addFx(g,a.x,a.y,'−'+counter,'#ffc07a',T_COUNTER+tHit);a.hold=T_COUNTER+tHit}
   if(a.t==='D'&&dist>1)a.fire=3;
@@ -908,7 +922,7 @@ function doAttack(g,a,d){
   if(res.killed){if(d.o===0)g.st.lost++;else g.st.kills++}
   if(res.died){if(a.o===0)g.st.lost++;else g.st.kills++}
   // evento per l'animazione: le unità cadute restano visibili finché il colpo non arriva
-  g.ev.push({aU:a,dU:d,aHp0,dHp0,ax:a.x,ay:a.y,dx:dx0,dy:dy0,dist,dm,counter,lead,push:pushed,bump:h.bump,killed:res.killed,died:res.died});
+  g.ev.push({aU:a,dU:d,aHp0,dHp0,ax:a.x,ay:a.y,dx:dx0,dy:dy0,dist,dm,counter,lead,push:pushed,bump:h.bump,killed:res.killed,died:res.died,cr});
   g.units=g.units.filter(u=>u.hp>0);
   checkElim(g);
   return res;
@@ -1168,7 +1182,13 @@ function startTurnOf(g,o){
   g.turn=o;g.lastRec=0;
   g.units.filter(h=>h.o===o&&h.t==='H').forEach(h=>{for(const u of g.units)if(u.o===o&&u!==h&&md(h,u)<=1&&u.hp<mhp(u)){const n=Math.min(2,mhp(u)-u.hp);u.hp+=n;addFx(g,u.x,u.y,'+'+n,'#8fe39a',.1)}});
   g.units.forEach(u=>{if(u.o===o&&u.t==='T'&&u.hp<mhp(u)){const n=Math.min(2,mhp(u)-u.hp);u.hp+=n;addFx(g,u.x,u.y,'+'+n,'#8fe39a',.1)}if(u.o===o&&u.fire>0)u.fire--});
-  g.units.forEach(u=>{if(u.o===o){u.moved=false;u.done=false;u.aid=false;u.px=undefined;u.py=undefined}});
+  g.units.forEach(u=>{if(u.o===o){u.moved=false;u.done=false;u.aid=false;u.px=undefined;u.py=undefined;u.how=0;if(u.cloud>0)u.cloud--;
+    if(u.stun===2){u.stun=1;u.moved=true;u.done=true}else if(u.stun===1)u.stun=0}});
+  // ululato dei lupi: ogni 4 round i lupi del branco (due lupi a 3 caselle) hanno +1 passo
+  if(g.round>=4&&g.round%4===0){
+    const wv=g.units.filter(u=>u.o===o&&u.t==='U'&&g.units.some(w=>w!==u&&w.o===o&&w.t==='U'&&md(w,u)<=3));
+    if(wv.length){wv.forEach(u=>{u.how=1});g.ev.push({k:'howl',u:wv[0]})}
+  }
 }
 function endTurn(g){
   checkCapture(g);
@@ -1383,6 +1403,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:124,d:'6 dic 2026',t:'Effetti per orso, lupi e goblin',n:['Orso: spinge indietro di 1 casella e a volte stordisce (salta il turno); la casella colpita si segna un attimo prima','Lupi: aura del branco e, ogni 4 round, ululato che dà +1 passo ai lupi vicini','Goblin: ruba 1 moneta e si nasconde in una nuvola di fumo (da lontano non si può colpire)']},
 {v:123,d:'6 dic 2026',t:'Custodi della Rosa, scene rifatte, drago e vento',n:[
   'Nuovo nome del gruppo: «I Custodi della Rosa» (al posto della Compagnia dell\u2019Alba); la cartografa Mira ora si chiama Ginevra e il Custode Ruggero (nomi provvisori)',
   'Storia: i protagonisti sono le stesse unità che muovi (Guerriero, Arciere, Lanciere, Cavaliere, Sciamano, Guaritore); tolto il Pattinatore dal mondo 6',
@@ -3306,6 +3327,7 @@ function impact(x,y,col,big,ang,ranged){
   if(big)vfx.push({k:'ring',x,y,life:.55,max:.55,c:col,r0:cs*.2,r1:cs*1.5});
 }
 function spawnAnim(e){
+  if(e.k==='howl'){crSpawn(e);return}
   if(e.k==='die'){
     const u=e.u;if(u.hv===undefined)u.hv=0;
     ghosts.push({u,dead:0,age:0});
@@ -3313,6 +3335,7 @@ function spawnAnim(e){
     return;
   }
   const ranged=e.dist>1;
+  if(e.cr)crSpawn(e);
   if(e.dU.hv===undefined)e.dU.hv=e.dHp0;
   if(e.aU.hv===undefined)e.aU.hv=e.aHp0;
   const gh=u=>{const o={u,dead:null,age:0};ghosts.push(o);return o};
@@ -3326,6 +3349,7 @@ function spawnAnim(e){
 function stepAnims(dt){
   const cs=lay.cs;
   while(g.ev.length)spawnAnim(g.ev.shift());
+  crStep(dt);
   uoff.clear();
   const add=(id,x,y,fl)=>{const o=uoff.get(id)||{x:0,y:0,fl:0};o.x+=x;o.y+=y;if(fl>o.fl)o.fl=fl;uoff.set(id,o)};
   for(let i=strikes.length-1;i>=0;i--){
@@ -3366,6 +3390,90 @@ function stepAnims(dt){
     u.vx+=(u.x-u.vx)*(fast?1:.28);u.vy+=(u.y-u.vy)*(fast?1:.28);
     if(gh.dead!==null){gh.dead+=dt;u.hv+=(0-u.hv)*(fast?1:.3)}
     if((gh.dead!==null&&gh.dead>.5)||gh.age>4)ghosts.splice(i,1);
+  }
+}
+
+/* ===== Effetti creature (disegnati da Muse, gruppo B): lupo, orso, goblin ===== */
+const CRN=['lupo_aura_1','lupo_aura_2','lupo_aura_3','lupo_aura_4','lupo_ululato_1','lupo_ululato_2','lupo_ululato_3','lupo_ululato_4','lupo_ululato_5','lupo_ululato_6','lupo_icona_passo','orso_segnale_1','orso_segnale_2','orso_segnale_3','orso_segnale_4','orso_impatto_1','orso_impatto_2','orso_impatto_3','orso_impatto_4','orso_impatto_5','orso_impatto_6','orso_icona_stordito_1','orso_icona_stordito_2','orso_icona_stordito_3','orso_icona_stordito_4','orso_freccia_est','orso_freccia_nord','orso_freccia_ovest','orso_freccia_sud','goblin_moneta_1','goblin_moneta_2','goblin_moneta_3','goblin_moneta_4','goblin_moneta_5','goblin_moneta_6','goblin_scintilla','goblin_nube_entrata_1','goblin_nube_entrata_2','goblin_nube_entrata_3','goblin_nube_entrata_4','goblin_nube_entrata_5','goblin_nube_entrata_6','goblin_nube_loop_1','goblin_nube_loop_2','goblin_nube_loop_3','goblin_nube_loop_4','goblin_nube_uscita_1','goblin_nube_uscita_2','goblin_nube_uscita_3','goblin_nube_uscita_4','goblin_icona_nascosto'];
+const CFI={};let CRL=false,CRT=0;const cfx=[],cloudSt=new Map(),stunAt=new Map(),howAt=new Map();
+function crLoad(){if(CRL)return;CRL=true;for(const n of CRN){const i=new Image();i.src='assets/creature/'+n+'.webp';CFI[n]=i}}
+function crIm(n){const i=CFI[n];return i&&i.complete&&i.naturalWidth>0?i:null}
+function crAnc(x,y){return [gcx(x),gcy(y)+lay.cs*.34*.62+lay.cs*.2]} // punto d'ancoraggio della pedina (i piedi)
+function crHead(u){const k=lay.cs/256*1.06*PSC[PSZ],h=(guReady()&&GU.H[GU.T[u.t]]||230)-24;return h*k}
+function crAdd(o){crLoad();cfx.push(o)}
+function crSpawn(e){
+  if(REDUCE)return;
+  if(e.k==='howl'){const u=e.u;howAt.set(u.id,CRT+.1);for(const w of g.units)if(w.how)howAt.set(w.id,CRT+.75);crAdd({k:'howl',u,t:-.1,dur:.9,n:'lupo_ululato',f:6});return}
+  const c=e.cr;if(!c)return;
+  const tH=e.lead+T_MELEE;
+  if(c.k==='O'){
+    crAdd({k:'cell',under:1,x:e.dx,y:e.dy,t:0,dur:tH+.05,n:'orso_segnale',f:4,loop:1,fps:8});
+    crAdd({k:'cell',x:e.dx,y:e.dy,t:-tH,dur:.5,n:'orso_impatto',f:6});
+    if(c.dir)crAdd({k:'cell1',x:e.dx,y:e.dy,t:-tH,dur:.6,n:'orso_freccia_'+c.dir});
+    if(c.stun)stunAt.set(e.dU.id,CRT+tH+.2);
+  }
+  if(c.k==='Z'){
+    if(c.steal){crAdd({k:'coin',a:e.dU,b:e.aU,fx:e.dx,fy:e.dy,gx:e.ax,gy:e.ay,t:-tH,dur:.6,n:'goblin_moneta',f:6});crAdd({k:'spark',x:e.dx,y:e.dy,t:-tH,dur:.35,n:'goblin_scintilla'})}
+    if(c.cloud)cloudSt.set(e.aU.id,{ph:'in',t:-(tH+.35)});
+  }
+}
+function crStep(dt){
+  CRT+=dt;if(!CRL&&g.units.some(u=>u.t==='O'||u.t==='U'||u.t==='Z'))crLoad();
+  for(let i=cfx.length-1;i>=0;i--){cfx[i].t+=dt;if(cfx[i].t>cfx[i].dur)cfx.splice(i,1)}
+  const ids=new Set();
+  for(const u of g.units){
+    if(u.cloud>0){ids.add(u.id);let st=cloudSt.get(u.id);if(!st){st={ph:'loop',t:0};cloudSt.set(u.id,st)}if(st.ph==='out'){st.ph='loop';st.t=0}}
+    else{const st=cloudSt.get(u.id);if(st&&st.ph!=='out'&&!(st.ph==='in'&&st.t<0)){st.ph='out';st.t=0}}
+  }
+  for(const [id,st] of cloudSt){
+    st.t+=dt;
+    if(st.ph==='in'&&st.t>=.6){st.ph='loop';st.t=0}
+    if(st.ph==='out'&&st.t>=.4)cloudSt.delete(id);
+    else if(!g.units.some(u=>u.id===id)&&st.ph!=='out')cloudSt.delete(id);
+  }
+}
+function crHide(u){const st=cloudSt.get(u.id);return !!st&&u.o===1&&((st.ph==='in'&&st.t>=.36)||st.ph==='loop'||(st.ph==='out'&&st.t<.2))}
+function crCloud(u){
+  const st=cloudSt.get(u.id);if(!st||(st.ph==='in'&&st.t<0))return;
+  const ke=lay.cs/256,[ax,ay]=crAnc(u.vx,u.vy);let n;
+  if(st.ph==='in')n='goblin_nube_entrata_'+Math.min(6,1+Math.floor(st.t/.1));
+  else if(st.ph==='out')n='goblin_nube_uscita_'+Math.min(4,1+Math.floor(st.t/.1));
+  else n='goblin_nube_loop_'+(1+Math.floor(st.t*8)%4);
+  const im=crIm(n);if(!im)return;
+  ctx.globalAlpha=u.o===0?.7:1;ctx.drawImage(im,ax-192*ke,ay-252*ke,384*ke,320*ke);ctx.globalAlpha=1;
+  if(st.ph==='loop'&&u.o===1){const ic=crIm('goblin_icona_nascosto');if(ic)ctx.drawImage(ic,ax-48*ke,ay-crHead(u)-70*ke,96*ke,96*ke)}
+}
+function crUnder(ur){
+  if(REDUCE)return;crLoad();const ke=lay.cs/256;
+  for(const u of g.units){
+    if(u.t!=='U'||!(u.o===0||sees(g,0,u))||u.path&&u.path.length)continue;
+    if(!g.units.some(w=>w!==u&&w.o===u.o&&w.t==='U'&&md(w,u)<=1))continue;
+    const im=crIm('lupo_aura_'+(1+Math.floor(tick*8)%4));if(im)ctx.drawImage(im,...faceR(Math.round(u.vx),Math.round(u.vy),0));
+  }
+  for(const f of cfx)if(f.under&&f.t>=0){const im=crIm(f.n+'_'+(1+Math.floor(f.t*f.fps)%f.f));if(im)ctx.drawImage(im,...faceR(f.x,f.y,0))}
+}
+function crOver(){
+  if(REDUCE)return;const ke=lay.cs/256;
+  for(const f of cfx){
+    if(f.under||f.t<0)continue;
+    const fr=Math.min(f.f||1,1+Math.floor(f.t/f.dur*(f.f||1)));
+    if(f.k==='cell'){const im=crIm(f.n+'_'+fr);if(im){const o=2*ke*0;ctx.drawImage(im,...faceR(f.x,f.y,0))}}
+    else if(f.k==='cell1'){const im=crIm(f.n);if(im){ctx.globalAlpha=Math.max(0,1-f.t/f.dur);ctx.drawImage(im,...faceR(f.x,f.y,0));ctx.globalAlpha=1}}
+    else if(f.k==='howl'){const im=crIm(f.n+'_'+fr);if(im){const [ax,ay]=crAnc(f.u.vx,f.u.vy);ctx.drawImage(im,ax-256*ke,ay-300*ke,512*ke,512*ke)}}
+    else if(f.k==='spark'){const im=crIm(f.n),[ax,ay]=crAnc(f.x,f.y);if(im){ctx.globalAlpha=Math.max(0,1-f.t/f.dur);ctx.drawImage(im,ax-64*ke,ay-64*ke-64*ke,128*ke,128*ke);ctx.globalAlpha=1}}
+    else if(f.k==='coin'){
+      const im=crIm(f.n+'_'+fr);if(!im)continue;
+      const [vx,vy]=crAnc(f.fx,f.fy),[gx,gy]=crAnc(f.gx,f.gy),dx=gx-vx,dy=gy-vy,d=Math.hypot(dx,dy)||1,sc=d/400;
+      ctx.save();ctx.translate(vx,vy);
+      if(Math.abs(dx)>=Math.abs(dy)){if(dx<0)ctx.scale(-1,1)}else ctx.rotate(Math.atan2(dy,dx));
+      ctx.drawImage(im,-56*sc,-202*sc,512*sc,192*sc);ctx.restore();
+    }
+  }
+  for(const u of g.units){
+    if(!(u.o===0||sees(g,0,u)))continue;
+    const [ax,ay]=crAnc(u.vx,u.vy);
+    if(u.stun>0&&CRT>=(stunAt.get(u.id)||0)){const im=crIm('orso_icona_stordito_'+(1+Math.floor(tick*8)%4));if(im)ctx.drawImage(im,ax-64*ke,ay-crHead(u)-58*ke,128*ke,128*ke)}
+    if(u.how>0&&!u.done&&CRT>=(howAt.get(u.id)||0)){const im=crIm('lupo_icona_passo');if(im)ctx.drawImage(im,ax-48*ke,ay-140*ke-48*ke,96*ke,96*ke)}
   }
 }
 function drawProjectiles(){
@@ -3636,6 +3744,7 @@ function drawFrame(ts){
   const ur=Array.from({length:H},()=>[]),gr=Array.from({length:H},()=>[]);
   for(const u of g.units)ur[rowOf(u.vy)].push(u);
   for(const gh of ghosts)gr[rowOf(gh.u.vy)].push(gh);
+  crUnder();
   for(let y=0;y<H;y++){
     if(V34A)v34Objs(y,vis);else{
     for(let x=0;x<W;x++){
@@ -3650,13 +3759,14 @@ function drawFrame(ts){
       else if(x===BASE[1].x&&y===BASE[1].y&&!(g.rules&&g.rules.wild))baseFlag(1,tick);
     }
     }
-    for(const u of ur[y])drawUnit(u,!vis(u));
+    for(const u of ur[y]){drawUnit(u,!vis(u)||crHide(u));crCloud(u)}
     // unità cadute: restano finché il colpo non arriva, poi si rimpiccioliscono e svaniscono
     for(const gh of gr[y]){
       const k=gh.dead===null?0:Math.min(1,gh.dead/.4);
       drawUnit(gh.u,!vis(gh.u),1-k*.85,1-k);
     }
   }
+  crOver();
   if(nebbia&&window.FOGFX&&true)window.FOGFX(ctx,lay,seen,tick,W,H);
   // pericolo eruzione: sopra alberi, montagne e unità, così il segno si vede sempre
   if(started&&g.over===null&&g.hot&&g.hot.length){ // cenere ancora calda
@@ -4550,7 +4660,7 @@ window.IAV={
 /* Bozza C: terreno continuo (niente solchi tra le caselle) con griglia sottile ma ben leggibile. */
 window.ORGON=true;window.ZONES=false; // acqua organica di Muse (laghi e fiumi di forma libera)
 
-window.Isole={setLook:(n)=>{LOOK=n;LS.set('isole-look',String(n))},
+window.Isole={dbg:{attack:(a,d)=>doAttack(g,a,d),mk:(t,o,x,y)=>{const u=mkUnit(g,t,o,x,y);u.vx=x;u.vy=y;g.units.push(u);return u},turn:o=>startTurnOf(g,o)},setLook:(n)=>{LOOK=n;LS.set('isole-look',String(n))},
   reach:(u)=>reach(g,u),
   audio:{weatherSfx,musStart,info:()=>({ac:AC&&AC.state,mus:musTimer>0})},
   state:()=>g,setFast:v=>{fast=v},tap,endTurn:playerEnd,lay:()=>lay,

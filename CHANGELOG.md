@@ -4,6 +4,12 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v124 — 6 dic 2026 · Effetti per orso, lupi e goblin
+- Orso: spinge indietro di 1 casella e a volte stordisce (salta il turno); la casella colpita si segna un attimo prima del colpo
+- Lupi: aura del branco (+1 danno per lupo vicino) e, ogni 4 round, ululato che dà +1 passo ai lupi vicini
+- Goblin: ruba 1 moneta e si nasconde in una nuvola di fumo (da lontano non si può colpire)
+- Grafica di Muse (gruppo B)
+
 ## v123 — 6 dic 2026 · Custodi della Rosa e scene rifatte
 - Nuovo nome del gruppo: «I Custodi della Rosa» (al posto della Compagnia dell'Alba); la cartografa Mira ora si chiama Ginevra, il Custode Ruggero (nomi provvisori)
 - Storia: i protagonisti sono le stesse unità che muovi; tolto il Pattinatore dal mondo 6
