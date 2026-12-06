@@ -233,10 +233,10 @@ COPIONE = {
 def varia_vip(sp):
     sp = dict(sp)
     extra = 0
-    if sp['id'] == '2-3':   # Mira scortata oltre il lago ghiacciato
-        sp['p'] = [dict(t='E', vip=True, name='Mira', bh=4)] + [u for u in sp['p'] if not (isinstance(u, dict) and u.get('vip'))]
+    if sp['id'] == '2-3':   # Ginevra scortata oltre il lago ghiacciato
+        sp['p'] = [dict(t='E', vip=True, name='Ginevra', bh=4)] + [u for u in sp['p'] if not (isinstance(u, dict) and u.get('vip'))]
         sp['goal'] = dict(t='reach', vip=True)
-        sp['desc'] = 'La nebbia ha cancellato la mappa di Mira. Scortala sull’altra riva: il lago si attraversa solo con il gelo, ma se il gelo finisce mentre sei sul ghiaccio, torni a riva.'
+        sp['desc'] = 'La nebbia ha cancellato la mappa di Ginevra. Scortala sull’altra riva: il lago si attraversa solo con il gelo, ma se il gelo finisce mentre sei sul ghiaccio, torni a riva.'
         sp['stars'] = [sp['stars'][0], ('vipsafe', 0)]
     if sp['id'] in COPIONE:
         w = dict(sp.get('weather') or {})

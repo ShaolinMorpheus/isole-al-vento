@@ -78,7 +78,7 @@ SPECS = [
          stars=[('rounds', 16), ('lost', 1)]),
 
     dict(id='1-6', name='Il messaggero', w=10, h=14, seed=106, sym=False,
-         desc='Un messaggero di Mira deve portare la notizia della Rosa spezzata dall’altra parte dell’isola. Goblin e lupi gli danno la caccia.',
+         desc='Un messaggero di Ginevra deve portare la notizia della Rosa spezzata dall’altra parte dell’isola. Goblin e lupi gli danno la caccia.',
          tip='Il messaggero è veloce ma fragile: tienilo dietro le tue unità. Se cade, la missione è fallita.',
          terrain=dict(F=.18, M=.06, L=.05), stations=[(0.3, 0.5)], mirror_st=False, targets=[(0.14, 0.04)], blobs=[(0.7, 0.3, 1.6, 1.4, 'L')],
          goal=dict(t='reach', vip=True), rounds=14, coins=[3, 0], rules=dict(eNoRec=True, eNoRf=True, wild=True),

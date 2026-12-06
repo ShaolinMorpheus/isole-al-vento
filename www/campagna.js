@@ -161,7 +161,7 @@ root.querySelectorAll('.cmTab').forEach(b=>{b.onclick=()=>{tab=b.dataset.t;rende
 root.addEventListener('click',e=>{if(e.target.closest('button'))IAV.sfx('tap')},true);
 sheet.addEventListener('click',e=>{if(e.target.closest('button'))IAV.sfx('tap')},true);
 
-/* ------------------------------------------------ battute: boss (a inizio e fine livello-boss) e Mira (primo livello di ogni mondo) */
+/* ------------------------------------------------ battute: boss (a inizio e fine livello-boss) e Ginevra (primo livello di ogni mondo) */
 const BOSSQ={1:['«La Rosa è mia, ragazzo. Le isole le comando io, e il vento con loro!»','«Ahi… tieniti la scheggia. Il vento mi ha voltato le spalle.»'],
 2:['«Chi entra nella nebbia non esce. Io la scheggia non la mollo.»','«Ora vedi anche tu quanto è fredda la solitudine… prendila.»'],
 3:['«Il vulcano erutterà quando lo dico io. E nessuno mi ferma!»','«Il fuoco non obbedisce più a nessuno… la scheggia è tua.»'],
@@ -283,7 +283,7 @@ function drawMini(cv,l){
 }
 function shQuote(l,boss){
   if(boss&&BOSSQ[l.world]){const e=(l.e||[]).find(u=>u[3]&&u[3].boss);return `<div class="shQuote boss"><b>${e&&e[3].name||'Il boss'}</b>${BOSSQ[l.world][0]}</div>`}
-  if(l.n===1&&MIRAQ[l.world])return `<div class="shQuote"><b>Mira</b>${MIRAQ[l.world][0]}<br>${MIRAQ[l.world][1]}</div>`;
+  if(l.n===1&&MIRAQ[l.world])return `<div class="shQuote"><b>Ginevra</b>${MIRAQ[l.world][0]}<br>${MIRAQ[l.world][1]}</div>`;
   return '';
 }
 function openSheet(l){

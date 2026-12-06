@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v123 — 6 dic 2026 · Custodi della Rosa e scene rifatte
+- Nuovo nome del gruppo: «I Custodi della Rosa» (al posto della Compagnia dell'Alba); la cartografa Mira ora si chiama Ginevra, il Custode Ruggero (nomi provvisori)
+- Storia: i protagonisti sono le stesse unità che muovi; tolto il Pattinatore dal mondo 6
+- Cinque scene di storia rifatte da Muse in stile acquerello unico (mondo 1 scene 1 e 4, mondo 3 scena 4, mondo 4 scena 2, mondo 6 scena 2)
+
 ## v122 — 1 dic 2026 · Il computer non salta più i turni
 - Il drago che vola c'è solo nei livelli 3-4 e 3-8 (niente doppio drago); arriva in volo sulla striscia; computer e attacchi più lenti
 - Il drago in campo sputa un getto di fuoco (fiamme dipinte) al posto della freccia
