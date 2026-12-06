@@ -2846,16 +2846,16 @@ function zMats(gelo){
     if(t==='L')r='acqua';
     else if(t==='M'||t==='V')r='pietra';
     else if(t==='C')r='terra';
-    else{const a=vn(x,y,3.2,1),b=vn(x,y,2.6,2),c=vn(x,y,2.2,3);
-      r=a<.45?'erbaalta':'prato';
-      if(b>.84)r='terra';
-      if(c>.88&&b<.5)r='fango';}
+    else{const a=vn(x,y,2.4,1)*.65+vn(x,y,1.2,4)*.35,b=vn(x,y,2.0,2),c=vn(x,y,1.8,3);
+      r=a<.47?'erbaalta':'prato';
+      if(b>.87)r='terra';
+      else if(c>.91)r=b<.4?'fango':'pietra';}
     m[y].push(r)}}
   // sabbia di riva intorno ai laghi; basi e stazioni restano su prato
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     if(m[y][x]==='acqua')continue;
-    if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>m[y+dy]&&m[y+dy][x+dx]==='acqua')&&tileAt(g,x,y)==='P')m[y][x]='sabbia';
-    const t=tileAt(g,x,y);if(t==='S'||BASE.some(b=>b.x===x&&b.y===y)||(g.rules&&g.rules.wild&&false))m[y][x]='prato';
+    if([[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]].some(([dx,dy])=>m[y+dy]&&m[y+dy][x+dx]==='acqua'))m[y][x]='sabbia';
+    const t=tileAt(g,x,y);if(BASE.some(b=>b.x===x&&b.y===y))m[y][x]='prato';
   }
   return m;
 }
@@ -2886,10 +2886,14 @@ function groundZone(gelo,nebbia,seen){
     c.strokeStyle='rgba(46,59,30,.55)';c.lineWidth=cs*3/256;c.beginPath();c.moveTo(cx(W),cy(0));c.lineTo(cx(W),cy(H));c.moveTo(cx(0),cy(H));c.lineTo(cx(W),cy(H));c.stroke();
     // dettagli su prato/erba alta libera
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-      if(tileAt(g,x,y)!=='P'||BASE.some(b=>b.x===x&&b.y===y))continue;const mm=M[y][x];if(mm!=='prato'&&mm!=='erbaalta')continue;
+      if(tileAt(g,x,y)!=='P'||BASE.some(b=>b.x===x&&b.y===y))continue;const mm=M[y][x];
       const r=(hh(x,y,7)%1000)/1000;let nm=null;
-      if(r<.07)nm='fiore_'+'ab'[hh(x,y,8)&1];else if(r<.10)nm='cespuglio_'+'ab'[hh(x,y,9)&1];else if(r<.12)nm='masso_'+'ab'[hh(x,y,10)&1];else if(r<.14)nm='tronco_'+'ab'[hh(x,y,11)&1];
-      if(nm)put(ZN.im[nm],x,y,0,0)}
+      if(mm==='prato'||mm==='erbaalta'){
+        if(r<.14)nm='fiore_'+'ab'[hh(x,y,8)&1];else if(r<.21)nm='cespuglio_'+'ab'[hh(x,y,9)&1];else if(r<.26)nm='masso_'+'ab'[hh(x,y,10)&1];else if(r<.30)nm='tronco_'+'ab'[hh(x,y,11)&1];
+      }else if(mm==='terra'||mm==='pietra'||mm==='sabbia'){if(r<.10)nm='masso_'+'ab'[hh(x,y,10)&1];else if(r<.14&&mm!=='sabbia')nm='cespuglio_'+'ab'[hh(x,y,9)&1]}
+      else if(mm==='fango'&&r<.12)nm='tronco_'+'ab'[hh(x,y,11)&1];
+      if(nm)put(ZN.im[nm],x,y,(hh(x,y,12)>>>2)&1,0)
+      if(nm&&r<.05&&(mm==='prato'||mm==='erbaalta'))put(ZN.im['fiore_'+'ba'[hh(x,y,8)&1]],x,y,1,1)}
     if(gelo){c.fillStyle='rgba(235,245,255,.35)';for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(M[y][x]==='acqua')c.fillRect(cx(x),cy(y),cs,ph)}
     ZN.key=key;
   }
