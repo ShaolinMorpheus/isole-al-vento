@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v126 — 6 dic 2026 · Design mix (prova)
+- Impostazioni grafiche: «Design mix» acceso/spento. Solo livello 1-1: campo rialzato con dirupi, ponti e vuoto (grafica provvisoria disegnata dal codice, non di Muse)
+- Nuova casella «ponte» (si attraversa come terreno normale); il vuoto è invalicabile
+
 ## v125 — 6 dic 2026 · Terreno a zone (prova)
 - Nuovo terreno di Muse senza altezze: 7 materiali con transizioni, griglia e dettagli; si attiva dal pulsante «Terreno (prova)» (ultima opzione). Nessuna regola cambiata
 
