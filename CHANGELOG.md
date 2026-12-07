@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v143 (v0.14.3) — 8 dic 2026 · Soccorso dopo le sconfitte
+- Dopo 3 sconfitte di fila nello stesso livello: soccorso gratis (+2 vita), dopo 5 (+3 vita e +1 attacco)
+- Si attiva dalla scheda del livello o dal pulsante dopo la sconfitta; vale per una partita
+
 ## v142 (v0.14.2) — 7 dic 2026 · Recluta e stazioni più chiari
 - Tasto Recluta luminoso e pulsante con «+» quando si può reclutare
 - Spiegazione di Recluta più chiara (livello 1-2, rivista da tutti)

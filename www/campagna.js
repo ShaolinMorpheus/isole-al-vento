@@ -13,12 +13,13 @@ const KEY='isole-camp';
 
 /* ------------------------------------------------ progressi (salvati sul telefono) */
 const STAT0={lossRun:0,wins:0,plays:0,kills:0,lost:0,perfect:0,boss:0,erupt:0,fast:0,aids:0,daily:0,upg:0,wx:{}};
-function defState(){return {v:1,lv:{},perle:0,boost:{sereno:2,cura:2,rinforzo:1},up:{},ach:{},diff:1,stats:Object.assign({},STAT0,{wx:{}}),daily:{last:'',streak:0,done:'',gift:'',graceWk:''},dm:null,notif:null,free:{best:0,day:'',n:0,wins:0,plays:0},week:null,tower:{best:0,run:null},wd:{},ads:0,tu:{}}}
+function defState(){return {v:1,fails:{},lv:{},perle:0,boost:{sereno:2,cura:2,rinforzo:1},up:{},ach:{},diff:1,stats:Object.assign({},STAT0,{wx:{}}),daily:{last:'',streak:0,done:'',gift:'',graceWk:''},dm:null,notif:null,free:{best:0,day:'',n:0,wins:0,plays:0},week:null,tower:{best:0,run:null},wd:{},ads:0,tu:{}}}
 function load(){
   let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
   const d=defState();if(!o||typeof o!=='object')return d;
   const s=Object.assign(d,o);s.stats=Object.assign({},STAT0,o.stats||{});s.stats.wx=Object.assign({},(o.stats||{}).wx||{});
   s.boost=Object.assign({sereno:0,cura:0,rinforzo:0},o.boost||{});if(![0,1,2].includes(s.diff))s.diff=1;s.daily=Object.assign({last:'',streak:0,done:'',gift:'',graceWk:''},o.daily||{});s.free=Object.assign({best:0,day:'',n:0,wins:0,plays:0},o.free||{});s.week=o.week||null;s.tower=Object.assign({best:0,run:null},o.tower||{});
+  if(!s.fails||typeof s.fails!=='object')s.fails={};
   return s;
 }
 let S=load();
@@ -324,8 +325,12 @@ function openSheet(l){
   sheet.innerHTML='';sheet.appendChild(card);sheet.hidden=false;
   drawMini(card.querySelector('#shMap'),l);
   card.querySelector('#shX').onclick=()=>{sheet.hidden=true};
-  let xtra=null;
-  card.querySelector('#shGo').onclick=()=>{sheet.hidden=true;startLevel(l,undefined,xtra)};
+  let xtra=null,soc=false;
+  card.querySelector('#shGo').onclick=()=>{sheet.hidden=true;startLevel(l,undefined,xtra,soc)};
+  if(!same&&socLevel(l.id)){const sl=socLevel(l.id),n=S.fails[l.id];const v=el('button','cmBtn alt','Ti serve una mano? Attiva il soccorso');v.type='button';v.style.cssText='width:100%;margin-top:8px';
+    const nt=el('div','shNote','Hai perso questo livello '+n+(n===1?' volta':' volte')+'. Con il soccorso le tue unità partono con '+SOC[sl].t+' solo in questa partita.');nt.style.marginTop='8px';
+    v.onclick=()=>{soc=!soc;v.textContent=soc?'✓ Soccorso attivo (tocca per toglierlo)':'Ti serve una mano? Attiva il soccorso';v.classList.toggle('alt',!soc)};
+    card.querySelector('.shBody').appendChild(nt);card.querySelector('.shBody').appendChild(v)}
   if(ADS.on()&&l.id!=='1-1'&&!same){const v=el('button','cmBtn alt','▶ Guarda un video: +1 unità in questo livello');v.type='button';v.style.cssText='width:100%;margin-top:8px';
     v.onclick=()=>ADS.rewarded('unità in più',ok=>{if(!ok)return;xtra=[extraU(l)];v.disabled=true;v.textContent='✓ Unità in più pronta: parte con te'});
     card.querySelector('.shBody').appendChild(v)}
@@ -335,9 +340,14 @@ function openSheet(l){
 }
 let RW=0;
 function extraU(l){const a=(l.allow&&l.allow.length)?l.allow:['G'];return a.includes('G')?'G':a[0]}
-function startLevel(l,d,extra){
+/* Soccorso (v0.14.3): dopo 3 sconfitte di fila nello stesso livello il gioco offre una mano gratis; dopo 5 un po' di più */
+const SOC=[null,{hp:2,atk:0,t:'+2 vita'},{hp:3,atk:1,t:'+3 vita e +1 attacco'}];
+function socLevel(id){const n=(S.fails&&S.fails[id])||0;return n>=5?2:n>=3?1:0}
+function startLevel(l,d,extra,soc){
   d=d===undefined?S.diff:d;root.hidden=true;sheet.hidden=true;RW=0;
-  const go=()=>IAV.startLevel(foeScale(DF.apply(l,d),l.world),{upg:upgMap(d),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});
+  const sl=soc?socLevel(l.id):0;
+  const um=()=>{const m=upgMap(d);if(sl){const b=SOC[sl];for(const t of Object.keys(m)){m[t].hp+=b.hp;m[t].atk+=b.atk}}return m};
+  const go=()=>{IAV.startLevel(foeScale(DF.apply(l,d),l.world),{upg:um(),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});if(sl)setTimeout(()=>IAV.toast('Soccorso attivo: le tue unità partono con '+SOC[sl].t,3600),900)};
   S.tu=S.tu||{};
   if(l.id==='1-1'&&!S.tu.intro&&IAV.practiceIntro){ // primo livello: prima il campo di prova guidato su tutte le truppe
     S.tu.intro=1;['G','A','E'].forEach(t=>S.tu[t]=1);save();
@@ -860,6 +870,7 @@ IAV.onFinish=(g,o)=>{
     S.perle+=perle;
   }else{S.lv[id]=Object.assign({s:0,done:0},prev,{plays:(prev.plays||0)});}
   S.stats.lossRun=win?0:(S.stats.lossRun||0)+1;
+  if(win)delete S.fails[id];else S.fails[id]=(S.fails[id]||0)+1;
   save();
   const nx=nextOf(l),canNext=win&&nx&&unlocked(nx);
   let h='';
@@ -874,6 +885,8 @@ IAV.onFinish=(g,o)=>{
   if(drop)h+=`<div class="ceNote">Tre stelle! Ricevi un aiuto: <b>${BOOST[drop].n}</b></div>`;
   for(const n of note)h+=`<div class="ceNote">${n}</div>`;
   const canUp=!win&&S.stats.lossRun>=2&&Object.keys(UN).some(upCan);
+  const socL=!win?socLevel(id):0;
+  if(socL)h+=`<div class="ceNote">Hai perso ${S.fails[id]} volte di fila: ti offro un <b>soccorso</b>, le tue unità partono con ${SOC[socL].t} (solo nella prossima partita).</div>`;
   if(canUp)h+=`<div class="ceNote">Hai <b>${S.perle}</b> perle e delle unità si possono ancora potenziare: con truppe più forti i nemici fanno meno paura.</div>`;
   h+=`<div class="ceBtns"></div>`;box.innerHTML=h;
   S.tu=S.tu||{};{const nw=unlockedU.filter(t=>!S.tu[t]);if(nw.length){nw.forEach(t=>S.tu[t]=1);S.tu.pend=(S.tu.pend||[]).concat(nw);save();for(const t of nw)box.querySelector('.ceBtns').insertAdjacentHTML('beforebegin',`<div class="ceNote">Alla prossima partita proverai <b>${UT[t].n}</b> su un campo di prova.</div>`)}}
@@ -885,7 +898,8 @@ IAV.onFinish=(g,o)=>{
   if(canUp)add('Vai ai potenziamenti',false,()=>{$('ovEnd').hidden=true;openCamp('arsenal')});
   if(!win&&ADS.on()&&l.id!=='1-1'){const v=el('button','cmBtn','▶ Riprova con un\u2019unità in più (video)');v.type='button';
     v.onclick=()=>ADS.rewarded('unità in più',ok=>{if(!ok)return;$('ovEnd').hidden=true;startLevel(l,undefined,[extraU(l)])});bs.appendChild(v)}
-  add(win?'Rigioca il livello':'Riprova',!!canNext||canUp,()=>{$('ovEnd').hidden=true;startLevel(l)});
+  if(socL)add('Riprova con il soccorso',false,()=>{$('ovEnd').hidden=true;startLevel(l,undefined,null,true)});
+  add(win?'Rigioca il livello':'Riprova',!!canNext||canUp||!!socL,()=>{$('ovEnd').hidden=true;startLevel(l)});
   add('Torna alla mappa',true,()=>{$('ovEnd').hidden=true;openCamp('map',win&&nx&&unlocked(nx)?nx.id:l.id)});
   renderAll();
 };
