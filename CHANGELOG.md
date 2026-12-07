@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v144 (v0.14.4) — 8 dic 2026 · Musica dei mondi e dei boss
+- La musica di ogni mondo suona sulla mappa e nei livelli, con dissolvenza
+- Nuovo tema dei boss (strumenti/audio/boss_theme.py → assets/musica/boss.mp3)
+- Il volume scende con gli effetti del meteo; la musica della storia mette in pausa quella di gioco
+
 ## v143 (v0.14.3) — 8 dic 2026 · Soccorso dopo le sconfitte
 - Dopo 3 sconfitte di fila nello stesso livello: soccorso gratis (+2 vita), dopo 5 (+3 vita e +1 attacco)
 - Si attiva dalla scheda del livello o dal pulsante dopo la sconfitta; vale per una partita
