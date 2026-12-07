@@ -246,8 +246,9 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 .dmBar{height:9px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden;margin-top:4px}
 .dmBar i{display:block;height:100%;background:linear-gradient(#ffe08a,#f0a826);border-radius:5px}
 .cd{font-weight:800;color:#ffe08a}
-/* v139 titoli ben distinguibili: oro caldo con contorno scuro, sottolineati da un filetto */
-.cmP h3,.upCard h3{color:#ffd45a;font-size:22px;letter-spacing:.2px;margin:0 0 6px;padding-bottom:5px;border-bottom:2px solid rgba(255,224,138,.4);-webkit-text-stroke:.6px rgba(70,38,0,.55);paint-order:stroke fill;text-shadow:0 2px 0 rgba(86,48,4,.75),0 3px 6px rgba(8,40,54,.6)}
+/* v139 titoli ben distinguibili: oro caldo con ombra scura, sottolineati da un filetto (v140: niente contorno del testo, pannelli con fondo pieno) */
+.cmP h3,.upCard h3{color:#ffd45a;font-size:22px;letter-spacing:.2px;margin:0 0 6px;padding-bottom:5px;border-bottom:2px solid rgba(255,224,138,.4);text-shadow:-1px -1px 0 rgba(86,48,4,.8),1px -1px 0 rgba(86,48,4,.8),-1px 1px 0 rgba(86,48,4,.8),0 2px 0 rgba(86,48,4,.85),0 3px 6px rgba(8,40,54,.6)}
+.cmP::before{background:#29b6f2;border-radius:22px;opacity:1}
 .cmSeason h3{font-size:24px}.cmS2 h3{font-size:26px}.cmWH h3{font-size:22px}.cmRosa h3{font-size:20px}
 .cmP h3 svg{stroke:#ffd45a}
 .dmT b{color:#fff;font-weight:800}

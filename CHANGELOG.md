@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v140 — 7 dic 2026 · Pannelli più vivi
+- Pannelli del menu con fondo azzurro pieno (colori vivi come prima)
+- Titoli in oro senza contorno del testo, solo ombra scura
+
 ## v139 — 7 dic 2026 · Titoli più leggibili
 - Titoli dei pannelli in oro con contorno scuro e filetto sotto, distinti dal testo bianco
 - Titoli più grandi in Sfide, Campagna e Arsenale
