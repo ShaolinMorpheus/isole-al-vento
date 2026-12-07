@@ -4,6 +4,14 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v137 — 7 dic 2026 · Primo avvio migliorato
+- Ordine del primo livello: storia → campo di prova breve (10 passi) → livello
+- Suggerimenti guidati una tantum: livello 1-2 (monete, Recluta, Annulla, meteo, legenda, rinforzi) e livello 3-1 (vulcano, cenere, lava)
+- Livelli 1-1, 1-2, 1-3: nessuna scelta di difficoltà (si gioca a Medio)
+- Prima vittoria: pulsante «Potenzia le tue unità» che apre l'Arsenale con una guida (pulsante lampeggiante, spiegazione di perle e livelli)
+- Menu: nascosta la voce «Gioca contro il computer» (disabilitata)
+- Simulazione dei livelli 1-1…1-8 per un giocatore senza potenziamenti: tutti facili, 1-6 (messaggero) il più duro
+
 ## v136 — 7 dic 2026 · Tutorial più breve
 - Primo avvio: campo di prova di 10 passi (muovere, attaccare, fine turno) invece di 21; meteo, monete, rinforzi e vulcano si imparano giocando
 - La guida completa (21 passi) resta dal pulsante Tutorial nel menu

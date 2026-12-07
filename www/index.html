@@ -438,7 +438,7 @@ setTimeout(finish,25000);
     <p>Due isole, un solo cielo. Il meteo cambia ogni turno e cambia le regole.</p>
     <button class="btn" id="bCamp" type="button" aria-label="Campagna"><span class="cb">Campagna</span><span class="cs" id="campSub"></span><i class="cbd" id="campBadge" hidden>1</i></button>
     <button class="btn alt" id="bShare" type="button" style="min-height:44px">Invita un amico</button>
-    <details class="dt" id="dtQuick" style="opacity:.8"><summary onclick="event.preventDefault()" style="cursor:default;pointer-events:none"><span style="display:flex;flex-direction:column;gap:2px;line-height:1.1">Gioca contro il computer<b class="qoff2">⛔ DISABILITATO PER IL MOMENTO</b></span></summary>
+    <details class="dt" id="dtQuick" hidden style="display:none"><summary onclick="event.preventDefault()" style="cursor:default;pointer-events:none"><span style="display:flex;flex-direction:column;gap:2px;line-height:1.1">Gioca contro il computer<b class="qoff2">⛔ DISABILITATO PER IL MOMENTO</b></span></summary>
       <div class="qbox" hidden>
     <div class="seg" id="seg" inert style="opacity:.5;filter:grayscale(.6)" role="group" aria-label="Livello del computer"></div>
     <p class="st" id="stats"></p>
@@ -1424,6 +1424,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:137,d:'7 dic 2026',t:'Primo avvio migliorato',n:['Prima la storia, poi il campo di prova breve, poi il livello','Spiegazioni al momento giusto: monete, reclutamento, annulla e meteo nel livello 1-2; vulcano e cenere nel 3-1','Primi livelli (1-1, 1-2, 1-3) senza scelta della difficoltà','Dopo la prima vittoria: pulsante «Potenzia le tue unità» e guida dell\u2019Arsenale','Tolta la voce «Gioca contro il computer» disabilitata']},
 {v:136,d:'7 dic 2026',t:'Tutorial più breve',n:['Il primo livello parte con un campo di prova di 10 passi invece di 21: solo muovere, attaccare e finire il turno','La guida completa resta nel menu, alla voce Tutorial']},
 {v:135,d:'7 dic 2026',t:'Il drago fa da solo',n:['Il drago non accompagna più i boss: tolto dal Signore dei Venti (10-10) e il suo fuoco dal Re del Vulcano (3-8)','Il drago resta solo nei livelli suoi (3-3, 3-4, 7-7, 10-8)']},
 {v:134,d:'7 dic 2026',t:'Pedine boss',n:['12 pedine boss uniche, una per ogni boss della campagna, disegnate da Muse']},
@@ -2408,7 +2409,7 @@ function introSteps(full){
   ];
   if(full)return all;
   // versione breve (primo livello): solo l'essenziale. Meteo, monete, rinforzi e vulcano si imparano giocando; la guida completa resta nel pulsante «Tutorial» del menu
-  const fine=cap(0,'Ottimo, hai capito l’essenziale! Il resto (meteo, monete, vulcano) lo scopri giocando, e la guida completa è sempre nel menu, alla voce «Tutorial». Buona fortuna!',{last:1});
+  const fine=cap(0,'Ottimo, hai capito l’essenziale! Monete, reclutamento, meteo e vulcano te li spiego nei prossimi livelli, proprio quando servono. La guida completa è sempre nel menu, alla voce «Tutorial». Buona fortuna!',{last:1});
   return [0,1,2,3,4,5,6,7,16].map(i=>all[i]).concat([fine]);
 }
 const UNIT_TRY={
@@ -4357,6 +4358,27 @@ function rewindTurn(){
   g=JSON.parse(TSNAP);g.ev=[];g.fx=[];g.trail=[];sel=null;inspect=null;tinfo=null;busy=false;useBoard(g);size();camFit();
   refreshUI();saveGame();toast('Turno annullato: si riparte da qui',1800);return true;
 }
+/* Spiegazioni guidate: compaiono una volta sola, nel primo livello in cui la cosa serve davvero. */
+const HINTS={
+  '1-2':()=>[
+    {t:'Da questo livello puoi reclutare. Qui sono le tue monete: ne ricevi ogni round, e più ne hai più unità puoi chiamare.',dom:'coins'},
+    {t:'«Recluta» apre la lista delle unità: accanto a ognuna c’è il costo in monete. L’unità nuova appare sulla tua base e agisce dal turno dopo.',dom:'bRec'},
+    {t:'Hai cambiato idea? «Annulla» riporta l’unità dov’era, finché non attacca.',dom:'bUndo',dock:'top'},
+    {t:'In alto a sinistra: il meteo di questo round e, sotto, quello del round dopo («Poi»). Il vento spinge le unità, la pioggia rallenta e indebolisce chi tira da lontano, la nebbia nasconde, il gelo apre i laghi.',dom:'wbox'},
+    {t:'Tocca la «i» quando vuoi rileggere meteo, terreno e simboli: è la legenda, sempre a portata di mano. Ogni 3 round riceverai anche un rinforzo gratuito.',dom:'bWi',last:1}
+  ],
+  '3-1':()=>{const vc=()=>{const r=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(tileAt(g,x,y)==='V')r.push({x,y});return r};return [
+    {t:'Il VULCANO (cerchiato) erutta ogni pochi round: ferisce chi gli sta vicino (−3 a 1 casella, −1 a 2). Le caselle rosse mostrano il pericolo: stai lontano il round dell’eruzione.',tiles:vc},
+    {t:'Dopo l’eruzione il prato attorno diventa CENERE: costa 2 passi e scotta (−1) per un round. La lava arancione toglie 1 vita a fine round a chi ci resta sopra.',last:1}
+  ]}
+};
+function levelHints(def){
+  try{
+    const id=def&&def.id;if(!id||!HINTS[id]||LS.get('isole-hint-'+id)||!g.camp)return;
+    const gg=g;LS.set('isole-hint-'+id,'1');
+    setTimeout(()=>{if(g===gg&&started&&!tut&&gg.over===null&&$('ovStart').hidden&&$('ovEnd').hidden)tutStart(HINTS[id](),null)},1300);
+  }catch(e){}
+}
 function startLevel(def,opt){
   TSNAP=null;
   $('ovStart').hidden=true;$('ovEnd').hidden=true;$('ovRec').hidden=true;$('ovRf').hidden=true;$('ovPause').hidden=true;
@@ -4369,7 +4391,7 @@ function startLevel(def,opt){
   cv.setAttribute('aria-label','Campo di gioco, '+W+' colonne per '+H+' righe. Pizzica per ingrandire, trascina per spostarti.');
   size();camFit();saveGame();turnSnap(g);
   setTimeout(()=>weatherCue(true),700);
-  refreshUI();toast((def.name||'Livello')+' · '+wName(wNow(g))+' · tocca a te',2200);
+  refreshUI();toast((def.name||'Livello')+' · '+wName(wNow(g))+' · tocca a te',2200);levelHints(def);
 }
 function useBoostUI(k){
   if(!canPlay())return {ok:false,msg:'Aspetta il tuo turno.'};
@@ -4799,6 +4821,7 @@ function nameTag(u,x,hy,hw){
       try{
         var m=/^(\d+)-1$/.exec(def&&def.id||''),w=m&&+m[1],seen=false;
         try{seen=localStorage.getItem('isole-story-'+w)==='1'}catch(e){}
+        if(window.__noStory){window.__noStory=0;return orig.apply(this,arguments)}
         if(m&&STORY[w]&&!ov){var self=this,a=arguments;window.StoryW1(w,function(){orig.apply(self,a)});return}
       }catch(e){}
       return orig.apply(this,arguments);

@@ -305,14 +305,14 @@ function openSheet(l){
   const sv=IAV.saveInfo(),same=sv&&sv.id===l.id;
   const wx=[...new Set((l.weather&&l.weather.pool)||['sereno','vento','pioggia','nebbia','gelo'])];
   const en=(l.e||[]).length,wv=(l.waves||[]).reduce((a,w)=>a+w.u.length,0);
-  const d=S.diff,best=dOf(rec),mult=DF.mult[d];
+  const d=S.diff,best=dOf(rec),mult=DF.mult[d],hideD=l.world===1&&l.n<=3; // primi livelli: niente scelta difficoltà, si gioca a Medio
   const card=el('div','card menu shCard');
   const starRows=[['Vinci il livello']].concat((l.stars||[]).map(x=>[x.txt])).map((x,i)=>`<div class="shStar${i<rec.s?'':' off'}">${star(i<rec.s)}<span>${x[0]}</span></div>`).join('');
   card.innerHTML=`<div class="shHead"><div class="shNum${boss?' boss':''}">${l.id}</div><div class="shTt"><h2>${l.name}</h2><small>Mondo ${W.id} · ${W.name}</small></div><button type="button" class="shClose" id="shX" aria-label="Chiudi">×</button></div>
   <div class="sc shBody">
   <p class="shDesc">${l.desc}</p>
   ${shQuote(l,boss)}
-  <div class="shDiff" role="group" aria-label="Difficoltà">${[0,1,2].map(i=>`<button type="button" class="shD" data-d="${i}" aria-pressed="${i===d}">${DN[i]}</button>`).join('')}<button type="button" class="shD lock" id="shIns" aria-disabled="true" aria-label="Insane, bloccata">${lockI}${DN[3]}</button></div>
+  ${hideD?'':`<div class="shDiff" role="group" aria-label="Difficoltà">${[0,1,2].map(i=>`<button type="button" class="shD" data-d="${i}" aria-pressed="${i===d}">${DN[i]}</button>`).join('')}<button type="button" class="shD lock" id="shIns" aria-disabled="true" aria-label="Insane, bloccata">${lockI}${DN[3]}</button></div>`}
   <div class="shMid"><canvas class="shMap" id="shMap"></canvas><div class="shSide"><div class="shGoalT">${ico('flag').replace('<svg','<svg style="width:18px;height:18px;flex:none"')}<b>${g[0]}</b></div><div class="shStars">${starRows}</div></div></div>
   <div class="shNote">${g[1]} Limite: ${l.rounds} round · campo ${l.map[0].length}×${l.map.length}.</div>
   <div class="shChips"><span class="shChip">${en?en+' nemici':'Solo ondate'}${en&&wv?' + '+wv+' a ondate':wv?' · '+wv+' unità':''}</span>${best>=0?`<span class="shChip ok">✓ Vinto in ${DN[best]}</span>`:''}${wx.map(t=>`<span class="shChip" title="${WXN[t]}">${wxIcon(t)}${WXN[t]}</span>`).join('')}</div>
@@ -330,7 +330,7 @@ function openSheet(l){
     v.onclick=()=>ADS.rewarded('unità in più',ok=>{if(!ok)return;xtra=[extraU(l)];v.disabled=true;v.textContent='✓ Unità in più pronta: parte con te'});
     card.querySelector('.shBody').appendChild(v)}
   card.querySelectorAll('.shD[data-d]').forEach(b=>{b.onclick=()=>{S.diff=+b.dataset.d;save();openSheet(l)}});
-  card.querySelector('#shIns').onclick=()=>note('Insane è bloccata: arriverà più avanti.',1900);
+  const insb=card.querySelector('#shIns');if(insb)insb.onclick=()=>note('Insane è bloccata: arriverà più avanti.',1900);
   const r=card.querySelector('#shRes');if(r)r.onclick=()=>{sheet.hidden=true;root.hidden=true;IAV.resume()};
 }
 let RW=0;
@@ -341,7 +341,8 @@ function startLevel(l,d,extra){
   S.tu=S.tu||{};
   if(l.id==='1-1'&&!S.tu.intro&&IAV.practiceIntro){ // primo livello: prima il campo di prova guidato su tutte le truppe
     S.tu.intro=1;['G','A','E'].forEach(t=>S.tu[t]=1);save();
-    IAV.practiceIntro(go);
+    const prova=()=>{window.__noStory=1;IAV.practiceIntro(go)}; // prima la storia, poi il campo di prova, poi il livello
+    if(window.StoryW1)window.StoryW1(1,prova);else prova();
     return;
   }
   const pend=(S.tu.pend||[]).filter(t=>IAV.practiceUnit);
@@ -372,7 +373,19 @@ function askUpgrade(t){
     `<div class="ceBtns"><button type="button" class="cmBtn" id="upYes">${pearl.replace('<svg','<svg style="width:18px;height:18px"')}${UPC[k]} · Potenzia</button><button type="button" class="cmBtn alt" id="upNo">Annulla</button></div></div>`;
   o.hidden=false;
   $('upNo').onclick=()=>{o.hidden=true};
-  $('upYes').onclick=()=>{o.hidden=true;if(!upCan(t))return;S.perle-=UPC[k];S.up[t]=k+1;S.stats.upg=upgCount();save();IAV.sfx('recruit');note(T.n+' potenziato',1400);renderAll()};
+  $('upYes').onclick=()=>{o.hidden=true;if(!upCan(t))return;S.perle-=UPC[k];S.up[t]=k+1;if(S.tu&&S.tu.ars===1)S.tu.ars=2;S.stats.upg=upgCount();save();IAV.sfx('recruit');note(T.n+' potenziato',1400);renderAll()};
+}
+/* Guida alla prima visita dell'Arsenale (dopo la prima vittoria): dice dove premere e cosa fa */
+function coachArs(b){
+  const old=root.querySelector('.coach');if(old)old.remove();
+  if(S.tu&&S.tu.ars===1&&tab==='arsenal'){
+    const bt=[...b.querySelectorAll('.arRow:not(.arLock) button.cmBtn:not([disabled])')][0];
+    if(bt){bt.classList.add('coachRing');setTimeout(()=>{try{bt.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}},250)}
+    const c=el('div','coach');
+    c.innerHTML='<b>L’Arsenale: qui diventi più forte</b><span>Le perle (la moneta azzurra in alto) le guadagni vincendo i livelli. Sotto ogni unità c’è un pulsante con il prezzo: toccalo per potenziarla, +1 vita o +1 attacco. Ogni potenziamento costa un po’ di più, e il livello massimo sale man mano che avanzi nella campagna. <u>Prova ora</u> con il pulsante che lampeggia.</span><button type="button" class="cmBtn alt">Ho capito</button>';
+    c.querySelector('button').onclick=()=>{S.tu.ars=2;save();c.remove();b.querySelectorAll('.coachRing').forEach(x=>x.classList.remove('coachRing'))};
+    root.appendChild(c);
+  }
 }
 function renderArsenal(b){
   const bx=el('div','cmP');bx.innerHTML='<h3>Scorte di aiuti</h3><p>Li usi durante un livello con il tasto a sinistra, sotto il menu. Ognuno una volta per livello.</p>';
@@ -393,6 +406,7 @@ function renderArsenal(b){
       bt.onclick=()=>askUpgrade(t);row.appendChild(bt)}
     b.appendChild(row);
   }
+  coachArs(b);
 }
 
 /* ------------------------------------------------ Imprese (obiettivi con ricompensa) */
@@ -717,6 +731,8 @@ IAV.onFinish=(g,o)=>{
   S.tu=S.tu||{};{const nw=unlockedU.filter(t=>!S.tu[t]);if(nw.length){nw.forEach(t=>S.tu[t]=1);S.tu.pend=(S.tu.pend||[]).concat(nw);save();for(const t of nw)box.querySelector('.ceBtns').insertAdjacentHTML('beforebegin',`<div class="ceNote">Alla prossima partita proverai <b>${UT[t].n}</b> su un campo di prova.</div>`)}}
   const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=()=>adGate(fn);bs.appendChild(b);return b};
   if(win&&ADS.on()&&perle>0){let dbl=add('▶ Raddoppia le perle (video)',true,()=>ADS.rewarded('perle doppie',ok=>{if(!ok)return;S.perle+=perle;save();dbl.disabled=true;dbl.textContent='Perle raddoppiate!';box.querySelector('.ceRew').innerHTML=pearl+'+'+perle*2;setTop()}))}
+  S.tu=S.tu||{};
+  if(win&&!S.tu.ars&&Object.keys(UN).some(upCan))add('Potenzia le tue unità',false,()=>{S.tu.ars=1;save();$('ovEnd').hidden=true;openCamp('arsenal')});
   if(canNext)add('Prossimo livello',false,()=>{$('ovEnd').hidden=true;startLevel(nx)});
   if(canUp)add('Vai ai potenziamenti',false,()=>{$('ovEnd').hidden=true;openCamp('arsenal')});
   if(!win&&ADS.on()&&l.id!=='1-1'){const v=el('button','cmBtn','▶ Riprova con un\u2019unità in più (video)');v.type='button';
