@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v136 — 7 dic 2026 · Tutorial più breve
+- Primo avvio: campo di prova di 10 passi (muovere, attaccare, fine turno) invece di 21; meteo, monete, rinforzi e vulcano si imparano giocando
+- La guida completa (21 passi) resta dal pulsante Tutorial nel menu
+
 ## v135 — 7 dic 2026 · Il drago fa da solo
 - Niente drago insieme ai boss: tolto dal 10-10 (Signore dei Venti) e le strisce di fuoco dal 3-8 (Re del Vulcano)
 - 10-8: il drago fugge verso le montagne, non più verso la fortezza del Signore dei Venti

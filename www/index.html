@@ -1424,6 +1424,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:136,d:'7 dic 2026',t:'Tutorial più breve',n:['Il primo livello parte con un campo di prova di 10 passi invece di 21: solo muovere, attaccare e finire il turno','La guida completa resta nel menu, alla voce Tutorial']},
 {v:135,d:'7 dic 2026',t:'Il drago fa da solo',n:['Il drago non accompagna più i boss: tolto dal Signore dei Venti (10-10) e il suo fuoco dal Re del Vulcano (3-8)','Il drago resta solo nei livelli suoi (3-3, 3-4, 7-7, 10-8)']},
 {v:134,d:'7 dic 2026',t:'Pedine boss',n:['12 pedine boss uniche, una per ogni boss della campagna, disegnate da Muse']},
 {v:133,d:'7 dic 2026',t:'Targhette e lanciere',n:['Targhetta col nome sopra boss, protetti, prigionieri e drago: ora si capisce chi è il bersaglio della missione','Lanciere un po\u2019 più grande, come le altre pedine']},
@@ -2380,10 +2381,10 @@ function practice(types,steps,done,opt){
   size();camFit();refreshUI();
   tutStart(steps,()=>{started=false;done&&done()});
 }
-function introSteps(){
+function introSteps(full){
   const cap=(t,txt,x)=>Object.assign({t:txt},x||{});
-  return [
-    cap(0,'Benvenuto! Questo è un campo di prova: qui puoi provare tutto senza perdere niente. Ti spiego ogni cosa e ti faccio provare; tocca «Avanti» per proseguire.'),
+  const all=[
+    cap(0,'Benvenuto! Questo è un campo di prova: qui puoi provare senza perdere niente. Ti mostro le basi in un minuto; tocca «Avanti» per proseguire.'),
     cap(0,'Questi sono i tuoi tre personaggi (riquadro dorato): Guerriero, Arciere ed Esploratore. Le tue unità sono quelle color oro.',{tiles:mine}),
     cap(0,'Questo è un nemico: ha i colori blu. Il computer ha unità come le tue e le muove quando finisci il turno.',{tiles:()=>g.units.filter(u=>u.o===1).map(u=>({x:u.x,y:u.y}))}),
     cap(0,'Le due caselle cerchiate sono le stazioni meteo. Nella campagna molti livelli si vincono tenendole entrambe per alcuni round; ognuna ti dà anche +1 moneta a ogni round.',{tiles:()=>[...STATIONS]}),
@@ -2405,6 +2406,10 @@ function introSteps(){
     cap(0,'Ora gioca tu! Sono arrivati altri due nemici: sconfiggili tutti. Muovi, attacca e tocca «Fine turno» quando hai finito (il vulcano può dare una mano). Quando vuoi, «Salta passo».',{inter:1,setup:()=>{g.units.push(mkUnit(g,'A',1,4,2,{mode:'guard',wake:1,anchor:[4,2]}),mkUnit(g,'E',1,1,3,{mode:'guard',wake:1,anchor:[1,3]}));refreshUI()},tiles:()=>g.units.filter(u=>u.o===1).map(u=>({x:u.x,y:u.y})),done:()=>!g.units.some(u=>u.o===1)}),
     cap(0,'Hai visto tutto! Nella campagna nuovi personaggi si sbloccheranno strada facendo: ognuno avrà il suo breve campo di prova. Buona fortuna!',{last:1})
   ];
+  if(full)return all;
+  // versione breve (primo livello): solo l'essenziale. Meteo, monete, rinforzi e vulcano si imparano giocando; la guida completa resta nel pulsante «Tutorial» del menu
+  const fine=cap(0,'Ottimo, hai capito l’essenziale! Il resto (meteo, monete, vulcano) lo scopri giocando, e la guida completa è sempre nel menu, alla voce «Tutorial». Buona fortuna!',{last:1});
+  return [0,1,2,3,4,5,6,7,16].map(i=>all[i]).concat([fine]);
 }
 const UNIT_TRY={
   G:'Muovilo accanto al nemico e attaccalo: contrattaccherà.',
@@ -2431,7 +2436,7 @@ function unitSteps(t){
   st.push({t:'Ottimo! Ora conosci '+u.n+'. Puoi usarlo quando vuoi dall’Arsenale della campagna.',last:1});
   return st;
 }
-function practiceIntro(done){practice(['G','A','E'],introSteps(),done)}
+function practiceIntro(done,full){practice(['G','A','E'],introSteps(full),done)}
 function practiceUnit(t,done){
   const ex=(t==='H'||t==='R')?['G']:[];
   practice([t].concat(ex),unitSteps(t),done,{hurt:t==='H'?'G':null,coins:0});
@@ -4397,7 +4402,7 @@ function musLabel(){$('bMus').textContent='Musica: '+(MUS?'accesa':'spenta')}
 musLabel();
 function sndLabel(){$('bSnd').textContent='Suoni: '+(SND?'accesi':'spenti')}
 sndLabel();contButton();
-$('bTut').onclick=()=>practiceIntro(()=>{started=false;$('ovStart').hidden=false;contButton()});
+$('bTut').onclick=()=>practiceIntro(()=>{started=false;$('ovStart').hidden=false;contButton()},true);
 $('bG3').onclick=()=>{G3=!G3;LS.set('isole-g3',G3?'1':'0');g3Label()};
 const LOOKN=['a caselle separate','continuo','continuo + linee sottili','continuo + sfumature','continuo e variato','tutt’uno (sfumato)','caselle separate su prato unico','zone di Muse (nuovo, senza altezze)'];
 $('bLook').onclick=()=>{LOOK=(LOOK+1)%8;LS.set('isole-look',String(LOOK));lookLabel()};
