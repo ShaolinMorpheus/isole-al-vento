@@ -148,6 +148,11 @@ body.gpui .btn:not(.alt){border-image:url(assets/interfaccia/ui_bottone_oro_norm
 body.gpui .btn:not(.alt):active{border-image-source:url(assets/interfaccia/ui_bottone_oro_premuto.webp)}
 body.gpui .btn:not(.alt)[disabled]{border-image-source:url(assets/interfaccia/ui_bottone_oro_disattivo.webp);opacity:1}
 body.gpui .btn.pulse:not(.alt){animation:plg 1.3s ease-in-out infinite}
+#bRec{position:relative}
+#bRec.rdy{animation:recGlow 1.1s ease-in-out infinite;z-index:3}
+#bRec.rdy::after{content:'+';position:absolute;right:-6px;top:-8px;width:21px;height:21px;border-radius:50%;background:#ffd24a;color:#4a2f06;font:800 17px/19px var(--body,sans-serif);text-align:center;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.45);pointer-events:none}
+@keyframes recGlow{0%,100%{transform:scale(1);filter:drop-shadow(0 0 3px rgba(255,214,90,.55))}50%{transform:scale(1.07);filter:drop-shadow(0 0 13px rgba(255,214,90,1)) drop-shadow(0 0 4px #fff3b0) brightness(1.12)}}
+@media (prefers-reduced-motion:reduce){#bRec.rdy{animation:none;filter:drop-shadow(0 0 10px rgba(255,214,90,1))}}
 @keyframes plg{0%,100%{filter:drop-shadow(0 0 0 rgba(255,226,130,0))}50%{filter:drop-shadow(0 0 7px rgba(255,226,130,.95)) drop-shadow(0 0 14px rgba(255,200,80,.55)) brightness(1.07) saturate(1.08)}}
 body.gpui #zoomBox button{background:url(assets/interfaccia/ui_zoom_normale.webp) center/100% 100% no-repeat;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 body.gpui #zoomBox button:active{background-image:url(assets/interfaccia/ui_zoom_premuto.webp)}
@@ -450,7 +455,7 @@ setTimeout(finish,25000);
     <button class="btn alt" id="bTut" type="button" style="min-height:44px" aria-label="Tutorial"><img class="tx" src="assets/menu/menu_t_tutorial.png" alt="" style="width:140px;transform:translateY(-2px)"></button>
     <details class="dt"><summary aria-label="Come si gioca"><img class="tx" src="assets/menu/menu_t_comesigioca.png" alt="" style="width:233px;height:40px;margin-left:-66px"></summary>
       <ul>
-      <li>Vinci tenendo entrambe le stazioni meteo per 3 round di fila, o eliminando tutte le unità nemiche.</li>
+      <li>Vinci stando con una tua pedina SOPRA ciascuna delle due stazioni meteo per 3 round di fila (non basta difenderle), o eliminando tutte le unità nemiche.</li>
       <li>Ogni turno muovi e attacca con le tue unità, poi tocca Fine turno. Chi muove per primo si alterna a ogni round.</li>
       <li>Il meteo del round dopo è annunciato in alto. Col vento, i cerchi tratteggiati mostrano dove finiranno le unità.</li>
       <li>Ogni 3 round arriva un rinforzo gratuito: scegli una di due unità, la stessa offerta per te e per il computer. Con la base libera puoi anche reclutare spendendo monete (non nel livello Facile): Guerriero, Lanciere, Arciere, Balestriere, Esploratore, Cavaliere, Sciamano (spinge i nemici), Guaritore (cura i vicini) e Alfiere (dà 1 passo in più ai vicini).</li>
@@ -1425,6 +1430,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:142,d:'7 dic 2026',t:'Recluta e stazioni più chiari',n:['Tasto «Recluta» luminoso e pulsante con un «+» ogni volta che puoi reclutare','Spiegazione di Recluta più chiara al livello 1-2 (rivista da tutti)','Stazioni meteo: serve una pedina SOPRA, non basta difenderle. Spiegato nel tutorial, nell\'obiettivo e al livello 1-3','Freccia dorata che pulsa sulle stazioni ancora libere nei primi due mondi']},
 {v:141,d:'7 dic 2026',t:'Più sensazioni',n:['Piccolo blocco sul colpo che uccide e sui colpi in mischia, per farli sentire','Boss sconfitto: blocco lungo, onde d\'oro, scintille, scossa, suono grave con accordo e vibrazione','Fine livello: un suono per ogni stella e perle che salgono con un ticchettio','Tintinnio di perle nel ritiro di regali, missioni e imprese','Vibrazione di vittoria e di sconfitta']},
 {v:140,d:'7 dic 2026',t:'Pannelli più vivi',n:['Pannelli del menu con fondo azzurro pieno, colori vivi come prima','Titoli in oro senza contorno del testo, solo ombra scura']},
 {v:139,d:'7 dic 2026',t:'Titoli più leggibili',n:['Titoli dei pannelli in oro con contorno scuro e filetto, ben distinti dal testo bianco','Nomi dei punti importanti (regalo, missioni, mondi, potenziamenti) più grandi e in evidenza']},
@@ -2251,7 +2257,7 @@ function goalInfo(g){
   }
   if(G.t==='carry'){const h=g.item&&g.item.held;return {a:'Porta il Cristallo della Tempesta alla tua base',b:h?'Lo stai portando: torna alla base':'Recuperalo sulla riva nemica'}}
   if(G.t==='boss'){const b=g.units.find(u=>u.id===g.bossId);return {a:'Sconfiggi '+(g.bossName||'il boss'),b:b?b.hp+'/'+mhp(b)+' vita':'sconfitto'}}
-  return {a:'Tieni le stazioni per '+HOLD+' round',b:(g.hold?g.hold[0]:0)+'/'+HOLD};
+  return {a:'Una pedina su ogni stazione per '+HOLD+' round',b:(g.hold?g.hold[0]:0)+'/'+HOLD};
 }
 function renderGoal(){
   const gb=$('goalBar');if(!gb)return;
@@ -2309,6 +2315,7 @@ function renderBtns(){
   {const ba=$('bAid');if(ba){ba.hidden=!(g.camp&&started&&g.over===null);const n=window.IAV&&IAV.boostCount?IAV.boostCount():0;$('aidN').textContent=n;$('aidN').hidden=!n;ba.classList.toggle('rdy',!!n&&g.turn===0&&!busy&&g.over===null&&started)}}
   const pl=g.turn===0&&!busy&&g.over===null&&started;
   {const tt=tameTarget(),bt=$('bTame');bt.hidden=!tt;bt.classList.toggle('pulse',!!tt&&!tameSeen());if(tt&&!tameSeen()&&!bt._hint){bt._hint=1;toast('Questa creatura è quasi sconfitta: tocca «Doma» per averla dalla tua parte',3600)}}
+  {const br=$('bRec'),can=pl&&!tut&&!norec(g)&&['G','L','A','B','E','K','W','H','R'].filter(t=>!g.allow||g.allow.includes(t)).some(t=>!canRecruit(g,0,t));br.classList.toggle('rdy',!!can)}
   $('bRec').hidden=norec(g);$('coins').hidden=norec(g);$('bEnd').disabled=!pl;$('bRec').disabled=!pl;$('bUndo').disabled=!(canUndo()||canUndoRec());
 }
 const CRI={a:new Image(),p:new Image()};CRI.a.src='assets/cristallo/a_terra.webp';CRI.p.src='assets/cristallo/portato.webp';
@@ -2414,7 +2421,7 @@ function introSteps(full){
     cap(0,'Benvenuto! Questo è un campo di prova: qui puoi provare senza perdere niente. Ti mostro le basi in un minuto; tocca «Avanti» per proseguire.'),
     cap(0,'Questi sono i tuoi tre personaggi (riquadro dorato): Guerriero, Arciere ed Esploratore. Le tue unità sono quelle color oro.',{tiles:mine}),
     cap(0,'Questo è un nemico: ha i colori blu. Il computer ha unità come le tue e le muove quando finisci il turno.',{tiles:()=>g.units.filter(u=>u.o===1).map(u=>({x:u.x,y:u.y}))}),
-    cap(0,'Le due caselle cerchiate sono le stazioni meteo. Nella campagna molti livelli si vincono tenendole entrambe per alcuni round; ognuna ti dà anche +1 moneta a ogni round.',{tiles:()=>[...STATIONS]}),
+    cap(0,'Le due caselle cerchiate sono le stazioni meteo. Per conquistarle devi PORTARCI SOPRA una tua pedina e restarci: non basta difenderle. Servono due pedine, una per stazione, per alcuni round di fila. Ognuna ti dà anche +1 moneta a ogni round.',{tiles:()=>[...STATIONS]}),
     cap(0,'GUERRIERO: è la prima linea. 10 vita, attacco 4, 2 passi, colpisce solo da vicino e contrattacca chi lo attacca. Tocca il Guerriero per sceglierlo.',{inter:1,tiles:()=>[pu('G')].filter(Boolean),done:()=>!!sel&&sel.t==='G'}),
     cap(0,'Le caselle chiare sono dove può andare: tocca una per muoverlo. Un albero del bosco (cerchiato) costa 2 passi invece di 1.',{inter:1,tiles:()=>[{x:2,y:5},{x:4,y:5}],done:()=>{const u=pu('G');return !u||u.px!==undefined}}),
     cap(0,'ARCIERE: colpisce da 2 caselle di distanza (vita 6, attacco 4). Tocca l’Arciere.',{inter:1,tiles:()=>[pu('A')].filter(Boolean),done:()=>!!sel&&sel.t==='A'}),
@@ -2424,7 +2431,7 @@ function introSteps(full){
     cap(0,'In alto a sinistra: il meteo di questo round e, sotto, quello del round dopo («Poi»). Il vento spinge, la pioggia rallenta e indebolisce chi tira da lontano, la nebbia nasconde, il gelo apre i laghi.',{dom:'wbox'}),
     cap(0,'Tocca la «i» quando vuoi rileggere meteo, terreno e simboli: è la legenda sempre a portata di mano.',{dom:'bWi'}),
     cap(0,'Le monete si vedono qui: ne ricevi ogni round e più ne hai più unità puoi reclutare.',{dom:'coins'}),
-    cap(0,'«Recluta» apre la lista delle unità: accanto a ognuna c’è il costo in monete. L’unità appare sulla tua base e agisce dal turno dopo.',{dom:'bRec'}),
+    cap(0,'«Recluta» apre la lista delle unità: accanto a ognuna c’è il costo in monete. L’unità appare sulla tua base (deve essere libera) e agisce dal turno dopo. Quando puoi reclutare il tasto si illumina e pulsa con un «+».',{dom:'bRec'}),
     cap(0,'Ogni 3 round ricevi anche un rinforzo gratuito: scegli una tra due unità (uguali per te e per il computer).'),
     cap(0,'Il VULCANO (cerchiato) erutta ogni pochi round: ferisce chi gli sta vicino (−3 a 1 casella, −1 a 2). Qui erutterà a fine round 2: stai lontano!',{tiles:()=>[VOL]}),
     cap(0,'Quando hai finito di muovere, tocca «Fine turno»: poi gioca il computer. Provaci!',{inter:1,dom:'bEnd',dock:'top',done:()=>g.round>=2}),
@@ -4155,6 +4162,19 @@ function drawFrame(ts){
     if(w.t==='pioggia'){ctx.fillStyle='rgba(10,30,50,.16)';ctx.fillRect(0,0,lay.cw,lay.ch)}
   }
   if(flash>0){ctx.fillStyle='rgba(255,110,60,'+(flash*.35).toFixed(3)+')';ctx.fillRect(0,0,lay.cw,lay.ch);flash=Math.max(0,flash-dt/700)}
+  // segnale sulle stazioni ancora senza una tua pedina (livelli «stazioni» dei primi due mondi)
+  if(!REDUCE&&started&&g.over===null&&g.camp&&parseInt(g.camp.id,10)<=2&&(!g.goal||g.goal.t==='stations')&&!tut){
+    const cs2=lay.cs,tt=tick;
+    for(const st of STATIONS){
+      if(g.units.some(u=>u.o===0&&u.x===st.x&&u.y===st.y))continue;
+      const X=cx(st.x)+cs2/2,top=cy(st.y),bounce=Math.abs(Math.sin(tt*3.2))*cs2*.16,ay=top-cs2*.12-bounce,ah=cs2*.26,aw=cs2*.2;
+      ctx.save();ctx.globalAlpha=.55+.4*Math.abs(Math.sin(tt*3.2));
+      ctx.strokeStyle='#ffd24a';ctx.lineWidth=2.4;ctx.beginPath();ctx.ellipse(X,top+lay.fh*.78,cs2*(.34+.05*Math.sin(tt*3.2)),cs2*.14,0,0,6.283);ctx.stroke();
+      ctx.globalAlpha=1;ctx.fillStyle='#ffd24a';ctx.strokeStyle='#4a2f06';ctx.lineWidth=2.2;ctx.lineJoin='round';
+      ctx.beginPath();ctx.moveTo(X-aw,ay-ah);ctx.lineTo(X+aw,ay-ah);ctx.lineTo(X+aw,ay-ah*.4);ctx.lineTo(X,ay+ah*.2);ctx.lineTo(X-aw,ay-ah*.4);ctx.closePath();ctx.stroke();ctx.fill();
+      ctx.restore();
+    }
+  }
   // numeri fluttuanti
   for(const f of g.fx){
     if(f.delay>0){f.delay-=dt/1000;continue}
@@ -4400,10 +4420,14 @@ function rewindTurn(){
 const HINTS={
   '1-2':()=>[
     {t:'Da questo livello puoi reclutare. Qui sono le tue monete: ne ricevi ogni round, e più ne hai più unità puoi chiamare.',dom:'coins'},
-    {t:'«Recluta» apre la lista delle unità: accanto a ognuna c’è il costo in monete. L’unità nuova appare sulla tua base e agisce dal turno dopo.',dom:'bRec'},
+    {t:'«Recluta» apre la lista delle unità: accanto a ognuna c’è il costo in monete. L’unità nuova appare sulla tua base (che deve essere libera) e agisce dal turno dopo. Quando puoi reclutare, il tasto si illumina e pulsa con un «+».',dom:'bRec'},
     {t:'Hai cambiato idea? «Annulla» riporta l’unità dov’era, finché non attacca.',dom:'bUndo',dock:'top'},
     {t:'In alto a sinistra: il meteo di questo round e, sotto, quello del round dopo («Poi»). Il vento spinge le unità, la pioggia rallenta e indebolisce chi tira da lontano, la nebbia nasconde, il gelo apre i laghi.',dom:'wbox'},
     {t:'Tocca la «i» quando vuoi rileggere meteo, terreno e simboli: è la legenda, sempre a portata di mano. Ogni 3 round riceverai anche un rinforzo gratuito.',dom:'bWi',last:1}
+  ],
+  '1-3':()=>[
+    {t:'In questo livello vinci con le STAZIONI METEO (le due caselle cerchiate). Non basta difenderle: devi PORTARCI SOPRA le tue pedine, una per stazione, e restarci. Le stazioni senza una tua pedina hanno una freccia dorata che pulsa.',tiles:()=>[...STATIONS]},
+    {t:'In alto vedi quanti round di fila le hai tenute entrambe. Se un nemico ti spinge via o occupa una stazione, il conteggio riparte: scaccialo e riprendila. Ogni stazione occupata ti dà anche +1 moneta a round.',dom:'goalBar',last:1}
   ],
   '3-1':()=>{const vc=()=>{const r=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(tileAt(g,x,y)==='V')r.push({x,y});return r};return [
     {t:'Il VULCANO (cerchiato) erutta ogni pochi round: ferisce chi gli sta vicino (−3 a 1 casella, −1 a 2). Le caselle rosse mostrano il pericolo: stai lontano il round dell’eruzione.',tiles:vc},
@@ -4412,8 +4436,8 @@ const HINTS={
 };
 function levelHints(def){
   try{
-    const id=def&&def.id;if(!id||!HINTS[id]||LS.get('isole-hint-'+id)||!g.camp)return;
-    const gg=g;LS.set('isole-hint-'+id,'1');
+    const id=def&&def.id;if(!id||!HINTS[id]||LS.get('isole-hint2-'+id)||!g.camp)return;
+    const gg=g;LS.set('isole-hint2-'+id,'1');
     setTimeout(()=>{if(g===gg&&started&&!tut&&gg.over===null&&$('ovStart').hidden&&$('ovEnd').hidden)tutStart(HINTS[id](),null)},1300);
   }catch(e){}
 }

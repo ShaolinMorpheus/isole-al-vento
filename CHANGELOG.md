@@ -4,6 +4,12 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v142 (v0.14.2) — 7 dic 2026 · Recluta e stazioni più chiari
+- Tasto Recluta luminoso e pulsante con «+» quando si può reclutare
+- Spiegazione di Recluta più chiara (livello 1-2, rivista da tutti)
+- Stazioni meteo: serve una pedina sopra; spiegato nel tutorial, nell'obiettivo e al livello 1-3
+- Freccia dorata sulle stazioni libere nei primi due mondi
+
 ## v141 (v0.14.1) — 7 dic 2026 · Più sensazioni
 - Blocco di un attimo sul colpo che uccide e sui colpi in mischia (hit-stop)
 - Boss sconfitto: blocco lungo, onde d'oro, scintille, scossa forte, suono grave con accordo, vibrazione
