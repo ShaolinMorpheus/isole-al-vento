@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v132 — 7 dic 2026 · Boss sempre più forti
+- Boss di mondo in crescita: Burrasca 20/5, Nebbia 22/5, Vulcano 26/6, Fulmine 30/7, Druido 34/7, Regina del Gelo 36/8, Tuoni 38/8, Maree 42/9, Titano 46/9, Bora 40/9, Signore dei Venti 52/10 (vita/attacco)
+- Guardie dei boss 2-8, 5-8, 7-8 e 10-10 ridotte di 1-2 unità per non alzare troppo la difficoltà totale
+
 ## v131 — 7 dic 2026 · Bilanciamento campagna
 - Nemici più forti man mano che si avanza (dal mondo 2): ricevono circa metà dei potenziamenti massimi del mondo
 - Potenziamenti per unità: sei gradini, ognuno +1 vita o +1 attacco; ogni unità cresce di circa 2-3 volte (prima fino a 7 volte per le deboli)

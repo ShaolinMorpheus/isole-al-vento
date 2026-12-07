@@ -125,7 +125,7 @@ SPECS_B = [
        wx=['pioggia', 'pioggia', 'vento', 'sereno']),
     lv('4-7', 'Ammiraglio Fulmine', 12, 16, 'L’Ammiraglio Fulmine guida la flotta del golfo. È un cavaliere velocissimo: colpiscilo prima che colpisca te.',
        'boss', terrain=dict(F=.11, M=.06, L=.04), stations=[(0.5, 0.5)], rounds=26, coins=9, p='GAELKW',
-       e=[BOSS('K', 0.5, 0.1, 'Ammiraglio Fulmine', 15, 2), G('L', 0.3, 0.17), G('L', 0.7, 0.17), G('B', 0.4, 0.06), G('B', 0.6, 0.06),
+       e=[BOSS('K', 0.5, 0.1, 'Ammiraglio Fulmine', 21, 2), G('L', 0.3, 0.17), G('L', 0.7, 0.17), G('B', 0.4, 0.06), G('B', 0.6, 0.06),
           G('A', 0.22, 0.1)],
        wx=['vento', 'pioggia', 'sereno', 'nebbia'], stars=[('rounds', 19), ('lost', 2)], reward=dict(bonus=100)),
 
@@ -157,8 +157,8 @@ SPECS_B = [
        wx=['sereno', 'pioggia', 'nebbia', 'sereno']),
     lv('5-8', 'Druido Antico', 12, 17, 'Il Druido Antico veglia sul bosco con i suoi guardiani. Spingerà indietro chi si avvicina: colpisci in tanti.',
        'boss', terrain=dict(F=.24, M=.06, L=.03), stations=[(0.5, 0.5)], rounds=28, coins=9, p='GAELKW',
-       e=[BOSS('W', 0.5, 0.1, 'Druido Antico', 12, 2), G('K', 0.25, 0.2), G('K', 0.75, 0.2), G('W', 0.38, 0.14), G('W', 0.62, 0.14),
-          G('H', 0.5, 0.04), G('A', 0.3, 0.08), G('A', 0.7, 0.08)],
+       e=[BOSS('W', 0.5, 0.1, 'Druido Antico', 27, 5), G('K', 0.25, 0.2), G('K', 0.75, 0.2), G('W', 0.38, 0.14),
+          G('H', 0.5, 0.04), G('A', 0.3, 0.08)],
        wx=['nebbia', 'sereno', 'pioggia'], stars=[('rounds', 20), ('lost', 2)], reward=dict(bonus=110)),
 
     # ================================================================ MONDO 6 · Altopiani del Gelo (9)
@@ -196,7 +196,7 @@ SPECS_B = [
        wx=['gelo', 'nebbia', 'vento', 'sereno'], lvl='difficile'),
     lv('6-9', 'Regina del Gelo', 12, 17, 'La Regina del Gelo regna sugli altopiani. Il suo bastone spinge e ferisce: tienila sotto pressione.',
        'boss', terrain=dict(F=.07, M=.09, L=.04), stations=[(0.3, 0.55), (0.7, 0.45)], rounds=28, coins=9, p='GAELKW',
-       e=[BOSS('W', 0.5, 0.1, 'Regina del Gelo', 22, 2), G('K', 0.27, 0.2), G('K', 0.73, 0.2), G('B', 0.38, 0.14), G('B', 0.62, 0.14),
+       e=[BOSS('W', 0.5, 0.1, 'Regina del Gelo', 29, 6), G('K', 0.27, 0.2), G('K', 0.73, 0.2), G('B', 0.38, 0.14), G('B', 0.62, 0.14),
           G('H', 0.5, 0.04), G('G', 0.42, 0.22), G('G', 0.58, 0.22)],
        wx=['gelo', 'nebbia', 'sereno'], stars=[('rounds', 20), ('lost', 2)], reward=dict(bonus=120)),
 
@@ -229,7 +229,7 @@ SPECS_B = [
        wx=['pioggia', 'pioggia', 'nebbia', 'vento'], lvl='difficile'),
     lv('7-8', 'Signore dei Tuoni', 13, 17, 'Il Signore dei Tuoni non si muove, ma il suo balestro colpisce da lontano e fortissimo. Non farti cogliere in fila.',
        'boss', terrain=dict(F=.11, M=.07, L=.03), stations=[(0.3, 0.6), (0.7, 0.45)], rounds=30, coins=10, p='GAELKW',
-       e=[BOSS('B', 0.5, 0.1, 'Signore dei Tuoni', 16, 1), G('K', 0.3, 0.2), G('K', 0.7, 0.2), G('L', 0.4, 0.15), G('L', 0.6, 0.15),
+       e=[BOSS('B', 0.5, 0.1, 'Signore dei Tuoni', 32, 2), G('K', 0.3, 0.2), G('K', 0.7, 0.2), G('L', 0.5, 0.15),
           G('H', 0.5, 0.04), G('B', 0.25, 0.08)],
        wx=['pioggia', 'nebbia', 'pioggia', 'sereno'], stars=[('rounds', 22), ('lost', 3)], reward=dict(bonus=130)),
 
@@ -270,7 +270,7 @@ SPECS_B = [
        wx=['vento', 'pioggia', 'nebbia', 'sereno'], lvl='difficile'),
     lv('8-9', 'Re delle Maree', 13, 17, 'Il Re delle Maree comanda l’arcipelago dall’isola più alta. I suoi cavalieri tagliano la strada.',
        'boss', terrain=dict(F=.09, M=.05, L=.04), stations=[(0.3, 0.6), (0.7, 0.45)], rounds=28, coins=10, p='GAELKW',
-       e=[BOSS('R', 0.5, 0.1, 'Re delle Maree', 26, 3), G('K', 0.28, 0.2), G('K', 0.72, 0.2), G('H', 0.42, 0.06), G('H', 0.58, 0.06),
+       e=[BOSS('R', 0.5, 0.1, 'Re delle Maree', 33, 7), G('K', 0.28, 0.2), G('K', 0.72, 0.2), G('H', 0.42, 0.06), G('H', 0.58, 0.06),
           G('B', 0.3, 0.12), G('B', 0.7, 0.12), G('W', 0.5, 0.2), G('L', 0.5, 0.28)],
        wx=['vento', 'pioggia', 'sereno', 'nebbia'], stars=[('rounds', 20), ('lost', 3)], reward=dict(bonus=140)),
 
@@ -301,7 +301,7 @@ SPECS_B = [
        wx=['sereno', 'pioggia', 'vento', 'nebbia'], lvl='difficile'),
     lv('9-8', 'Titano di Magma', 13, 17, 'Il Titano di Magma dorme nel cratere. Nel round prima dell’eruzione e in quello dell’eruzione subisce +2 danni: scegli il momento.',
        'boss', terrain=dict(F=.08, M=.08, L=.03), vol=(0.5, 0.5), stations=[(0.25, 0.65), (0.75, 0.5)], rounds=28, coins=10, erupt=3, p='GAELKW',
-       e=[dict(BOSS('G', 0.5, 0.28, 'Titano di Magma', 30, 2, 3), vuln=1), G('K', 0.28, 0.16), G('K', 0.72, 0.16), G('B', 0.4, 0.08), G('B', 0.6, 0.08),
+       e=[dict(BOSS('G', 0.5, 0.28, 'Titano di Magma', 34, 4, 3), vuln=1), G('K', 0.28, 0.16), G('K', 0.72, 0.16), G('B', 0.4, 0.08), G('B', 0.6, 0.08),
           G('W', 0.3, 0.07), G('W', 0.7, 0.07)],
        wx=['sereno', 'vento', 'pioggia'], stars=[('rounds', 20), ('lost', 3)], reward=dict(bonus=150)),
 
@@ -323,7 +323,7 @@ SPECS_B = [
        wx=['sereno', 'vento', 'pioggia', 'nebbia', 'gelo'], lvl='difficile'),
     lv('10-5', 'Generale Bora', 12, 17, 'Il Generale Bora, braccio destro del Signore dei Venti, ti sbarra la strada con la sua guardia.',
        'boss', terrain=dict(F=.10, M=.07, L=.03), stations=[(0.3, 0.6), (0.7, 0.45)], rounds=28, coins=10, p='GAELKW',
-       e=[BOSS('K', 0.5, 0.1, 'Generale Bora', 18, 2), G('L', 0.3, 0.17), G('L', 0.7, 0.17), G('B', 0.4, 0.06), G('B', 0.6, 0.06),
+       e=[BOSS('K', 0.5, 0.1, 'Generale Bora', 30, 3), G('L', 0.3, 0.17), G('L', 0.7, 0.17), G('B', 0.4, 0.06), G('B', 0.6, 0.06),
           G('W', 0.25, 0.1), G('W', 0.75, 0.1), G('H', 0.5, 0.04)],
        wx=['sereno', 'vento', 'pioggia', 'nebbia', 'gelo'], stars=[('rounds', 20), ('lost', 3)], reward=dict(bonus=100)),
     lv('10-6', 'Quattro stendardi', 13, 17, 'Quattro stazioni sparse e un nemico che non perdona. Tienile tutte per 2 round.',
@@ -346,7 +346,7 @@ SPECS_B = [
        ai=dict(mode='guard', wake=4), wx=['sereno', 'vento', 'pioggia', 'nebbia', 'gelo'], lvl='difficile'),
     lv('10-10', 'Signore dei Venti', 14, 19, 'Il Signore dei Venti ti aspetta al centro dell’occhio del ciclone, con tutta la sua corte. La battaglia finale della Stagione 1.',
        'boss', terrain=dict(F=.08, M=.08, L=.03), stations=[(0.3, 0.65), (0.7, 0.5)], rounds=34, coins=11, p='GAELKWH',
-       e=[BOSS('K', 0.5, 0.08, 'Signore dei Venti', 22, 2), G('K', 0.28, 0.18), G('K', 0.72, 0.18), G('G', 0.4, 0.2), G('G', 0.6, 0.2),
+       e=[BOSS('K', 0.5, 0.08, 'Signore dei Venti', 42, 4), G('K', 0.28, 0.18), G('K', 0.72, 0.18), G('G', 0.5, 0.2),
           G('W', 0.35, 0.1), G('W', 0.65, 0.1), G('B', 0.2, 0.1), G('B', 0.8, 0.1), G('H', 0.45, 0.04), G('H', 0.55, 0.04)],
        wx=['sereno', 'vento', 'pioggia', 'nebbia', 'gelo'], lvl='difficile', stars=[('rounds', 24), ('lost', 3)], reward=dict(bonus=250)),
 ]
