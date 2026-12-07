@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v145 (v0.14.5) — 8 dic 2026 · Scene di storia
+- Scheda a tutto schermo prima di ogni boss (pedina, nome, sfida), una volta per livello
+- Scheda del boss sconfitto con le sue ultime parole
+- Scheda di fine mondo con la Rosa dei Venti, racconto della scheggia, Mira e prossima tappa (10 testi nuovi)
+
 ## v144 (v0.14.4) — 8 dic 2026 · Musica dei mondi e dei boss
 - La musica di ogni mondo suona sulla mappa e nei livelli, con dissolvenza
 - Nuovo tema dei boss (strumenti/audio/boss_theme.py → assets/musica/boss.mp3)

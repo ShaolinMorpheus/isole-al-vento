@@ -362,8 +362,41 @@ function startLevel(l,d,extra,soc){
     const next=()=>{const t=pend.shift();if(t)IAV.practiceUnit(t,next);else go()};next();
     return;
   }
+  if(l.goal&&l.goal.t==='boss'&&BOSSQ[l.world]){
+    S.tu.bq=S.tu.bq||{};
+    if(!S.tu.bq[l.id]){S.tu.bq[l.id]=1;save();const nm=bossOf(l);
+      showCards([{kind:'sc2Boss',img:IAV.bossImg(nm,false),tag:'Il boss del mondo '+l.world,title:nm,text:BOSSQ[l.world][0],foot:l.tip?'Obiettivo: '+l.tip:'',btn:'Combatti!'}],go);
+      return}
+  }
   go();
 }
+
+/* ------------------------------------------------ scene di storia (v0.14.5): confronto col boss, boss sconfitto, fine del mondo */
+const EPI={
+1:['La prima scheggia torna alla Rosa dei Venti e l’ago ricomincia a tremare. Per la prima volta il vento soffia dove vuoi tu.','«Una scheggia alla volta, la Rosa si ricomporrà. Oltre l’orizzonte ci aspettano i Monti della Nebbia.»'],
+2:['La nebbia si dirada piano, come un sipario. Tra le rocce ora si vede la strada, e la seconda scheggia brilla nella Rosa.','«Ho ritrovato un pezzo della mia mappa! Davanti a noi c’è il fuoco: le Terre di Fuoco.»'],
+3:['Il vulcano si assopisce e la cenere smette di salire. La terza scheggia scalda la Rosa come un piccolo sole.','«Hai le mani sporche di cenere, ma il passo leggero. Ora il Golfo delle Tempeste: tieni saldo il timone.»'],
+4:['Le onde si calmano e il vento si fa gentile. Con la quarta scheggia la Rosa gira più decisa, come se ricordasse la strada.','«Fidati dei cerchi tratteggiati, sempre. Adesso la Foresta dei Sussurri: parla piano.»'],
+5:['Gli alberi smettono di sussurrare e lasciano passare un raggio di luce. Con la quinta scheggia la Rosa è a metà.','«Metà della Rosa è con noi! Ma l’aria si fa fredda: sono gli Altopiani del Gelo.»'],
+6:['Il ghiaccio si scioglie con un lungo scricchiolio e sotto compare l’acqua limpida. La sesta scheggia porta la Rosa oltre la metà.','«La mia bussola non è più congelata: indica avanti! Dopo il gelo, la Valle dei Tuoni.»'],
+7:['Il tuono si allontana e la pioggia lava via la polvere. Con la settima scheggia la Rosa luccica anche sotto le nuvole.','«Sento ancora l’eco, ma ormai è lontana. Ci aspetta l’Arcipelago Spezzato: ogni isola è una piccola guerra.»'],
+8:['I canali sono di nuovo liberi e le isole si salutano da una riva all’altra. Con l’ottava scheggia ne mancano solo due.','«Ne mancano due! Il Cratere Antico è vicino: lo senti, il calore?»'],
+9:['Il cratere si spegne con un lungo respiro e la lava si fa roccia. Con la nona scheggia la Rosa è quasi intera.','«Ultima tappa: l’Occhio del Ciclone. Dopo, la Rosa sarà completa.»'],
+10:['Il ciclone si apre e al centro c’è il silenzio. La decima scheggia chiude la Rosa dei Venti: il vento torna libero, e con lui le isole.','«Ce l’hai fatta. La Stagione 1 è finita… ma il vento ha ancora strade da mostrarci.»']};
+const sc2=document.createElement('div');sc2.id='ovSc2';sc2.hidden=true;document.body.appendChild(sc2);
+let pendCards=[];
+function showCards(cards,done){
+  let i=0;
+  const next=()=>{
+    if(i>=cards.length){sc2.hidden=true;sc2.innerHTML='';done&&done();return}
+    const c=cards[i++],last=i>=cards.length;
+    sc2.innerHTML=`<div class="sc2Card cmP${c.kind?' '+c.kind:''}">${c.img?`<img class="sc2Img" src="${c.img}" alt="">`:''}<div class="sc2Tag">${c.tag}</div><h3>${c.title}</h3><p class="sc2Q">${c.text}</p>${c.text2?`<p class="sc2M">${c.text2}</p>`:''}${c.foot?`<div class="sc2F">${c.foot}</div>`:''}<button type="button" class="cmBtn sc2B">${c.btn||(last?'Continua':'Avanti')}</button></div>`;
+    sc2.hidden=false;sc2.querySelector('.sc2B').onclick=()=>{IAV.sfx('tap');next()};
+  };
+  next();
+}
+function bossOf(l){const e=(l.e||[]).find(u=>u[3]&&u[3].boss);return e&&e[3]&&e[3].name||'Il boss'}
+IAV.preEnd=(o,cb)=>{if(!pendCards.length)return false;const c=pendCards;pendCards=[];showCards(c,cb);return true};
 
 /* ------------------------------------------------ Arsenale: unità, potenziamenti e scorte di aiuti */
 const BOOST={
@@ -854,6 +887,7 @@ IAV.onFinish=(g,o)=>{
   if(id==='week')return finishWeek(g,win,box);
   if(id==='tower')return finishTower(g,win,box);
   const l=byId[id];if(!l)return;
+  pendCards=[];
   const dd=g.camp.diff===undefined?1:g.camp.diff;
   const st=g.st||{lost:0,kills:0,erupt:0,burn:0},ev=evalStars(l,g,win),prev=S.lv[id]||{s:0,done:0};
   S.stats.plays++;dmAdd('plays',1);S.stats.kills+=st.kills||0;dmAdd('kills',st.kills||0);S.stats.lost+=st.lost||0;S.stats.erupt+=st.erupt||0;
@@ -867,7 +901,10 @@ IAV.onFinish=(g,o)=>{
     const wt=(g.wx[Math.min(g.round,g.wx.length)-1]||{}).t;if(wt)S.stats.wx[wt]=(S.stats.wx[wt]||0)+1;
     if(first)for(const t of Object.keys(UN))if(!'GAE'.includes(t)&&firstLevelOf(t)&&firstLevelOf(t).id===id)unlockedU.push(t);
     if(ev.s===3&&prev.s<3){const k=['sereno','cura','rinforzo'][Math.floor(Math.random()*3)];S.boost[k]++;drop=k}
-    if(worldDone(l.world)&&!S.wd[l.world]){S.wd[l.world]=1;perle+=100;for(const k of Object.keys(S.boost))S.boost[k]++;note.push('Mondo completato! +100 perle e un aiuto di ogni tipo.')}
+    const wdNow=worldDone(l.world)&&!S.wd[l.world];
+    if(wdNow){S.wd[l.world]=1;perle+=100;for(const k of Object.keys(S.boost))S.boost[k]++;note.push('Mondo completato! +100 perle e un aiuto di ogni tipo.')}
+    if(first&&l.goal.t==='boss'&&BOSSQ[l.world]){const nm=bossOf(l);pendCards.push({kind:'sc2Boss',img:IAV.bossImg(nm,true),tag:'Boss sconfitto',title:nm,text:BOSSQ[l.world][1],btn:wdNow?'Avanti':'Continua'})}
+    if(wdNow&&EPI[l.world]){const rk=rosaN();pendCards.push({kind:'sc2World',img:'assets/rosa/rosa_'+String(rk).padStart(2,'0')+'.webp',tag:'Mondo '+l.world+' completato · '+rk+'/10 schegge',title:WORLDS[l.world-1].name,text:EPI[l.world][0],text2:EPI[l.world][1],btn:'Continua'})}
     S.perle+=perle;
   }else{S.lv[id]=Object.assign({s:0,done:0},prev,{plays:(prev.plays||0)});}
   S.stats.lossRun=win?0:(S.stats.lossRun||0)+1;
