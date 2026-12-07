@@ -4,6 +4,13 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v141 (v0.14.1) — 7 dic 2026 · Più sensazioni
+- Blocco di un attimo sul colpo che uccide e sui colpi in mischia (hit-stop)
+- Boss sconfitto: blocco lungo, onde d'oro, scintille, scossa forte, suono grave con accordo, vibrazione
+- Fine livello: suono per ogni stella, perle che salgono con ticchettio
+- Tintinnio di perle per regalo, missioni, imprese
+- Vibrazione di vittoria e sconfitta
+
 ## v140 — 7 dic 2026 · Pannelli più vivi
 - Pannelli del menu con fondo azzurro pieno (colori vivi come prima)
 - Titoli in oro senza contorno del testo, solo ombra scura

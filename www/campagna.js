@@ -478,7 +478,7 @@ function renderGoals(b){
     const v=Math.min(a.val(),a.goal),got=!!S.ach[a.id],rdy=!got&&v>=a.goal;
     const row=el('div','cmP acRow'+(got?' done':''));
     row.innerHTML=`<div class="ic">${ico(got?'trophy':a.ic)}</div><div class="tx"><b>${a.n}</b><span>${a.d}</span><div class="acBar"><i style="width:${Math.round(v/a.goal*100)}%"></i></div><span>${v}/${a.goal}</span></div>`;
-    if(rdy){const bt=el('button','cmBtn',`${pearl.replace('<svg','<svg style="width:18px;height:18px"')}+${a.rew}`);bt.type='button';bt.onclick=()=>{S.ach[a.id]=1;S.perle+=a.rew;save();IAV.sfx('recruit');note('Impresa completata: +'+a.rew+' perle',1600);renderAll()};row.appendChild(bt)}
+    if(rdy){const bt=el('button','cmBtn',`${pearl.replace('<svg','<svg style="width:18px;height:18px"')}+${a.rew}`);bt.type='button';bt.onclick=()=>{S.ach[a.id]=1;S.perle+=a.rew;save();IAV.sfxX('coin');note('Impresa completata: +'+a.rew+' perle',1600);renderAll()};row.appendChild(bt)}
     else row.appendChild(el('div','acRew',got?'✓':pearl+a.rew));
     b.appendChild(row);
   }
@@ -536,7 +536,7 @@ const giftReady=()=>S.daily.gift!==todayStr();
 function claimGift(){
   if(!giftReady())return;
   const t=touchStreak(),r=dailyGift(t.n);
-  S.perle+=r;S.daily.gift=todayStr();save();IAV.sfx('recruit');
+  S.perle+=r;S.daily.gift=todayStr();save();IAV.sfxX('coin');
   note('Regalo ritirato: +'+r+' perle · serie di '+t.n+(t.n===1?' giorno':' giorni')+(t.saved?' (giorno saltato perdonato!)':''),2600);
   renderAll();
   if(!S.notif)askNotif();else scheduleNotifs();
@@ -571,7 +571,7 @@ function dmClaim(i){
   const d=dmEnsure(),m=dmDef(i);if(!dmReady(i))return;
   d.c[i]=1;let r=m.r,msg='Missione completata: +'+r+' perle';
   if(d.c.every(Boolean)&&!d.b){d.b=1;r+=MBONUS;msg='Tutte e tre le missioni! +'+r+' perle (bonus compreso)'}
-  S.perle+=r;save();IAV.sfx('recruit');note(msg,2400);renderAll();
+  S.perle+=r;save();IAV.sfxX('coin');note(msg,2400);renderAll();
 }
 const dailyBadgeN=()=>(giftReady()?1:0)+dmClaimable()+(chalOpen()&&S.daily.done!==todayStr()?1:0);
 /* conti alla rovescia */
@@ -622,6 +622,19 @@ async function toggleNotif(){
 }
 setTimeout(scheduleNotifs,3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleNotifs()});
+
+/* v0.14.1: fine livello con più soddisfazione: suono per ogni stella e perle che salgono con un ticchettio */
+IAV.onEndShown=function(o){
+  try{
+    const box=$('campEnd');if(!box||o!==0)return;
+    const st=[...box.querySelectorAll('.ceStars svg.pop')];let tEnd=0;
+    st.forEach((sv,i)=>{const dl=parseFloat(sv.style.animationDelay)||0.15;tEnd=Math.max(tEnd,dl);setTimeout(()=>IAV.sfxX('star',i+1),dl*1000)});
+    const r=box.querySelector('.ceRew');if(!r||!r.lastChild||r.lastChild.nodeType!==3)return;
+    const tn=r.lastChild,fin=tn.nodeValue,N=parseInt(fin.replace(/\D/g,''),10);if(!(N>0))return;
+    const t0=(tEnd||0)*1000+(st.length?450:300),steps=Math.min(N,18);tn.nodeValue='+0';
+    for(let i=1;i<=steps;i++)setTimeout(()=>{if(r.lastChild!==tn)return;tn.nodeValue='+'+Math.round(N*i/steps);if(i<steps)IAV.sfxX('tick',i);else IAV.sfxX('coin')},t0+i*(650/steps));
+  }catch(e){console.error(e)}
+};
 function renderDaily(b){
   const ds=todayStr(),K=DAYK[new Date().getDay()],dn=S.daily.done===ds,si=streakInfo(),gr=giftReady();
   const streak=si.n,claimedToday=S.daily.last===ds,nextDay=claimedToday?streak:streak+1;
