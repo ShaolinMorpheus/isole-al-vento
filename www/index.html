@@ -1430,6 +1430,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:146,d:'8 dic 2026',t:'Condividi il risultato',n:['Dopo tre stelle, un boss sconfitto o un mondo completato compare «Condividi il risultato»: apre il menu di condivisione del telefono con un testo pronto e il link al gioco']},
 {v:145,d:'8 dic 2026',t:'Scene di storia',n:['Prima di ogni boss: scheda a tutto schermo con la sua pedina, il nome e la sua sfida (una volta sola per livello)','Boss sconfitto: scheda con la pedina stanca e le sue ultime parole','Fine di ogni mondo: scheda con la Rosa dei Venti, il racconto della scheggia recuperata, una battuta di Mira e la prossima tappa']},
 {v:144,d:'8 dic 2026',t:'Musica dei mondi e dei boss',n:['La musica di ogni mondo ora suona anche sulla mappa della campagna e durante i livelli, con dissolvenza','Nuovo tema teso per i boss (tamburi, basso e ottoni), sintetizzato','Il volume scende quando suonano gli effetti del meteo; la musica della storia mette in pausa quella di gioco','Il sottofondo dolce resta nel menu e nei giochi liberi']},
 {v:143,d:'8 dic 2026',t:'Soccorso dopo le sconfitte',n:['Dopo 3 sconfitte di fila nello stesso livello il gioco offre un soccorso gratis: +2 vita alle tue unità nella partita successiva','Dopo 5 sconfitte: +3 vita e +1 attacco','Si attiva dalla scheda del livello o dal pulsante dopo la sconfitta; vale una sola partita']},
@@ -4423,10 +4424,12 @@ function saveUI(){
   const SHARE_URL='https://shaolinmorpheus.github.io/isole-al-vento/',SHARE_T='Prova Isole al Vento: un gioco di strategia dove il meteo cambia le regole. È gratis!';
   const shCopy=async()=>{try{await navigator.clipboard.writeText(SHARE_URL);toast('Link copiato: incollalo a un amico',2200)}catch(e){try{const t=document.createElement('textarea');t.value=SHARE_URL;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();toast('Link copiato: incollalo a un amico',2200)}catch(e2){toast('Copia questo link: '+SHARE_URL,6000)}}};
   const shOpen=u=>{try{const w=window.open(u,'_blank');if(!w)location.href=u}catch(e){location.href=u}};
-  async function shareNative(){
-    try{const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.Share;if(P&&(!C.isPluginAvailable||C.isPluginAvailable('Share'))){await P.share({title:'Isole al Vento',text:SHARE_T,url:SHARE_URL,dialogTitle:'Invita un amico'});return true}}catch(e){if(e&&/cancel|dismiss/i.test(String(e.message||e)))return true}
-    try{if(navigator.share){await navigator.share({title:'Isole al Vento',text:SHARE_T,url:SHARE_URL});return true}}catch(e){if(e&&e.name==='AbortError')return true}
+  async function shareNative(txt){
+    const TT=txt||SHARE_T;
+    try{const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.Share;if(P&&(!C.isPluginAvailable||C.isPluginAvailable('Share'))){await P.share({title:'Isole al Vento',text:TT,url:SHARE_URL,dialogTitle:txt?'Condividi il risultato':'Invita un amico'});return true}}catch(e){if(e&&/cancel|dismiss/i.test(String(e.message||e)))return true}
+    try{if(navigator.share){await navigator.share({title:'Isole al Vento',text:TT,url:SHARE_URL});return true}}catch(e){if(e&&e.name==='AbortError')return true}
     return false}
+  window.__shareResult=async txt=>{if(await shareNative(txt))return;try{await navigator.clipboard.writeText(txt+' '+SHARE_URL);toast('Testo copiato: incollalo dove vuoi',2400)}catch(e){$('ovShare').hidden=false}};
   $('bShare').onclick=async()=>{if(!(await shareNative()))$('ovShare').hidden=false};
   $('shClose').onclick=()=>{$('ovShare').hidden=true};
   document.querySelectorAll('#ovShare [data-sh]').forEach(b=>b.onclick=()=>{const k=b.dataset.sh,u=encodeURIComponent(SHARE_URL),t=encodeURIComponent(SHARE_T),tu=encodeURIComponent(SHARE_T+' '+SHARE_URL);
@@ -4640,7 +4643,7 @@ window.IAV={
   saveInfo:()=>{const o=loadSave(SAVEKC);return o?{id:o.g.camp&&o.g.camp.id,name:o.g.camp&&o.g.camp.name,round:o.g.round}:null},
   dropSave:()=>clearSave(SAVEKC),
   useBoost:useBoostUI,canPlay,goalInfo:()=>goalInfo(g),
-  bossImg:(n,tired)=>BOSSN[n]?'assets/pedine/boss_'+BOSSN[n]+'_'+(tired?'stanca':'normale')+'.png':'',bgm:bgmSet,bgmHold:v=>{bgmHold=v?1:0;bgmRun()},toast,sfx,sfxX,buzz,pause:()=>{$('ovPause').hidden=true},
+  share:txt=>window.__shareResult&&window.__shareResult(txt),bossImg:(n,tired)=>BOSSN[n]?'assets/pedine/boss_'+BOSSN[n]+'_'+(tired?'stanca':'normale')+'.png':'',bgm:bgmSet,bgmHold:v=>{bgmHold=v?1:0;bgmRun()},toast,sfx,sfxX,buzz,pause:()=>{$('ovPause').hidden=true},
   unitImg:t=>'assets/pedine/'+GU.T[t]+'_oro_normale.png',
   unitImgBlu:t=>'assets/pedine/'+GU.T[t]+(GU.W[GU.T[t]]?'_selvatico':'_blu')+'_normale.png',
   showStart:()=>{buildSeg();contButton();$('ovStart').hidden=false},

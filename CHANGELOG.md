@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v146 (v0.14.6) — 8 dic 2026 · Condividi il risultato
+- Pulsante «Condividi il risultato» dopo tre stelle, un boss sconfitto o un mondo completato (testo pronto + link)
+
 ## v145 (v0.14.5) — 8 dic 2026 · Scene di storia
 - Scheda a tutto schermo prima di ogni boss (pedina, nome, sfida), una volta per livello
 - Scheda del boss sconfitto con le sue ultime parole

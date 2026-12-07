@@ -932,6 +932,11 @@ IAV.onFinish=(g,o)=>{
   if(win&&ADS.on()&&perle>0){let dbl=add('▶ Raddoppia le perle (video)',true,()=>ADS.rewarded('perle doppie',ok=>{if(!ok)return;S.perle+=perle;save();dbl.disabled=true;dbl.textContent='Perle raddoppiate!';box.querySelector('.ceRew').innerHTML=pearl+'+'+perle*2;setTop()}))}
   S.tu=S.tu||{};
   if(win&&!S.tu.ars&&Object.keys(UN).some(upCan))add('Potenzia le tue unità',false,()=>{S.tu.ars=1;save();$('ovEnd').hidden=true;openCamp('arsenal')});
+  if(win&&(ev.s===3||(first&&l.goal.t==='boss')||pendCards.some(c=>c.kind==='sc2World'))){
+    const bn=l.goal.t==='boss'?bossOf(l):'';
+    const txt=pendCards.some(c=>c.kind==='sc2World')?'Ho completato il mondo '+l.world+' «'+WORLDS[l.world-1].name+'» di Isole al Vento: '+rosaN()+'/10 schegge della Rosa dei Venti! 🌹':
+      (bn&&first?'Ho sconfitto '+bn+' in Isole al Vento! ':'Ho completato «'+l.name+'» ('+l.id+') con '+'⭐'.repeat(ev.s)+' in Isole al Vento! ')+'Riesci a fare meglio?';
+    const sb=el('button','cmBtn alt','Condividi il risultato');sb.type='button';sb.onclick=()=>IAV.share&&IAV.share(txt);bs.appendChild(sb)}
   if(canNext)add('Prossimo livello',false,()=>{$('ovEnd').hidden=true;startLevel(nx)});
   if(canUp)add('Vai ai potenziamenti',false,()=>{$('ovEnd').hidden=true;openCamp('arsenal')});
   if(!win&&ADS.on()&&l.id!=='1-1'){const v=el('button','cmBtn','▶ Riprova con un\u2019unità in più (video)');v.type='button';
