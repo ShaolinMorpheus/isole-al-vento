@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v135 — 7 dic 2026 · Il drago fa da solo
+- Niente drago insieme ai boss: tolto dal 10-10 (Signore dei Venti) e le strisce di fuoco dal 3-8 (Re del Vulcano)
+- 10-8: il drago fugge verso le montagne, non più verso la fortezza del Signore dei Venti
+
 ## v134 — 7 dic 2026 · Pedine boss
 - 12 pedine boss uniche di Muse (normale e stanca), una per ogni boss, al posto delle pedine normali
 

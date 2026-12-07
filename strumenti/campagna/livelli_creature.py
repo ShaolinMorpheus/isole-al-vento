@@ -99,7 +99,7 @@ NEW = [
        wx=['sereno', 'vento', 'gelo'], rules=dict(WILD), ai=dict(mode='guard', wake=4)),
 
     # ---------------- MONDO 10 · Occhio del Ciclone
-    lv('10-8', 'Libera il drago', 13, 17, 'Il drago, prigioniero della scheggia, fugge verso la fortezza del Signore dei Venti: raggiungilo e liberalo prima che si ritiri. Non va ucciso. Eruzioni, vento e creature in mezzo.',
+    lv('10-8', 'Libera il drago', 13, 17, 'Il drago, prigioniero della scheggia, fugge verso le montagne: raggiungilo e liberalo prima che si ritiri. Non va ucciso. Eruzioni, vento e creature in mezzo.',
        'elim', terrain=dict(F=.07, M=.06, L=.04), vol=(0.5, 0.5), erupt=3, rounds=24, coins=10, p='GAELKWHB', sym=False,
        e=[dict(t='D', at=(0.5, 0.1), flee=True, mode='hunt'), Gf('T', 0.3, 0.16), Gf('T', 0.7, 0.16), Gf('Q', 0.5, 0.2), Gf('U', 0.2, 0.26), Gf('U', 0.8, 0.26), Gf('O', 0.5, 0.28)],
        wx=['sereno', 'vento', 'pioggia', 'gelo'], rules=dict(WILD), ai=dict(mode='guard', wake=5), stars=[('rounds', 18), ('lost', 3)]),
@@ -112,5 +112,4 @@ def applica(specs):
     # ritocchi: creature a guardia dei boss già esistenti
     for s in out:
         if s['id'] == '5-8': s['e'] += [Gf('O', 0.3, 0.22), Gf('O', 0.7, 0.22)]
-        if s['id'] == '10-10': s['e'] += [dict(t='D', at=(0.5, 0.24), flee=True, mode='hunt')]
     return out
