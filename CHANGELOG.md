@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v139 — 7 dic 2026 · Titoli più leggibili
+- Titoli dei pannelli in oro con contorno scuro e filetto sotto, distinti dal testo bianco
+- Titoli più grandi in Sfide, Campagna e Arsenale
+
 ## v138 — 7 dic 2026 · Motivi per tornare
 - Regalo di accesso giornaliero (5-15 perle, 7 giorni), serie di giorni che sale anche solo ritirando il regalo
 - Un giorno saltato perdonato a settimana (la serie non si azzera)
