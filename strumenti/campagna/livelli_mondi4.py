@@ -157,7 +157,7 @@ SPECS_B = [
        wx=['sereno', 'pioggia', 'nebbia', 'sereno']),
     lv('5-8', 'Druido Antico', 12, 17, 'Il Druido Antico veglia sul bosco con i suoi guardiani. Spingerà indietro chi si avvicina: colpisci in tanti.',
        'boss', terrain=dict(F=.24, M=.06, L=.03), stations=[(0.5, 0.5)], rounds=28, coins=9, p='GAELKW',
-       e=[BOSS('W', 0.5, 0.1, 'Druido Antico', 22, 2), G('K', 0.25, 0.2), G('K', 0.75, 0.2), G('W', 0.38, 0.14), G('W', 0.62, 0.14),
+       e=[BOSS('W', 0.5, 0.1, 'Druido Antico', 12, 2), G('K', 0.25, 0.2), G('K', 0.75, 0.2), G('W', 0.38, 0.14), G('W', 0.62, 0.14),
           G('H', 0.5, 0.04), G('A', 0.3, 0.08), G('A', 0.7, 0.08)],
        wx=['nebbia', 'sereno', 'pioggia'], stars=[('rounds', 20), ('lost', 2)], reward=dict(bonus=110)),
 

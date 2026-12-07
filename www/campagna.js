@@ -39,11 +39,22 @@ const unitOpen=t=>'GAE'.includes(t)||(firstLevelOf(t)&&done(firstLevelOf(t).id))
 const upgCount=()=>Object.values(S.up).reduce((a,b)=>a+b,0);
 // Potenziamenti dell'Arsenale: 6 livelli per unità, cumulativi (vita e attacco in più). Valgono solo nella campagna.
 // Costi crescenti e ogni livello si apre con l'avanzare dei mondi: si arriva al massimo verso il mondo 10, non subito.
-const UPB=[{hp:0,atk:0},{hp:1,atk:0},{hp:1,atk:1},{hp:3,atk:1},{hp:3,atk:2},{hp:4,atk:2},{hp:5,atk:3}],UPC=[20,45,75,115,165,230],UPW=[1,2,3,5,7,9],UPN=6;
+/* Potenziamenti: sei gradini per unità, ognuno +1 vita (h) oppure +1 attacco (a). Le unità deboli non diventano mostri: tutte crescono di circa 2-3 volte. */
+const UPP={G:'hahhah',L:'hhahha',K:'hahahh',A:'hhahah',E:'hhahha',W:'hahhah',H:'hhhhha',R:'hhahhh',B:'hahahh'},UPC=[30,70,115,170,250,345],UPW=[1,2,3,5,7,9],UPN=6;
+const upB=(t,k)=>{const p=(UPP[t]||'').slice(0,k);return {hp:p.split('h').length-1,atk:p.split('a').length-1}};
+/* Nemici che crescono con la campagna: dal mondo 2 ricevono una parte (FOE) di quello che il giocatore può avere al massimo in quel mondo. */
+let FOE=0.5;
+function foeScale(def,w){
+  const k=UPW.filter(x=>x<=w).length;if(w<2||!k)return def;
+  const sc=(t,o)=>{const b=upB(UPP[t]?t:'G',k),h=Math.floor(FOE*b.hp),a=Math.floor(FOE*b.atk);if(!h&&!a)return o;return Object.assign({},o||{},{bh:((o&&o.bh)||0)+h,ba:((o&&o.ba)||0)+a})};
+  return Object.assign({},def,{e:(def.e||[]).map(u=>[u[0],u[1],u[2],sc(u[0],u[3])]),waves:(def.waves||[]).map(w2=>Object.assign({},w2,{u:(w2.u||[]).map(u=>[u[0],sc(u[0],u[1])])}))});
+}
+
 const upGate=k=>k>=UPN?0:(UPW[k]||1); // mondo da aver raggiunto per comprare il livello k+1
 const upOk=k=>k<UPN&&(S.cheat||worldOpen(upGate(k)));
 const upCan=t=>{const k=S.up[t]||0;return unitOpen(t)&&k<UPN&&upOk(k)&&S.perle>=UPC[k]};
-function upgMap(d){const m={},pb=DF.pbonus[d===undefined?1:d]||{hp:0,atk:0};for(const t of Object.keys(UN)){const k=S.up[t]||0,b=UPB[k],hp=b.hp+pb.hp,atk=b.atk+pb.atk;m[t]={hp,atk,lv:k+1}}return m}
+window.CAMP_BAL={upB,foeScale,UPP,UPW,UPC,setFoe:v=>{FOE=v}}; // per le prove di bilanciamento
+function upgMap(d){const m={},pb=DF.pbonus[d===undefined?1:d]||{hp:0,atk:0};for(const t of Object.keys(UN)){const k=S.up[t]||0,b=upB(t,k),hp=b.hp+pb.hp,atk=b.atk+pb.atk;m[t]={hp,atk,lv:k+1}}return m}
 const DN=DF.names,dOf=rec=>rec&&rec.done?(rec.d===undefined?1:rec.d):-1;
 
 /* messaggio breve sopra a tutte le schermate della campagna (il «toast» del gioco sta sotto e qui non si vedrebbe) */
@@ -326,7 +337,7 @@ let RW=0;
 function extraU(l){const a=(l.allow&&l.allow.length)?l.allow:['G'];return a.includes('G')?'G':a[0]}
 function startLevel(l,d,extra){
   d=d===undefined?S.diff:d;root.hidden=true;sheet.hidden=true;RW=0;
-  const go=()=>IAV.startLevel(DF.apply(l,d),{upg:upgMap(d),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});
+  const go=()=>IAV.startLevel(foeScale(DF.apply(l,d),l.world),{upg:upgMap(d),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});
   S.tu=S.tu||{};
   if(l.id==='1-1'&&!S.tu.intro&&IAV.practiceIntro){ // primo livello: prima il campo di prova guidato su tutte le truppe
     S.tu.intro=1;['G','A','E'].forEach(t=>S.tu[t]=1);save();
@@ -353,10 +364,10 @@ IAV.boostCount=boostTotal;
 
 // Conferma del potenziamento: mostra cosa cambia (es. Attacco 7 → 8) prima di spendere le perle.
 function askUpgrade(t){
-  const k=S.up[t]||0,T=UT[t],bn=UPB[k],nx=UPB[k+1];if(!nx||!upCan(t))return;
+  const k=S.up[t]||0,T=UT[t],bn=upB(t,k),nx=upB(t,k+1);if(k>=UPN||!upCan(t))return;
   let o=$('ovUp');if(!o){o=el('div','ov');o.id='ovUp';document.body.appendChild(o)}
   const line=(n,a,b)=>b!==a?`<div class="upRow"><span>${n}</span><b>${a} <i>→</i> <em>${b}</em></b></div>`:`<div class="upRow"><span>${n}</span><b>${a}</b></div>`;
-  o.innerHTML=`<div class="card upCard"><img class="sp" src="${IAV.unitImg(t)}" alt=""><h3>Potenzia ${T.n}</h3><p>Livello ${k} → ${k+1} di ${UPN}</p>`+
+  o.innerHTML=`<div class="card upCard"><img class="sp" src="${IAV.unitImg(t)}" alt=""><h3>Potenzia ${T.n}</h3><p>Liv. ${k+1} → Liv. ${k+2} (massimo ${UPN+1})</p>`+
     line('Vita',T.hp+bn.hp,T.hp+nx.hp)+line('Attacco',T.atk+bn.atk,T.atk+nx.atk)+
     `<div class="ceBtns"><button type="button" class="cmBtn" id="upYes">${pearl.replace('<svg','<svg style="width:18px;height:18px"')}${UPC[k]} · Potenzia</button><button type="button" class="cmBtn alt" id="upNo">Annulla</button></div></div>`;
   o.hidden=false;
@@ -374,7 +385,7 @@ function renderArsenal(b){
   b.appendChild(bx);
   const hd=el('div','cmP','<h3>Potenziamenti</h3><p>Spendi le perle per rendere le unità più forti. Valgono solo in campagna.</p>');b.appendChild(hd);
   for(const t of Object.keys(UN)){
-    const open=unitOpen(t),k=S.up[t]||0,T=UT[t],bn=UPB[k],nx=UPB[k+1];
+    const open=unitOpen(t),k=S.up[t]||0,T=UT[t],bn=upB(t,k),nx=k<UPN?upB(t,k+1):null;
     const row=el('div','cmP arRow'+(open?'':' arLock'));
     const first=firstLevelOf(t);
     row.innerHTML=`<i class="arLv${k>=UPN?' max':''}">${open?'Liv. '+(k+1)+(k>=UPN?' · MAX':''):''}</i><img class="sp" src="${IAV.unitImg(t)}" alt=""><div class="tx"><b>${T.n}</b><span>Vita ${T.hp+bn.hp} · Attacco ${T.atk+bn.atk} · Passi ${T.mv} · Gittata ${T.rg}</span><div class="arPips">${[1,2,3,4,5,6].map(i=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><span>${open?(nx?(upOk(k)?'Prossimo: ':'Dal mondo '+upGate(k)+' · ')+(nx.hp-bn.hp?'+'+(nx.hp-bn.hp)+' vita ':'')+(nx.atk-bn.atk?'+'+(nx.atk-bn.atk)+' attacco':''):'Potenziata al massimo'):'Si sblocca completando il livello '+first.id}</span></div>`;

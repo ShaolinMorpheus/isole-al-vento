@@ -4,6 +4,14 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v131 — 7 dic 2026 · Bilanciamento campagna
+- Nemici più forti man mano che si avanza (dal mondo 2): ricevono circa metà dei potenziamenti massimi del mondo
+- Potenziamenti per unità: sei gradini, ognuno +1 vita o +1 attacco; ogni unità cresce di circa 2-3 volte (prima fino a 7 volte per le deboli)
+- Costi: 30, 70, 115, 170, 250, 345 perle (totale 980 per unità): non si può portare tutto al massimo, si sceglie
+- Boss più morbidi: Signora della Nebbia (2-8), Re del Vulcano (3-8), Druido Antico (5-8)
+- Mostri (goblin, troll, golem, drago) crescono con i mondi come gli altri nemici
+- Prove: strumento di simulazione (computer contro computer) su tutti i livelli prima e dopo
+
 ## v130 — 6 dic 2026 · Livello unità e vento
 - Arsenale: «Liv. N» (da 1 a 7) su ogni unità; in partita, toccando una tua pedina compare «Liv. N» nel pannello
 - Corretto: nei livelli 3-1, 4-5 e 9-5 il vento da ovest (scritto «W» invece di «O») bloccava il gioco a fine turno
