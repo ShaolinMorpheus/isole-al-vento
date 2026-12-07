@@ -107,20 +107,22 @@ function levelReward(l){const b=(l.reward&&l.reward.bonus)||0;return 20+30+b}
 
 /* ------------------------------------------------ pubblicità: spenta di base. «Prova» mostra una striscia e un finto video, per vedere dove andranno.
    Quando si collegherà un servizio vero (es. AdMob) basta cambiare qui dentro banner() e rewarded(): il resto del gioco non cambia. */
+const ST=(n,p)=>{try{window.IAVStats&&IAVStats.track(n,p)}catch(e){}};
 const ADS={
   mode:(()=>{try{return localStorage.getItem('isole-ads')==='prova'?'prova':'off'}catch(e){return 'off'}})(),
   on(){return this.mode!=='off'},
   set(m){this.mode=m;try{localStorage.setItem('isole-ads',m)}catch(e){}this.refresh()},
-  refresh(){document.body.classList.toggle('adson',this.on());document.querySelectorAll('.adBan').forEach(b=>{b.hidden=!this.on()});renderAll()},
+  refresh(){document.body.classList.toggle('adson',this.on());document.querySelectorAll('.adBan').forEach(b=>{b.hidden=!this.on()||!!S.noads});renderAll()},
   last:0,n:0,
   due(){ // a schermo intero solo tra un livello e l'altro: ogni 4 passaggi e mai prima di 3 minuti dall'ultimo
-    if(!this.on())return false;this.n++;
+    if(!this.on()||S.noads)return false;this.n++;
     if(this.n%4!==0||Date.now()-this.last<180000)return false;return true},
   interstitial(done){ // annuncio a schermo intero di prova: 5 secondi, poi si può chiudere
     const ov=$('ovAd'),num=ov.querySelector('.adVid'),msg=ov.querySelector('p'),bt=$('adClose');
     this.last=Date.now();ov.hidden=false;bt.hidden=true;let n=5;num.textContent=n;msg.textContent='Annuncio a schermo intero di prova. Nel gioco vero comparirà solo tra un livello e l\u2019altro, mai durante la partita.';bt.textContent='Chiudi';
     const iv=setInterval(()=>{n--;if(n>0){num.textContent=n;return}clearInterval(iv);num.textContent='✓';bt.hidden=false;bt.onclick=()=>{ov.hidden=true;bt.textContent='Prendi la ricompensa';done&&done()}},1000)},
-  rewarded(why,cb){ // chiede un video e chiama cb(true) solo se è stato visto fino in fondo
+  rewarded(why,cb0){ // chiede un video e chiama cb(true) solo se è stato visto fino in fondo
+    const cb=ok=>{ST('ad_rewarded',{why,ok:ok?1:0});cb0(ok)};
     if(!this.on()){cb(false);return}
     const ov=$('ovAd'),num=ov.querySelector('.adVid'),msg=ov.querySelector('p'),bt=$('adClose');
     ov.hidden=false;bt.hidden=true;let n=4;num.textContent=n;msg.textContent='Annuncio di prova ('+why+'). Il video vero arriverà più avanti.';
@@ -346,9 +348,9 @@ const SOC=[null,{hp:2,atk:0,t:'+2 vita'},{hp:3,atk:1,t:'+3 vita e +1 attacco'}];
 function socLevel(id){const n=(S.fails&&S.fails[id])||0;return n>=5?2:n>=3?1:0}
 function startLevel(l,d,extra,soc){
   d=d===undefined?S.diff:d;root.hidden=true;sheet.hidden=true;RW=0;
-  const sl=soc?socLevel(l.id):0;
+  const sl=soc?Math.max(socLevel(l.id),1):0;
   const um=()=>{const m=upgMap(d);if(sl){const b=SOC[sl];for(const t of Object.keys(m)){m[t].hp+=b.hp;m[t].atk+=b.atk}}return m};
-  const go=()=>{IAV.startLevel(foeScale(DF.apply(l,d),l.world),{upg:um(),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});if(sl)setTimeout(()=>IAV.toast('Soccorso attivo: le tue unità partono con '+SOC[sl].t,3600),900)};
+  const go=()=>{ST('level_start',{level:l.id,diff:d,soc:sl});IAV.startLevel(foeScale(DF.apply(l,d),l.world),{upg:um(),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});if(sl)setTimeout(()=>IAV.toast('Soccorso attivo: le tue unità partono con '+SOC[sl].t,3600),900)};
   S.tu=S.tu||{};
   if(l.id==='1-1'&&!S.tu.intro&&IAV.practiceIntro){ // primo livello: prima il campo di prova guidato su tutte le truppe
     S.tu.intro=1;['G','A','E'].forEach(t=>S.tu[t]=1);save();
@@ -417,7 +419,7 @@ function askUpgrade(t){
     `<div class="ceBtns"><button type="button" class="cmBtn" id="upYes">${pearl.replace('<svg','<svg style="width:18px;height:18px"')}${UPC[k]} · Potenzia</button><button type="button" class="cmBtn alt" id="upNo">Annulla</button></div></div>`;
   o.hidden=false;
   $('upNo').onclick=()=>{o.hidden=true};
-  $('upYes').onclick=()=>{o.hidden=true;if(!upCan(t))return;S.perle-=UPC[k];S.up[t]=k+1;if(S.tu&&S.tu.ars===1)S.tu.ars=2;S.stats.upg=upgCount();dmAdd('upg',1);save();IAV.sfx('recruit');note(T.n+' potenziato',1400);renderAll()};
+  $('upYes').onclick=()=>{o.hidden=true;if(!upCan(t))return;ST('upgrade',{unit:t,lv:k+1});S.perle-=UPC[k];S.up[t]=k+1;if(S.tu&&S.tu.ars===1)S.tu.ars=2;S.stats.upg=upgCount();dmAdd('upg',1);save();IAV.sfx('recruit');note(T.n+' potenziato',1400);renderAll()};
 }
 /* Guida alla prima visita dell'Arsenale (dopo la prima vittoria): dice dove premere e cosa fa */
 function coachArs(b){
@@ -579,7 +581,7 @@ const dailyGift=n=>GIFT[((n-1)%7)];
 const giftReady=()=>S.daily.gift!==todayStr();
 function claimGift(){
   if(!giftReady())return;
-  const t=touchStreak(),r=dailyGift(t.n);
+  const t=touchStreak(),r=dailyGift(t.n);ST('gift_claim',{day:t.n});
   S.perle+=r;S.daily.gift=todayStr();save();IAV.sfxX('coin');
   note('Regalo ritirato: +'+r+' perle · serie di '+t.n+(t.n===1?' giorno':' giorni')+(t.saved?' (giorno saltato perdonato!)':''),2600);
   renderAll();
@@ -612,7 +614,7 @@ const dmDef=i=>MPOOL.find(m=>m.id===dmEnsure().ids[i]);
 const dmReady=i=>{const d=dmEnsure(),m=dmDef(i);return !d.c[i]&&(d.p[m.k]||0)>=m.t};
 const dmClaimable=()=>[0,1,2].filter(dmReady).length;
 function dmClaim(i){
-  const d=dmEnsure(),m=dmDef(i);if(!dmReady(i))return;
+  const d=dmEnsure(),m=dmDef(i);if(!dmReady(i))return;ST('mission_claim',{k:m.k});
   d.c[i]=1;let r=m.r,msg='Missione completata: +'+r+' perle';
   if(d.c.every(Boolean)&&!d.b){d.b=1;r+=MBONUS;msg='Tutte e tre le missioni! +'+r+' perle (bonus compreso)'}
   S.perle+=r;save();IAV.sfxX('coin');note(msg,2400);renderAll();
@@ -908,7 +910,9 @@ IAV.onFinish=(g,o)=>{
     S.perle+=perle;
   }else{S.lv[id]=Object.assign({s:0,done:0},prev,{plays:(prev.plays||0)});}
   S.stats.lossRun=win?0:(S.stats.lossRun||0)+1;
+  ST('level_end',{level:id,win:win?1:0,rounds:g.round,lost:st.lost||0,kills:st.kills||0,stars:win?ev.s:0,diff:dd,fails:S.fails[id]||0});
   if(win)delete S.fails[id];else S.fails[id]=(S.fails[id]||0)+1;
+  if(win&&S.stats.wins===1)setTimeout(()=>{try{IAVStats.ask()}catch(e){}},5000);
   save();
   const nx=nextOf(l),canNext=win&&nx&&unlocked(nx);
   let h='';
@@ -942,6 +946,8 @@ IAV.onFinish=(g,o)=>{
   if(!win&&ADS.on()&&l.id!=='1-1'){const v=el('button','cmBtn','▶ Riprova con un\u2019unità in più (video)');v.type='button';
     v.onclick=()=>ADS.rewarded('unità in più',ok=>{if(!ok)return;$('ovEnd').hidden=true;startLevel(l,undefined,[extraU(l)])});bs.appendChild(v)}
   if(socL)add('Riprova con il soccorso',false,()=>{$('ovEnd').hidden=true;startLevel(l,undefined,null,true)});
+  if(!win&&!socL&&ADS.on()&&l.id!=='1-1'){const v=el('button','cmBtn','▶ Riprova con il soccorso (video)');v.type='button';
+    v.onclick=()=>ADS.rewarded('soccorso',ok=>{if(!ok)return;$('ovEnd').hidden=true;startLevel(l,undefined,null,true)});bs.appendChild(v)}
   add(win?'Rigioca il livello':'Riprova',!!canNext||canUp||!!socL,()=>{$('ovEnd').hidden=true;startLevel(l)});
   add('Torna alla mappa',true,()=>{$('ovEnd').hidden=true;openCamp('map',win&&nx&&unlocked(nx)?nx.id:l.id)});
   renderAll();
@@ -974,9 +980,11 @@ function refreshHome(){
   const bd=$('campBadge');if(bd){const k=achReady()+dailyBadgeN();bd.textContent=k;bd.hidden=!k}
   const ba=$('bAds');if(ba)ba.textContent='Pubblicità (prova): '+(ADS.on()?'accesa':'spenta');
   const bn=$('bNotif');if(bn)bn.textContent='Promemoria giornaliero: '+(S.notif&&S.notif.on?'acceso':'spento');
+  {const bs=$('bStats'),ss=window.IAVStats;if(bs&&ss){bs.hidden=!ss.available();bs.textContent='Statistiche anonime: '+(ss.state()==='on'?'accese':'spente')}}
 }
 if($('bCamp'))$('bCamp').onclick=()=>openCamp('map');
 if($('bNotif'))$('bNotif').onclick=toggleNotif;
+if($('bStats'))$('bStats').onclick=()=>{const ss=window.IAVStats;if(!ss)return;ss.setOn(ss.state()!=='on');refreshHome()};
 function cheatLabel(){const b=$('bCheat');if(b)b.textContent=S.cheat?'Tutti i livelli sbloccati (tocca per bloccare)':'Sblocca livelli (password)';
   let v=$('bAnimView');if(S.cheat&&!v&&b){v=document.createElement('button');v.id='bAnimView';v.type='button';v.className='btn alt';v.style.minHeight='44px';v.textContent='Visualizzatore animazioni mondi';v.onclick=()=>window.StoryView&&window.StoryView();b.insertAdjacentElement('afterend',v)}
   let w=$('bV34');if(S.cheat&&!w&&b){w=document.createElement('button');w.id='bV34';w.type='button';w.className='btn alt';w.style.minHeight='44px';w.textContent='Vista 3/4 (prova di Muse)';w.onclick=()=>View34();b.insertAdjacentElement('afterend',w)}

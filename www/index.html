@@ -490,6 +490,7 @@ setTimeout(finish,25000);
         <button class="btn alt" id="bTilt" type="button" style="min-height:44px"></button>
         <button class="btn alt" id="bAds" type="button" style="min-height:44px"></button>
         <button class="btn alt" id="bNotif" type="button" style="min-height:44px"></button>
+        <button class="btn alt" id="bStats" type="button" style="min-height:44px" hidden></button>
         <button class="btn alt" id="bCheat" type="button" style="min-height:44px"></button>
         <div id="cheatRow" hidden><input id="cheatIn" type="password" placeholder="Password" autocomplete="off" style="flex:1;min-height:44px;font-size:16px;border-radius:12px;border:2px solid #6aa;padding:0 10px"><button class="btn" id="cheatOk" type="button" style="min-height:44px">OK</button></div>
       </div>
@@ -1430,6 +1431,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:147,d:'8 dic 2026',t:'Statistiche anonime e soccorso con video',n:['Statistiche anonime di gioco (livelli iniziati e finiti, round, stelle, abbandoni): pronte ma spente finché non si collega un ID di Google Analytics; chiedono sempre il permesso e si cambiano nelle impostazioni','Dopo una sconfitta compare «Riprova con il soccorso (video)» (con la pubblicità accesa)','Pronto il blocco delle pubblicità a schermo intero e dei banner per chi comprerà «Senza pubblicità»']},
 {v:146,d:'8 dic 2026',t:'Condividi il risultato',n:['Dopo tre stelle, un boss sconfitto o un mondo completato compare «Condividi il risultato»: apre il menu di condivisione del telefono con un testo pronto e il link al gioco']},
 {v:145,d:'8 dic 2026',t:'Scene di storia',n:['Prima di ogni boss: scheda a tutto schermo con la sua pedina, il nome e la sua sfida (una volta sola per livello)','Boss sconfitto: scheda con la pedina stanca e le sue ultime parole','Fine di ogni mondo: scheda con la Rosa dei Venti, il racconto della scheggia recuperata, una battuta di Mira e la prossima tappa']},
 {v:144,d:'8 dic 2026',t:'Musica dei mondi e dei boss',n:['La musica di ogni mondo ora suona anche sulla mappa della campagna e durante i livelli, con dissolvenza','Nuovo tema teso per i boss (tamburi, basso e ottoni), sintetizzato','Il volume scende quando suonano gli effetti del meteo; la musica della storia mette in pausa quella di gioco','Il sottofondo dolce resta nel menu e nei giochi liberi']},
@@ -4581,7 +4583,7 @@ function vibLabel(){$('pVib').textContent='Vibrazione: '+(LS.get('isole-vib')===
 function pSync(){mixLabel();$('pHome').textContent=(g.camp&&started&&g.over===null)?'Torna alla campagna':'Torna al menu principale';$('pSnd').textContent=$('bSnd').textContent;$('pMus').textContent=$('bMus').textContent;$('pGP').textContent=$('bGP').textContent;$('pG3').textContent=$('bG3').textContent;$('pLook').textContent=$('bLook').textContent;$('pSea').textContent=$('bSea').textContent;$('pPsz').textContent=$('bPsz').textContent;vibLabel()}
 $('bPause').onclick=()=>{pSync();$('ovPause').hidden=false};
 $('pBack').onclick=()=>{$('ovPause').hidden=true};
-$('pHome').onclick=()=>{try{saveGame()}catch(e){}$('ovPause').hidden=true;if(g.camp&&started&&g.over===null&&window.IAV&&IAV.openCamp){IAV.openCamp();return}$('bMenu').click()};
+$('pHome').onclick=()=>{try{if(g.camp&&started&&g.over===null&&window.IAVStats)IAVStats.track('level_quit',{level:g.camp.id,round:g.round})}catch(e){}try{saveGame()}catch(e){}$('ovPause').hidden=true;if(g.camp&&started&&g.over===null&&window.IAV&&IAV.openCamp){IAV.openCamp();return}$('bMenu').click()};
 for(const [a,b] of [['pSnd','bSnd'],['pMus','bMus'],['pGP','bGP'],['pG3','bG3'],['pLook','bLook'],['pMix','bMix'],['pSea','bSea'],['pPsz','bPsz']])$(a).onclick=()=>{$(b).click();pSync()};
 $('pVib').onclick=()=>{const off=LS.get('isole-vib')!=='0';LS.set('isole-vib',off?'0':'1');vibLabel();if(!off)buzz(30)};
 // Un tocco breve sceglie/muove/attacca; un dito che si sposta trascina la mappa; due dita zoomano.
@@ -4643,7 +4645,7 @@ window.IAV={
   saveInfo:()=>{const o=loadSave(SAVEKC);return o?{id:o.g.camp&&o.g.camp.id,name:o.g.camp&&o.g.camp.name,round:o.g.round}:null},
   dropSave:()=>clearSave(SAVEKC),
   useBoost:useBoostUI,canPlay,goalInfo:()=>goalInfo(g),
-  share:txt=>window.__shareResult&&window.__shareResult(txt),bossImg:(n,tired)=>BOSSN[n]?'assets/pedine/boss_'+BOSSN[n]+'_'+(tired?'stanca':'normale')+'.png':'',bgm:bgmSet,bgmHold:v=>{bgmHold=v?1:0;bgmRun()},toast,sfx,sfxX,buzz,pause:()=>{$('ovPause').hidden=true},
+  ver:()=>CHANGELOG[0].v,share:txt=>window.__shareResult&&window.__shareResult(txt),bossImg:(n,tired)=>BOSSN[n]?'assets/pedine/boss_'+BOSSN[n]+'_'+(tired?'stanca':'normale')+'.png':'',bgm:bgmSet,bgmHold:v=>{bgmHold=v?1:0;bgmRun()},toast,sfx,sfxX,buzz,pause:()=>{$('ovPause').hidden=true},
   unitImg:t=>'assets/pedine/'+GU.T[t]+'_oro_normale.png',
   unitImgBlu:t=>'assets/pedine/'+GU.T[t]+(GU.W[GU.T[t]]?'_selvatico':'_blu')+'_normale.png',
   showStart:()=>{buildSeg();contButton();$('ovStart').hidden=false},
@@ -5062,6 +5064,8 @@ window.Isole={dbg:{attack:(a,d)=>doAttack(g,a,d),mk:(t,o,x,y)=>{const u=mkUnit(g
 };
 })();
 </script>
+<script src="stats-config.js"></script>
+<script src="stats.js"></script>
 <script src="campagna-livelli.js"></script>
 <script src="campagna-diff.js"></script>
 <script src="campagna.js"></script>
