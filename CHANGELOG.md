@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v134 — 7 dic 2026 · Pedine boss
+- 12 pedine boss uniche di Muse (normale e stanca), una per ogni boss, al posto delle pedine normali
+
 ## v133 — 7 dic 2026 · Targhette e lanciere
 - Targhetta col nome sopra boss, protetti (Messaggero, Ginevra, Maestra Sorgente, Staffetta…), prigionieri e drago
 - Lanciere ingrandito del 14% (era più piccolo delle altre pedine)
