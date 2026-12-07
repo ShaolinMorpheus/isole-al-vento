@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v133 — 7 dic 2026 · Targhette e lanciere
+- Targhetta col nome sopra boss, protetti (Messaggero, Ginevra, Maestra Sorgente, Staffetta…), prigionieri e drago
+- Lanciere ingrandito del 14% (era più piccolo delle altre pedine)
+- Richiesta a Muse: 12 pedine boss uniche (`muse/2026-12-07-boss/`)
+
 ## v132 — 7 dic 2026 · Boss sempre più forti
 - Boss di mondo in crescita: Burrasca 20/5, Nebbia 22/5, Vulcano 26/6, Fulmine 30/7, Druido 34/7, Regina del Gelo 36/8, Tuoni 38/8, Maree 42/9, Titano 46/9, Bora 40/9, Signore dei Venti 52/10 (vita/attacco)
 - Guardie dei boss 2-8, 5-8, 7-8 e 10-10 ridotte di 1-2 unità per non alzare troppo la difficoltà totale

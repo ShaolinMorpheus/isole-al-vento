@@ -732,7 +732,7 @@ function mkUnit(g,t,o,x,y,ex){
   const u={id:g.nid++,t,o,x,y,vx:x,vy:y,hp:0,moved:false,done:false,aid:false};
   const bh=(up?up.hp||0:0)+((ex&&ex.bh)||0),ba=(up?up.atk||0:0)+((ex&&ex.ba)||0);
   if(bh)u.bh=bh;if(ba)u.ba=ba;if(up&&up.lv)u.lv=up.lv;
-  if(ex){if(ex.boss)u.boss=1;if(ex.vip)u.vip=1;if(ex.name)u.nm=ex.name;if(ex.mode)u.mode=ex.mode;if(ex.anchor)u.anchor=ex.anchor;if(ex.wake)u.wake=ex.wake;if(ex.flee)u.flee=1;if(ex.vuln)u.vuln=1;if(ex.slow)u.slow=1;if(ex.still)u.still=1;if(ex.capt)u.capt=1}
+  if(ex){if(ex.boss)u.boss=1;if(ex.vip)u.vip=1;if(ex.name)u.nm=ex.name;if(ex.mode)u.mode=ex.mode;if(ex.anchor)u.anchor=ex.anchor;if(ex.wake)u.wake=ex.wake;if(ex.flee){u.flee=1;if(!u.nm)u.nm='Il Drago'}if(ex.vuln)u.vuln=1;if(ex.slow)u.slow=1;if(ex.still)u.still=1;if(ex.capt)u.capt=1}
   u.hp=mhp(u);if(ex&&ex.hp)u.hp=Math.min(u.hp,ex.hp);
   return u;
 }
@@ -1424,6 +1424,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:133,d:'7 dic 2026',t:'Targhette e lanciere',n:['Targhetta col nome sopra boss, protetti, prigionieri e drago: ora si capisce chi è il bersaglio della missione','Lanciere un po\u2019 più grande, come le altre pedine']},
 {v:132,d:'7 dic 2026',t:'Boss sempre più forti',n:['I boss crescono mondo dopo mondo: da Capitano Burrasca (20 vita, 5 attacco) al Signore dei Venti (52 vita, 10 attacco)','Squadre di guardia dei boss 2-8, 5-8, 7-8 e 10-10 un po\u2019 più piccole per tenere equilibrata la sfida']},
 {v:131,d:'7 dic 2026',t:'Bilanciamento campagna',n:['I nemici salgono di forza con i mondi (dal mondo 2), come i tuoi potenziamenti','Potenziamenti rifatti: ogni unità ha il suo percorso, +1 vita o +1 attacco a livello; le unità deboli non diventano più mostri','Costi dei potenziamenti più alti (30, 70, 115, 170, 250, 345): serve scegliere chi potenziare','Boss dei livelli 2-8, 3-8 e 5-8 meno duri']},
 {v:130,d:'6 dic 2026',t:'Livello delle unità e correzione vento',n:['Il livello di ogni unità si vede nell’Arsenale e toccando la pedina in partita','Corretto un blocco nei livelli 3-1, 4-5 e 9-5 quando il vento arrivava da ovest','Strumento di prova per il bilanciamento dei livelli (solo sviluppo)']},
@@ -2114,7 +2115,7 @@ const GO={im:{},names:['pino_a','pino_b','pino_c','boschetto_a','boschetto_b','m
   A:{pino_a:356,pino_b:296,pino_c:340,boschetto_a:316,boschetto_b:312,montagna_a:256,montagna_b:231,stazione_0:296,stazione_40:296,stazione_80:296,stazione_f00:296,stazione_f01:296,stazione_f02:296,stazione_f03:296,stazione_f04:296,stazione_f05:296,stazione_f06:296,stazione_f07:296,stazione_f08:296,stazione_f09:296,stazione_f10:296,stazione_f11:296,stazione_f12:296,stazione_f13:296,stazione_f14:296,stazione_f15:296,stazione_f16:296,stazione_f17:296,stazione_f18:296,stazione_f19:296,stazione_f20:296,stazione_f21:296,stazione_f22:296,stazione_f23:296,bandiera_oro_1:320,bandiera_oro_2:320,bandiera_blu_1:320,bandiera_blu_2:320}};
 function imgRetry(src,cb,n){n=n||0;const im=new Image();im.onload=()=>cb(im);im.onerror=()=>{if(n<4)setTimeout(()=>imgRetry(src,cb,n+1),1500*(n+1))};im.src=src+(n?'?r='+n:'')} // se una immagine non arriva (rete lenta, prima apertura) riprova da sola
 function goLoad(){for(const n of GO.names)imgRetry('assets/oggetti/'+n+'.png',im=>{GO.im[n]=im})}
-const GU={im:{},H:{esploratore:264,guerriero:245,arciere:286,cavaliere:316,sciamano:294,lanciere:300,guaritore:280,balestriere:270,alfiere:320,orso:290,lupo:230,goblin:220,drago:330,troll:320,golem:300},W:{orso:1,lupo:1,goblin:1,drago:1,troll:1,golem:1},T:{E:'esploratore',G:'guerriero',A:'arciere',K:'cavaliere',W:'sciamano',L:'lanciere',H:'guaritore',B:'balestriere',R:'alfiere',O:'orso',U:'lupo',Z:'goblin',T:'troll',Q:'golem',D:'drago'}};
+const GU={im:{},X:{lanciere:1.14},H:{esploratore:264,guerriero:245,arciere:286,cavaliere:316,sciamano:294,lanciere:300,guaritore:280,balestriere:270,alfiere:320,orso:290,lupo:230,goblin:220,drago:330,troll:320,golem:300},W:{orso:1,lupo:1,goblin:1,drago:1,troll:1,golem:1},T:{E:'esploratore',G:'guerriero',A:'arciere',K:'cavaliere',W:'sciamano',L:'lanciere',H:'guaritore',B:'balestriere',R:'alfiere',O:'orso',U:'lupo',Z:'goblin',T:'troll',Q:'golem',D:'drago'}};
 function guLoad(){for(const t of Object.keys(GU.H))for(const c of(GU.W[t]?['oro','selvatico']:['oro','blu']))for(const pz of['normale','stanca']){const n=t+'_'+c+'_'+pz;imgRetry('assets/pedine/'+n+'.png',im=>{GU.im[n]=im})}}
 function ICO(t){return 'pedine/'+GU.T[t]+'_oro_normale.png'}
 function guReady(){return gpReady()&&!!GU.im.esploratore_oro_normale}
@@ -3449,7 +3450,7 @@ function drawUnit(u,hidden,sc,al){
   if(guReady()){ // pedina disegnata da Muse (prova): l'ombra è già nel disegno
     const tn=GU.T[u.t],pz=tired?'stanca':'normale',im=GU.im[tn+'_'+(u.o===0?'oro':GU.W[tn]?'selvatico':'blu')+'_'+pz];
     if(im){
-      const k=cs/256*1.06*PSC[PSZ],h=GU.H[tn],walking=!!(u.path&&u.path.length)&&!REDUCE;
+      const k=cs/256*1.06*PSC[PSZ]*(GU.X[tn]||1),h=GU.H[tn],walking=!!(u.path&&u.path.length)&&!REDUCE;
       let hop=0,lean=0,sy=1;
       if(!REDUCE){ // le pedine stanno ferme: si muove (su e giù) solo quella selezionata, o chi cammina
         if(walking){hop=Math.abs(Math.sin(tick*13))*cs*(u.t==='K'?.12:.09);lean=Math.sin(tick*13)*.05}
@@ -3584,7 +3585,7 @@ const CFI={};let CRL=false,CRT=0;const cfx=[],cloudSt=new Map(),stunAt=new Map()
 function crLoad(){if(CRL)return;CRL=true;for(const n of CRN){const i=new Image();i.src='assets/creature/'+n+'.webp';CFI[n]=i}}
 function crIm(n){const i=CFI[n];return i&&i.complete&&i.naturalWidth>0?i:null}
 function crAnc(x,y){return [gcx(x),gcy(y)+lay.cs*.34*.62+lay.cs*.2]} // punto d'ancoraggio della pedina (i piedi)
-function crHead(u){const k=lay.cs/256*1.06*PSC[PSZ],h=(guReady()&&GU.H[GU.T[u.t]]||230)-24;return h*k}
+function crHead(u){const k=lay.cs/256*1.06*PSC[PSZ]*(GU.X[GU.T[u.t]]||1),h=(guReady()&&GU.H[GU.T[u.t]]||230)-24;return h*k}
 function crAdd(o){crLoad();cfx.push(o)}
 function crSpawn(e){
   if(REDUCE)return;
@@ -4566,12 +4567,22 @@ window.IAV={
   });
 })();
 
+/* targhetta col nome sopra i personaggi indicati dalla missione (boss, protetti, prigionieri, drago) */
+function nameTag(u,x,hy,hw){
+  var cs=lay.cs,fs=Math.max(10,Math.round(cs*.23)),bh=Math.max(9,Math.round(cs*.22)),txt=u.nm,col=u.boss?'#ef6a5a':u.vip||u.capt?'#6fd0ff':'#ffd36b';
+  ctx.save();ctx.font='800 '+fs+'px Nunito, system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  var tw=ctx.measureText(txt).width,pw=tw+fs*1.1,ph=fs*1.45,cw=ctx.canvas.width/(lay.dpr||1),px=Math.max(2,Math.min(cw-pw-2,x-pw/2)),py=hy-ph-bh*.35-2;
+  if(py<2)py=hy+bh+2;
+  ctx.fillStyle='rgba(8,24,32,.86)';ctx.strokeStyle=col;ctx.lineWidth=1.6;rr(px,py,pw,ph,ph/2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#fff';ctx.fillText(txt,px+pw/2,py+ph/2+.5);ctx.restore();
+}
 /* Bozza C: barra vita con cornice Blender; avversario nascosto finche' non si muove (poi su tutte); sempre dentro il campo. */
 (function(){
   var _hp=hpBar,lastG=null,seen=false,FR=new Image();FR.src='assets/hp/ui_hp_barra.webp';
   hpBar=function(u,x,hy,hw){
     if(g!==lastG){lastG=g;seen=false}
     if(!seen&&(g.round>1||g.units.some(function(v){return v.o===1&&(v.moved||v.done)})))seen=true;
+    if(u.nm&&(u.boss||u.vip||u.capt||u.flee)&&(u.o===0||seen||u.boss||u.flee||u.vip))nameTag(u,x,Math.max(hy,5),hw);
     if(u.o===1&&!seen)return;
     hy=Math.max(hy,5);
     if(!FR.complete||!FR.naturalWidth)return _hp(u,x,hy,hw);
