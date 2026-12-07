@@ -13,12 +13,12 @@ const KEY='isole-camp';
 
 /* ------------------------------------------------ progressi (salvati sul telefono) */
 const STAT0={lossRun:0,wins:0,plays:0,kills:0,lost:0,perfect:0,boss:0,erupt:0,fast:0,aids:0,daily:0,upg:0,wx:{}};
-function defState(){return {v:1,lv:{},perle:0,boost:{sereno:2,cura:2,rinforzo:1},up:{},ach:{},diff:1,stats:Object.assign({},STAT0,{wx:{}}),daily:{last:'',streak:0,done:''},free:{best:0,day:'',n:0,wins:0,plays:0},week:null,tower:{best:0,run:null},wd:{},ads:0,tu:{}}}
+function defState(){return {v:1,lv:{},perle:0,boost:{sereno:2,cura:2,rinforzo:1},up:{},ach:{},diff:1,stats:Object.assign({},STAT0,{wx:{}}),daily:{last:'',streak:0,done:'',gift:'',graceWk:''},dm:null,notif:null,free:{best:0,day:'',n:0,wins:0,plays:0},week:null,tower:{best:0,run:null},wd:{},ads:0,tu:{}}}
 function load(){
   let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
   const d=defState();if(!o||typeof o!=='object')return d;
   const s=Object.assign(d,o);s.stats=Object.assign({},STAT0,o.stats||{});s.stats.wx=Object.assign({},(o.stats||{}).wx||{});
-  s.boost=Object.assign({sereno:0,cura:0,rinforzo:0},o.boost||{});if(![0,1,2].includes(s.diff))s.diff=1;s.daily=Object.assign({last:'',streak:0,done:''},o.daily||{});s.free=Object.assign({best:0,day:'',n:0,wins:0,plays:0},o.free||{});s.week=o.week||null;s.tower=Object.assign({best:0,run:null},o.tower||{});
+  s.boost=Object.assign({sereno:0,cura:0,rinforzo:0},o.boost||{});if(![0,1,2].includes(s.diff))s.diff=1;s.daily=Object.assign({last:'',streak:0,done:'',gift:'',graceWk:''},o.daily||{});s.free=Object.assign({best:0,day:'',n:0,wins:0,plays:0},o.free||{});s.week=o.week||null;s.tower=Object.assign({best:0,run:null},o.tower||{});
   return s;
 }
 let S=load();
@@ -152,9 +152,9 @@ let tab='map',focusId=null;
 function setTop(){
   $('cmStars').innerHTML=star(true)+starsTotal();$('cmPearls').innerHTML=pearl+S.perle;
   const n=achReady();const ab=$('acBadge');ab.textContent=n;ab.hidden=!n;
-  const db=$('dyBadge');db.hidden=S.daily.done===todayStr();
+  const db=$('dyBadge'),dbn=dailyBadgeN();db.textContent=dbn;db.hidden=!dbn;
   root.querySelectorAll('.cmTab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===tab)));
-  $('cmTt').textContent={map:'Campagna',daily:'Sfida del giorno',arsenal:'Arsenale',goals:'Imprese'}[tab];
+  $('cmTt').textContent={map:'Campagna',daily:'Sfide',arsenal:'Arsenale',goals:'Imprese'}[tab];
 }
 function renderAll(){
   refreshHome();
@@ -373,7 +373,7 @@ function askUpgrade(t){
     `<div class="ceBtns"><button type="button" class="cmBtn" id="upYes">${pearl.replace('<svg','<svg style="width:18px;height:18px"')}${UPC[k]} · Potenzia</button><button type="button" class="cmBtn alt" id="upNo">Annulla</button></div></div>`;
   o.hidden=false;
   $('upNo').onclick=()=>{o.hidden=true};
-  $('upYes').onclick=()=>{o.hidden=true;if(!upCan(t))return;S.perle-=UPC[k];S.up[t]=k+1;if(S.tu&&S.tu.ars===1)S.tu.ars=2;S.stats.upg=upgCount();save();IAV.sfx('recruit');note(T.n+' potenziato',1400);renderAll()};
+  $('upYes').onclick=()=>{o.hidden=true;if(!upCan(t))return;S.perle-=UPC[k];S.up[t]=k+1;if(S.tu&&S.tu.ars===1)S.tu.ars=2;S.stats.upg=upgCount();dmAdd('upg',1);save();IAV.sfx('recruit');note(T.n+' potenziato',1400);renderAll()};
 }
 /* Guida alla prima visita dell'Arsenale (dopo la prima vittoria): dice dove premere e cosa fa */
 function coachArs(b){
@@ -515,18 +515,153 @@ function dailyDef(ds){
   else def.e=mk(['G','A','E'],b1);
   return def;
 }
+/* ---- serie di giorni (con un giorno saltato perdonato a settimana), regalo di accesso, missioni, conti alla rovescia ---- */
+const dayDiff=(a,b)=>{const pa=a.split('-').map(Number),pb=b.split('-').map(Number);return Math.round((Date.UTC(pb[0],pb[1]-1,pb[2])-Date.UTC(pa[0],pa[1]-1,pa[2]))/864e5)};
+function streakInfo(){
+  const ds=todayStr(),D=S.daily,gap=D.last?dayDiff(D.last,ds):99;
+  if(gap<=1)return {n:D.streak,state:'ok'};
+  if(gap===2&&D.graceWk!==weekId()&&D.streak>0)return {n:D.streak,state:'grace'};
+  return {n:0,state:'broken'};
+}
+function touchStreak(){ // conta oggi nella serie (regalo o sfida): una sola volta al giorno
+  const ds=todayStr(),D=S.daily;if(D.last===ds)return {n:D.streak,saved:false};
+  const si=streakInfo();let saved=false,n=1;
+  if(si.state!=='broken'){n=D.streak+1;if(si.state==='grace'){saved=true;D.graceWk=weekId()}}
+  D.last=ds;D.streak=n;return {n,saved};
+}
+const chalOpen=()=>!!(S.cheat||done('1-4')); // sfida del giorno, settimana e Torre si aprono dopo il livello 1-4
+const GIFT=[5,5,6,8,8,10,15];
+const dailyGift=n=>GIFT[((n-1)%7)];
+const giftReady=()=>S.daily.gift!==todayStr();
+function claimGift(){
+  if(!giftReady())return;
+  const t=touchStreak(),r=dailyGift(t.n);
+  S.perle+=r;S.daily.gift=todayStr();save();IAV.sfx('recruit');
+  note('Regalo ritirato: +'+r+' perle · serie di '+t.n+(t.n===1?' giorno':' giorni')+(t.saved?' (giorno saltato perdonato!)':''),2600);
+  renderAll();
+  if(!S.notif)askNotif();else scheduleNotifs();
+}
+/* missioni del giorno: tre, scelte in base alla data (una facile, una media, una un po' più impegnativa) */
+const MPOOL=[
+  {id:'p3',k:'plays',t:3,r:4,x:'Gioca 3 partite',g:0},
+  {id:'k12',k:'kills',t:12,r:4,x:'Sconfiggi 12 nemici',g:0},
+  {id:'w2',k:'wins',t:2,r:5,x:'Vinci 2 livelli della campagna',g:1},
+  {id:'pf',k:'perfect',t:1,r:6,x:'Vinci un livello senza perdere unità',g:1},
+  {id:'dc',k:'daily',t:1,r:6,x:'Completa la sfida del giorno',g:2},
+  {id:'up',k:'upg',t:1,r:6,x:'Potenzia un’unità nell’Arsenale',g:2},
+  {id:'w3',k:'wins',t:3,r:6,x:'Vinci 3 livelli della campagna',g:2}
+];
+const MBONUS=5;
+function dmEnsure(){
+  const ds=todayStr();
+  if(S.dm&&S.dm.day===ds)return S.dm;
+  let h=0;for(let i=0;i<ds.length;i++)h=(h*31+ds.charCodeAt(i)*(i+7))>>>0;
+  const ids=[0,1,2].map(g=>{
+    let c=MPOOL.filter(m=>m.g===g);
+    if(g===2)c=c.filter(m=>m.id==='dc'?chalOpen():m.id==='up'?Object.keys(UN).some(upCan):true);
+    return c[(h>>g)%c.length].id;
+  });
+  S.dm={day:ds,ids,p:{},c:[0,0,0],b:0};save();return S.dm;
+}
+function dmAdd(k,n){if(!n)return;const d=dmEnsure();d.p[k]=(d.p[k]||0)+n}
+const dmDef=i=>MPOOL.find(m=>m.id===dmEnsure().ids[i]);
+const dmReady=i=>{const d=dmEnsure(),m=dmDef(i);return !d.c[i]&&(d.p[m.k]||0)>=m.t};
+const dmClaimable=()=>[0,1,2].filter(dmReady).length;
+function dmClaim(i){
+  const d=dmEnsure(),m=dmDef(i);if(!dmReady(i))return;
+  d.c[i]=1;let r=m.r,msg='Missione completata: +'+r+' perle';
+  if(d.c.every(Boolean)&&!d.b){d.b=1;r+=MBONUS;msg='Tutte e tre le missioni! +'+r+' perle (bonus compreso)'}
+  S.perle+=r;save();IAV.sfx('recruit');note(msg,2400);renderAll();
+}
+const dailyBadgeN=()=>(giftReady()?1:0)+dmClaimable()+(chalOpen()&&S.daily.done!==todayStr()?1:0);
+/* conti alla rovescia */
+function msToMidnight(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);return m-n}
+function msToMonday(){const n=new Date(),dow=n.getDay()||7,m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+(8-dow));return m-n}
+function fmtMs(ms){const m=Math.max(1,Math.ceil(ms/6e4)),d=Math.floor(m/1440),h=Math.floor((m%1440)/60),mm=m%60;return d?d+(d===1?' giorno':' giorni')+(h?' e '+h+' h':''):h?h+' h '+pad(mm)+' min':mm+' min'}
+const cd=(k)=>`<span class="cd" data-k="${k}">${fmtMs(k==='week'?msToMonday():msToMidnight())}</span>`;
+setInterval(()=>{document.querySelectorAll('.cd').forEach(e=>{e.textContent=fmtMs(e.dataset.k==='week'?msToMonday():msToMidnight())});if(!root.hidden){setTop();}},30000);
+/* ---- promemoria (notifiche locali, solo nell'app Android): regalo/sfida del giorno e serie a rischio ---- */
+const LN=()=>{const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.LocalNotifications;return P&&(!C.isPluginAvailable||C.isPluginAvailable('LocalNotifications'))?P:null};
+async function notifPerm(ask){
+  const P=LN();if(!P)return false;
+  try{let r=await P.checkPermissions();if(r.display==='granted')return true;if(!ask)return false;r=await P.requestPermissions();return r.display==='granted'}catch(e){return false}
+}
+async function notifClear(){const P=LN();if(!P)return;try{const q=await P.getPending();if(q&&q.notifications&&q.notifications.length)await P.cancel({notifications:q.notifications.map(n=>({id:n.id}))})}catch(e){}}
+const NMSG=['Il regalo di oggi ti aspetta: passa a ritirarlo e tieni viva la serie.','La sfida del giorno è pronta: un campo nuovo, uguale per tutti.','Le missioni di oggi ti aspettano: poche mosse e qualche perla in più.','Il vento è cambiato: torna a guidare i Custodi della Rosa.'];
+async function scheduleNotifs(){
+  const P=LN();if(!P||!S.notif||!S.notif.on)return;
+  try{
+    if(!(await notifPerm(false)))return;
+    await notifClear();
+    const now=new Date(),claimed=S.daily.gift===todayStr()||S.daily.done===todayStr(),si=streakInfo(),list=[];
+    for(let d=0;d<7;d++){
+      const day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+d);
+      if(d===0&&claimed)continue;
+      const at=new Date(day);at.setHours(19,0,0,0);
+      if(at>now)list.push({id:2000+d,title:'Isole al Vento',body:NMSG[(day.getDate()+d)%NMSG.length],schedule:{at,allowWhileIdle:true},smallIcon:'ic_stat_isole',iconColor:'#F5B52E'});
+      const n=si.state==='broken'?0:S.daily.streak;
+      if(n>=2&&(d===0||(d===1&&claimed))){const a2=new Date(day);a2.setHours(21,30,0,0);if(a2>now)list.push({id:2100+d,title:'La tua serie è a rischio',body:'Hai una serie di '+n+' giorni: ritira il regalo di oggi per non perderla!',schedule:{at:a2,allowWhileIdle:true},smallIcon:'ic_stat_isole',iconColor:'#F5B52E'})}
+    }
+    if(list.length)await P.schedule({notifications:list});
+  }catch(e){}
+}
+function askNotif(){
+  const P=LN();if(!P||S.notif){return}
+  const card=el('div','card menu shCard');
+  card.innerHTML='<div class="shHead"><div class="shTt"><h2>Vuoi un promemoria?</h2></div></div><div class="sc shBody"><p class="shDesc">Ti avviso una volta al giorno, la sera, quando il regalo e la sfida ti aspettano, e se la tua serie sta per finire. Puoi spegnerlo quando vuoi dalle impostazioni.</p></div><div class="cmRow shFoot"><button type="button" class="cmBtn" id="nfYes">Sì, avvisami</button><button type="button" class="cmBtn alt" id="nfNo">No, grazie</button></div>';
+  sheet.innerHTML='';sheet.appendChild(card);sheet.hidden=false;
+  card.querySelector('#nfNo').onclick=()=>{S.notif={on:false,asked:1};save();sheet.hidden=true};
+  card.querySelector('#nfYes').onclick=async()=>{sheet.hidden=true;const ok=await notifPerm(true);S.notif={on:ok,asked:1};save();if(ok){note('Promemoria acceso',1800);scheduleNotifs()}else note('Notifiche non permesse: puoi attivarle dalle impostazioni di Android',3200);refreshHome()};
+}
+async function toggleNotif(){
+  if(!LN()){note('I promemoria funzionano solo nell’app Android',2400);return}
+  const on=!(S.notif&&S.notif.on);
+  if(on){const ok=await notifPerm(true);if(!ok){note('Notifiche non permesse: attivale dalle impostazioni di Android',3200);S.notif={on:false,asked:1};save();refreshHome();return}S.notif={on:true,asked:1};save();scheduleNotifs()}
+  else{S.notif={on:false,asked:1};save();notifClear()}
+  refreshHome();
+}
+setTimeout(scheduleNotifs,3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleNotifs()});
 function renderDaily(b){
-  const ds=todayStr(),K=DAYK[new Date().getDay()],dn=S.daily.done===ds;
-  const streak=S.daily.last===ds||S.daily.last===yesterStr()?S.daily.streak:0;
-  const nextDay=dn?streak:streak+1,rew=dailyReward(nextDay);
+  const ds=todayStr(),K=DAYK[new Date().getDay()],dn=S.daily.done===ds,si=streakInfo(),gr=giftReady();
+  const streak=si.n,claimedToday=S.daily.last===ds,nextDay=claimedToday?streak:streak+1;
+  const pos=streak>0?(!claimedToday&&streak%7===0?0:((streak-1)%7)+1):0,curD=((nextDay-1)%7)+1;
+  // 1) regalo di accesso
+  const g=el('div','cmP');
+  g.innerHTML=`<h3>Regalo di oggi</h3><p>Ritira il regalo ogni giorno, anche senza giocare: la serie sale e il premio cresce. Il settimo giorno è il più ricco.</p>
+  <div class="dyDays">${[1,2,3,4,5,6,7].map(i=>`<div class="dyD${i<=pos?' on':''}${i===curD&&gr?' cur':''}">Giorno<b>${i}</b></div>`).join('')}</div>`;
+  const gb=el('button','cmBtn',gr?'Ritira il regalo · +'+dailyGift(nextDay)+' perle':'Ritirato · torna tra');
+  gb.type='button';gb.disabled=!gr;gb.style.width='100%';gb.onclick=claimGift;
+  if(!gr)gb.innerHTML='Ritirato · prossimo tra '+cd('day');
+  g.appendChild(gb);
+  let note1='';
+  if(si.state==='grace'&&gr)note1='Ieri hai saltato il regalo: ritiralo oggi e il giorno perso viene perdonato (succede una volta a settimana).';
+  else if(si.state==='broken'&&S.daily.streak>0&&!claimedToday)note1='La serie si è interrotta: si riparte dal giorno 1.';
+  else if(streak>0)note1='Serie attuale: <b>'+streak+(streak===1?' giorno':' giorni')+'</b>.';
+  if(note1){const p=el('p','',note1);p.style.marginTop='8px';g.appendChild(p)}
+  b.appendChild(g);
+  // 2) missioni
+  const m=el('div','cmP'),d=dmEnsure();
+  m.innerHTML=`<h3>Missioni di oggi</h3><p>Tre piccole missioni, nuove ogni giorno. Completa tutte e tre per un bonus di <b>${MBONUS} perle</b>. Nuove tra ${cd('day')}.</p>`;
+  [0,1,2].forEach(i=>{
+    const df=dmDef(i),pv=Math.min(df.t,d.p[df.k]||0),ok=pv>=df.t,row=el('div','dmRow'+(d.c[i]?' off':''));
+    row.innerHTML=`<div class="dmT"><b>${df.x}</b><span>${pv}/${df.t}</span></div><div class="dmBar"><i style="width:${Math.round(pv/df.t*100)}%"></i></div>`;
+    const bt=el('button','cmBtn'+(d.c[i]?' alt':''),d.c[i]?'✓ Ritirata':ok?'Ritira +'+df.r+' perle':'+'+df.r+' perle');bt.type='button';bt.disabled=!!d.c[i]||!ok;bt.onclick=()=>dmClaim(i);
+    bt.style.cssText='width:100%;margin-top:6px;min-height:40px;font-size:14px';row.appendChild(bt);m.appendChild(row);
+  });
+  b.appendChild(m);
+  // 3) sfida del giorno, settimana, Torre (dopo il livello 1-4)
+  if(!chalOpen()){
+    const lk=el('div','cmP','<h3>'+lockI.replace('<svg','<svg style="width:18px;height:18px;vertical-align:-3px;margin-right:6px"')+'Sfida del giorno, prove e Torre</h3><p>Si aprono quando completi il livello <b>1-4</b> della campagna. Intanto ritira il regalo e fai le missioni.</p>');
+    b.appendChild(lk);return;
+  }
   const c=el('div','cmP');
-  c.innerHTML=`<h3>${K.n}</h3><p>${K.d}</p><p style="margin-top:6px">Un campo nuovo ogni giorno, uguale per tutti. Vinci per ricevere <b>${rew.perle} perle</b>${rew.boost?' e un aiuto di ogni tipo':''}.</p>
-  <div class="dyDays">${[1,2,3,4,5,6,7].map(i=>`<div class="dyD${i<=streak?' on':''}${i===nextDay&&!dn?' cur':''}">Giorno<b>${i}</b></div>`).join('')}</div>`;
+  const rew=dailyReward(Math.max(1,nextDay));
+  c.innerHTML=`<h3>${K.n}</h3><p>${K.d}</p><p style="margin-top:6px">Un campo nuovo ogni giorno, uguale per tutti. Vinci per ricevere <b>${rew.perle} perle</b>${rew.boost?' e un aiuto di ogni tipo':''}. ${dn?'Nuova sfida tra '+cd('day')+'.':'Scade tra '+cd('day')+'.'}</p>`;
   const bt=el('button','cmBtn',dn?'Completata · torna domani':'Gioca la sfida');bt.type='button';bt.disabled=dn;bt.style.width='100%';bt.onclick=()=>startDaily();c.appendChild(bt);
   if(dn){const p=el('p','','Puoi comunque rigiocarla per allenarti: non dà altre ricompense.');p.style.marginTop='8px';c.appendChild(p);const r=el('button','cmBtn alt','Rigioca per allenarti');r.type='button';r.style.cssText='width:100%;margin-top:8px';r.onclick=()=>startDaily();c.appendChild(r)}
   b.appendChild(c);
   renderWeek(b);renderTower(b);
-  const info=el('div','cmP','<h3>Serie di giorni</h3><p>Se giochi ogni giorno la serie sale e il premio cresce. Il settimo giorno ricevi anche un aiuto di ogni tipo. Se salti un giorno, si riparte dal primo.</p>');b.appendChild(info);
 }
 /* ------------------------------------------------ Sfide libere: missione a sorpresa e sopravvivenza, con modificatori */
 const FMODS={fog:['Nebbia di guerra','Vedi solo a 3 caselle'],tough:['Nemici coriacei','+2 vita a ogni nemico'],norec:['Niente reclute','Non puoi reclutare'],cur:['Correnti','Correnti sul campo'],storm:['Meteo impazzito','Il meteo cambia di colpo']};
@@ -593,7 +728,7 @@ function weekState(){const id=weekId();if(!S.week||S.week.id!==id)S.week={id,don
 function startWeek(i){const id=weekId(),T=weekTrials(id)[i];root.hidden=true;IAV.startLevel(freeDef(T.kind||'sorpresa',new Set(T.mods),{seed:T.seed,rnd:srng(T.seed+7),miss:T.miss,wk:i,id:'week',name:'Prova '+(i+1)}),{upg:upgMap(1),allow:null})}
 function renderWeek(b){
   const st=weekState(),T=weekTrials(st.id),c=el('div','cmP'),nd=st.done.filter(Boolean).length;
-  c.innerHTML=`<h3>Settimana di prove</h3><p>Tre prove nuove ogni settimana, uguali per tutti. Ogni prova dà perle una sola volta; completale tutte e tre per un bonus di <b>40 perle</b>. Completate: <b>${nd}/3</b>.</p>`;
+  c.innerHTML=`<h3>Settimana di prove</h3><p>Tre prove nuove ogni settimana, uguali per tutti. Ogni prova dà perle una sola volta; completale tutte e tre per un bonus di <b>40 perle</b>. Completate: <b>${nd}/3</b>. Nuove prove tra ${cd('week')}.</p>`;
   T.forEach((t,i)=>{
     const nm=t.kind==='surv'?'Sopravvivenza':({elim:'Elimina i nemici',tesoro:'Caccia al tesoro',silenzio:'Silenzio',ostaggio:'Ostaggio',stations:'Tieni le stazioni'})[t.miss];
     const bt=el('button','cmBtn'+(st.done[i]?' alt':''),(st.done[i]?'✓ ':'')+'Prova '+(i+1)+' · '+nm+' · +'+t.rew);bt.type='button';bt.style.cssText='width:100%;margin-top:8px;min-height:44px;font-size:14px';bt.onclick=()=>startWeek(i);c.appendChild(bt);
@@ -603,7 +738,7 @@ function renderWeek(b){
 }
 function finishWeek(g,win,box){
   const i=g.camp.wk,st=weekState(),surv=g.camp.fk==='surv',T=weekTrials(st.id)[i];let h='',perle=0,bonus=0;
-  S.stats.plays++;const sx=g.st||{};S.stats.kills+=sx.kills||0;S.stats.lost+=sx.lost||0;
+  S.stats.plays++;dmAdd('plays',1);const sx=g.st||{};S.stats.kills+=sx.kills||0;dmAdd('kills',sx.kills||0);S.stats.lost+=sx.lost||0;
   const rd=Math.min(g.round,20);if(surv&&rd>S.free.best)S.free.best=rd;
   const ok=surv?(win||rd>=12):win;
   if(ok&&!st.done[i]){st.done[i]=1;perle=T.rew;S.perle+=perle;if(st.done.every(Boolean)&&!st.bonus){st.bonus=1;bonus=40;S.perle+=bonus;S.stats.weeks=(S.stats.weeks||0)+1}}
@@ -636,7 +771,7 @@ function renderTower(b){
 }
 function finishTower(g,win,box){
   const t=towerState(),run=t.run,f=run?run.floor:(g.camp.fl||1);let h='',perle=0;
-  S.stats.plays++;const sx=g.st||{};S.stats.kills+=sx.kills||0;S.stats.lost+=sx.lost||0;
+  S.stats.plays++;dmAdd('plays',1);const sx=g.st||{};S.stats.kills+=sx.kills||0;dmAdd('kills',sx.kills||0);S.stats.lost+=sx.lost||0;
   let next=false,done=false;
   if(win&&run){
     const prev=t.best;t.best=Math.max(t.best,f);if(f>prev)perle=f===10?150:10+f*2;
@@ -697,14 +832,14 @@ IAV.onFinish=(g,o)=>{
   const l=byId[id];if(!l)return;
   const dd=g.camp.diff===undefined?1:g.camp.diff;
   const st=g.st||{lost:0,kills:0,erupt:0,burn:0},ev=evalStars(l,g,win),prev=S.lv[id]||{s:0,done:0};
-  S.stats.plays++;S.stats.kills+=st.kills||0;S.stats.lost+=st.lost||0;S.stats.erupt+=st.erupt||0;
+  S.stats.plays++;dmAdd('plays',1);S.stats.kills+=st.kills||0;dmAdd('kills',st.kills||0);S.stats.lost+=st.lost||0;S.stats.erupt+=st.erupt||0;
   let perle=0,first=false,unlockedU=[],note=[],drop=null;
   if(win){const al=g.units.filter(u=>u.o===0&&u.pet).map(u=>u.t);S.pets=al.slice(0,2);
     first=!prev.done;const newS=Math.max(0,ev.s-prev.s);
     perle=newS*10+(first?20+((l.reward&&l.reward.bonus)||0):0)+((!first&&!newS)?3:0);
     perle=Math.max(1,Math.round(perle*DF.mult[dd]));
     S.lv[id]={s:Math.max(prev.s,ev.s),done:1,d:Math.max(prev.done?(prev.d===undefined?1:prev.d):0,dd),bestR:Math.min(prev.bestR||99,g.round),plays:(prev.plays||0)+1};
-    S.stats.wins++;if(!(st.lost>0))S.stats.perfect++;if(l.goal.t==='boss'&&first)S.stats.boss++;if(g.round<=6)S.stats.fast++;
+    S.stats.wins++;dmAdd('wins',1);if(!(st.lost>0)){S.stats.perfect++;dmAdd('perfect',1)}if(l.goal.t==='boss'&&first)S.stats.boss++;if(g.round<=6)S.stats.fast++;
     const wt=(g.wx[Math.min(g.round,g.wx.length)-1]||{}).t;if(wt)S.stats.wx[wt]=(S.stats.wx[wt]||0)+1;
     if(first)for(const t of Object.keys(UN))if(!'GAE'.includes(t)&&firstLevelOf(t)&&firstLevelOf(t).id===id)unlockedU.push(t);
     if(ev.s===3&&prev.s<3){const k=['sereno','cura','rinforzo'][Math.floor(Math.random()*3)];S.boost[k]++;drop=k}
@@ -742,14 +877,14 @@ IAV.onFinish=(g,o)=>{
   renderAll();
 };
 function finishDaily(g,win,box){
-  const ds=todayStr();let h='',perle=0,boost=false;
-  S.stats.plays++;const st=g.st||{};S.stats.kills+=st.kills||0;S.stats.lost+=st.lost||0;S.stats.erupt+=st.erupt||0;
+  const ds=todayStr();let h='',perle=0,boost=false,saved=false;
+  S.stats.plays++;dmAdd('plays',1);const st=g.st||{};S.stats.kills+=st.kills||0;dmAdd('kills',st.kills||0);S.stats.lost+=st.lost||0;S.stats.erupt+=st.erupt||0;
   if(win&&S.daily.done!==ds){
-    const streak=S.daily.last===yesterStr()?S.daily.streak+1:(S.daily.last===ds?S.daily.streak:1);
-    const r=dailyReward(streak);perle=r.perle;boost=r.boost;S.daily={last:ds,streak,done:ds};S.stats.daily++;S.perle+=perle;if(boost)for(const k of Object.keys(S.boost))S.boost[k]++;
+    const tk=touchStreak(),streak=tk.n;saved=tk.saved;
+    const r=dailyReward(streak);perle=r.perle;boost=r.boost;S.daily.done=ds;S.stats.daily++;dmAdd('daily',1);S.perle+=perle;if(boost)for(const k of Object.keys(S.boost))S.boost[k]++;
   }
-  save();
-  if(win){h+=`<div class="ceStars">${star(true).replace('<svg','<svg class="pop"')}</div>`;h+=perle?`<div class="ceRew">${pearl}+${perle}</div><div class="ceNote">Serie: ${S.daily.streak} ${S.daily.streak===1?'giorno':'giorni'}${boost?' · ricevi un aiuto di ogni tipo':''}</div>`:'<div class="ceNote">Già completata oggi: nessuna altra ricompensa, ma ottimo allenamento.</div>'}
+  save();scheduleNotifs();
+  if(win){h+=`<div class="ceStars">${star(true).replace('<svg','<svg class="pop"')}</div>`;h+=perle?`<div class="ceRew">${pearl}+${perle}</div><div class="ceNote">Serie: ${S.daily.streak} ${S.daily.streak===1?'giorno':'giorni'}${boost?' · ricevi un aiuto di ogni tipo':''}${saved?' · giorno saltato perdonato!':''}</div>`:'<div class="ceNote">Già completata oggi: nessuna altra ricompensa, ma ottimo allenamento.</div>'}
   else h+=`<div class="ceNote">Non è andata: puoi riprovare quante volte vuoi.</div>`;
   h+='<div class="ceBtns"></div>';box.innerHTML=h;
   const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=()=>adGate(fn);bs.appendChild(b)};
@@ -766,10 +901,12 @@ function refreshHome(){
   const c=currentLevel(),n=doneCount();
   const gw=WORLDS.find(W=>!worldOpen(W.id));
   s.textContent=c?('Livello '+c.id+' · ⭐ '+starsTotal()+'/'+LV.length*3):(n===LV.length?('Stagione 1 completata! ⭐ '+starsTotal()+'/'+LV.length*3):(gw?('Mondo '+gw.id+': servono ⭐ '+gw.need+' · hai '+starsTotal()):'⭐ '+starsTotal()+'/'+LV.length*3));
-  const bd=$('campBadge');if(bd){const k=achReady()+(S.daily.done!==todayStr()?1:0);bd.textContent=k;bd.hidden=!k}
+  const bd=$('campBadge');if(bd){const k=achReady()+dailyBadgeN();bd.textContent=k;bd.hidden=!k}
   const ba=$('bAds');if(ba)ba.textContent='Pubblicità (prova): '+(ADS.on()?'accesa':'spenta');
+  const bn=$('bNotif');if(bn)bn.textContent='Promemoria giornaliero: '+(S.notif&&S.notif.on?'acceso':'spento');
 }
 if($('bCamp'))$('bCamp').onclick=()=>openCamp('map');
+if($('bNotif'))$('bNotif').onclick=toggleNotif;
 function cheatLabel(){const b=$('bCheat');if(b)b.textContent=S.cheat?'Tutti i livelli sbloccati (tocca per bloccare)':'Sblocca livelli (password)';
   let v=$('bAnimView');if(S.cheat&&!v&&b){v=document.createElement('button');v.id='bAnimView';v.type='button';v.className='btn alt';v.style.minHeight='44px';v.textContent='Visualizzatore animazioni mondi';v.onclick=()=>window.StoryView&&window.StoryView();b.insertAdjacentElement('afterend',v)}
   let w=$('bV34');if(S.cheat&&!w&&b){w=document.createElement('button');w.id='bV34';w.type='button';w.className='btn alt';w.style.minHeight='44px';w.textContent='Vista 3/4 (prova di Muse)';w.onclick=()=>View34();b.insertAdjacentElement('afterend',w)}

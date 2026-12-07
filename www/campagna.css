@@ -237,3 +237,12 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 .coach .cmBtn{align-self:flex-end;min-height:38px;padding:6px 16px}
 .coachRing{animation:coachPulse 1s ease-in-out infinite;box-shadow:0 0 0 3px #fff,0 0 16px 6px #ffd36b}
 @keyframes coachPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+
+/* missioni del giorno */
+.dmRow{margin-top:10px}
+.dmRow.off{opacity:.7}
+.dmT{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.dmT span{font-weight:800;color:#ffe08a;white-space:nowrap}
+.dmBar{height:9px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden;margin-top:4px}
+.dmBar i{display:block;height:100%;background:linear-gradient(#ffe08a,#f0a826);border-radius:5px}
+.cd{font-weight:800;color:#ffe08a}

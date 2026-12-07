@@ -4,6 +4,15 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v138 — 7 dic 2026 · Motivi per tornare
+- Regalo di accesso giornaliero (5-15 perle, 7 giorni), serie di giorni che sale anche solo ritirando il regalo
+- Un giorno saltato perdonato a settimana (la serie non si azzera)
+- Tre missioni al giorno (4-6 perle ciascuna, bonus 5 se le fai tutte)
+- Conti alla rovescia su regalo, missioni, sfida e prove settimanali
+- Sfida del giorno, settimana di prove e Torre bloccate fino al livello 1-4
+- Promemoria serali con notifiche locali (plugin @capacitor/local-notifications, icona ic_stat_isole): 19:00 regalo/sfida, 21:30 serie a rischio; richiesta dopo il primo regalo, interruttore nelle impostazioni
+- Titolo scheda: «Sfide»
+
 ## v137 — 7 dic 2026 · Primo avvio migliorato
 - Ordine del primo livello: storia → campo di prova breve (10 passi) → livello
 - Suggerimenti guidati una tantum: livello 1-2 (monete, Recluta, Annulla, meteo, legenda, rinforzi) e livello 3-1 (vulcano, cenere, lava)
