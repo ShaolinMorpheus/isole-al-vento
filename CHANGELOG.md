@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v162 (v0.16.2) — 8 dic 2026 · Abilità speciali
+- `AB`/`abLeft`/`abCan`/`abUse`/`abClear`: una abilità per classe (E Scatto, G Grido, A Raffica, K Carica, B Tiro mirato, W Onda, L Muro, H Benedizione, R Stendardo), ricarica in round (`u.abR`); effetti temporanei `tb/bm/arm/sh` azzerati a inizio turno; bottone `#bAb` (`renderAb`); solo `g.camp`, solo unità del giocatore
+
 ## v161 (v0.16.1) — 8 dic 2026 · Veterani
 - `g.st.kt` (uccisioni per classe), `RKT/RKB/rankOf/rankB`: gradi I–V a 15/50/120/250/500 uccisioni, bonus +1 vita/attacco alternati in `upgMap`; `S.xp`; stelline in `hpBar`; riga `.arRank` in Arsenale
 

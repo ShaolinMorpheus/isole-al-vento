@@ -79,6 +79,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #info .sub{color:var(--muted);font-size:11.5px;line-height:1.25}
 .btns{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:6px}
 .btns .btn{padding:0 8px}
+#bAb{grid-column:1/-1;min-height:34px;font-size:14px;background:linear-gradient(#ffd877,#e9a93a);display:flex;align-items:center;justify-content:center;gap:6px}
+#bAb[disabled]{background:var(--sea2);color:var(--ink);border:1px solid var(--line)}
+#bAb.on{background:linear-gradient(#ff9d7a,#e2573a);color:#fff}
+#bAb.rdy{animation:abGlow 1.1s ease-in-out infinite}
+@keyframes abGlow{50%{filter:drop-shadow(0 0 8px rgba(255,214,90,.95))}}
+@media (prefers-reduced-motion:reduce){#bAb.rdy{animation:none}}
 .btn{border:0;border-radius:12px;padding:0 16px;min-height:40px;font-family:var(--disp);font-weight:600;font-size:15.5px;background:var(--gold);color:#2a1d02}
 .btn.alt{background:var(--sea2);color:var(--ink);border:1px solid var(--line)}
 .btn[disabled]{opacity:.45;cursor:default}
@@ -423,6 +429,7 @@ setTimeout(finish,25000);
   <div class="foot">
     <div id="info"></div>
     <div class="btns">
+      <button class="btn" id="bAb" type="button" hidden></button>
       <button class="btn alt" id="bTame" type="button" hidden>Doma · 3</button>
       <button class="btn alt" id="bRec" type="button">Recluta</button>
       <button class="btn alt" id="bUndo" type="button">Annulla</button>
@@ -619,6 +626,34 @@ const UT={
   Q:{n:'Golem',hp:20,atk:4,mv:1,rg:1,cost:99,d:'Di roccia: -1 a ogni colpo subito, immune a fuoco e cenere'},
   D:{n:'Drago',hp:22,atk:5,mv:4,rg:1,cost:99,d:'Vola sopra tutto. Ogni 3 turni prepara un soffio di fuoco su una striscia di 10 caselle: le vedi segnate nel tuo turno, colpisce a fine turno'}
 };
+/* Abilità speciali (solo per le unità del giocatore): una per classe, con tempo di attesa in round.
+   inst = effetto immediato; arm = si «carica» e vale per il prossimo attacco. Gli effetti temporanei si azzerano a inizio del turno del proprietario. */
+const AB={
+  E:{n:'Scatto',cd:4,inst:1,d:'+2 passi questo turno (se non ti sei ancora mosso)'},
+  G:{n:'Grido',cd:5,inst:1,d:'Tu e gli amici entro 2 caselle: +2 attacco questo turno'},
+  A:{n:'Raffica',cd:3,arm:1,d:'Il prossimo colpo fa +2 danni'},
+  K:{n:'Carica',cd:4,arm:1,d:'Il prossimo colpo fa +3 danni e il nemico non contrattacca'},
+  B:{n:'Tiro mirato',cd:4,arm:1,d:'Il prossimo colpo fa +3 danni'},
+  W:{n:'Onda',cd:5,arm:1,d:'Il prossimo colpo fa +1 e stordisce il nemico: salta il suo turno'},
+  L:{n:'Muro di scudi',cd:4,inst:1,d:'Fino al tuo prossimo turno subisce 2 danni in meno'},
+  H:{n:'Benedizione',cd:3,inst:1,d:'Cura di 3 vita gli amici entro 2 caselle'},
+  R:{n:'Stendardo',cd:4,inst:1,d:'Gli amici entro 2 caselle che non si sono mossi: +2 passi'}
+};
+function abLeft(g,u){const a=AB[u.t];if(!a||u.o!==0||u.boss)return 99;if(u.abR===undefined)return 0;return Math.max(0,a.cd-(g.round-u.abR))}
+function abCan(g,u){const a=AB[u.t];if(!a||u.o!==0||u.done||u.arm||abLeft(g,u)>0)return false;if(u.t==='E'&&u.moved)return false;return true}
+function abUse(g,u){
+  const a=AB[u.t];if(!abCan(g,u))return false;
+  u.abR=g.round;
+  const near=r=>g.units.filter(x=>x.o===u.o&&md(x,u)<=r);
+  if(u.t==='E'){u.bm=2;addFx(g,u.x,u.y,'+2 passi','#ffe08a',.05)}
+  else if(u.t==='G'){near(2).forEach(x=>{x.tb=2;addFx(g,x.x,x.y,'+2 att.','#ffb36b',.05)})}
+  else if(u.t==='L'){u.sh=1;addFx(g,u.x,u.y,'Scudo','#9fe3d6',.05)}
+  else if(u.t==='H'){near(2).forEach(x=>{const n=Math.min(3,mhp(x)-x.hp);if(n>0){x.hp+=n;addFx(g,x.x,x.y,'+'+n,'#8fe39a',.05)}})}
+  else if(u.t==='R'){near(2).filter(x=>x!==u&&!x.moved).forEach(x=>{x.bm=2;addFx(g,x.x,x.y,'+2 passi','#ffe08a',.05)})}
+  else if(a.arm){u.arm=u.t;addFx(g,u.x,u.y,a.n+'!','#ff9d7a',.05)}
+  return true;
+}
+function abClear(u){u.tb=0;u.bm=0;u.arm=0;u.sh=0}
 const WE={
   sereno:{n:'Sereno',d:'Nessun effetto.'},
   vento:{n:'Vento',d:'A fine round spinge le unità di una casella. I boschi riparano.'},
@@ -786,9 +821,9 @@ const tileAt=(g,x,y)=>g.map[y][x];
 const unitAt=(g,x,y)=>g.units.find(u=>u.x===x&&u.y===y);
 const wNow=g=>g.wx[g.round-1];
 const wNext=g=>g.wx[g.round];
-function mvOf(g,u){if(u.still||u.capt||u.aim)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv;if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);if(u.how)v+=1;return v}
+function mvOf(g,u){if(u.still||u.capt||u.aim)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv+(u.bm||0);if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);if(u.how)v+=1;return v}
 function rgOf(g,u){let v=UT[u.t].rg;if(wNow(g).t==='nebbia')v=Math.min(v,1);return v}
-function atkOf(g,u){let v=UT[u.t].atk+(u.ba||0);
+function atkOf(g,u){let v=UT[u.t].atk+(u.ba||0)+(u.tb||0);
   if(u.t==='O'&&u.hp*2<=mhp(u))v+=2;
   if(u.t==='U')v+=g.units.filter(a=>a!==u&&a.o===u.o&&a.t==='U'&&md(a,u)<=1).length;if(wNow(g).t==='pioggia'&&UT[u.t].rg>1)v=Math.max(1,v-1);return v}
 function stepCost(g,x,y,u){
@@ -828,7 +863,7 @@ function targetsFrom(g,u,x,y){
   const r=rgOf(g,u),p={x,y};
   return g.units.filter(e=>e.o!==u.o&&sees(g,u.o,e)&&md(p,e)>=1&&md(p,e)<=r&&!(e.cloud>0&&md(p,e)>1)&&(u.t!=='D'||md(p,e)<=1||x===e.x||y===e.y));
 }
-function dmgOf(g,a,d){let v=atkOf(g,a);if(d.vuln&&eruptionRound(g)-g.round<=1)v+=2;if(tileAt(g,d.x,d.y)==='F')v-=1;if(d.t==='Q')v-=1;return Math.max(1,v)}
+function dmgOf(g,a,d){let v=atkOf(g,a);if(d.vuln&&eruptionRound(g)-g.round<=1)v+=2;if(tileAt(g,d.x,d.y)==='F')v-=1;if(d.t==='Q')v-=1;if(a.arm)v+=({A:2,K:3,B:3,W:1})[a.arm]||0;if(d.sh)v-=2;return Math.max(1,v)}
 // Lo Sciamano spinge il bersaglio di una casella lontano da sé (lungo l'asse più lungo).
 // Casella libera: si sposta. Ostacolo (monte, vulcano, lago, unità, bordo): +1 danno. Una base non si tocca.
 function pushInfo(g,a,d,ax,ay){
@@ -947,9 +982,12 @@ function doAttack(g,a,d){
     if(a.hp>0&&!(a.cloud>0)){a.cloud=1;cr.cloud=1}
   }
   let counter=0;
-  if(d.hp>0&&md(a,d)<=rgOf(g,d)){counter=counterOf(g,d,a);a.hp-=counter;addFx(g,a.x,a.y,'−'+counter,'#ffc07a',T_COUNTER+tHit);a.hold=T_COUNTER+tHit}
+  const armed=a.arm;let abx=null;
+  if(armed&&d.hp>0&&armed==='W'&&!d.boss&&d.t!=='D'){d.stun=2;abx='stun';addFx(g,dx0,dy0,'Stordito','#9fe3d6',tHit+.15)}
+  if(armed==='K')addFx(g,a.x,a.y,'Carica!','#ff9d7a',.05);
+  if(d.hp>0&&armed!=='K'&&md(a,d)<=rgOf(g,d)){counter=counterOf(g,d,a);a.hp-=counter;addFx(g,a.x,a.y,'−'+counter,'#ffc07a',T_COUNTER+tHit);a.hold=T_COUNTER+tHit}
   if(a.t==='D'&&dist>1)a.fire=3;
-  a.moved=true;a.done=true;
+  a.arm=0;a.moved=true;a.done=true;
   const res={dm,counter,killed:d.hp<=0,died:a.hp<=0,pushed:!!pushed,bump:h.bump};
   g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};
   if(d.vip&&d.o===0)g.st.vipHit=(g.st.vipHit||0)+1;
@@ -1218,7 +1256,7 @@ function startTurnOf(g,o){
   g.turn=o;g.lastRec=0;
   g.units.filter(h=>h.o===o&&h.t==='H').forEach(h=>{for(const u of g.units)if(u.o===o&&u!==h&&md(h,u)<=1&&u.hp<mhp(u)){const n=Math.min(2,mhp(u)-u.hp);u.hp+=n;addFx(g,u.x,u.y,'+'+n,'#8fe39a',.1)}});
   g.units.forEach(u=>{if(u.o===o&&u.t==='T'&&u.hp<mhp(u)){const n=Math.min(2,mhp(u)-u.hp);u.hp+=n;addFx(g,u.x,u.y,'+'+n,'#8fe39a',.1)}if(u.o===o&&u.fire>0)u.fire--});
-  g.units.forEach(u=>{if(u.o===o){u.moved=false;u.done=false;u.aid=false;u.px=undefined;u.py=undefined;u.how=0;if(u.cloud>0)u.cloud--;
+  g.units.forEach(u=>{if(u.o===o){abClear(u);u.moved=false;u.done=false;u.aid=false;u.px=undefined;u.py=undefined;u.how=0;if(u.cloud>0)u.cloud--;
     if(u.stun===2){u.stun=1;u.moved=true;u.done=true}else if(u.stun===1)u.stun=0}});
   // ululato dei lupi: ogni 4 round i lupi del branco (due lupi a 3 caselle) hanno +1 passo
   if(g.round>=4&&g.round%4===0){
@@ -1440,6 +1478,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:162,d:'8 dic 2026',t:'Abilità speciali',n:['Ogni classe ha un\u2019abilità speciale: seleziona l\u2019unità e tocca il tasto dorato sopra «Recluta»','Cavaliere: Carica (+3 danni, il nemico non contrattacca). Arciere: Raffica (+2). Balestriere: Tiro mirato (+3). Sciamano: Onda (+1 e nemico stordito)','Guerriero: Grido (+2 attacco a te e agli amici vicini). Lanciere: Muro di scudi (−2 danni subiti). Guaritore: Benedizione (+3 vita agli amici vicini)','Esploratore: Scatto (+2 passi). Alfiere: Stendardo (+2 passi agli amici vicini)','Dopo l\u2019uso l\u2019abilità si ricarica in 3–5 round. Solo in campagna, solo per le tue unità']},
 {v:161,d:'8 dic 2026',t:'Veterani',n:['Le tue unità guadagnano esperienza: ogni classe sale di Grado (da I a V) con le uccisioni','Ogni grado dà un piccolo bonus permanente a vita o attacco, e compare una stellina dorata sulle pedine','In Arsenale vedi il grado e quante uccisioni mancano al prossimo']},
 {v:160,d:'8 dic 2026',t:'Forzieri',n:['Dopo ogni vittoria ricevi un forziere: legno (1 stella), argento (2), oro (3) o magico (primo boss di un mondo)','Hai 4 posti nella mappa: ogni forziere si apre dopo un po\' di tempo, oppure subito con le perle','Dentro trovi perle, aiuti e, a volte, un stendardo raro','Ti avvisa quando un forziere è pronto, con un pallino rosso sulla scheda Campagna']},
 {v:159,d:'8 dic 2026',t:'Fine turno che pulsa',n:['Quando tutte le tue unità hanno finito, il tasto «Fine turno» pulsa per dirti che tocca a lui']},
@@ -2396,7 +2435,20 @@ function canUndoRec(){return canPlay()&&g.lastRec&&g.units.some(u=>u.id===g.last
 function canUndo(){
   return canUndoRec()||canPlay()&&!!sel&&g.units.includes(sel)&&sel.o===0&&sel.moved&&!sel.done&&sel.px!==undefined&&wNow(g).t!=='nebbia';
 }
+function renderAb(){
+  const b=$('bAb');if(!b)return;
+  const u=sel,ok=started&&g.turn===0&&!busy&&g.over===null&&!g.tutor&&u&&g.units.includes(u)&&u.o===0&&AB[u.t]&&!u.boss&&!!g.camp;
+  if(!ok){b.hidden=true;b.onclick=null;return}
+  const a=AB[u.t],left=abLeft(g,u);b.hidden=false;b.className='btn';
+  if(u.arm){b.disabled=true;b.classList.add('on');b.textContent='⚡ '+a.n+' attiva: tocca un nemico a tiro'}
+  else if(left>0){b.disabled=true;b.textContent=a.n+' · pronta tra '+left+(left===1?' round':' round')}
+  else if(u.done||(u.t==='E'&&u.moved)){b.disabled=true;b.textContent=a.n+' · '+(u.done?'ha già agito':'usala prima di muoverti')}
+  else{b.disabled=false;b.classList.add('rdy');b.textContent='⚡ '+a.n+' · '+a.d}
+  try{if(!localStorage.getItem('isole-abhint')){localStorage.setItem('isole-abhint','1');toast('Novità: ogni classe ha un\u2019abilità speciale, poi deve ricaricarsi per qualche round',4200)}}catch(e){}
+  b.onclick=()=>{if(abUse(g,u)){sfx('recruit');buzz(30);saveGame();refreshUI()}};
+}
 function renderBtns(){
+  renderAb();
   {const ba=$('bAid');if(ba){ba.hidden=!(g.camp&&started&&g.over===null);const n=window.IAV&&IAV.boostCount?IAV.boostCount():0;$('aidN').textContent=n;$('aidN').hidden=!n;ba.classList.toggle('rdy',!!n&&g.turn===0&&!busy&&g.over===null&&started)}}
   const pl=g.turn===0&&!busy&&g.over===null&&started;
   {const tt=tameTarget(),bt=$('bTame');bt.hidden=!tt;bt.classList.toggle('pulse',!!tt&&!tameSeen());if(tt&&!tameSeen()&&!bt._hint){bt._hint=1;toast('Questa creatura è quasi sconfitta: tocca «Doma» per averla dalla tua parte',3600)}}
@@ -4226,7 +4278,7 @@ function drawFrame(ts){
         const parts=[{t:kill?'K.O.':'−'+h.dm,col:'#ff8a78'}];
         if(!kill&&h.push)parts.push({t:h.push.x>e.x?'→':h.push.x<e.x?'←':h.push.y>e.y?'↓':'↑',col:'#9fe3d6'});
         if(!kill&&h.bump)parts.push({t:'urto',col:'#ffb36b'});
-        if(!kill&&md(sel,h.push||e)<=rgOf(g,e))parts.push({t:'−'+counterOf(g,e,sel),col:'#ffc07a'});
+        if(!kill&&sel.arm!=='K'&&md(sel,h.push||e)<=rgOf(g,e))parts.push({t:'−'+counterOf(g,e,sel),col:'#ffc07a'});
         pill(gcx(e.vx),cy(e.vy)+cs*1.02,parts);
       }
     }
@@ -5134,7 +5186,7 @@ function nameTag(u,x,hy,hw){
 /* Bozza C: terreno continuo (niente solchi tra le caselle) con griglia sottile ma ben leggibile. */
 window.ORGON=true;window.ZONES=false; // acqua organica di Muse (laghi e fiumi di forma libera)
 
-window.Isole={dbg:{attack:(a,d)=>doAttack(g,a,d),mk:(t,o,x,y)=>{const u=mkUnit(g,t,o,x,y);u.vx=x;u.vy=y;g.units.push(u);return u},turn:o=>startTurnOf(g,o),after:()=>afterAction()},setLook:(n)=>{LOOK=n;LS.set('isole-look',String(n))},
+window.Isole={dbg:{attack:(a,d)=>doAttack(g,a,d),mk:(t,o,x,y)=>{const u=mkUnit(g,t,o,x,y);u.vx=x;u.vy=y;g.units.push(u);return u},turn:o=>startTurnOf(g,o),after:()=>afterAction(),sel:u=>{sel=u;refreshUI()},tap:(x,y)=>tap(x,y),ab:u=>abUse(g,u)},setLook:(n)=>{LOOK=n;LS.set('isole-look',String(n))},
   reach:(u)=>reach(g,u),
   audio:{weatherSfx,musStart,info:()=>({ac:AC&&AC.state,mus:musTimer>0})},
   state:()=>g,setFast:v=>{fast=v},tap,endTurn:playerEnd,lay:()=>lay,
