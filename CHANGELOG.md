@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v166 (v0.16.6) — 8 dic 2026 · Sopravvivenza infinita
+- `freeDef('inf')` (60 round, 29 ondate crescenti), `S.inf {best,bestR,day,n,plays}`, `renderInf/startInf/finishInf`, impresa `inf30`; punteggio=(round-1)*10+uccisioni*3; perle min(60,1.2×round) per le prime 3 partite al giorno
+
 ## v165 (v0.16.5) — 8 dic 2026 · Fango e strade
 - mappe: `B` fango (`g.mud`, costo 2) e `R` strada (`g.road`, +1 passo a inizio turno); `terrDraw`; generatore `strumenti/campagna/livelli_terreno.py` (applica_terreno)
 

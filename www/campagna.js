@@ -648,6 +648,7 @@ const ACH=[
   ['wk1','Settimana perfetta','Completa le 3 prove di una settimana',()=>S.stats.weeks||0,1,50,'cal'],
   ['wk5','Costanza settimanale','Completa 5 settimane di prove',()=>S.stats.weeks||0,5,150,'cal'],
   ['tw5','Scalatore','Raggiungi il piano 5 della Torre',()=>(S.tower&&S.tower.best)||0,5,40,'flag'],
+  ['inf30','Inarrestabile','Arriva al round 30 nella Sopravvivenza infinita',()=>(S.inf&&S.inf.bestR)||0,30,100,'flag'],
   ['tw10','Signore della Torre','Conquista la Torre delle Prove',()=>(S.tower&&S.tower.best)||0,10,150,'flag'],
   ['d3','Costanza','Completa 3 sfide del giorno',()=>S.stats.daily,3,20,'cal'],
   ['d10','Abitudinario','Completa 10 sfide del giorno',()=>S.stats.daily,10,60,'cal'],
@@ -1001,7 +1002,7 @@ function renderDaily(b){
   const bt=el('button','cmBtn',dn?'Completata · torna domani':'Gioca la sfida');bt.type='button';bt.disabled=dn;bt.style.width='100%';bt.onclick=()=>startDaily();c.appendChild(bt);
   if(dn){const p=el('p','','Puoi comunque rigiocarla per allenarti: non dà altre ricompense.');p.style.marginTop='8px';c.appendChild(p);const r=el('button','cmBtn alt','Rigioca per allenarti');r.type='button';r.style.cssText='width:100%;margin-top:8px';r.onclick=()=>startDaily();c.appendChild(r)}
   b.appendChild(c);
-  renderWeek(b);renderTower(b);
+  renderWeek(b);renderTower(b);renderInf(b);
 }
 /* ------------------------------------------------ Sfide libere: missione a sorpresa e sopravvivenza, con modificatori */
 const FMODS={fog:['Nebbia di guerra','Vedi solo a 3 caselle'],tough:['Nemici coriacei','+2 vita a ogni nemico'],norec:['Niente reclute','Non puoi reclutare'],cur:['Correnti','Correnti sul campo'],storm:['Meteo impazzito','Il meteo cambia di colpo']};
@@ -1017,9 +1018,15 @@ function freeDef(kind,mods,o){
   const bfs=(st,bad)=>{const seen=new Set([st+'']),q=[st];while(q.length){const [x,y]=q.shift();for(const [dx,dy] of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(!walk(nx,ny)||seen.has(nx+','+ny)||(bad&&bad(nx,ny)))continue;seen.add(nx+','+ny);q.push([nx,ny])}}return [...seen].map(k=>k.split(',').map(Number))};
   const def={id:o.id||'free',world:0,n:0,name:'',desc:'',tip:'',map:rows,seed,p:mk(['G','A','E'],b0),e:[],coins:[3,0],rounds:24,maxu:8,erupt:4,goal:{t:'elim'},rules:{},ai:{mode:'hunt'},lvl:'normale',weather:{pool:['sereno','vento','pioggia']},allow:['G','A','E','L','W','K','H','B','R'],stars:[],reward:{},mk:''};
   if(o.army){const c=near(b0,o.army.length);def.p=o.army.map((a,i)=>[a[0],c[i][0],c[i][1],{hp:a[1],bh:a[2]||0,ba:a[3]||0}])}
-  let miss=kind==='surv'?'surv':(o.miss||FMISS[(rnd()*FMISS.length)|0]);
+  let miss=kind==='inf'?'inf':kind==='surv'?'surv':(o.miss||FMISS[(rnd()*FMISS.length)|0]);
   const wavePos=()=>[[b1[0],Math.min(h-1,b1[1]+3)],[Math.max(0,b1[0]-3),Math.min(h-1,b1[1]+3)],[Math.min(w-1,b1[0]+3),Math.min(h-1,b1[1]+3)]].filter(q=>walk(q[0],q[1]));
-  if(miss==='surv'){
+  if(miss==='inf'){
+    def.name='Sopravvivenza infinita';def.desc='Ondate sempre più forti, senza fine. Resisti più a lungo che puoi: il punteggio conta round e nemici sconfitti.';def.rounds=60;def.coins=[7,0];def.goal={t:'survive'};def.rules={eNoRec:true,eNoRf:true,baseFall:true};def.lvl='difficile';
+    const at=wavePos(),ws=[];
+    for(let i=0;i<29;i++){const n=Math.min(8,2+(i/2|0)),pool=i<2?['G','E']:i<4?['G','A','E']:i<7?['G','A','L','K']:['G','A','L','K','W','B'],bh=(i/3|0);
+      ws.push({r:2+i*2,u:Array.from({length:n},(_,j)=>[pool[(i*3+j)%pool.length],{bh}]),at:at.slice(0,Math.min(at.length,1+(i/4|0)))})}
+    def.waves=ws;
+  }else if(miss==='surv'){
     def.name='Sopravvivenza';def.desc='Ondate sempre più forti, fino al round 20. Resisti il più a lungo possibile: il tuo record viene salvato.';def.rounds=20;def.coins=[7,0];def.goal={t:'survive'};def.rules={eNoRec:true,eNoRf:true,baseFall:true};def.lvl='difficile';
     const C=[['G','E'],['G','A'],['G','A','L'],['K','G','A'],['L','G','K','W'],['K','K','A','A'],['G','L','K','W'],['K','G','A','L','W'],['K','K','G','A','W']],at=wavePos();
     def.waves=C.map((u,i)=>({r:2+i*2,u:u.map(t=>[t,{}]),at:at.slice(0,i<3?1:i<6?2:3)}));
@@ -1090,6 +1097,33 @@ function finishWeek(g,win,box){
   const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=()=>adGate(fn);bs.appendChild(b)};
   if(!ok)add('Riprova',false,()=>{$('ovEnd').hidden=true;startWeek(i)});
   add('Torna alle sfide',ok,()=>{$('ovEnd').hidden=true;openCamp('daily')});
+  renderAll();
+}
+/* ---- Sopravvivenza infinita (v0.16.6): ondate senza fine, punteggio e record ---- */
+function infState(){if(!S.inf)S.inf={best:0,bestR:0,day:'',n:0,plays:0};return S.inf}
+function infDef(){return freeDef('inf',new Set(),{id:'inf',name:'Sopravvivenza infinita'})}
+function startInf(){root.hidden=true;IAV.startLevel(infDef(),{upg:upgMap(1),allow:null})}
+function renderInf(b){
+  const t=infState(),c=el('div','cmP');
+  c.innerHTML=`<h3>Sopravvivenza infinita</h3><p>Un campo, la tua squadra e ondate di nemici sempre più forti, senza una fine. Tieni la base il più a lungo possibile: ogni round e ogni nemico sconfitto fa punti.</p><p style="margin-top:6px">Record: <b>${t.best||0} punti</b> · round più lontano: <b>${t.bestR||0}</b></p>`;
+  const bt=el('button','cmBtn','Inizia a resistere');bt.type='button';bt.style.cssText='width:100%;margin-top:8px';bt.onclick=startInf;c.appendChild(bt);
+  b.appendChild(c);
+}
+function finishInf(g,win,box){
+  const t=infState(),sx=g.st||{},rd=Math.max(1,g.round),kills=sx.kills||0;
+  S.stats.plays++;dmAdd('plays',1);S.stats.kills+=kills;dmAdd('kills',kills);S.stats.lost+=sx.lost||0;
+  const score=(rd-1)*10+kills*3,newRec=score>(t.best||0);if(newRec)t.best=score;if(rd>(t.bestR||0))t.bestR=rd;t.plays=(t.plays||0)+1;
+  const day=new Date().toISOString().slice(0,10);if(t.day!==day){t.day=day;t.n=0}
+  let perle=0;if(t.n<3){t.n++;perle=Math.min(60,Math.floor(rd*1.2))+(newRec&&t.plays>1?15:0);S.perle+=perle}
+  save();
+  let h=`<h3 style="text-align:center;margin:10px 0">${score} punti</h3><div class="ceNote">Round raggiunto: <b>${rd}</b> · Nemici sconfitti: <b>${kills}</b></div>`;
+  if(newRec)h+=`<div class="ceNote"><b>Nuovo record!</b></div>`;else h+=`<div class="ceNote">Record: ${t.best} punti.</div>`;
+  if(perle)h+=`<div class="ceRew">${pearl}+${perle}</div>`;else h+=`<div class="ceNote">Oggi hai già incassato le perle di 3 partite: puoi giocare comunque per il record.</div>`;
+  h+='<div class="ceBtns"></div>';box.innerHTML=h;
+  const bs=box.querySelector('.ceBtns'),add=(x,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),x);b.type='button';b.onclick=()=>adGate(fn);bs.appendChild(b)};
+  add('Riprova',false,()=>{$('ovEnd').hidden=true;startInf()});
+  if(IAV.share)add('Condividi il punteggio',true,()=>IAV.share('Ho fatto '+score+' punti nella Sopravvivenza infinita di Isole al Vento (round '+rd+')! Riesci a battermi?'));
+  add('Torna alle sfide',true,()=>{$('ovEnd').hidden=true;openCamp('daily')});
   renderAll();
 }
 /* ---- Torre delle Prove: 10 piani di fila, l'esercito si porta dietro le ferite ---- */
@@ -1169,6 +1203,7 @@ IAV.onFinish=(g,o)=>{
   if(id==='daily')return finishDaily(g,win,box);
   if(id==='week')return finishWeek(g,win,box);
   if(id==='tower')return finishTower(g,win,box);
+  if(id==='inf')return finishInf(g,win,box);
   const l=byId[id];if(!l)return;
   pendCards=[];
   const dd=g.camp.diff===undefined?1:g.camp.diff;
