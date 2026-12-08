@@ -9,6 +9,7 @@ Si misurano con strumenti/bilanciamento/prova.py (vedi LEGGIMI.md lì accanto).
       ebh/eba=n      vita/attacco in più (o in meno se negativo) a tutti i nemici normali
       boss_bh/boss_ba=n   idem solo per il boss
       rounds/coins=n round in più / monete di partenza in più
+      alta=n         (Stazioni/Sterminio) in Alta i nemici hanno n vita in più e n/2 attacco in più, oltre al bonus del mondo
 """
 # Scala di intensità (nemici in più per ondata, vita in più, attacco in più) e quale gradino usa ogni livello «Resisti».
 # I gradini sono stati scelti con la prova automatica: ognuno è il più duro che lascia ~65% di vittorie senza potenziamenti.
@@ -42,6 +43,11 @@ TARA = {
     '10-5': dict(boss_bh=-5),
     '10-10': dict(boss_bh=-10, boss_ba=-1, drop=[8]),
 }
+
+# Ritocchi della difficoltà Alta per livello (vedi «alta=n» sopra): servono ai livelli che il giocatore automatico vince sempre anche in Alta.
+ALTA_BOOST = {"1-2": 4, "1-3": 1, "1-5": -1, "1-7": 2, "2-2": 3, "3-2": 3, "3-3": 9, "3-5": 3, "4-3": 1, "4-5": 3, "5-5": 3, "6-6": 1, "7-1": 1, "7-2": 3, "7-5": 4, "7-7": 1, "8-2": 2, "8-5": 2, "9-5": 1, "10-1": 1, "10-2": 2, "10-6": 3, "6-4": -5, "9-6": -3, "10-9": -7, "6-7": -1, "10-8": -1, "2-6": 0, "4-1": -1}
+for _i, _n in ALTA_BOOST.items():
+    TARA.setdefault(_i, {})['alta'] = _n
 
 def _ex(u):
     if len(u) < 4 or not isinstance(u[3], dict):
@@ -87,6 +93,7 @@ def applica_tara(levels):
             else:
                 if t.get('ebh'): ex['bh'] = ex.get('bh', 0) + t['ebh']
                 if t.get('eba'): ex['ba'] = ex.get('ba', 0) + t['eba']
+        if t.get('alta'): lv['aBoost'] = t['alta']
         if t.get('rounds'): lv['rounds'] += t['rounds']
         if t.get('coins'): lv['coins'][0] += t['coins']
     return levels

@@ -20,15 +20,20 @@ function apply(def,d){
   else if(d===1){if(base===0)o.lvl='facile';else{o.lvl='normale';o.aiOv=Object.assign({},o.aiOv,(def.goal&&def.goal.t==='survive')?AI_MS:AI_M)}}
   else{o.lvl='normale';o.aiOv=Object.assign({},o.aiOv,AI_A);
     // Alta: avversario preciso (non salta quasi mai il turno, recluta sempre) e ogni suo soldato ha 1 vita in piu' (i boss no)
-    for(const u of o.e||[]){const ex=u[3]=u[3]||{};if(!ex.boss)ex.bh=(ex.bh||0)+1}
-    for(const w of o.waves||[])for(const u of w.u){const ex=u[1]=u[1]||{};ex.bh=(ex.bh||0)+1}
+    // In Stazioni e Sterminio il bonus cresce con i mondi (come i potenziamenti che hai tu); altrove resta +1 vita.
+    const gt0=(o.goal&&o.goal.t)||'stations',wi=Math.max(0,Math.min(9,(o.world||1)-1)),sc=['stations','elim'].includes(gt0);
+    const ABH=sc?[1,1,2,2,2,3,3,3,4,4][wi]+(o.aBoost||0):1,ABA=sc?[0,0,0,1,1,1,1,2,2,2][wi]+Math.ceil((o.aBoost||0)/2):0;
+    for(const u of o.e||[]){const ex=u[3]=u[3]||{};if(!ex.boss){ex.bh=(ex.bh||0)+ABH;if(ABA)ex.ba=(ex.ba||0)+ABA}}
+    for(const w of o.waves||[])for(const u of w.u){const ex=u[1]=u[1]||{};ex.bh=(ex.bh||0)+ABH;if(ABA)ex.ba=(ex.ba||0)+ABA}
     // Alta: il nemico chiama rinforzi (solo Stazioni e Sterminio: non nei Resisti, nei boss e nelle missioni di scorta)
     const gt=(o.goal&&o.goal.t)||'stations';
-    if(['stations','elim'].includes(gt)&&(o.e||[]).length>=2&&!(o.waves||[]).length&&(o.rounds||24)>=14){
+    // Niente guarnigione e rinforzi nei primi due mondi e nei livelli con bestie selvatiche (es. 1-5): li' Alta resta «preciso + piu' vita» e basta.
+    if(['stations','elim'].includes(gt)&&(o.e||[]).length>=2&&!(o.waves||[]).length&&(o.rounds||24)>=14&&!(o.rules&&o.rules.wild)&&(o.world||1)>=3){
       const pool=(o.e||[]).filter(u=>!(u[3]&&(u[3].boss||u[3].vip)));
       if(pool.length>=2){
-        const R=o.rounds||24,n=(o.world||1)>=5?2:1,mk=(r,t)=>({r,u:Array.from({length:n},()=>[t,{bh:1}])});
-        o.waves=[mk(Math.max(3,Math.round(R*.25)),pool[0][0]),mk(Math.round(R*.5),pool[pool.length-1][0])];
+        // una guarnigione in piu' fin dall'inizio (round 1) e due arrivi di rinforzi a un quarto e a meta' partita
+        const R=o.rounds||24,w=o.world||1,n=w>=5?2:1,g0=w>=4?2:1,mk=(r,t,k)=>({r,u:Array.from({length:k},()=>[t,{bh:1}])});
+        o.waves=[mk(1,pool[0][0],g0),mk(Math.max(3,Math.round(R*.25)),pool[0][0],n),mk(Math.round(R*.5),pool[pool.length-1][0],n)];
       }
     }}
   if(d===1&&o.coins)o.coins[0]+=2;

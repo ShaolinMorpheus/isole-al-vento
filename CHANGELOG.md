@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v174 (v0.17.4) — 9 dic 2026 · Alta più dura
+- Alta (Stazioni/Sterminio): bonus nemico per mondo `ABH/ABA` in `campagna-diff.js` + ritocco per livello `ALTA_BOOST` in `livelli_tara.py` (campo `aBoost`); guarnigione in più al round 1 e rinforzi dal mondo 3, mai nei livelli `wild` (1-5)
+- Prova automatica: Alta vince ~22% (senza potenziamenti), ~33% (metà), ~81% (tutti)
+
 ## v173 (v0.17.3) — 8 dic 2026 · Bilanciamento
 - Livelli «Resisti»: ondate più grandi e nemici con più vita/attacco (scala `SURV_SCALA` in `strumenti/campagna/livelli_tara.py`, un gradino per livello scelto con la prova automatica)
 - Difficoltà: Media = nemico distratto (`AI_M`, nei Resisti `AI_MS`); Alta = nemico preciso (`AI_A`), +1 vita ai soldati e rinforzi nelle missioni Stazioni/Sterminio (ondate a 25% e 50% dei round, 2 unità dal mondo 5)
