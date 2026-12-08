@@ -44,7 +44,7 @@ const upgCount=()=>Object.values(S.up).reduce((a,b)=>a+b,0);
 const UPP={G:'hahhah',L:'hhahha',K:'hahahh',A:'hhahah',E:'hhahha',W:'hahhah',H:'hhhhha',R:'hhahhh',B:'hahahh'},UPC=[30,70,115,170,250,345],UPW=[1,2,3,5,7,9],UPN=6;
 const upB=(t,k)=>{const p=(UPP[t]||'').slice(0,k);return {hp:p.split('h').length-1,atk:p.split('a').length-1}};
 /* Nemici che crescono con la campagna: dal mondo 2 ricevono una parte (FOE) di quello che il giocatore può avere al massimo in quel mondo. */
-let FOE=0.5;
+let FOE=0.25;
 function foeScale(def,w){
   const k=UPW.filter(x=>x<=w).length;if(w<2||!k)return def;
   const sc=(t,o)=>{const b=upB(UPP[t]?t:'G',k),h=Math.floor(FOE*b.hp),a=Math.floor(FOE*b.atk);if(!h&&!a)return o;return Object.assign({},o||{},{bh:((o&&o.bh)||0)+h,ba:((o&&o.ba)||0)+a})};

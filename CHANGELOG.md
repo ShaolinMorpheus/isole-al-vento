@@ -4,6 +4,13 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v173 (v0.17.3) — 8 dic 2026 · Bilanciamento
+- Livelli «Resisti»: ondate più grandi e nemici con più vita/attacco (scala `SURV_SCALA` in `strumenti/campagna/livelli_tara.py`, un gradino per livello scelto con la prova automatica)
+- Difficoltà: Media = nemico distratto (`AI_M`, nei Resisti `AI_MS`); Alta = nemico preciso (`AI_A`), +1 vita ai soldati e rinforzi nelle missioni Stazioni/Sterminio (ondate a 25% e 50% dei round, 2 unità dal mondo 5)
+- `FOE` (crescita dei nemici con i mondi) da 0.5 a 0.25
+- Nuovo `livelli_tara.py`: ritocchi per singolo livello (nemici tolti, vita in meno, round in più, boss alleggeriti)
+- Nuovi strumenti `strumenti/bilanciamento/` (prova automatica su tutti i livelli, riepilogo, tabella)
+
 ## v172 (v0.16.12) — 8 dic 2026 · Colori a due giocatori
 - `colO(o)`: colore dello schieramento = giocatore vero (`g.seat`) in pedine, basi, bandiere, bordi stazione; `tileSig` include il seggio
 

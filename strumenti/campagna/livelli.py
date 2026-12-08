@@ -331,6 +331,8 @@ if __name__ == '__main__':
     out = os.path.join(os.path.dirname(__file__), '..', '..', 'www', 'campagna-livelli.js')
     from livelli_terreno import applica_terreno
     levels = applica_terreno(levels)
+    from livelli_tara import applica_tara
+    levels = applica_tara(levels)
     if not solo:
         with open(out, 'w', encoding='utf-8') as f:
             f.write('/* GENERATO da strumenti/campagna/livelli.py: non modificare a mano. */\n')
