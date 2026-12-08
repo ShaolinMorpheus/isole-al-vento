@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v149 (v0.14.9) — 8 dic 2026 · Pedine vive
+- Respiro (scala verticale ±1,3% con fase per pedina) e saltello alla selezione (0,42 s + atterraggio); spenti con «riduci animazioni»
+
 ## v148 (v0.14.8) — 8 dic 2026 · Meteo più vivo
 - Pioggia: gocce inclinate in caduta e spruzzi ellittici sul terreno; vento: scie curve nella direzione del vento (strato procedurale sopra le tessere, spento con «riduci animazioni»)
 
