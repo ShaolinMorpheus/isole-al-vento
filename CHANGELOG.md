@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v159 (v0.15.9) — 8 dic 2026 · Fine turno che pulsa
+- `#bEnd.rdy` quando tutte le unità del giocatore sono nello stato «done» (non in tutorial, non durante animazioni)
+
 ## v158 (v0.15.8) — 8 dic 2026 · Tasto Recluta
 - `#bRec.rdy`: padding-right 46px così la scritta si sposta a sinistra del «+»
 
