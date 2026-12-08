@@ -39,6 +39,12 @@ jobs:
           grep -q VIBRATE "$f" || sed -i 's#<application#<uses-permission android:name="android.permission.VIBRATE" />\n    <application#' "$f"
           grep -n "VIBRATE" "$f"
 
+      - name: Permesso di fatturazione (acquisti nell'app)
+        run: |
+          f=android/app/src/main/AndroidManifest.xml
+          grep -q 'com.android.vending.BILLING' "$f" || sed -i 's#<application#<uses-permission android:name="com.android.vending.BILLING" />\n    <application#' "$f"
+          grep -n "BILLING" "$f"
+
       - name: Solo in verticale
         run: |
           f=android/app/src/main/AndroidManifest.xml

@@ -15,3 +15,8 @@ Stato: build di prova dell'AAB pronta (workflow «Crea AAB per Google Play»); m
 ## Differenze rispetto all'APK degli amici
 - Il gioco sta dentro l'app (si apre anche senza internet); gli aggiornamenti passano da Google Play invece di arrivare da soli dalla pagina web
 - Nessuna pubblicità al lancio (se arriveranno: consenso UMP, AdMob con ID reale, aggiornare privacy e modulo dati)
+
+## Acquisti nell'app (da fare in Play Console)
+- [ ] Creare due prodotti «gestiti» (in-app): `perle_500` (consumabile, es. 0,99 €) e `togli_pubblicita` (non consumabile, serve solo se arriveranno le pubblicità)
+- [ ] Caricare l'AAB in un test interno e provare l'acquisto con un account tester
+- [ ] La recensione nell'app compare solo nella versione da Play

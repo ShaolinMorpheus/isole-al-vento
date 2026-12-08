@@ -487,6 +487,7 @@ function coachArs(b){
   }
 }
 function renderArsenal(b){
+  if(shopOk)renderShop(b);
   const bx=el('div','cmP');bx.innerHTML='<h3>Scorte di aiuti</h3><p>Li usi durante un livello con il tasto a sinistra, sotto il menu. Ognuno una volta per livello.</p>';
   for(const k of Object.keys(BOOST)){
     const r=el('div','arBoost');r.style.marginTop='9px';
@@ -1117,6 +1118,39 @@ function finishWeek(g,win,box){
   add('Torna alle sfide',ok,()=>{$('ovEnd').hidden=true;openCamp('daily')});
   renderAll();
 }
+/* ---- Negozio e recensione (v0.16.10): acquisti nell'app (solo nella versione per Google Play) ---- */
+const IAP={
+  ids:{noads:'togli_pubblicita',perle:'perle_500'},
+  P(){try{const C=window.Capacitor;return C&&C.Plugins&&C.Plugins.NativePurchases&&(!C.isPluginAvailable||C.isPluginAvailable('NativePurchases'))?C.Plugins.NativePurchases:null}catch(e){return null}},
+  prices:{},
+  async load(){const P=this.P();if(!P)return false;try{const r=await P.isBillingSupported();if(!(r&&r.isBillingSupported))return false;
+      const q=await P.getProducts({productIdentifiers:Object.values(this.ids),productType:'inapp'});for(const p of (q&&q.products)||[])this.prices[p.identifier||p.productIdentifier]=p.priceString;return true}catch(e){return false}},
+  async restore(){const P=this.P();if(!P)return 0;let n=0;try{await P.restorePurchases&&P.restorePurchases();const r=await P.getPurchases({productType:'inapp'});
+      for(const p of (r&&r.purchases)||[])if((p.productIdentifier||p.productId)===this.ids.noads){if(!S.noads){S.noads=1;n++}}}catch(e){}
+    if(n){save();ADS.refresh()}return n},
+  async buy(k){const P=this.P();if(!P)return false;
+    try{const r=await P.purchaseProduct({productIdentifier:this.ids[k],productType:'inapp',quantity:1});
+      if(k==='perle'){S.perle+=500;try{if(P.consumePurchase&&r&&r.purchaseToken)await P.consumePurchase({purchaseToken:r.purchaseToken})}catch(e){}}
+      else{S.noads=1;ADS.refresh()}
+      ST('purchase',{item:k});save();return true}catch(e){return false}}
+};
+function renderShop(b){
+  const c=el('div','cmP');c.innerHTML='<h3>Negozio</h3><p>Se ti piace il gioco, puoi sostenerlo. Non serve per giocare: tutto si sblocca anche senza acquistare.</p>';
+  const row=(n,d,k)=>{const r=el('div','arBoost');r.style.marginTop='9px';r.innerHTML=`<div class="tx"><b>${n}</b><span>${d}</span></div>`;
+    const bt=el('button','cmBtn',IAP.prices[IAP.ids[k]]||'Acquista');bt.type='button';bt.style.minWidth='90px';
+    bt.onclick=async()=>{bt.disabled=true;const ok=await IAP.buy(k);note(ok?(k==='perle'?'+500 perle: grazie!':'Pubblicità tolta: grazie!'):'Acquisto non completato',2200);renderAll()};r.appendChild(bt);c.appendChild(r)};
+  row('Pacchetto perle','500 perle per potenziare le unità','perle');
+  if(ADS.on()&&!S.noads)row('Togli pubblicità','Niente più video e annunci, per sempre','noads');
+  const rs=el('button','cmBtn alt','Ripristina acquisti');rs.type='button';rs.style.cssText='width:100%;margin-top:9px';rs.onclick=async()=>{const n=await IAP.restore();note(n?'Acquisti ripristinati':'Nessun acquisto da ripristinare',2000);renderAll()};c.appendChild(rs);
+  b.appendChild(c);
+}
+var shopOk=false;IAP.load().then(ok=>{shopOk=ok;if(ok){IAP.restore();try{renderAll()}catch(e){}}});
+/* Richiesta di recensione: dopo una bella vittoria, al massimo 3 volte e una al mese (solo con il plugin di Google Play) */
+function reviewMaybe(win,stars){
+  try{const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.InAppReview;if(!P||!win||stars<3||(S.stats.wins||0)<6)return;
+    S.rev=S.rev||{n:0,last:0};if(S.rev.n>=3||Date.now()-S.rev.last<30*864e5)return;
+    S.rev.n++;S.rev.last=Date.now();save();setTimeout(()=>{try{P.requestReview()}catch(e){}},3500)}catch(e){}
+}
 /* ---- Livelli segreti (v0.16.7): si sbloccano con un'impresa, premio la prima volta ---- */
 const SEC=[
  {id:'sec1',n:'Isola del Tesoro',miss:'tesoro',seed:4711,hint:'Raccogli 30 stelle',ok:()=>starsTotal()>=30,rew:{perle:80,chest:'argento'}},
@@ -1329,7 +1363,7 @@ IAV.onFinish=(g,o)=>{
   ST('level_end',{level:id,win:win?1:0,rounds:g.round,lost:st.lost||0,kills:st.kills||0,stars:win?ev.s:0,diff:dd,fails:S.fails[id]||0});
   if(win)delete S.fails[id];else S.fails[id]=(S.fails[id]||0)+1;
   if(win&&S.stats.wins===1)setTimeout(()=>{try{IAVStats.ask()}catch(e){}},5000);
-  save();
+  save();reviewMaybe(win,win?ev.s:0);
   const nx=nextOf(l),canNext=win&&nx&&unlocked(nx);
   let h='';
   if(win)h+=`<div class="ceStars">${[1,2,3].map(k=>star(k<=ev.s).replace('<svg','<svg class="'+(k<=ev.s?'pop':'')+'" style="animation-delay:'+(1.4+k*.35)+'s"')).join('')}</div>`;

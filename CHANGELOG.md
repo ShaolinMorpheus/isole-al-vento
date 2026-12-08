@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v170 (v0.16.10) — 8 dic 2026 · Negozio e recensione
+- `IAP`/`renderShop`/`reviewMaybe`: acquisti con `@capgo/native-purchases` (id `perle_500`, `togli_pubblicita`) e recensione con `@capacitor-community/in-app-review`; plugin solo in `package.play.json` + permesso BILLING in `build-play.yml`; senza plugin il negozio è nascosto
+
 ## v169 (v0.16.9) — 8 dic 2026 · Sfida con codice
 - `ccSeed/ccDef/startCC/renderCC/finishCC` (`S.cc`): codice (3-6 caratteri) → seed → `freeDef('sorpresa')` con missione `seed%5`; punteggio 400−10×round−20×perse+5×uccisioni (min 50); 15 perle alla prima vittoria per codice
 
