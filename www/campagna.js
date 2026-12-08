@@ -364,6 +364,7 @@ const SOC=[null,{hp:2,atk:0,t:'+2 vita'},{hp:3,atk:1,t:'+3 vita e +1 attacco'}];
 function socLevel(id){const n=(S.fails&&S.fails[id])||0;return n>=5?2:n>=3?1:0}
 function startLevel(l,d,extra,soc){
   d=d===undefined?S.diff:d;root.hidden=true;sheet.hidden=true;RW=0;
+  bsSee(l);
   const sl=soc?Math.max(socLevel(l.id),1):0;
   const um=()=>{const m=upgMap(d);if(sl){const b=SOC[sl];for(const t of Object.keys(m)){m[t].hp+=b.hp;m[t].atk+=b.atk}}return m};
   const go=()=>{ST('level_start',{level:l.id,diff:d,soc:sl});IAV.startLevel(foeScale(DF.apply(l,d),l.world),{upg:um(),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});if(sl)setTimeout(()=>IAV.toast('Soccorso attivo: le tue unità partono con '+SOC[sl].t,3600),900)};
@@ -530,11 +531,11 @@ const ACH=[
   ['w10','Occhio del ciclone','Completa il Mondo 10',()=>worldDone(10)?1:0,1,250,'crown']
 ].map(a=>({id:a[0],n:a[1],d:a[2],val:a[3],goal:a[4],rew:a[5],ic:a[6]}));
 const achReady=()=>ACH.filter(a=>!S.ach[a.id]&&a.val()>=a.goal).length;
-function renderGoals(b){
+function renderImprese(b){
   const head=el('div','cmP','<h3>Imprese</h3><p>Completale per ricevere perle. Sono sempre a portata di mano: gioca come ti piace.</p>');b.appendChild(head);
   {const t=S.stats,mondi=WORLDS.filter(w=>worldDone(w.id)).length,mx=LV.length*3;
    const row=(k,v)=>`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.12)"><span>${k}</span><b>${v}</b></div>`;
-   const dr=el('div','cmP','<h3>Diario della Rosa dei Venti</h3>'+row('Livelli completati',doneCount()+' / '+LV.length)+row('Stelle',starsTotal()+' / '+mx)+row('Mondi completati',mondi+' / '+WORLDS.length)+row('Partite giocate',t.plays||0)+row('Vittorie',t.wins||0)+row('Nemici sconfitti',t.kills||0)+row('Unità perse',t.lost||0)+row('Boss sconfitti',t.boss||0)+row('Creature domate',t.tamed||0)+row('Sfide del giorno',t.daily||0)+row('Settimane completate',t.weeks||0)+row('Torre delle Prove','piano '+((S.tower&&S.tower.best)||0)));b.appendChild(dr)}
+   const dr=el('div','cmP','<h3>Diario della Rosa dei Venti</h3>'+row('Titolo',curTitle().n)+row('Livelli completati',doneCount()+' / '+LV.length)+row('Stelle',starsTotal()+' / '+mx)+row('Mondi completati',mondi+' / '+WORLDS.length)+row('Partite giocate',t.plays||0)+row('Vittorie',t.wins||0)+row('Nemici sconfitti',t.kills||0)+row('Unità perse',t.lost||0)+row('Boss sconfitti',t.boss||0)+row('Creature domate',t.tamed||0)+row('Sfide del giorno',t.daily||0)+row('Settimane completate',t.weeks||0)+row('Torre delle Prove','piano '+((S.tower&&S.tower.best)||0)));b.appendChild(dr)}
   const list=ACH.slice().sort((a,c)=>{const ra=!S.ach[a.id]&&a.val()>=a.goal,rc=!S.ach[c.id]&&c.val()>=c.goal;if(ra!==rc)return ra?-1:1;if(!!S.ach[a.id]!==!!S.ach[c.id])return S.ach[a.id]?1:-1;return 0});
   for(const a of list){
     const v=Math.min(a.val(),a.goal),got=!!S.ach[a.id],rdy=!got&&v>=a.goal;
@@ -544,6 +545,119 @@ function renderGoals(b){
     else row.appendChild(el('div','acRew',got?'✓':pearl+a.rew));
     b.appendChild(row);
   }
+}
+
+/* ------------------------------------------------ Bestiario e titoli del giocatore */
+let gsub='imprese';
+const BSL={ // tipo: [slug, famiglia, frase]
+  O:['orso','Selvatici','Quando è ferito non scappa: si arrabbia.'],
+  U:['lupo','Selvatici','Da solo è un’ombra. In branco è un problema.'],
+  Z:['goblin','Selvatici','Piccoli, rumorosi, tanti. Non contarli: spazzali via.'],
+  T:['troll','Selvatici','Le ferite si richiudono da sole. Chi lo colpisce deve fare in fretta.'],
+  Q:['golem','Selvatici','Roccia che cammina. Il fuoco non lo scalda, il vento non lo sposta.'],
+  D:['drago','Selvatici','Vola sopra ogni ostacolo e scalda l’aria prima del soffio. Non farti trovare sulla striscia.'],
+  G:['guerriero','Truppe nemiche','Scudo alto e passo fermo: non ha mai fatto un passo indietro per scelta.'],
+  E:['esploratore','Truppe nemiche','Corre dove gli altri esitano. Piccolo, svelto, sempre il primo a vedere il pericolo.'],
+  A:['arciere','Truppe nemiche','Sceglie il bersaglio con calma. Il vento lo conosce meglio di chiunque.'],
+  L:['lanciere','Truppe nemiche','Aspetta che ti avvicini. Poi ti ricorda perché non dovevi.'],
+  K:['cavaliere','Truppe nemiche','Veloce come una burrasca, ma il bosco gli toglie il fiato.'],
+  W:['sciamano','Truppe nemiche','Parla con le correnti. A volte le correnti rispondono con una spinta.'],
+  H:['guaritore','Truppe nemiche','Cura chi gli sta vicino, e perdona più di quanto dovrebbe.'],
+  B:['balestriere','Truppe nemiche','Un colpo, da lontano e preciso. Si muove poco perché non ne ha bisogno.'],
+  R:['alfiere','Truppe nemiche','Non combatte per sé: porta la bandiera e il coraggio degli altri.']
+};
+const BSW={O:1,U:1,Z:1,T:1,Q:1,D:1};
+const BSB={ // nome boss: [slug, livello, frase propria (se manca si usa quella del mondo)]
+  'Capitano Burrasca':['burrasca','1-8'],'Signora della Nebbia':['nebbia','2-8'],'Il Gigante di cenere':['gigante','3-6','«Io sono la cenere che resta quando tutto brucia. Non si torna indietro.»'],
+  'Re del Vulcano':['vulcano','3-8'],'Ammiraglio Fulmine':['fulmine','4-7'],'Druido Antico':['druido','5-8'],'Regina del Gelo':['gelo','6-9'],
+  'Signore dei Tuoni':['tuoni','7-8'],'Re delle Maree':['maree','8-9'],'Titano di Magma':['titano','9-8'],
+  'Generale Bora':['bora','10-5','«La Bora non chiede il permesso: passa e porta via tutto. Vediamo se resti in piedi.»'],'Signore dei Venti':['venti','10-10']};
+function bsSee(l){
+  try{S.bs=S.bs||{};for(const u of [].concat(l.e||[],...(l.waves||[]).map(w=>w.u||[]))){if(!u||!u[0])continue;S.bs[u[0]]=1;if(u[3]&&u[3].boss&&BSB[u[3].name])S.bs['b:'+BSB[u[3].name][0]]=1}save()}catch(e){}
+}
+const lvHas=(l,t)=>[].concat(l.e||[],...(l.waves||[]).map(w=>w.u||[])).some(u=>u&&u[0]===t);
+const bsSeenT=t=>!!(S.bs&&S.bs[t])||LV.some(l=>done(l.id)&&lvHas(l,t));
+const bsSeenB=n=>{const b=BSB[n];return !!(S.bs&&S.bs['b:'+b[0]])||done(b[1])};
+const bsFirst=t=>LV.find(l=>lvHas(l,t));
+function bsCount(){return [Object.keys(BSL).filter(bsSeenT).length+Object.keys(BSB).filter(bsSeenB).length,Object.keys(BSL).length+Object.keys(BSB).length]}
+function bsPic(src,seen,cls){return `<img class="${cls||'bsImg'}${seen?'':' dark'}" src="${src}" alt="" loading="lazy">`}
+function bsOpen(kind,key){
+  const card=el('div','card menu shCard');let h='';
+  if(kind==='t'){
+    const [slug,fam,lore]=BSL[key],u=UT[key],seen=bsSeenT(key),f=bsFirst(key),W=f&&WORLDS.find(w=>w.id===f.world);
+    h=`<div class="shHead"><div class="shTt"><h2>${seen?u.n:'???'}</h2><small>${fam}</small></div><button type="button" class="shClose" id="shX" aria-label="Chiudi">×</button></div><div class="sc shBody">`+
+      `<div class="bsBig">${bsPic('assets/pedine/'+slug+'_'+(BSW[key]?'selvatico':'blu')+'_normale.png',seen,'bsImgBig')}</div>`+
+      (seen?`<div class="bsStats"><span>Vita <b>${u.hp}</b></span><span>Attacco <b>${u.atk}</b></span><span>Passi <b>${u.mv}</b></span><span>Gittata <b>${u.rg}</b></span></div><p class="shDesc">${u.d}</p><p class="bsLore">${lore}</p>`+(f?`<p class="shNote">La incontri per la prima volta nel livello ${f.id} (${W?W.name:''}).</p>`:''):
+        `<p class="shDesc">Non l’hai ancora incontrato.${W?' Continua la campagna: ti aspetta nel Mondo '+W.id+'.':''}</p>`)+`</div>`;
+  }else{
+    const b=BSB[key],seen=bsSeenB(key),lv=byId[b[1]],W=WORLDS.find(w=>w.id===lv.world),dn=done(b[1]),q=b[2]||(BSOSSQ()[lv.world]||[''])[0];
+    h=`<div class="shHead"><div class="shTt"><h2>${seen?key:'???'}</h2><small>Boss · Mondo ${W.id} ${W.name}</small></div><button type="button" class="shClose" id="shX" aria-label="Chiudi">×</button></div><div class="sc shBody">`+
+      `<div class="bsBig">${bsPic('assets/pedine/boss_'+b[0]+'_normale.png',seen,'bsImgBig')}</div>`+
+      (seen?`<p class="bsLore">${q}</p><p class="shNote">${dn?'✓ Sconfitto nel livello '+b[1]+'.':'Ancora in libertà: lo affronti nel livello '+b[1]+'.'}</p>`:`<p class="shDesc">Non l’hai ancora incontrato. Lo troverai nel Mondo ${W.id}.</p>`)+`</div>`;
+  }
+  card.innerHTML=h;sheet.innerHTML='';sheet.appendChild(card);sheet.hidden=false;card.querySelector('#shX').onclick=()=>{sheet.hidden=true};
+}
+const BSOSSQ=()=>BOSSQ;
+function renderBestiary(b){
+  const [n,m]=bsCount();
+  b.appendChild(el('div','cmP',`<h3>Bestiario</h3><p>Creature e boss che hai incontrato nelle tue avventure: ${n} di ${m}. Tocca una scheda per scoprire di più.</p><div class="acBar"><i style="width:${Math.round(n/m*100)}%"></i></div>`));
+  const sec=(tt,items)=>{
+    const p=el('div','cmP bsSec','<h3>'+tt+'</h3>');const g=el('div','bsGrid');
+    for(const it of items){const c=el('button','bsCard'+(it.seen?'':' lock'));c.type='button';
+      c.innerHTML=bsPic(it.src,it.seen)+`<span>${it.seen?it.n:'???'}</span>${it.badge&&it.seen?'<i class="bsOk">✓</i>':''}`;c.onclick=()=>bsOpen(it.k,it.key);g.appendChild(c)}
+    p.appendChild(g);b.appendChild(p)};
+  const grp=f=>Object.keys(BSL).filter(t=>BSL[t][1]===f).map(t=>({k:'t',key:t,n:UT[t].n,seen:bsSeenT(t),src:'assets/pedine/'+BSL[t][0]+'_'+(BSW[t]?'selvatico':'blu')+'_normale.png'}));
+  sec('Creature selvatiche',grp('Selvatici'));sec('Truppe nemiche',grp('Truppe nemiche'));
+  sec('Boss',Object.keys(BSB).map(nm=>({k:'b',key:nm,n:nm,seen:bsSeenB(nm),badge:done(BSB[nm][1]),src:'assets/pedine/boss_'+BSB[nm][0]+'_normale.png'})));
+}
+const TITLES=[ // dal più semplice al più prestigioso: [id, nome, come si ottiene, condizione]
+  ['mozzo','Mozzo','Ci sei dentro dal primo giorno',()=>true],
+  ['nav','Navigatore','Completa 10 livelli',()=>doneCount()>=10],
+  ['dom','Domatore di creature','Doma 5 creature selvatiche',()=>(S.stats.tamed||0)>=5],
+  ['stella','Cacciatore di stelle','Raccogli 30 stelle',()=>starsTotal()>=30],
+  ['lampo','Lampo','Vinci un livello in 6 round o meno',()=>(S.stats.fast||0)>=1],
+  ['mieti','Mietitore','Sconfiggi 100 nemici',()=>(S.stats.kills||0)>=100],
+  ['tempo','Domatore di tempeste','Vinci almeno un livello con pioggia, nebbia, gelo e vento',()=>['pioggia','nebbia','gelo','vento'].every(k=>(S.stats.wx[k]||0)>=1)],
+  ['boss','Cacciatore di boss','Sconfiggi un boss',()=>(S.stats.boss||0)>=1],
+  ['vulc','Amico del vulcano','Assisti a 10 eruzioni',()=>(S.stats.erupt||0)>=10],
+  ['scudo','Scudo di ferro','Vinci 8 livelli senza perdere unità',()=>(S.stats.perfect||0)>=8],
+  ['arma','Armaiolo','Compra 10 potenziamenti',()=>upgCount()>=10],
+  ['cond','Condottiero','Completa 40 livelli',()=>doneCount()>=40],
+  ['costa','Abitudinario','Completa 10 sfide del giorno',()=>(S.stats.daily||0)>=10],
+  ['torre','Signore della Torre','Conquista la Torre delle Prove',()=>((S.tower&&S.tower.best)||0)>=10],
+  ['sovr','Sovrano dei boss','Sconfiggi tutti i boss',()=>(S.stats.boss||0)>=WORLDS.length],
+  ['rosa','Custode della Rosa','Recupera tutte le 10 schegge',()=>rosaN()>=10],
+  ['alta','Maestro del vento','Vinci tutti i livelli in difficoltà Alta',()=>LV.filter(l=>dOf(S.lv[l.id])===2).length>=LV.length],
+  ['stAll','Stella polare','Raccogli tutte le stelle',()=>starsTotal()>=LV.length*3],
+  ['leg','Leggenda dei Venti','Completa tutti i livelli della Stagione 1',()=>doneCount()>=LV.length]
+].map(t=>({id:t[0],n:t[1],d:t[2],ok:t[3]}));
+const titlesOn=()=>TITLES.filter(t=>{try{return t.ok()}catch(e){return false}});
+function curTitle(){const on=titlesOn(),pick=on.find(t=>t.id===S.title);return pick||on[on.length-1]||TITLES[0]}
+function titleCheck(){ // titoli nuovi dall'ultima volta: restituisce i loro nomi
+  const on=titlesOn().map(t=>t.id);
+  if(!S.tseen){S.tseen=on;save();return []}
+  const nw=TITLES.filter(t=>on.includes(t.id)&&!S.tseen.includes(t.id));
+  if(nw.length){S.tseen=on;save()}
+  return nw.map(t=>t.n);
+}
+function renderTitles(b){
+  const on=titlesOn(),cur=curTitle();titleCheck();
+  b.appendChild(el('div','cmP ttNow',`<h3>Il tuo titolo</h3><div class="ttBig">${cur.n}</div><p>Compare nel Diario e quando condividi un risultato. ${on.length} su ${TITLES.length} sbloccati: tocca un titolo per sceglierlo.</p>`));
+  for(const t of TITLES){
+    const got=on.includes(t),use=cur===t;
+    const r=el('div','cmP ttRow'+(got?'':' lock')+(use?' use':''));
+    r.innerHTML=`<div class="ic">${ico(got?'crown':'flag')}</div><div class="tx"><b>${got?t.n:'???'}</b><span>${t.d}</span></div>`+(use?'<div class="acRew">In uso</div>':got?'':'<div class="acRew">'+lockI+'</div>');
+    if(got&&!use){const bt=el('button','cmBtn alt','Usa');bt.type='button';bt.onclick=()=>{S.title=t.id;save();renderAll()};r.appendChild(bt)}
+    b.appendChild(r);
+  }
+}
+function renderGoals(b){
+  const seg=el('div','gsSeg');seg.setAttribute('role','tablist');
+  for(const [k,t] of [['imprese','Imprese'],['titoli','Titoli'],['bestiario','Bestiario']]){
+    const bt=el('button','gsB'+(gsub===k?' on':''),t);bt.type='button';bt.setAttribute('role','tab');bt.setAttribute('aria-selected',String(gsub===k));
+    bt.onclick=()=>{gsub=k;renderAll();$('cmBody').scrollTop=0};seg.appendChild(bt)}
+  b.appendChild(seg);
+  ({imprese:renderImprese,titoli:renderTitles,bestiario:renderBestiary})[gsub](b);
 }
 
 /* ------------------------------------------------ Sfida del giorno: stesso giorno = stesso campo per tutti. Premio una volta al giorno. */
@@ -924,6 +1038,7 @@ IAV.onFinish=(g,o)=>{
     if(first&&l.goal.t==='boss'&&BOSSQ[l.world]){const nm=bossOf(l);pendCards.push({kind:'sc2Boss',img:IAV.bossImg(nm,true),tag:'Boss sconfitto',title:nm,text:BOSSQ[l.world][1],btn:wdNow?'Avanti':'Continua'})}
     if(wdNow&&EPI[l.world]){const rk=rosaN();pendCards.push({kind:'sc2World',img:'assets/rosa/rosa_'+String(rk).padStart(2,'0')+'.webp',tag:'Mondo '+l.world+' completato · '+rk+'/10 schegge',title:WORLDS[l.world-1].name,text:EPI[l.world][0],text2:EPI[l.world][1],btn:'Continua'})}
     S.perle+=perle;
+    {const tn=titleCheck();if(tn.length)note.push('Nuovo titolo: <b>'+tn.join(', ')+'</b>. Lo trovi in Imprese › Titoli.')}
   }else{S.lv[id]=Object.assign({s:0,done:0},prev,{plays:(prev.plays||0)});}
   S.stats.lossRun=win?0:(S.stats.lossRun||0)+1;
   ST('level_end',{level:id,win:win?1:0,rounds:g.round,lost:st.lost||0,kills:st.kills||0,stars:win?ev.s:0,diff:dd,fails:S.fails[id]||0});
@@ -955,7 +1070,7 @@ IAV.onFinish=(g,o)=>{
   if(win&&(ev.s===3||(first&&l.goal.t==='boss')||pendCards.some(c=>c.kind==='sc2World'))){
     const bn=l.goal.t==='boss'?bossOf(l):'';
     const txt=pendCards.some(c=>c.kind==='sc2World')?'Ho completato il mondo '+l.world+' «'+WORLDS[l.world-1].name+'» di Isole al Vento: '+rosaN()+'/10 schegge della Rosa dei Venti! 🌹':
-      (bn&&first?'Ho sconfitto '+bn+' in Isole al Vento! ':'Ho completato «'+l.name+'» ('+l.id+') con '+'⭐'.repeat(ev.s)+' in Isole al Vento! ')+'Riesci a fare meglio?';
+      (bn&&first?'Ho sconfitto '+bn+' in Isole al Vento! ':'Ho completato «'+l.name+'» ('+l.id+') con '+'⭐'.repeat(ev.s)+' in Isole al Vento! ')+'Riesci a fare meglio? (Il mio titolo: '+curTitle().n+')';
     const sb=el('button','cmBtn alt','Condividi il risultato');sb.type='button';sb.onclick=()=>IAV.share&&IAV.share(txt);bs.appendChild(sb)}
   if(canNext)add('Prossimo livello',false,()=>{$('ovEnd').hidden=true;startLevel(nx)});
   if(canUp)add('Vai ai potenziamenti',false,()=>{$('ovEnd').hidden=true;openCamp('arsenal')});

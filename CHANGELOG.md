@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v151 (v0.15.1) — 8 dic 2026 · Bestiario e titoli
+- campagna.js: tab Imprese con sotto-sezioni (`gsub`), Bestiario (15 creature + 12 boss, scoperti con `S.bs` o dai livelli completati), 19 titoli (`TITLES`, scelta in `S.title`, nuovo titolo segnalato a fine livello), titolo nel Diario e nel testo di condivisione
+
 ## v150 (v0.15.0) — 8 dic 2026 · Mappa viva
 - campagna.js `ambient()` + CSS: nuvole con ombra, uccelli, lucciole (braci nei mondi 3, 9, 10); solo animazioni CSS, ferme con «riduci animazioni». Niente barche: la mappa è di terra, non di mare
 
