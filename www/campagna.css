@@ -273,3 +273,20 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 @keyframes sc2F{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .sc2B{margin-top:12px;min-width:190px;animation:sc2F .5s 1.2s both}
 @media (prefers-reduced-motion:reduce){#ovSc2,.sc2Card,.sc2Img,.sc2Q,.sc2M,.sc2F,.sc2B{animation:none!important}}
+
+/* vita sulla mappa */
+.cmAmb{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:18px}
+.cmCl,.cmCs{position:absolute;left:0;width:var(--w);height:calc(var(--w)*.36);border-radius:50%;animation:cmDrift linear infinite;will-change:transform}
+.cmCl{background:radial-gradient(ellipse at 50% 55%,rgba(255,255,255,.55),rgba(255,255,255,.22) 60%,rgba(255,255,255,0) 72%);filter:blur(2px)}
+.cmCs{background:radial-gradient(ellipse at 50% 50%,rgba(10,20,40,.28),rgba(10,20,40,0) 70%);filter:blur(4px)}
+@keyframes cmDrift{from{transform:translateX(-30vw)}to{transform:translateX(115vw)}}
+.cmBird{position:absolute;left:0;width:22px;height:10px;opacity:.8;animation:cmFly linear infinite;will-change:transform}
+.cmBird path{transform-origin:11px 8px;animation:cmFlap .5s ease-in-out infinite alternate}
+@keyframes cmFly{from{transform:translate(110vw,0)}50%{transform:translate(50vw,-14px)}to{transform:translate(-14vw,6px)}}
+@keyframes cmFlap{from{transform:scaleY(1)}to{transform:scaleY(.35)}}
+.cmGl{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff3a0;box-shadow:0 0 7px 3px rgba(255,235,120,.75);opacity:0;animation:cmGlint ease-in-out infinite,cmWander ease-in-out infinite alternate}
+@keyframes cmGlint{0%,100%{opacity:0}50%{opacity:.95}}
+@keyframes cmWander{from{transform:translate(0,0)}to{transform:translate(22px,-16px)}}
+.cmEm{position:absolute;bottom:0;width:4px;height:4px;border-radius:50%;background:#ffb04a;box-shadow:0 0 6px 2px rgba(255,120,40,.7);animation:cmEmber linear infinite;opacity:0}
+@keyframes cmEmber{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(-70vh) translateX(20px)}}
+@media (prefers-reduced-motion:reduce){.cmCl,.cmCs,.cmBird,.cmBird path,.cmGl,.cmEm{animation:none!important}.cmEm,.cmGl{display:none}}

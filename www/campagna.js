@@ -223,6 +223,21 @@ const DEC={1:['pino_a','boschetto_a','pino_b','montagna_b','pino_c','boschetto_b
 9:['terreno_vulcano_arde','montagna_a','terreno_vulcano_eruttato','montagna_b','terreno_vulcano_calmo','montagna_a','terreno_vulcano_arde','montagna_b'],
 10:['montagna_b','pino_b','terreno_vulcano_calmo','montagna_a','pino_c','boschetto_a','montagna_b','terreno_vulcano_arde','pino_a','montagna_a']};
 const S1_NAME='Stagione 1';
+/* vita sulla mappa: nuvole con la loro ombra, uccelli, lucciole e (nei mondi di fuoco) braci (solo animazione CSS, ferma con «riduci animazioni») */
+function ambient(id,H){
+  const a=el('div','cmAmb');a.setAttribute('aria-hidden','true');
+  const r=n=>{const x=Math.sin(id*977+n*131)*10000;return x-Math.floor(x)};
+  const vul=id===3||id===9||id===10;
+  let h='';
+  const nC=Math.max(2,Math.round(H/330));
+  for(let i=0;i<nC;i++)h+=`<i class="cmCl" style="top:${Math.round(r(i)*(H-80))}px;--w:${90+Math.round(r(i+9)*80)}px;animation-duration:${70+Math.round(r(i+3)*60)}s;animation-delay:-${Math.round(r(i+5)*120)}s"></i><i class="cmCs" style="top:${Math.round(r(i)*(H-80))+70}px;--w:${90+Math.round(r(i+9)*80)}px;animation-duration:${70+Math.round(r(i+3)*60)}s;animation-delay:-${Math.round(r(i+5)*120)+3}s"></i>`;
+  const nB=Math.max(1,Math.round(H/520));
+  for(let i=0;i<nB;i++)h+=`<svg class="cmBird" viewBox="0 0 22 10" style="top:${Math.round(r(i+20)*(H-60))}px;animation-duration:${34+Math.round(r(i+21)*22)}s;animation-delay:-${Math.round(r(i+22)*40)}s"><path d="M1 8 Q6 0 11 6 Q16 0 21 8" fill="none" stroke="#2b3a55" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  const nG=vul?0:Math.max(5,Math.round(H/110));
+  for(let i=0;i<nG;i++)h+=`<i class="cmGl" style="left:${Math.round(r(i+60)*92)}%;top:${Math.round(r(i+80)*H)}px;animation-delay:-${(r(i+99)*6).toFixed(1)}s,-${(r(i+98)*5).toFixed(1)}s;animation-duration:${(4+r(i+7)*3).toFixed(1)}s,${(7+r(i+9)*5).toFixed(1)}s"></i>`;
+  if(vul)for(let i=0;i<6;i++)h+=`<i class="cmEm" style="left:${Math.round(r(i+120)*94)}%;animation-delay:-${(r(i+130)*8).toFixed(1)}s;animation-duration:${(6+r(i+140)*5).toFixed(1)}s"></i>`;
+  a.innerHTML=h;return a;
+}
 function renderMap(b){
   const tailF=document.createDocumentFragment();
   const sv=IAV.saveInfo();
@@ -249,6 +264,7 @@ function renderMap(b){
     const pts=ws.map((l,i)=>({x:i===ws.length-1?50:PX[i%PX.length],y:48+i*104}));
     let d='M'+pts[0].x+' '+pts[0].y;for(let i=1;i<pts.length;i++){const a=pts[i-1],c=pts[i],my=(a.y+c.y)/2;d+=' C'+a.x+' '+my+' '+c.x+' '+my+' '+c.x+' '+c.y}
     path.innerHTML=`<svg class="cmLine" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+    path.insertBefore(ambient(W.id,H),path.firstChild);
     (DEC[W.id]||DEC[1]).forEach((n,i)=>{if(i>=ws.length)return;const left=i%2===0,im=el('img','cmDec');im.src='assets/oggetti/'+n+'.png';im.alt='';const sz=n.startsWith('terreno')?96:n.startsWith('montagna')?84:60;im.style.width=sz+'px';im.style[left?'left':'right']='0px';im.style.top=(40+i*104-sz/3)+'px';im.style.opacity=.95;path.appendChild(im)});
     ws.forEach((l,i)=>{
       const un=open&&unlocked(l),dn=done(l.id),cur=un&&!dn,boss=l.goal.t==='boss';
