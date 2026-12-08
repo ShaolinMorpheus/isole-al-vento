@@ -55,7 +55,7 @@ const upGate=k=>k>=UPN?0:(UPW[k]||1); // mondo da aver raggiunto per comprare il
 const upOk=k=>k<UPN&&(S.cheat||worldOpen(upGate(k)));
 const upCan=t=>{const k=S.up[t]||0;return unitOpen(t)&&k<UPN&&upOk(k)&&S.perle>=UPC[k]};
 window.CAMP_BAL={upB,foeScale,UPP,UPW,UPC,setFoe:v=>{FOE=v}}; // per le prove di bilanciamento
-function upgMap(d){const m={},pb=DF.pbonus[d===undefined?1:d]||{hp:0,atk:0};for(const t of Object.keys(UN)){const k=S.up[t]||0,b=upB(t,k),hp=b.hp+pb.hp,atk=b.atk+pb.atk;m[t]={hp,atk,lv:k+1}}return m}
+function upgMap(d){const m={},pb=DF.pbonus[d===undefined?1:d]||{hp:0,atk:0};for(const t of Object.keys(UN)){const k=S.up[t]||0,b=upB(t,k),rb=rankB(t),hp=b.hp+pb.hp+rb.hp,atk=b.atk+pb.atk+rb.atk;m[t]={hp,atk,lv:k+1}}return m}
 const DN=DF.names,dOf=rec=>rec&&rec.done?(rec.d===undefined?1:rec.d):-1;
 
 /* messaggio breve sopra a tutte le schermate della campagna (il «toast» del gioco sta sotto e qui non si vedrebbe) */
@@ -465,7 +465,7 @@ function renderArsenal(b){
     const open=unitOpen(t),k=S.up[t]||0,T=UT[t],bn=upB(t,k),nx=k<UPN?upB(t,k+1):null;
     const row=el('div','cmP arRow'+(open?'':' arLock'));
     const first=firstLevelOf(t);
-    row.innerHTML=`<i class="arLv${k>=UPN?' max':''}">${open?'Liv. '+(k+1)+(k>=UPN?' · MAX':''):''}</i><img class="sp" src="${IAV.unitImg(t)}" alt=""><div class="tx"><b>${T.n}</b><span>Vita ${T.hp+bn.hp} · Attacco ${T.atk+bn.atk} · Passi ${T.mv} · Gittata ${T.rg}</span><div class="arPips">${[1,2,3,4,5,6].map(i=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><span>${open?(nx?(upOk(k)?'Prossimo: ':'Dal mondo '+upGate(k)+' · ')+(nx.hp-bn.hp?'+'+(nx.hp-bn.hp)+' vita ':'')+(nx.atk-bn.atk?'+'+(nx.atk-bn.atk)+' attacco':''):'Potenziata al massimo'):'Si sblocca completando il livello '+first.id}</span></div>`;
+    row.innerHTML=`<i class="arLv${k>=UPN?' max':''}">${open?'Liv. '+(k+1)+(k>=UPN?' · MAX':''):''}</i><img class="sp" src="${IAV.unitImg(t)}" alt=""><div class="tx"><b>${T.n}</b><span>Vita ${T.hp+bn.hp} · Attacco ${T.atk+bn.atk} · Passi ${T.mv} · Gittata ${T.rg}</span><div class="arPips">${[1,2,3,4,5,6].map(i=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div>${open?`<span class="arRank">${rankOf(t)?'★'.repeat(rankOf(t))+' Grado '+RKN[rankOf(t)]:'Nessun grado'}${rankOf(t)<5?' · '+((S.xp&&S.xp[t])||0)+'/'+RKT[rankOf(t)]+' uccisioni':' · MAX'}</span>`:''}<span>${open?(nx?(upOk(k)?'Prossimo: ':'Dal mondo '+upGate(k)+' · ')+(nx.hp-bn.hp?'+'+(nx.hp-bn.hp)+' vita ':'')+(nx.atk-bn.atk?'+'+(nx.atk-bn.atk)+' attacco':''):'Potenziata al massimo'):'Si sblocca completando il livello '+first.id}</span></div>`;
     if(open&&nx){const gate=upOk(k);const bt=el('button','cmBtn'+(gate?'':' alt'),gate?`${pearl.replace('<svg','<svg style="width:18px;height:18px"')}${UPC[k]}`:'Mondo '+upGate(k));bt.type='button';bt.disabled=!gate||S.perle<UPC[k];
       bt.onclick=()=>askUpgrade(t);row.appendChild(bt)}
     b.appendChild(row);
@@ -474,6 +474,13 @@ function renderArsenal(b){
   coachArs(b);
 }
 
+/* ------------------------------------------------ Veterania: ogni classe sale di grado con le uccisioni */
+const RKT=[15,50,120,250,500]; // uccisioni per Grado I..V
+const RKB=[null,{},{hp:1},{},{atk:1},{hp:1}]; // bonus ottenuti a ogni grado
+const rankOf=t=>{const x=(S.xp&&S.xp[t])||0;let r=0;for(const q of RKT)if(x>=q)r++;return r};
+const rankB=t=>{const r=rankOf(t),b={hp:0,atk:0};for(let i=1;i<=r;i++){const q=RKB[i]||{};b.hp+=q.hp||0;b.atk+=q.atk||0}return b};
+IAV.rank=rankOf;
+const RKN=['','I','II','III','IV','V'];
 /* ------------------------------------------------ Forzieri (4 posti, aprono dopo un tempo o subito con le perle) */
 const CHT={ // tipo: [nome, minuti, colore legno, colore fasce, perle min-max, aiuti sicuri, probabilità aiuto, probabilità stendardo]
   legno:{n:'Forziere di legno',min:5,w:'#9b6a36',b:'#d9b56a',p:[15,30],aid:0,pa:.25,ps:0},
@@ -1133,6 +1140,7 @@ IAV.onFinish=(g,o)=>{
   const st=g.st||{lost:0,kills:0,erupt:0,burn:0},ev=evalStars(l,g,win),prev=S.lv[id]||{s:0,done:0};
   S.stats.plays++;dmAdd('plays',1);S.stats.kills+=st.kills||0;dmAdd('kills',st.kills||0);S.stats.lost+=st.lost||0;S.stats.erupt+=st.erupt||0;
   let perle=0,first=false,unlockedU=[],note=[],drop=null,chk=null;
+  {const before={};for(const t of Object.keys(st.kt||{}))before[t]=rankOf(t);S.xp=S.xp||{};for(const [t,n] of Object.entries(st.kt||{}))S.xp[t]=(S.xp[t]||0)+n;for(const t of Object.keys(st.kt||{}))if(rankOf(t)>before[t]){const q=RKB[rankOf(t)]||{};note.push(`<b>${UT[t].n}</b> sale a Grado ${RKN[rankOf(t)]}${q.hp?': +1 vita per sempre':q.atk?': +1 attacco per sempre':'!'}`)}}
   if(win){const al=g.units.filter(u=>u.o===0&&u.pet).map(u=>u.t);S.pets=al.slice(0,2);
     first=!prev.done;const newS=Math.max(0,ev.s-prev.s);
     perle=newS*10+(first?20+((l.reward&&l.reward.bonus)||0):0)+((!first&&!newS)?3:0);

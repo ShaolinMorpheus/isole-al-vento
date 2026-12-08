@@ -954,8 +954,9 @@ function doAttack(g,a,d){
   g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};
   if(d.vip&&d.o===0)g.st.vipHit=(g.st.vipHit||0)+1;
   if(a.vip&&counter)g.st.vipHit=(g.st.vipHit||0)+1;
-  if(res.killed){if(d.o===0)g.st.lost++;else g.st.kills++}
-  if(res.died){if(a.o===0)g.st.lost++;else g.st.kills++}
+  const kt=u=>{g.st.kt=g.st.kt||{};g.st.kt[u.t]=(g.st.kt[u.t]||0)+1}; // uccisioni per classe (veterania)
+  if(res.killed){if(d.o===0)g.st.lost++;else{g.st.kills++;if(a.o===0)kt(a)}}
+  if(res.died){if(a.o===0)g.st.lost++;else{g.st.kills++;if(d.o===0)kt(d)}}
   // evento per l'animazione: le unità cadute restano visibili finché il colpo non arriva
   g.ev.push({aU:a,dU:d,aHp0,dHp0,ax:a.x,ay:a.y,dx:dx0,dy:dy0,dist,dm,counter,lead,push:pushed,bump:h.bump,killed:res.killed,died:res.died,cr});
   g.units=g.units.filter(u=>u.hp>0);
@@ -1439,6 +1440,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:161,d:'8 dic 2026',t:'Veterani',n:['Le tue unità guadagnano esperienza: ogni classe sale di Grado (da I a V) con le uccisioni','Ogni grado dà un piccolo bonus permanente a vita o attacco, e compare una stellina dorata sulle pedine','In Arsenale vedi il grado e quante uccisioni mancano al prossimo']},
 {v:160,d:'8 dic 2026',t:'Forzieri',n:['Dopo ogni vittoria ricevi un forziere: legno (1 stella), argento (2), oro (3) o magico (primo boss di un mondo)','Hai 4 posti nella mappa: ogni forziere si apre dopo un po\' di tempo, oppure subito con le perle','Dentro trovi perle, aiuti e, a volte, un stendardo raro','Ti avvisa quando un forziere è pronto, con un pallino rosso sulla scheda Campagna']},
 {v:159,d:'8 dic 2026',t:'Fine turno che pulsa',n:['Quando tutte le tue unità hanno finito, il tasto «Fine turno» pulsa per dirti che tocca a lui']},
 {v:158,d:'8 dic 2026',t:'Tasto Recluta',n:['Il «+» del tasto Recluta non copre più la scritta']},
@@ -3556,6 +3558,9 @@ function hpBar(u,x,hy,hw){ // barra della vita con il valore dentro
     else{for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr0=i%2?R*.45:R;ctx.lineTo(Math.cos(a)*rr0,Math.sin(a)*rr0)}ctx.closePath()}
     ctx.stroke();ctx.fill();ctx.restore();
   }
+  if(u.o===0&&!u.boss&&window.IAV&&IAV.rank){const rk=IAV.rank(u.t);if(rk>0){ // grado di veterano: stelline dorate sopra la barra
+    const sr=Math.max(4,bh*.5),sx0=hx+sr,sy=hy-sr*.9;ctx.lineJoin='round';ctx.lineWidth=1.6;ctx.strokeStyle='rgba(8,18,26,.95)';ctx.fillStyle='#ffd45a';
+    for(let k=0;k<rk;k++){const cx0=sx0+k*sr*2.05;ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r0=i%2?sr*.45:sr;ctx.lineTo(cx0+Math.cos(a)*r0,sy+Math.sin(a)*r0)}ctx.closePath();ctx.stroke();ctx.fill()}}}
   vulnMark(u,x,hy,hw);
 }
 function drawUnit(u,hidden,sc,al){

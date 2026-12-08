@@ -361,3 +361,5 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 @keyframes chPop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 .ceCh{display:flex;align-items:center;gap:10px;text-align:left}.ceCh .chSvg{flex:none;width:44px;height:38px}
 @media (prefers-reduced-motion:reduce){.chShake,.chBurst,.chSlot.rdy{animation:none}}
+
+.arRank{display:block;font-size:12.5px;color:#ffe27a;margin-top:2px}
