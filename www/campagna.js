@@ -474,7 +474,7 @@ function renderArsenal(b){
 }
 
 /* ------------------------------------------------ Stendardi della base (cosmetico, si comprano con le perle) */
-const SKINS_ON=!!(window.IAV_SKINS_ON)||LS_get('isole-skins')==='1'; // si accende quando arrivano i disegni di Muse
+const SKINS_ON=true; // disegni di Muse arrivati l'8 dic 2026
 function LS_get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 const SKINS=[['oro','Oro',0],['onda','Onda',40],['bosco','Bosco',40],['fuoco','Fuoco',60],['gelo','Gelo',60],['tempesta','Tempesta',90],['rosa','Rosa dei Venti',120],['corona','Corona del Signore dei Venti',200]];
 const skinOwn=k=>k==='oro'||!!(S.skins&&S.skins[k]);
