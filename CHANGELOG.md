@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v155 (v0.15.5) — 8 dic 2026 · Più effetto e segnalazioni
+- combo di uccisioni (comboN/comboT), rallentatore sulla vittoria (slowT), premi visibili nel calendario dei regali, registro errori `isole-errlog` + pulsante «Segnala un problema»
+
 ## v154 (v0.15.4) — 8 dic 2026 · Imprese in diretta
 - `achPop()`: riquadro «Impresa sbloccata!» (coda, 3,8 s) al termine di ogni partita; `S.apop` ricorda quelle già annunciate
 

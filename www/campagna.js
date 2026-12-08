@@ -836,7 +836,7 @@ function renderDaily(b){
   // 1) regalo di accesso
   const g=el('div','cmP');
   g.innerHTML=`<h3>Regalo di oggi</h3><p>Ritira il regalo ogni giorno, anche senza giocare: la serie sale e il premio cresce. Il settimo giorno è il più ricco.</p>
-  <div class="dyDays">${[1,2,3,4,5,6,7].map(i=>`<div class="dyD${i<=pos?' on':''}${i===curD&&gr?' cur':''}">Giorno<b>${i}</b></div>`).join('')}</div>`;
+  <div class="dyDays">${[1,2,3,4,5,6,7].map(i=>`<div class="dyD${i<=pos?' on':''}${i===curD&&gr?' cur':''}">Giorno<b>${i}</b><em>+${GIFT[i-1]}</em></div>`).join('')}</div>`;
   const gb=el('button','cmBtn',gr?'Ritira il regalo · +'+dailyGift(nextDay)+' perle':'Ritirato · torna tra');
   gb.type='button';gb.disabled=!gr;gb.style.width='100%';gb.onclick=claimGift;
   if(!gr)gb.innerHTML='Ritirato · prossimo tra '+cd('day');
