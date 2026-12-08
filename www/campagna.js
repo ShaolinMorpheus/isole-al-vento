@@ -13,7 +13,7 @@ const KEY='isole-camp';
 
 /* ------------------------------------------------ progressi (salvati sul telefono) */
 const STAT0={lossRun:0,wins:0,plays:0,kills:0,lost:0,perfect:0,boss:0,erupt:0,fast:0,aids:0,daily:0,upg:0,wx:{}};
-function defState(){return {v:1,fails:{},lv:{},perle:0,boost:{sereno:2,cura:2,rinforzo:1},up:{},ach:{},diff:1,stats:Object.assign({},STAT0,{wx:{}}),daily:{last:'',streak:0,done:'',gift:'',graceWk:''},dm:null,notif:null,free:{best:0,day:'',n:0,wins:0,plays:0},week:null,tower:{best:0,run:null},wd:{},ads:0,tu:{}}}
+function defState(){return {v:1,skin:'oro',skins:{},fails:{},lv:{},perle:0,boost:{sereno:2,cura:2,rinforzo:1},up:{},ach:{},diff:1,stats:Object.assign({},STAT0,{wx:{}}),daily:{last:'',streak:0,done:'',gift:'',graceWk:''},dm:null,notif:null,free:{best:0,day:'',n:0,wins:0,plays:0},week:null,tower:{best:0,run:null},wd:{},ads:0,tu:{}}}
 function load(){
   let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
   const d=defState();if(!o||typeof o!=='object')return d;
@@ -364,7 +364,7 @@ const SOC=[null,{hp:2,atk:0,t:'+2 vita'},{hp:3,atk:1,t:'+3 vita e +1 attacco'}];
 function socLevel(id){const n=(S.fails&&S.fails[id])||0;return n>=5?2:n>=3?1:0}
 function startLevel(l,d,extra,soc){
   d=d===undefined?S.diff:d;root.hidden=true;sheet.hidden=true;RW=0;
-  bsSee(l);
+  bsSee(l);skinApply();
   const sl=soc?Math.max(socLevel(l.id),1):0;
   const um=()=>{const m=upgMap(d);if(sl){const b=SOC[sl];for(const t of Object.keys(m)){m[t].hp+=b.hp;m[t].atk+=b.atk}}return m};
   const go=()=>{ST('level_start',{level:l.id,diff:d,soc:sl});IAV.startLevel(foeScale(DF.apply(l,d),l.world),{upg:um(),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});if(sl)setTimeout(()=>IAV.toast('Soccorso attivo: le tue unità partono con '+SOC[sl].t,3600),900)};
@@ -469,7 +469,29 @@ function renderArsenal(b){
       bt.onclick=()=>askUpgrade(t);row.appendChild(bt)}
     b.appendChild(row);
   }
+  if(SKINS_ON)renderSkins(b);
   coachArs(b);
+}
+
+/* ------------------------------------------------ Stendardi della base (cosmetico, si comprano con le perle) */
+const SKINS_ON=!!(window.IAV_SKINS_ON)||LS_get('isole-skins')==='1'; // si accende quando arrivano i disegni di Muse
+function LS_get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+const SKINS=[['oro','Oro',0],['onda','Onda',40],['bosco','Bosco',40],['fuoco','Fuoco',60],['gelo','Gelo',60],['tempesta','Tempesta',90],['rosa','Rosa dei Venti',120],['corona','Corona del Signore dei Venti',200]];
+const skinOwn=k=>k==='oro'||!!(S.skins&&S.skins[k]);
+function skinApply(){window.__skin=(SKINS_ON&&skinOwn(S.skin))?S.skin:'oro'}
+function renderSkins(b){
+  skinApply();
+  const bx=el('div','cmP');bx.innerHTML='<h3>Stendardi della base</h3><p>Cambia la bandiera che sventola sulla tua base. Solo estetica: non cambia il gioco.</p>';
+  const g=el('div','skGrid');
+  for(const [k,n,pr] of SKINS){
+    const own=skinOwn(k),use=(S.skin||'oro')===k,c=el('div','skCard'+(use?' use':''));
+    c.innerHTML=`<img src="assets/oggetti/icona_${k}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>${n}</b>`;
+    const bt=el('button','cmBtn'+(own?' alt':''),use?'In uso':own?'Usa':`${pearl.replace('<svg','<svg style="width:16px;height:16px"')}${pr}`);bt.type='button';bt.disabled=use||(!own&&S.perle<pr);
+    bt.onclick=()=>{
+      if(!own){if(S.perle<pr)return;S.perle-=pr;S.skins=S.skins||{};S.skins[k]=1;IAV.sfxX('coin');note(n+' sbloccato!',2200)}
+      S.skin=k;save();skinApply();renderAll()};
+    c.appendChild(bt);g.appendChild(c)}
+  bx.appendChild(g);b.appendChild(bx);
 }
 
 /* ------------------------------------------------ Imprese (obiettivi con ricompensa) */
@@ -1188,6 +1210,7 @@ IAV.openCamp=()=>openCamp('map');
 IAV.onMenu=()=>{root.hidden=true;refreshHome()};
 function adGate(fn){if(ADS.due())ADS.interstitial(fn);else fn()}
 IAV.ADS=ADS;
+skinApply();
 window.IAVCamp={S:()=>S,reset:()=>{S=defState();save();renderAll()},open:openCamp,levels:LV,worlds:WORLDS,startLevel,dailyDef,evalStars,unlocked,done,give:o=>{Object.assign(S,o);save();renderAll()},finish:IAV.onFinish};
 ADS.refresh();refreshHome();
 })();

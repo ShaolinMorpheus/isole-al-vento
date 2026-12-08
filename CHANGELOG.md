@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v156 (v0.15.6) — 8 dic 2026 · Preparazione stendardi
+- Negozio stendardi in Arsenale (`SKINS`, `S.skin`, `S.skins`, `renderSkins`), spento finché `SKINS_ON` è falso (si prova con localStorage `isole-skins`=1); `icona_oro.png`; il gioco carica `bandiera_<slug>_1.png` e usa l'oro se manca
+
 ## v155 (v0.15.5) — 8 dic 2026 · Più effetto e segnalazioni
 - combo di uccisioni (comboN/comboT), rallentatore sulla vittoria (slowT), premi visibili nel calendario dei regali, registro errori `isole-errlog` + pulsante «Segnala un problema»
 
