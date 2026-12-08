@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v168 (v0.16.8) — 8 dic 2026 · Due giocatori
+- `g.duo`, `startHot/handover/flipSeat`: a ogni cambio turno si ruota il campo di 180° e si scambiano gli schieramenti (coins, bonus, sc, hold, rf.done, wx.dir, g.hot, g.dburn); `#ovHot` schermata di passaggio; `g.seat` indica il giocatore reale
+
 ## v167 (v0.16.7) — 8 dic 2026 · Livelli segreti e premi collezione
 - `colRewards` (`S.col`): traguardi 5/10/15/tutte per bestiario e titoli
 - `SEC`/`secDef`/`renderSec`/`finishSec`: 5 campi `freeDef` con seed fisso, sblocco con condizioni, premio una tantum (`S.sec`) con perle + forziere

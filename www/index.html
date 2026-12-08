@@ -77,6 +77,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #info{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px 10px;height:82px;overflow:hidden;flex:none;box-sizing:border-box;font-size:13.5px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
 #info b{font-family:var(--disp);font-weight:600;font-size:14.5px}
 #info .sub{color:var(--muted);font-size:11.5px;line-height:1.25}
+#ovHot{position:fixed;inset:0;z-index:9998;background:radial-gradient(#173a52,#071420);display:flex;align-items:center;justify-content:center;padding:24px}
+#ovHot[hidden]{display:none}
+.hotCard{text-align:center;color:#fff;max-width:340px}
+.hotT{font:800 30px/1.1 system-ui,sans-serif;color:#ffd24a;margin-bottom:10px}
+.hotS{font:600 17px/1.35 system-ui,sans-serif;margin-bottom:22px;color:#eaf4fb}
+.hotCard .btn{min-height:54px;padding:0 34px;font-size:18px}
 .btns{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:6px}
 .btns .btn{padding:0 8px}
 #bAb{grid-column:1/-1;min-height:34px;font-size:14px;background:linear-gradient(#ffd877,#e9a93a);display:flex;align-items:center;justify-content:center;gap:6px}
@@ -438,6 +444,7 @@ setTimeout(finish,25000);
   </div>
 </div>
 
+<div id="ovHot" hidden><div class="hotCard"><div class="hotT" id="hotT">Passa il telefono</div><div class="hotS" id="hotS"></div><button class="btn" id="hotGo" type="button">Sono pronto</button></div></div>
 <div id="tutVeil" hidden></div>
 <div id="tutHole" hidden></div>
 <div id="tutCard" role="dialog" aria-label="Tutorial" hidden>
@@ -453,6 +460,7 @@ setTimeout(finish,25000);
     <div class="sc">
     <p>Due isole, un solo cielo. Il meteo cambia ogni turno e cambia le regole.</p>
     <button class="btn" id="bCamp" type="button" aria-label="Campagna"><span class="cb">Campagna</span><span class="cs" id="campSub"></span><i class="cbd" id="campBadge" hidden>1</i></button>
+    <button class="btn alt" id="bHot" type="button" style="min-height:44px">Due giocatori · stesso telefono</button>
     <button class="btn alt" id="bShare" type="button" style="min-height:44px">Invita un amico</button>
     <details class="dt" id="dtQuick" hidden style="display:none"><summary onclick="event.preventDefault()" style="cursor:default;pointer-events:none"><span style="display:flex;flex-direction:column;gap:2px;line-height:1.1">Gioca contro il computer<b class="qoff2">⛔ DISABILITATO PER IL MOMENTO</b></span></summary>
       <div class="qbox" hidden>
@@ -1505,6 +1513,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:168,d:'8 dic 2026',t:'Due giocatori',n:['Nuovo nel menu: «Due giocatori · stesso telefono», una partita normale tra due persone con un solo telefono','A fine turno compare una schermata «Passa il telefono» e il campo ruota, così ognuno gioca sempre dal basso','Le partite a due non contano nelle statistiche e non danno perle']},
 {v:167,d:'8 dic 2026',t:'Livelli segreti e premi collezione',n:['Cinque campi nascosti nella scheda Sfida: si aprono con un\u2019impresa (30 stelle, 5 vittorie perfette, mondo 3, 4 boss, mondo 10)','La prima vittoria dà perle e un forziere raro; poi puoi rigiocarli per allenarti','Premi della collezione: in Imprese, nelle schede Bestiario e Titoli, ritiri perle (e un forziere magico a collezione completa) a 5, 10, 15 e a tutte']},
 {v:166,d:'8 dic 2026',t:'Sopravvivenza infinita',n:['Nuova sfida nella scheda Sfida: ondate di nemici sempre più forti, senza una fine','Il punteggio conta i round resistiti e i nemici sconfitti; il record resta salvato e puoi condividerlo','Le perle dipendono dai round raggiunti (per le prime 3 partite del giorno)','Nuova impresa: Inarrestabile (round 30)']},
 {v:165,d:'8 dic 2026',t:'Fango e strade',n:['Nuovo terreno nei livelli: il fango costa 2 passi e rallenta chi lo attraversa','Sulle strade (chiare, di terra battuta) chi inizia il turno ha +1 passo','Li trovi in molti livelli dei mondi 2-10']},
@@ -2707,7 +2716,7 @@ function rfSheet(){
     b.onclick=()=>{const ok=rfTake(g,0,t);$('ovRf').hidden=true;sfx('recruit');sel=null;inspect=null;toast(ok?UT[t].n+' arriva sulla tua base':'Nessun posto libero: rinforzo perso');saveGame();refreshUI()};
     l.appendChild(b);
   }
-  $('rfNote').textContent='Un rinforzo gratuito: scegli una delle due unità. La scelta è la stessa per te e per il computer ('+WE[wNow(g).t].n.toLowerCase()+' in questo round). Compare sulla base e agisce dal turno dopo.';
+  $('rfNote').textContent='Un rinforzo gratuito: scegli una delle due unità. La scelta è la stessa per te e per '+(g.duo?'l\u2019avversario':'il computer')+' ('+WE[wNow(g).t].n.toLowerCase()+' in questo round). Compare sulla base e agisce dal turno dopo.';
 }
 function rfCheck(){
   if(!g.tutor&&g.rf&&!g.rf.done[0]&&g.turn===0&&!busy&&g.over===null&&started&&$('ovRf').hidden&&$('ovStart').hidden&&$('ovEnd').hidden){rfSheet();$('ovRf').hidden=false}
@@ -4475,11 +4484,11 @@ function finish(){
   tutEnd();
   refreshUI();
   const o=g.over,isC=!!g.camp;if(o===0&&!REDUCE&&!fast){slowT=1.4;flash=Math.max(flash,.5)}sfx(o===0?'win':'lose');clearSave(saveKey(g));{const w=g.camp&&parseInt(g.camp.id,10);if(w>=1&&w<=10)bgmSet('mondo'+w,.4)}
-  if(!isC&&!g.counted){g.counted=true;addStat(o===0?'w':o===1?'l':'d')}
+  if(!isC&&!g.counted){g.counted=true;if(!g.duo)addStat(o===0?'w':o===1?'l':'d')}
   for(const id of ['bAgain','bSame','bMenu'])$(id).hidden=isC;
   $('campEnd').hidden=!isC;$('campEnd').innerHTML='';
   $('ovEnd').className='ov '+(o===0?'vit':o===1?'sco':'par');
-  $('endT').textContent=o===0?'Hai vinto!':o===1?'Hai perso':'Pareggio';
+  $('endT').textContent=g.duo?(o===0||o===1?'Vince il Giocatore '+(((o===0?(g.seat||0):1-(g.seat||0)))+1)+'!':'Pareggio'):o===0?'Hai vinto!':o===1?'Hai perso':'Pareggio';
   $('endD').textContent=isC?g.why:g.why+' (mappa '+g.seed+')';
   {const st=g.st||{lost:0,kills:0,erupt:0,burn:0};$('endS').textContent='Round giocati: '+Math.min(g.round,MAXR)+' · nemici sconfitti: '+st.kills+' · unità perse: '+st.lost+' · eruzioni: '+st.erupt+(st.burn?' · scottature di cenere: '+st.burn:'')}
   if(isC&&window.IAV&&IAV.onFinish){try{IAV.onFinish(g,o)}catch(e){console.error(e)}}
@@ -4552,10 +4561,38 @@ async function computerTurn(){
   afterEnd();
 }
 // Dopo ogni fine turno: partita finita, ancora il computer (può muovere due volte di fila tra un round e l'altro) o tocca a te.
+/* Due giocatori sullo stesso telefono (v0.16.8): a ogni cambio turno il campo ruota di 180° e i due schieramenti si scambiano,
+   così chi gioca è sempre «il giocatore 0» in basso e tutto il resto del motore resta com'è. */
+function flipSeat(g){
+  const rot=a=>({N:'S',S:'N',E:'O',O:'E'}[a]||a);
+  g.map=g.map.slice().reverse().map(r=>r.slice().reverse());
+  for(const u of g.units){u.o=1-u.o;u.x=W-1-u.x;u.y=H-1-u.y;u.vx=u.x;u.vy=u.y;u.px=undefined;u.py=undefined;u.path=null;u.sel=0;abClear(u)}
+  g.coins=[g.coins[1],g.coins[0]];g.bonus=[g.bonus[1],g.bonus[0]];
+  if(g.sc)g.sc=[g.sc[1],g.sc[0]];if(g.hold&&g.hold.length===2)g.hold=[g.hold[1],g.hold[0]];
+  if(g.rf&&g.rf.done)g.rf.done=[g.rf.done[1],g.rf.done[0]];
+  if(g.hot)g.hot=g.hot.map(h=>({x:W-1-h.x,y:H-1-h.y}));
+  if(g.dburn){const nb={};for(const k in g.dburn){const [x,y]=k.split(',').map(Number);nb[(W-1-x)+','+(H-1-y)]=g.dburn[k]}g.dburn=nb}
+  g.wx=g.wx.map(w=>w&&w.dir?Object.assign({},w,{dir:rot(w.dir)}):w);
+  g.turn=0;g.first=1-g.first;g.off=1-g.off;g.seat=1-(g.seat||0);g.lastRec=0;g.fx=[];g.ev=[];g.trail=[];
+  try{uoff.clear();ghosts.length=0}catch(e){}
+  sel=null;inspect=null;tinfo=null;camFit();
+}
+function handover(){
+  busy=true;const nx=(g.seat||0)===0?2:1;
+  $('hotT').textContent='Passa il telefono';$('hotS').textContent='Tocca al Giocatore '+nx+'. Quando sei pronto, premi il tasto: l\u2019avversario non deve guardare.';
+  $('ovHot').hidden=false;
+  $('hotGo').onclick=()=>{$('ovHot').hidden=true;flipSeat(g);busy=false;refreshUI();sfx('turn');saveGame();toast('Giocatore '+nx+' · '+wName(wNow(g))+' · tocca a te',2200)};
+}
+function startHot(){
+  TSNAP=null;$('ovStart').hidden=true;$('ovEnd').hidden=true;$('ovRec').hidden=true;tutEnd();
+  strikes.length=0;ghosts.length=0;vfx.length=0;uoff.clear();shake=0;rbT=0;camFit();
+  g=freshGame(0);g.bonus=[0,0];g.duo=1;g.seat=0;lastSeed=g.seed;sel=null;inspect=null;tinfo=null;busy=false;started=true;size();camFit();saveGame();
+  setTimeout(()=>weatherCue(true),700);refreshUI();toast('Giocatore 1 · '+wName(wNow(g))+' · tocca a te',2200);
+}
 function afterEnd(){
   if(g.dragonFired&&!g.dragonFired.shown){g.dragonFired.shown=1;busy=true;startDfx(g.dragonFired);setTimeout(afterEnd,REDUCE?900:7800);return}
   if(g.over!==null){busy=false;finish();return}
-  if(g.turn===1){computerTurn();return}
+  if(g.turn===1){if(g.duo){busy=false;handover();return}computerTurn();return}
   busy=false;refreshUI();
   if(g.erupted){sfx('erupt');geEruption();if(!REDUCE){flash=1;rbT=RB0}}else sfx('turn');
   setTimeout(()=>weatherCue(false),900);
@@ -4712,7 +4749,7 @@ function startGame(withTut,seed){
   refreshUI();toast('Mappa '+g.seed+' · '+wName(wNow(g))+' · tocca a te',2200);
   if(withTut===true||(!tutSeen&&!LS.get('isole-tut')))tutStart();
 }
-$('bEnd').onclick=playerEnd;
+$('bEnd').onclick=playerEnd;$('bHot').onclick=startHot;
 $('bAid').onclick=()=>{if(window.IAV&&IAV.onAid&&canPlay())IAV.onAid()};
 $('bUndo').onclick=undoMove;$('bTame').onclick=doTame;
 $('bRec').onclick=()=>{if(!canPlay())return;recSheet();$('ovRec').hidden=false};
