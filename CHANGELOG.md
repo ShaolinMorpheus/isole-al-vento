@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v169 (v0.16.9) — 8 dic 2026 · Sfida con codice
+- `ccSeed/ccDef/startCC/renderCC/finishCC` (`S.cc`): codice (3-6 caratteri) → seed → `freeDef('sorpresa')` con missione `seed%5`; punteggio 400−10×round−20×perse+5×uccisioni (min 50); 15 perle alla prima vittoria per codice
+
 ## v168 (v0.16.8) — 8 dic 2026 · Due giocatori
 - `g.duo`, `startHot/handover/flipSeat`: a ogni cambio turno si ruota il campo di 180° e si scambiano gli schieramenti (coins, bonus, sc, hold, rf.done, wx.dir, g.hot, g.dburn); `#ovHot` schermata di passaggio; `g.seat` indica il giocatore reale
 

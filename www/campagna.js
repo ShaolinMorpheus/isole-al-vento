@@ -1020,7 +1020,7 @@ function renderDaily(b){
   const bt=el('button','cmBtn',dn?'Completata · torna domani':'Gioca la sfida');bt.type='button';bt.disabled=dn;bt.style.width='100%';bt.onclick=()=>startDaily();c.appendChild(bt);
   if(dn){const p=el('p','','Puoi comunque rigiocarla per allenarti: non dà altre ricompense.');p.style.marginTop='8px';c.appendChild(p);const r=el('button','cmBtn alt','Rigioca per allenarti');r.type='button';r.style.cssText='width:100%;margin-top:8px';r.onclick=()=>startDaily();c.appendChild(r)}
   b.appendChild(c);
-  renderWeek(b);renderTower(b);renderInf(b);renderSec(b);
+  renderWeek(b);renderTower(b);renderInf(b);renderSec(b);renderCC(b);
 }
 /* ------------------------------------------------ Sfide libere: missione a sorpresa e sopravvivenza, con modificatori */
 const FMODS={fog:['Nebbia di guerra','Vedi solo a 3 caselle'],tough:['Nemici coriacei','+2 vita a ogni nemico'],norec:['Niente reclute','Non puoi reclutare'],cur:['Correnti','Correnti sul campo'],storm:['Meteo impazzito','Il meteo cambia di colpo']};
@@ -1155,6 +1155,42 @@ function finishSec(g,win,box){
   add('Torna alle sfide',ok,()=>{$('ovEnd').hidden=true;openCamp('daily')});
   renderAll();
 }
+/* ---- Sfida con codice (v0.16.9): stesso codice = stesso campo e stessa missione, per sfidare un amico ---- */
+function ccState(){if(!S.cc)S.cc={last:'',best:{},done:{}};return S.cc}
+const ccSeed=c=>(parseInt(String(c).toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,6)||'0',36)%700000000)+1000;
+const ccClean=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,6);
+const ccRand=()=>{let c='';const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];return c};
+function ccDef(code){const sd=ccSeed(code),m=['elim','stations','tesoro','silenzio','ostaggio'][sd%5];return freeDef('sorpresa',new Set(),{id:'cc',name:'Sfida '+code,seed:sd,rnd:srng(sd),miss:m})}
+function startCC(code){code=ccClean(code);if(code.length<3){note('Scrivi un codice di almeno 3 caratteri',1800);return}const t=ccState();t.last=code;save();root.hidden=true;IAV.startLevel(Object.assign(ccDef(code),{cc:code}),{upg:upgMap(1),allow:null})}
+function renderCC(b){
+  const t=ccState(),c=el('div','cmP');
+  c.innerHTML=`<h3>Sfida con codice</h3><p>Ogni codice è un campo con una missione, uguale per tutti. Scegline uno, gioca e manda lo stesso codice a un amico: vince chi fa più punti.</p>`;
+  const row=el('div','');row.style.cssText='display:flex;gap:8px;margin-top:10px';
+  const inp=el('input','');inp.type='text';inp.maxLength=6;inp.placeholder='CODICE';inp.value=t.last||'';inp.setAttribute('autocapitalize','characters');inp.style.cssText='flex:1;min-width:0;height:44px;border-radius:12px;border:2px solid #ffd24a;background:#0e2638;color:#fff;font:800 20px system-ui,sans-serif;text-align:center;letter-spacing:.14em;text-transform:uppercase';
+  inp.oninput=()=>{inp.value=ccClean(inp.value)};
+  const go=el('button','cmBtn','Gioca');go.type='button';go.style.minWidth='90px';go.onclick=()=>startCC(inp.value);
+  row.appendChild(inp);row.appendChild(go);c.appendChild(row);
+  const rn=el('button','cmBtn alt','Codice a caso');rn.type='button';rn.style.cssText='width:100%;margin-top:8px';rn.onclick=()=>{inp.value=ccRand()};c.appendChild(rn);
+  const best=t.best||{},ks=Object.keys(best).slice(-3).reverse();
+  if(ks.length)c.appendChild(el('p','',`<span style="display:block;margin-top:8px">I tuoi migliori: ${ks.map(k=>`<b>${k}</b> ${best[k]} punti`).join(' · ')}</span>`));
+  b.appendChild(c);
+}
+function finishCC(g,win,box){
+  const t=ccState(),code=ccClean(g.camp.name.replace('Sfida ','')),sx=g.st||{};
+  S.stats.plays++;dmAdd('plays',1);S.stats.kills+=sx.kills||0;dmAdd('kills',sx.kills||0);S.stats.lost+=sx.lost||0;
+  const score=win?Math.max(50,400-g.round*10-(sx.lost||0)*20+(sx.kills||0)*5):Math.min(40,(sx.kills||0)*5);
+  const rec=score>(t.best[code]||0);if(rec){t.best[code]=score;const ks=Object.keys(t.best);if(ks.length>12)delete t.best[ks[0]]}
+  let perle=0;if(win&&!t.done[code]){t.done[code]=1;perle=15;S.perle+=perle}
+  save();
+  let h=`<h3 style="text-align:center;margin:10px 0">${win?'Sfida superata!':'Sfida non riuscita'}</h3><div class="ceNote">Codice <b>${code}</b> · <b>${score} punti</b>${rec&&win?' · nuovo record!':''}</div><div class="ceNote">Round: ${g.round} · nemici sconfitti: ${sx.kills||0} · unità perse: ${sx.lost||0}</div>`;
+  if(perle)h+=`<div class="ceRew">${pearl}+${perle}</div>`;
+  h+='<div class="ceBtns"></div>';box.innerHTML=h;
+  const bs=box.querySelector('.ceBtns'),add=(x,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),x);b.type='button';b.onclick=()=>adGate(fn);bs.appendChild(b)};
+  add(win?'Rigioca':'Riprova',!win&&false,()=>{$('ovEnd').hidden=true;startCC(code)});
+  if(IAV.share)add('Sfida un amico',true,()=>IAV.share('Ti sfido su Isole al Vento! Apri Sfida › Sfida con codice, scrivi «'+code+'» e prova a battere i miei '+score+' punti.'));
+  add('Torna alle sfide',true,()=>{$('ovEnd').hidden=true;openCamp('daily')});
+  renderAll();
+}
 /* ---- Sopravvivenza infinita (v0.16.6): ondate senza fine, punteggio e record ---- */
 function infState(){if(!S.inf)S.inf={best:0,bestR:0,day:'',n:0,plays:0};return S.inf}
 function infDef(){return freeDef('inf',new Set(),{id:'inf',name:'Sopravvivenza infinita'})}
@@ -1260,6 +1296,7 @@ IAV.onFinish=(g,o)=>{
   if(id==='week')return finishWeek(g,win,box);
   if(id==='tower')return finishTower(g,win,box);
   if(id==='inf')return finishInf(g,win,box);
+  if(id==='cc')return finishCC(g,win,box);
   if(/^sec\d$/.test(id))return finishSec(g,win,box);
   const l=byId[id];if(!l)return;
   pendCards=[];
