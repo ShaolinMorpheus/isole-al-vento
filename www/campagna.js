@@ -731,9 +731,26 @@ function bsOpen(kind,key){
   card.innerHTML=h;sheet.innerHTML='';sheet.appendChild(card);sheet.hidden=false;card.querySelector('#shX').onclick=()=>{sheet.hidden=true};
 }
 const BSOSSQ=()=>BOSSQ;
+/* Premi collezione (v0.16.8): traguardi di bestiario e titoli, da ritirare */
+function colRewards(b,kind,n,m){
+  S.col=S.col||{};
+  const T=[[5,30],[10,60],[15,100],[m,150,'magico']].filter((x,i,a)=>x[0]<=m&&!(i===3&&a[2]&&a[2][0]>=m));
+  const p=el('div','cmP','<h3>Premi della collezione</h3><p>Più ne scopri, più ricevi.</p>');
+  for(const [need,pl,ch] of T){
+    const key=kind+need,got=!!S.col[key],ok=n>=need;
+    const r=el('div','arBoost');r.style.marginTop='8px';
+    r.innerHTML=`<div class="tx"><b>${need===m?'Collezione completa':need+' '+(kind==='b'?'schede':'titoli')}</b><span>${pl} perle${ch?' e un '+CHT[ch].n.toLowerCase():''} · ${Math.min(n,need)}/${need}</span></div>`;
+    if(got){r.appendChild(el('div','acRew','Ritirato'))}
+    else{const bt=el('button','cmBtn'+(ok?'':' alt'),ok?'Ritira':'Bloccato');bt.type='button';bt.disabled=!ok;bt.style.minWidth='84px';
+      bt.onclick=()=>{S.col[key]=1;S.perle+=pl;let t='+'+pl+' perle';if(ch){t+=chestGive(ch)?' e un '+CHT[ch].n.toLowerCase():' (forzieri pieni: niente forziere)'}save();IAV.sfx('recruit');note(t,2200);renderAll()};r.appendChild(bt)}
+    p.appendChild(r);
+  }
+  b.appendChild(p);
+}
 function renderBestiary(b){
   const [n,m]=bsCount();
   b.appendChild(el('div','cmP',`<h3>Bestiario</h3><p>Creature e boss che hai incontrato nelle tue avventure: ${n} di ${m}. Tocca una scheda per scoprire di più.</p><div class="acBar"><i style="width:${Math.round(n/m*100)}%"></i></div>`));
+  colRewards(b,'b',n,m);
   const sec=(tt,items)=>{
     const p=el('div','cmP bsSec','<h3>'+tt+'</h3>');const g=el('div','bsGrid');
     for(const it of items){const c=el('button','bsCard'+(it.seen?'':' lock'));c.type='button';
@@ -776,6 +793,7 @@ function titleCheck(){ // titoli nuovi dall'ultima volta: restituisce i loro nom
 function renderTitles(b){
   const on=titlesOn(),cur=curTitle();titleCheck();
   b.appendChild(el('div','cmP ttNow',`<h3>Il tuo titolo</h3><div class="ttBig">${cur.n}</div><p>Compare nel Diario e quando condividi un risultato. ${on.length} su ${TITLES.length} sbloccati: tocca un titolo per sceglierlo.</p>`));
+  colRewards(b,'t',on.length,TITLES.length);
   for(const t of TITLES){
     const got=on.includes(t),use=cur===t;
     const r=el('div','cmP ttRow'+(got?'':' lock')+(use?' use':''));
@@ -1002,7 +1020,7 @@ function renderDaily(b){
   const bt=el('button','cmBtn',dn?'Completata · torna domani':'Gioca la sfida');bt.type='button';bt.disabled=dn;bt.style.width='100%';bt.onclick=()=>startDaily();c.appendChild(bt);
   if(dn){const p=el('p','','Puoi comunque rigiocarla per allenarti: non dà altre ricompense.');p.style.marginTop='8px';c.appendChild(p);const r=el('button','cmBtn alt','Rigioca per allenarti');r.type='button';r.style.cssText='width:100%;margin-top:8px';r.onclick=()=>startDaily();c.appendChild(r)}
   b.appendChild(c);
-  renderWeek(b);renderTower(b);renderInf(b);
+  renderWeek(b);renderTower(b);renderInf(b);renderSec(b);
 }
 /* ------------------------------------------------ Sfide libere: missione a sorpresa e sopravvivenza, con modificatori */
 const FMODS={fog:['Nebbia di guerra','Vedi solo a 3 caselle'],tough:['Nemici coriacei','+2 vita a ogni nemico'],norec:['Niente reclute','Non puoi reclutare'],cur:['Correnti','Correnti sul campo'],storm:['Meteo impazzito','Il meteo cambia di colpo']};
@@ -1096,6 +1114,44 @@ function finishWeek(g,win,box){
   h+='<div class="ceBtns"></div>';box.innerHTML=h;
   const bs=box.querySelector('.ceBtns'),add=(t,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),t);b.type='button';b.onclick=()=>adGate(fn);bs.appendChild(b)};
   if(!ok)add('Riprova',false,()=>{$('ovEnd').hidden=true;startWeek(i)});
+  add('Torna alle sfide',ok,()=>{$('ovEnd').hidden=true;openCamp('daily')});
+  renderAll();
+}
+/* ---- Livelli segreti (v0.16.7): si sbloccano con un'impresa, premio la prima volta ---- */
+const SEC=[
+ {id:'sec1',n:'Isola del Tesoro',miss:'tesoro',seed:4711,hint:'Raccogli 30 stelle',ok:()=>starsTotal()>=30,rew:{perle:80,chest:'argento'}},
+ {id:'sec2',n:'Sentiero Silenzioso',miss:'silenzio',seed:2203,hint:'Vinci 5 livelli senza perdere unità',ok:()=>(S.stats.perfect||0)>=5,rew:{perle:80,chest:'argento'}},
+ {id:'sec3',n:'Ostaggio del Cratere',miss:'ostaggio',seed:3090,hint:'Completa il mondo 3',ok:()=>!!(S.wd&&S.wd[3]),rew:{perle:100,chest:'oro'}},
+ {id:'sec4',n:'Assedio Segreto',kind:'surv',seed:9001,hint:'Sconfiggi 4 boss',ok:()=>(S.stats.boss||0)>=4,rew:{perle:120,chest:'magico'}},
+ {id:'sec5',n:'Arena dei Venti',miss:'elim',mods:['tough'],seed:777,hint:'Completa il mondo 10',ok:()=>!!(S.wd&&S.wd[10]),rew:{perle:200,chest:'magico'}}];
+const secDef=sc=>freeDef(sc.kind||'sorpresa',new Set(sc.mods||[]),{id:sc.id,name:sc.n,seed:sc.seed,rnd:srng(sc.seed),miss:sc.miss});
+function startSec(sc){root.hidden=true;IAV.startLevel(secDef(sc),{upg:upgMap(1),allow:null})}
+function renderSec(b){
+  S.sec=S.sec||{};const c=el('div','cmP');
+  c.innerHTML=`<h3>Livelli segreti</h3><p>Cinque campi nascosti. Si aprono con un’impresa e la prima vittoria dà un premio speciale. Aperti: <b>${SEC.filter(x=>x.ok()).length}/${SEC.length}</b></p>`;
+  for(const sc of SEC){
+    const open=sc.ok(),done=!!S.sec[sc.id],r=el('div','arBoost');r.style.marginTop='9px';
+    r.innerHTML=`<div class="tx"><b>${open?sc.n:'Livello segreto'}</b><span>${open?(done?'Completato · puoi rigiocarlo per allenarti':'Premio: '+sc.rew.perle+' perle e un '+CHT[sc.rew.chest].n.toLowerCase()):'Si apre così: '+sc.hint}</span></div>`;
+    if(open){const bt=el('button','cmBtn'+(done?' alt':''),done?'Rigioca':'Gioca');bt.type='button';bt.style.minWidth='84px';bt.onclick=()=>startSec(sc);r.appendChild(bt)}
+    else r.style.opacity='.7';
+    c.appendChild(r);
+  }
+  b.appendChild(c);
+}
+function finishSec(g,win,box){
+  const sc=SEC.find(x=>x.id===g.camp.id),fs=g.camp.fk==='surv';S.sec=S.sec||{};
+  const sx=g.st||{};S.stats.plays++;dmAdd('plays',1);S.stats.kills+=sx.kills||0;dmAdd('kills',sx.kills||0);S.stats.lost+=sx.lost||0;
+  const ok=win||(fs&&g.round>=12);let h='',perle=0,chk=null;
+  if(ok&&!S.sec[sc.id]){S.sec[sc.id]=1;perle=sc.rew.perle;S.perle+=perle;chk=chestGive(sc.rew.chest)?sc.rew.chest:'pieni'}
+  save();
+  h+=ok?`<div class="ceStars">${star(true).replace('<svg','<svg class="pop"')}</div><div class="ceNote"><b>${sc.n}</b> superato!</div>`:'<div class="ceNote">Non è andata: puoi riprovare quante volte vuoi.</div>';
+  if(perle)h+=`<div class="ceRew">${pearl}+${perle}</div>`;
+  if(chk&&chk!=='pieni')h+=`<div class="ceNote ceCh">${chestSVG(chk,false)}<span><b>${CHT[chk].n}</b> ricevuto! Lo trovi nella mappa.</span></div>`;
+  else if(chk==='pieni')h+='<div class="ceNote">Posti forzieri pieni: apri un forziere e rigioca per riceverne uno.</div>';
+  if(ok&&!perle)h+='<div class="ceNote">Premio già ritirato: questa era solo allenamento.</div>';
+  h+='<div class="ceBtns"></div>';box.innerHTML=h;
+  const bs=box.querySelector('.ceBtns'),add=(x,alt,fn)=>{const b=el('button','cmBtn'+(alt?' alt':''),x);b.type='button';b.onclick=()=>adGate(fn);bs.appendChild(b)};
+  if(!ok)add('Riprova',false,()=>{$('ovEnd').hidden=true;startSec(sc)});
   add('Torna alle sfide',ok,()=>{$('ovEnd').hidden=true;openCamp('daily')});
   renderAll();
 }
@@ -1204,6 +1260,7 @@ IAV.onFinish=(g,o)=>{
   if(id==='week')return finishWeek(g,win,box);
   if(id==='tower')return finishTower(g,win,box);
   if(id==='inf')return finishInf(g,win,box);
+  if(/^sec\d$/.test(id))return finishSec(g,win,box);
   const l=byId[id];if(!l)return;
   pendCards=[];
   const dd=g.camp.diff===undefined?1:g.camp.diff;
