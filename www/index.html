@@ -152,6 +152,7 @@ body.gpui .btn.pulse:not(.alt){animation:plg 1.3s ease-in-out infinite}
 #bRec.rdy{animation:recGlow 1.1s ease-in-out infinite;z-index:3}
 #bRec.rdy::after{content:'+';position:absolute;right:-6px;top:-8px;width:21px;height:21px;border-radius:50%;background:#ffd24a;color:#4a2f06;font:800 17px/19px var(--body,sans-serif);text-align:center;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.45);pointer-events:none}
 @keyframes recGlow{0%,100%{transform:scale(1);filter:drop-shadow(0 0 3px rgba(255,214,90,.55))}50%{transform:scale(1.07);filter:drop-shadow(0 0 13px rgba(255,214,90,1)) drop-shadow(0 0 4px #fff3b0) brightness(1.12)}}
+.vRow{display:flex;flex-direction:column;gap:4px;padding:6px 8px;border-radius:14px;background:rgba(10,52,66,.45);color:#fff;font:600 15px var(--body)}.vRow b{float:right;color:#ffe27a}.vRow input[type=range]{width:100%;height:30px;accent-color:#ffd45a}
 @media (prefers-reduced-motion:reduce){#bRec.rdy{animation:none;filter:drop-shadow(0 0 10px rgba(255,214,90,1))}}
 @keyframes plg{0%,100%{filter:drop-shadow(0 0 0 rgba(255,226,130,0))}50%{filter:drop-shadow(0 0 7px rgba(255,226,130,.95)) drop-shadow(0 0 14px rgba(255,200,80,.55)) brightness(1.07) saturate(1.08)}}
 body.gpui #zoomBox button{background:url(assets/interfaccia/ui_zoom_normale.webp) center/100% 100% no-repeat;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -481,6 +482,9 @@ setTimeout(finish,25000);
       <div class="dtb">
         <button class="btn alt" id="bSnd" type="button" style="min-height:44px"></button>
         <button class="btn alt" id="bMus" type="button" style="min-height:44px"></button>
+        <label class="vRow"><span>Volume musica <b id="vmV"></b></span><input id="vmR" type="range" min="0" max="100" step="5" aria-label="Volume della musica"></label>
+        <label class="vRow"><span>Volume effetti <b id="vsV"></b></span><input id="vsR" type="range" min="0" max="100" step="5" aria-label="Volume degli effetti sonori"></label>
+        <button class="btn alt" id="bAIS" type="button" style="min-height:44px"></button>
         <button class="btn alt" id="bGP" type="button" style="min-height:44px"></button>
         <button class="btn alt" id="bG3" type="button" style="min-height:44px"></button>
         <button class="btn alt" id="bLook" type="button" style="min-height:44px"></button>
@@ -1431,6 +1435,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:152,d:'8 dic 2026',t:'Volumi separati e mosse del computer',n:['Nelle impostazioni: volume della musica e volume degli effetti separati, con cursore','«Mosse del computer»: Normale, Veloce o Molto veloce, per non aspettare quando tocca ai nemici']},
 {v:151,d:'8 dic 2026',t:'Bestiario e titoli',n:['Dentro «Imprese» ora ci sono tre sezioni: Imprese, Titoli e Bestiario','Bestiario: tutte le creature e i boss, in ombra finché non li incontri; tocca una scheda per vita, attacco, passi, gittata e la loro storia','Titoli del giocatore: 19 titoli da sbloccare (da «Mozzo» a «Leggenda dei Venti»); scegli quello da mostrare nel Diario e nel testo di condivisione']},
 {v:150,d:'8 dic 2026',t:'Mappa viva',n:['Sulla mappa della campagna passano nuvole con la loro ombra e uccelli','Lucciole che si accendono nei mondi verdi, braci che salgono nei mondi di fuoco']},
 {v:149,d:'8 dic 2026',t:'Pedine vive',n:['Le pedine respirano appena, ognuna col suo ritmo','Quando tocchi una pedina fa un saltello e si assesta']},
@@ -2024,6 +2029,13 @@ function buildSeg(){
 /* --- suoni e vibrazione (sintetizzati, nessun file) --- */
 let G3=LS.get('isole-g3')!=='0';
 let SND=LS.get('isole-snd')!=='0',AC=null;
+const prefV=(k,d)=>{const v=parseFloat(LS.get(k));return isFinite(v)?Math.max(0,Math.min(1,v)):d};
+let VS=prefV('isole-vs',1),VM=prefV('isole-vm',1); // volume effetti e musica (0-1, mai oltre il massimo)
+let AIS=[1,1.8,3][Math.max(0,Math.min(2,parseInt(LS.get('isole-ais'),10)||0))]; // velocità animazioni del computer
+let fxBus=null,muBus=null;
+function fxOut(){const a=acx();if(!a)return null;if(!fxBus||fxBus.context!==a){fxBus=a.createGain();fxBus.connect(a.destination)}fxBus.gain.value=VS;return fxBus}
+function muOut(){const a=acx();if(!a)return null;if(!muBus||muBus.context!==a){muBus=a.createGain();muBus.connect(a.destination)}muBus.gain.value=VM;return muBus}
+function volApply(){if(fxBus)fxBus.gain.value=VS;if(muBus)muBus.gain.value=VM;try{bgmRun()}catch(e){}if(typeof window.__musEl==='function')window.__musEl()}
 function buzz(pat){ // vibrazione: plugin nativo Capacitor (app Android) oppure API del browser
   if(REDUCE||LS.get('isole-vib')==='0')return;
   try{const H=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Haptics;
@@ -2040,7 +2052,7 @@ function sfx(k){
       recruit:[[392,.07,'triangle',.08],[523,.1,'triangle',.08]],erupt:[[70,.5,'sawtooth',.14],[55,.6,'sawtooth',.12]],
       win:[[523,.12,'triangle',.1],[659,.12,'triangle',.1],[784,.25,'triangle',.1]],lose:[[330,.18,'triangle',.1],[262,.18,'triangle',.1],[196,.4,'triangle',.1]],turn:[[262,.06,'sine',.06]]}[k];
     let t=AC.currentTime;
-    for(const [f,d,w,v] of T){const o=AC.createOscillator(),gn=AC.createGain();o.type=w;o.frequency.value=f;gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn);gn.connect(AC.destination);o.start(t);o.stop(t+d+.02);t+=d*.8}
+    for(const [f,d,w,v] of T){const o=AC.createOscillator(),gn=AC.createGain();o.type=w;o.frequency.value=f;gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn);gn.connect(fxOut()||AC.destination);o.start(t);o.stop(t+d+.02);t+=d*.8}
   }catch(e){}
 }
 
@@ -2048,7 +2060,7 @@ function sfx(k){
 function sfxX(k,n){
   if(!SND)return;
   try{
-    const a=acx();if(!a)return;const t=a.currentTime+.01,d=a.destination;
+    const a=acx();if(!a)return;const t=a.currentTime+.01,d=fxOut()||a.destination;
     if(k==='bossdown'){
       tone(120,t,.95,'sine',.34,d,34);tone(62,t,.8,'triangle',.22,d,30);
       const nz=noiseSrc(),f=a.createBiquadFilter(),gn=a.createGain();f.type='lowpass';f.frequency.setValueAtTime(1400,t);f.frequency.exponentialRampToValueAtTime(120,t+.5);
@@ -2094,7 +2106,7 @@ function musSchedule(){
 let bgmEl=null,bgmKey=null,bgmWantK=null,bgmWantV=.35,bgmTv=0,bgmHold=0,bgmDk=0,bgmTm=0,bgmFail=0;
 function bgmTick(){
   if(bgmDk>0)bgmDk-=.1;
-  const tv=bgmEl?(bgmHold?0:bgmTv*(bgmDk>0?.35:1)):0;let busy=false;
+  const tv=bgmEl?(bgmHold?0:bgmTv*VM*(bgmDk>0?.35:1)):0;let busy=false;
   for(const a of bgmOld.concat(bgmEl?[bgmEl]:[])){
     const t=a===bgmEl?tv:0;if(Math.abs(a.volume-t)>.01){a.volume=Math.max(0,Math.min(1,a.volume+(t>a.volume?.035:-.05)));busy=true}
     else if(a!==bgmEl){try{a.pause()}catch(e){}a._x=1}
@@ -2128,14 +2140,14 @@ function bgmFor(gg){
 function musStart(){
   if(bgmEl&&MUS)return;
   if(!MUS||musTimer)return;const a=acx();if(!a)return;
-  if(!musGain){musGain=a.createGain();musGain.gain.value=.5;musGain.connect(a.destination)}
+  if(!musGain){musGain=a.createGain();musGain.gain.value=.5;musGain.connect(muOut()||a.destination)}
   musNext=a.currentTime+.1;musSchedule();musTimer=setInterval(musSchedule,500);
 }
 function musStop(){clearInterval(musTimer);musTimer=0;if(musGain){try{musGain.disconnect();musGain=null}catch(e){}}}
 function duck(sec){if(bgmEl){bgmDk=Math.max(bgmDk,sec);bgmRun()}if(!musGain||!AC)return;const t=AC.currentTime;musGain.gain.cancelScheduledValues(t);musGain.gain.setTargetAtTime(.2,t,.4);musGain.gain.setTargetAtTime(.5,t+sec,.8)}
 function weatherSfx(w){ // qualche secondo di ambiente, sopra la musica
   if(!SND||!w)return;const a=acx();if(!a)return;
-  const t=a.currentTime,D=5,out=a.createGain();out.gain.value=1;out.connect(a.destination);duck(D);
+  const t=a.currentTime,D=5,out=a.createGain();out.gain.value=1;out.connect(fxOut()||a.destination);duck(D);
   const env=(g0,peak,att,rel)=>{g0.gain.setValueAtTime(0,t);g0.gain.linearRampToValueAtTime(peak,t+att);g0.gain.setValueAtTime(peak,t+D-rel);g0.gain.linearRampToValueAtTime(0,t+D)};
   const n=noiseSrc(),flt=a.createBiquadFilter(),gn=a.createGain();n.connect(flt);flt.connect(gn);gn.connect(out);
   if(w.t==='pioggia'){
@@ -4029,11 +4041,11 @@ function drawFrame(ts){
   for(const u of g.units){
     if(u.wait>0&&!fast)u.wait-=dt/1000;
     else if(u.path&&u.path.length&&!fast){ // cammina casella per casella, a passo costante
-      const w0=u.path[0],ddx=w0.x-u.vx,ddy=w0.y-u.vy,dd=Math.hypot(ddx,ddy),stp=dt/1000*(u.o===1?2.2:6);
+      const w0=u.path[0],ddx=w0.x-u.vx,ddy=w0.y-u.vy,dd=Math.hypot(ddx,ddy),stp=dt/1000*(u.o===1?2.2*AIS:6);
       if(dd<=stp){u.vx=w0.x;u.vy=w0.y;u.path.shift();if(!u.path.length)u.path=null}
       else{u.vx+=ddx/dd*stp;u.vy+=ddy/dd*stp}
     }
-    else{u.path=null;const lk=fast?1:(u.o===1?.12:.28);u.vx+=(u.x-u.vx)*lk;u.vy+=(u.y-u.vy)*lk}
+    else{u.path=null;const lk=fast?1:(u.o===1?Math.min(1,.12*AIS):.28);u.vx+=(u.x-u.vx)*lk;u.vy+=(u.y-u.vy)*lk}
     if(u.hv===undefined)u.hv=u.hp;
     if(u.hold>0)u.hold-=dt/1000;
     else{u.hv+=(u.hp-u.hv)*(fast?1:.14);if(Math.abs(u.hp-u.hv)<.02)u.hv=u.hp}
@@ -4374,24 +4386,24 @@ function endFx(o){
 async function computerTurn(){
   busy=true;sel=null;inspect=null;tinfo=null;g.trail=[];refreshUI();
   toast('Turno del computer');
-  await sleep(500);
+  await sleep(500/AIS);
   const L=Object.assign({},AI_LEVELS[g.lvl]||AI_LEVELS[level],g.aiOv||{});
   let guard=0;const t0=Date.now();
   while(g.over===null&&guard++<30){
     const a=aiStep(g,1,L);
     if(!a)break;
     refreshUI();
-    if(a.recruit){sfx('recruit');await sleep(350);continue}
+    if(a.recruit){sfx('recruit');await sleep(350/AIS);continue}
     if(a.moved)sfx('move');
-    if(a.attacked)setTimeout(()=>sfx('hit'),fast?0:450);
-    await sleep(a.moved?Math.max(1000,((a.unit.path?a.unit.path.length-1:1)/2.2)*1000+700):a.idle?700:a.attacked?400:100);
-    if(a.attacked)await sleep(a.res&&a.res.counter?1900:1300);
+    if(a.attacked)setTimeout(()=>sfx('hit'),fast?0:450/AIS);
+    await sleep((a.moved?Math.max(1000,((a.unit.path?a.unit.path.length-1:1)/2.2)*1000+700):a.idle?700:a.attacked?400:100)/AIS);
+    if(a.attacked)await sleep((a.res&&a.res.counter?1900:1300)/AIS);
   }
   if(g.over===null){
     const el=Date.now()-t0,nu=g.units.filter(u=>u.o===1).length;
     if(!nu&&el<1200&&!fast){addFx(g,BASE[1].x,BASE[1].y,'…','#ffffff');refreshUI()}
     const mn=Math.min(2600,900+nu*350);
-    if(el<mn&&!fast)await sleep(mn-el);
+    if(el<mn/AIS&&!fast)await sleep(mn/AIS-el);
   } // mai un turno lampo: dura di più se ha più unità
   if(g.over===null)endTurn(g);
   afterEnd();
@@ -4569,6 +4581,13 @@ $('bSnd').onclick=()=>{SND=!SND;LS.set('isole-snd',SND?'1':'0');sndLabel();sfx('
 $('bMus').onclick=()=>{MUS=!MUS;LS.set('isole-mus',MUS?'1':'0');musLabel();if(MUS){bgmSet(bgmWantK,bgmWantV);musStart()}else{musStop();if(bgmEl){bgmOld.push(bgmEl);bgmEl=null;bgmKey=null;bgmRun()}}};
 function musLabel(){$('bMus').textContent='Musica: '+(MUS?'accesa':'spenta')}
 musLabel();
+{const vm=$('vmR'),vs=$('vsR'),sh=()=>{$('vmV').textContent=Math.round(VM*100)+'%';$('vsV').textContent=Math.round(VS*100)+'%'};
+ vm.value=Math.round(VM*100);vs.value=Math.round(VS*100);sh();
+ vm.oninput=()=>{VM=vm.value/100;LS.set('isole-vm',String(VM));sh();volApply()};
+ vs.oninput=()=>{VS=vs.value/100;LS.set('isole-vs',String(VS));sh();volApply()};
+ vs.onchange=()=>{if(SND)sfx('recruit')};
+ const AISN=['Normale','Veloce','Molto veloce'],aiLab=()=>{$('bAIS').textContent='Mosse del computer: '+AISN[[1,1.8,3].indexOf(AIS)]};
+ $('bAIS').onclick=()=>{const i=([1,1.8,3].indexOf(AIS)+1)%3;AIS=[1,1.8,3][i];LS.set('isole-ais',String(i));aiLab()};aiLab()}
 function sndLabel(){$('bSnd').textContent='Suoni: '+(SND?'accesi':'spenti')}
 sndLabel();contButton();
 $('bTut').onclick=()=>practiceIntro(()=>{started=false;$('ovStart').hidden=false;contButton()},true);
@@ -4701,7 +4720,7 @@ window.IAV={
     names.forEach(function(n){fetch('assets/audio/'+n+'.mp3').then(function(r){return r.arrayBuffer()}).then(function(b){return new Promise(function(ok,ko){a.decodeAudioData(b,ok,ko)})}).then(function(d){B[n]=d}).catch(function(){})});
   }
   document.addEventListener('pointerdown',load,{passive:true});
-  function play(n){var a=acx();if(!a||!B[n])return false;var s=a.createBufferSource(),g=a.createGain();s.buffer=B[n];g.gain.value=VOL[n]||1;s.connect(g);g.connect(a.destination);s.start();return true}
+  function play(n){var a=acx();if(!a||!B[n])return false;var s=a.createBufferSource(),g=a.createGain();s.buffer=B[n];g.gain.value=VOL[n]||1;s.connect(g);g.connect(fxOut()||a.destination);s.start();return true}
   var _sfx=sfx,_wx=weatherSfx;
   var T0=0;
   document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#ovStart button'))T0=Date.now()},true);
@@ -4917,13 +4936,13 @@ function nameTag(u,x,hy,hw){
     return st;
   }
   /* musica di sottofondo del mondo, in dissolvenza; rispetta «Suoni: spenti» */
-  var mus=null,mfade=0;
+  var mus=null,mfade=0;window.__musEl=function(){try{if(mus&&!mfade)mus.volume=.55*VM}catch(e){}};
   function musicStart(w){
     musicStop(true);
     try{if(typeof SND!=='undefined'&&!SND)return;
       if(window.IAV&&IAV.bgmHold)IAV.bgmHold(1);
       var a=new Audio('assets/musica/mondo'+w+'.mp3');a.loop=true;a.volume=0;mus=a;var p=a.play();if(p&&p.catch)p.catch(function(){});
-      clearInterval(mfade);mfade=setInterval(function(){if(!mus){clearInterval(mfade);return}mus.volume=Math.min(.55,mus.volume+.03);if(mus.volume>=.55)clearInterval(mfade)},120)}catch(e){}
+      clearInterval(mfade);mfade=setInterval(function(){if(!mus){clearInterval(mfade);return}mus.volume=Math.min(.55*VM,mus.volume+.03);if(mus.volume>=.55*VM)clearInterval(mfade)},120)}catch(e){}
   }
   function musicStop(now){
     clearInterval(mfade);var a=mus;mus=null;if(!a)return;

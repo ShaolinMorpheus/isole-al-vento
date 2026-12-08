@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v152 (v0.15.2) — 8 dic 2026 · Volumi separati e mosse del computer
+- `fxOut()`/`muOut()`: due bus audio (effetti, musica) con volume 0-100% (`isole-vs`, `isole-vm`); musica mp3 e sintetica scalate con VM; `AIS` (isole-ais) velocizza computerTurn (attese e passo di cammino) 1×/1,8×/3×
+
 ## v151 (v0.15.1) — 8 dic 2026 · Bestiario e titoli
 - campagna.js: tab Imprese con sotto-sezioni (`gsub`), Bestiario (15 creature + 12 boss, scoperti con `S.bs` o dai livelli completati), 19 titoli (`TITLES`, scelta in `S.title`, nuovo titolo segnalato a fine livello), titolo nel Diario e nel testo di condivisione
 
