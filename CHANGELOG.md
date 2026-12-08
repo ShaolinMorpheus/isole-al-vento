@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v171 (v0.16.11) — 8 dic 2026 · Sagome da scoprire
+- Arsenale: righe bloccate con sola sagoma, `???` e livello di sblocco; Bestiario: sagome con bagliore su fondo opaco; testo «Lo incontri»
+
 ## v170 (v0.16.10) — 8 dic 2026 · Negozio e recensione
 - `IAP`/`renderShop`/`reviewMaybe`: acquisti con `@capgo/native-purchases` (id `perle_500`, `togli_pubblicita`) e recensione con `@capacitor-community/in-app-review`; plugin solo in `package.play.json` + permesso BILLING in `build-play.yml`; senza plugin il negozio è nascosto
 

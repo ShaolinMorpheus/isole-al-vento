@@ -501,6 +501,7 @@ function renderArsenal(b){
     const open=unitOpen(t),k=S.up[t]||0,T=UT[t],bn=upB(t,k),nx=k<UPN?upB(t,k+1):null;
     const row=el('div','cmP arRow'+(open?'':' arLock'));
     const first=firstLevelOf(t);
+    if(!open){row.innerHTML=`<img class="sp" src="${IAV.unitImg(t)}" alt=""><div class="tx"><b>???</b><span>Si sblocca completando il livello ${first.id}</span></div>`;}else
     row.innerHTML=`<i class="arLv${k>=UPN?' max':''}">${open?'Liv. '+(k+1)+(k>=UPN?' · MAX':''):''}</i><img class="sp" src="${IAV.unitImg(t)}" alt=""><div class="tx"><b>${T.n}</b><span>Vita ${T.hp+bn.hp} · Attacco ${T.atk+bn.atk} · Passi ${T.mv} · Gittata ${T.rg}</span><div class="arPips">${[1,2,3,4,5,6].map(i=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div>${open?`<span class="arRank">${rankOf(t)?'★'.repeat(rankOf(t))+' Grado '+RKN[rankOf(t)]:'Nessun grado'}${rankOf(t)<5?' · '+((S.xp&&S.xp[t])||0)+'/'+RKT[rankOf(t)]+' uccisioni':' · MAX'}</span>`:''}<span>${open?(nx?(upOk(k)?'Prossimo: ':'Dal mondo '+upGate(k)+' · ')+(nx.hp-bn.hp?'+'+(nx.hp-bn.hp)+' vita ':'')+(nx.atk-bn.atk?'+'+(nx.atk-bn.atk)+' attacco':''):'Potenziata al massimo'):'Si sblocca completando il livello '+first.id}</span></div>`;
     if(open&&nx){const gate=upOk(k);const bt=el('button','cmBtn'+(gate?'':' alt'),gate?`${pearl.replace('<svg','<svg style="width:18px;height:18px"')}${UPC[k]}`:'Mondo '+upGate(k));bt.type='button';bt.disabled=!gate||S.perle<UPC[k];
       bt.onclick=()=>askUpgrade(t);row.appendChild(bt)}
@@ -721,7 +722,7 @@ function bsOpen(kind,key){
     const [slug,fam,lore]=BSL[key],u=UT[key],seen=bsSeenT(key),f=bsFirst(key),W=f&&WORLDS.find(w=>w.id===f.world);
     h=`<div class="shHead"><div class="shTt"><h2>${seen?u.n:'???'}</h2><small>${fam}</small></div><button type="button" class="shClose" id="shX" aria-label="Chiudi">×</button></div><div class="sc shBody">`+
       `<div class="bsBig">${bsPic('assets/pedine/'+slug+'_'+(BSW[key]?'selvatico':'blu')+'_normale.png',seen,'bsImgBig')}</div>`+
-      (seen?`<div class="bsStats"><span>Vita <b>${u.hp}</b></span><span>Attacco <b>${u.atk}</b></span><span>Passi <b>${u.mv}</b></span><span>Gittata <b>${u.rg}</b></span></div><p class="shDesc">${u.d}</p><p class="bsLore">${lore}</p>`+(f?`<p class="shNote">La incontri per la prima volta nel livello ${f.id} (${W?W.name:''}).</p>`:''):
+      (seen?`<div class="bsStats"><span>Vita <b>${u.hp}</b></span><span>Attacco <b>${u.atk}</b></span><span>Passi <b>${u.mv}</b></span><span>Gittata <b>${u.rg}</b></span></div><p class="shDesc">${u.d}</p><p class="bsLore">${lore}</p>`+(f?`<p class="shNote">Lo incontri per la prima volta nel livello ${f.id} (${W?W.name:''}).</p>`:''):
         `<p class="shDesc">Non l’hai ancora incontrato.${W?' Continua la campagna: ti aspetta nel Mondo '+W.id+'.':''}</p>`)+`</div>`;
   }else{
     const b=BSB[key],seen=bsSeenB(key),lv=byId[b[1]],W=WORLDS.find(w=>w.id===lv.world),dn=done(b[1]),q=b[2]||(BSOSSQ()[lv.world]||[''])[0];

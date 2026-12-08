@@ -105,7 +105,9 @@
 .arPips i{width:20px;height:7px;border-radius:4px;background:rgba(10,52,66,.65);border:1px solid rgba(255,240,190,.55)}
 .arPips i.on{background:linear-gradient(#ffe9a0,#f2b84b);border-color:#fff3c8}
 .arRow .cmBtn{flex:none;min-width:92px;min-height:44px;font-size:15px}
-.arLock{opacity:.62;filter:grayscale(.5)}
+.arLock{opacity:1;filter:none;background:linear-gradient(#2c6f8c,#1f5470)!important}
+.arLock img.sp{filter:brightness(0) drop-shadow(0 0 2px rgba(255,255,255,.95)) drop-shadow(0 0 7px rgba(190,235,255,.7))}
+.arLock .tx b{color:#cfeaf5}
 .arBoost{display:flex;align-items:center;gap:10px}
 .arBoost img,.arBoost svg.ic{flex:none;width:42px;height:42px;object-fit:contain}
 .arBoost .tx{flex:1;min-width:0}.arBoost .tx b{display:block;font:600 16px var(--disp)}.arBoost .tx span{font-size:12.5px;line-height:1.25;display:block}
@@ -298,9 +300,9 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 .bsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .bsCard{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 5px;border:2px solid rgba(255,255,255,.25);border-radius:14px;background:rgba(10,52,66,.5);color:#fff;font:600 12px var(--body);cursor:pointer}
 .bsCard span{text-align:center;line-height:1.1;min-height:26px;display:flex;align-items:center}
-.bsCard.lock{opacity:.8}
+.bsCard.lock{opacity:1;background:linear-gradient(#2c6f8c,#1f5470);border-color:rgba(190,235,255,.55)}
 .bsImg{width:72px;height:80px;object-fit:contain;filter:drop-shadow(0 3px 2px rgba(8,40,52,.45))}
-.bsImg.dark,.bsImgBig.dark{filter:brightness(0) opacity(.55)}
+.bsImg.dark,.bsImgBig.dark{filter:brightness(0) drop-shadow(0 0 2px rgba(255,255,255,.95)) drop-shadow(0 0 7px rgba(190,235,255,.7))}
 .bsOk{position:absolute;top:4px;right:6px;font-style:normal;color:#8bff9a;font-weight:800}
 .bsBig{display:flex;justify-content:center;margin:4px 0}
 .bsImgBig{height:190px;max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 4px rgba(8,40,52,.5))}
