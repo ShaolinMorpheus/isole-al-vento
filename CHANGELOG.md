@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v172 (v0.16.12) — 8 dic 2026 · Colori a due giocatori
+- `colO(o)`: colore dello schieramento = giocatore vero (`g.seat`) in pedine, basi, bandiere, bordi stazione; `tileSig` include il seggio
+
 ## v171 (v0.16.11) — 8 dic 2026 · Sagome da scoprire
 - Arsenale: righe bloccate con sola sagoma, `???` e livello di sblocco; Bestiario: sagome con bagliore su fondo opaco; testo «Lo incontri»
 
