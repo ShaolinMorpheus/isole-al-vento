@@ -314,3 +314,12 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 .ttRow.lock .ic{background:#8fa4ad;color:#d9e5ea}
 .ttRow .tx{flex:1;min-width:0}.ttRow .tx b{display:block;font:600 17px var(--disp)}.ttRow .tx span{display:block;font-size:12.5px;line-height:1.25}
 .ttRow.use{outline:2px solid #ffd45a}
+
+/* impresa sbloccata */
+.apPop{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));z-index:9000;transform:translateX(-50%);display:flex;align-items:center;gap:12px;min-width:250px;max-width:92vw;padding:10px 16px 10px 10px;border-radius:20px;background:linear-gradient(#3fb3ee,#1769ad);border:3px solid #ffd45a;box-shadow:0 6px 18px rgba(0,0,0,.45);color:#fff;pointer-events:none;animation:apIn .45s cubic-bezier(.2,1.4,.4,1) both}
+.apPop.out{animation:apOut .45s ease-in both}
+.apIc{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 28%,#fff6c8,#f4c75a 55%,#d9962b);color:#6b4a2a;box-shadow:0 0 14px rgba(255,220,100,.8)}
+.apIc svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2}
+.apTx{display:flex;flex-direction:column;line-height:1.15}.apTx small{color:#ffd45a;font:700 12px var(--body);text-transform:uppercase;letter-spacing:.04em}.apTx b{font:700 19px var(--disp);text-shadow:0 2px 0 rgba(0,40,80,.5)}.apTx span{font-size:12.5px;opacity:.95}
+@keyframes apIn{from{transform:translate(-50%,-140%)}to{transform:translate(-50%,0)}}
+@keyframes apOut{to{transform:translate(-50%,-140%);opacity:0}}

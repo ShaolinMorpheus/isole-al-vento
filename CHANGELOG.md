@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v154 (v0.15.4) — 8 dic 2026 · Imprese in diretta
+- `achPop()`: riquadro «Impresa sbloccata!» (coda, 3,8 s) al termine di ogni partita; `S.apop` ricorda quelle già annunciate
+
 ## v153 (v0.15.3) — 8 dic 2026 · Pulsanti più evidenti
 - Selettore Imprese/Titoli/Bestiario non più trasparente: pulsanti pieni con cornice dorata
 

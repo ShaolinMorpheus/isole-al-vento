@@ -800,7 +800,25 @@ setTimeout(scheduleNotifs,3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleNotifs()});
 
 /* v0.14.1: fine livello con più soddisfazione: suono per ogni stella e perle che salgono con un ticchettio */
+/* impresa sbloccata: compare a schermo mentre giochi (e a fine livello), poi la ritiri dal menu */
+const apQ=[];let apBusy=false;
+function achPop(){
+  try{
+    const rd=ACH.filter(a=>!S.ach[a.id]&&a.val()>=a.goal);
+    if(!S.apop){S.apop=rd.map(a=>a.id);save();return}
+    for(const a of rd)if(!S.apop.includes(a.id)){S.apop.push(a.id);apQ.push(a)}
+    if(apQ.length)save();apNext();
+  }catch(e){}
+}
+function apNext(){
+  if(apBusy||!apQ.length)return;apBusy=true;
+  const a=apQ.shift(),d=document.createElement('div');d.className='apPop';
+  d.innerHTML=`<div class="apIc">${ico(a.ic||'trophy')}</div><div class="apTx"><small>Impresa sbloccata!</small><b>${a.n}</b><span>Ritira ${a.rew} perle in Imprese</span></div>`;
+  document.body.appendChild(d);try{IAV.sfxX('star',0)}catch(e){}
+  setTimeout(()=>d.classList.add('out'),3300);setTimeout(()=>{d.remove();apBusy=false;apNext()},3800);
+}
 IAV.onEndShown=function(o){
+  setTimeout(achPop,900);
   try{
     const box=$('campEnd');if(!box||o!==0)return;
     const st=[...box.querySelectorAll('.ceStars svg.pop')];let tEnd=0;
