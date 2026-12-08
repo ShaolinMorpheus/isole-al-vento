@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v148 (v0.14.8) — 8 dic 2026 · Meteo più vivo
+- Pioggia: gocce inclinate in caduta e spruzzi ellittici sul terreno; vento: scie curve nella direzione del vento (strato procedurale sopra le tessere, spento con «riduci animazioni»)
+
 ## v147 (v0.14.7) — 8 dic 2026 · Statistiche anonime e soccorso con video
 - stats.js / stats-config.js: eventi anonimi (level_start, level_end, level_quit, upgrade, gift_claim, mission_claim, ad_rewarded) verso Google Analytics 4; spenti finché `ga` è vuoto; chiedono il permesso
 - «Riprova con il soccorso (video)» dopo una sconfitta
