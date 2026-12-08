@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v165 (v0.16.5) — 8 dic 2026 · Fango e strade
+- mappe: `B` fango (`g.mud`, costo 2) e `R` strada (`g.road`, +1 passo a inizio turno); `terrDraw`; generatore `strumenti/campagna/livelli_terreno.py` (applica_terreno)
+
 ## v164 (v0.16.4) — 8 dic 2026 · Eventi a sorpresa
 - `surPlan/surprise` (`g.sur`): un evento per livello a round 3–8 (tempo/amico/agguato/tesoro), solo livelli campagna `N-N`, non 1-1/1-2 né boss
 

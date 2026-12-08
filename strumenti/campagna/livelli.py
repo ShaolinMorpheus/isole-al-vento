@@ -329,6 +329,8 @@ if __name__ == '__main__':
         levels.append(lv)
         if not solo or solo == sp['id']: show(lv)
     out = os.path.join(os.path.dirname(__file__), '..', '..', 'www', 'campagna-livelli.js')
+    from livelli_terreno import applica_terreno
+    levels = applica_terreno(levels)
     if not solo:
         with open(out, 'w', encoding='utf-8') as f:
             f.write('/* GENERATO da strumenti/campagna/livelli.py: non modificare a mano. */\n')

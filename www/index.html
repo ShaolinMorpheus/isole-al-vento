@@ -792,7 +792,7 @@ function mkUnit(g,t,o,x,y,ex){
 function newLevel(def,opt){
   opt=opt||{};
   const rows=def.map,h=rows.length,w=rows[0].length,base=[null,null],st=[],cells=[];let vol=null;
-  const map=Array.from({length:h},()=>Array(w).fill('P'));
+  const map=Array.from({length:h},()=>Array(w).fill('P')),mud={},road={};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const ch=rows[y][x];let t='P';
     if(ch==='F'||ch==='M'||ch==='L'||ch==='D')t=ch;
@@ -801,6 +801,8 @@ function newLevel(def,opt){
     else if(ch==='1')base[0]=[x,y];
     else if(ch==='2')base[1]=[x,y];
     else if(ch==='T')cells.push([x,y]);
+    else if(ch==='B')mud[x+','+y]=1;
+    else if(ch==='R')road[x+','+y]=1;
     map[y][x]=t;
   }
   if(vol)openVol(map,vol[0],vol[1]);
@@ -814,6 +816,7 @@ function newLevel(def,opt){
   for(const [t,x,y,ex] of (def.p||[])){const u=mkUnit(g,t,0,x,y,ex);g.units.push(u);if(ex&&ex.vip){g.vipId=u.id;g.vipName=ex.name||UT[t].n}}
   for(const [t,x,y,ex] of (def.e||[])){const u=mkUnit(g,t,1,x,y,ex);g.units.push(u);if(ex&&ex.boss){g.bossId=u.id;g.bossName=ex.name||UT[t].n}}
   if(!g.dr&&g.units.some(u=>u.t==='D'&&u.o===1))g.dr={from:2,every:3,len:10,dmg:3,warn:null,unit:1};
+  if(Object.keys(mud).length)g.mud=mud;if(Object.keys(road).length)g.road=road;
   if(g.dr)g.dr.dmg={facile:1,normale:2,difficile:3}[lv]||2; // la gittata è sempre quella, cambia il danno
   return g;
 }
@@ -821,7 +824,7 @@ const tileAt=(g,x,y)=>g.map[y][x];
 const unitAt=(g,x,y)=>g.units.find(u=>u.x===x&&u.y===y);
 const wNow=g=>g.wx[g.round-1];
 const wNext=g=>g.wx[g.round];
-function mvOf(g,u){if(u.still||u.capt||u.aim)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv+(u.bm||0);if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);if(u.how)v+=1;return v}
+function mvOf(g,u){if(u.still||u.capt||u.aim)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv+(u.bm||0);if(g.road&&g.road[u.x+','+u.y]&&!u.moved)v+=1;if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);if(u.how)v+=1;return v}
 function rgOf(g,u){let v=UT[u.t].rg;if(wNow(g).t==='nebbia')v=Math.min(v,1);return v}
 function atkOf(g,u){let v=UT[u.t].atk+(u.ba||0)+(u.tb||0);
   if(u.t==='O'&&u.hp*2<=mhp(u))v+=2;
@@ -831,6 +834,7 @@ function stepCost(g,x,y,u){
   if(u&&u.t==='D')return t==='V'?Infinity:1;
   if(t==='M'||t==='V')return Infinity;
   if(t==='L')return wNow(g).t==='gelo'?1:Infinity;
+  if(g.mud&&g.mud[x+','+y])return 2;
   return (t==='F'||t==='C')?(u&&u.t==='K'?3:2):1;
 }
 function reach(g,u){
@@ -1501,6 +1505,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:165,d:'8 dic 2026',t:'Fango e strade',n:['Nuovo terreno nei livelli: il fango costa 2 passi e rallenta chi lo attraversa','Sulle strade (chiare, di terra battuta) chi inizia il turno ha +1 passo','Li trovi in molti livelli dei mondi 2-10']},
 {v:164,d:'8 dic 2026',t:'Eventi a sorpresa',n:['Nei livelli della campagna può succedere qualcosa di inatteso: un cambio di tempo improvviso, un viandante che si unisce a te, un\u2019imboscata di goblin o un mercante generoso','Capita una volta per livello, a un round diverso ogni volta']},
 {v:163,d:'8 dic 2026',t:'Brezza e il finale',n:['Brezza, la tua guida, ti dà un consiglio a inizio livello (la prima volta o dopo una sconfitta) e un commento a fine livello','Completando il mondo 10 arriva il finale della Stagione 1: Rosa completa, riepilogo del tuo viaggio e +300 perle']},
 {v:162,d:'8 dic 2026',t:'Abilità speciali',n:['Ogni classe ha un\u2019abilità speciale: seleziona l\u2019unità e tocca il tasto dorato sopra «Recluta»','Cavaliere: Carica (+3 danni, il nemico non contrattacca). Arciere: Raffica (+2). Balestriere: Tiro mirato (+3). Sciamano: Onda (+1 e nemico stordito)','Guerriero: Grido (+2 attacco a te e agli amici vicini). Lanciere: Muro di scudi (−2 danni subiti). Guaritore: Benedizione (+3 vita agli amici vicini)','Esploratore: Scatto (+2 passi). Alfiere: Stendardo (+2 passi agli amici vicini)','Dopo l\u2019uso l\u2019abilità si ricarica in 3–5 round. Solo in campagna, solo per le tue unità']},
@@ -2424,8 +2429,8 @@ function renderTop(){
 function terrInfo(x,y){
   const t=tileAt(g,x,y),gelo=wNow(g).t==='gelo';
   const nE=eruptionRound(g)-g.round;
-  let n={P:'Prato',F:'Bosco',L:gelo?'Lago ghiacciato':'Lago',M:'Monte',V:'Vulcano',S:'Stazione meteo',C:'Cenere'}[t];
-  let d={P:'Nessun effetto.',F:'Costa 2 passi, −1 ai colpi ricevuti, ripara dal vento.',L:gelo?'Col gelo si attraversa.':'Invalicabile. Col gelo si attraversa.',M:'Invalicabile.',
+  let n={P:(g.mud&&g.mud[x+','+y])?'Fango':(g.road&&g.road[x+','+y])?'Strada':'Prato',F:'Bosco',L:gelo?'Lago ghiacciato':'Lago',M:'Monte',V:'Vulcano',S:'Stazione meteo',C:'Cenere'}[t];
+  let d={P:(g.mud&&g.mud[x+','+y])?'Costa 2 passi. Rallenta chi attraversa.':(g.road&&g.road[x+','+y])?'Chi inizia il turno qui ha +1 passo.':'Nessun effetto.',F:'Costa 2 passi, −1 ai colpi ricevuti, ripara dal vento.',L:gelo?'Col gelo si attraversa.':'Invalicabile. Col gelo si attraversa.',M:'Invalicabile.',
     V:'Invalicabile. Erutta a fine round '+eruptionRound(g)+(nE===0?' (questo round!)':' (tra '+nE+')')+': −3 a 1 casella, −1 a 2.',
     S:'Chi la occupa a fine round prende +1 moneta e vede un round di meteo in più.',C:'Costa 2 passi, nessun riparo.'}[t];
   if(x===BASE[0].x&&y===BASE[0].y){n='La tua base';d='Qui compaiono le unità reclutate. Occuparla non fa vincere.'}
@@ -4013,6 +4018,24 @@ function dragonDraw(px,py,ang,L,flap,al,breath){ // grafica di Muse: drago 512x5
   const put=(img,ox,oy)=>{ctx.save();ctx.translate(px+ox*k,py+oy*k);if(left){ctx.scale(-1,1);ctx.rotate(Math.PI-ang)}else ctx.rotate(ang);ctx.drawImage(img,-266*k,-304*k,512*k,512*k);ctx.restore()};
   ctx.save();ctx.globalAlpha=al*.4;put(sh,16,20);ctx.globalAlpha=al;put(im,0,0);ctx.restore();
 }
+function terrDraw(g){
+  if(!g.mud&&!g.road)return;
+  for(const key in (g.mud||{})){const [x,y]=key.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0);
+    ctx.save();rr(fx,fy,fw,fh,6);ctx.clip();
+    ctx.fillStyle='rgba(92,62,34,.82)';ctx.fillRect(fx,fy,fw,fh);
+    const hs=(k)=>(((x*73856093)^(y*19349663)^(k*83492791))>>>0)%1000/1000;
+    for(let i=0;i<5;i++){ctx.fillStyle='rgba('+(52+i*6)+',34,18,.55)';ctx.beginPath();ctx.ellipse(fx+fw*(.15+.7*hs(i)),fy+fh*(.15+.7*hs(i+9)),fw*(.12+.1*hs(i+3)),fh*.09,0,0,7);ctx.fill()}
+    const ph=REDUCE?0:Math.sin(tick*2+x*1.3+y)*.5+.5;ctx.strokeStyle='rgba(210,180,130,'+(.25+.2*ph).toFixed(2)+')';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.ellipse(fx+fw*.35,fy+fh*.4,fw*.14,fh*.06,0,0,7);ctx.stroke();ctx.beginPath();ctx.ellipse(fx+fw*.68,fy+fh*.7,fw*.1,fh*.045,0,0,7);ctx.stroke();
+    ctx.restore()}
+  for(const key in (g.road||{})){const [x,y]=key.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0);
+    ctx.save();rr(fx,fy,fw,fh,6);ctx.clip();
+    ctx.fillStyle='rgba(222,196,142,.86)';ctx.fillRect(fx,fy,fw,fh);
+    const hs=(k)=>(((x*73856093)^(y*19349663)^(k*83492791))>>>0)%1000/1000;
+    for(let i=0;i<7;i++){ctx.fillStyle='rgba('+(150+i*6)+',120,76,.6)';ctx.beginPath();ctx.arc(fx+fw*(.1+.8*hs(i)),fy+fh*(.1+.8*hs(i+11)),Math.max(1.5,fw*.035),0,7);ctx.fill()}
+    ctx.strokeStyle='rgba(120,90,50,.35)';ctx.lineWidth=2;rr(fx+1,fy+1,fw-2,fh-2,6);ctx.stroke();
+    ctx.restore()}
+}
 function burntDraw(g){
   if(!g.dburn)return;drLoad();
   for(const key in g.dburn){const [x,y]=key.split(',').map(Number);if(tileAt(g,x,y)!=='C')continue;const im=DRI['cenere_'+g.dburn[key]];if(!im||!im.naturalWidth)continue;
@@ -4096,7 +4119,7 @@ function drawFrame(ts){
   if(!(g.mix&&ZN.st===2)&&!(LOOK===7&&ZN.st===2))drawWaterBodies(gelo,nebbia,seen,tick);
   if(!gpReady()){drawBaseMark(0);drawBaseMark(1)}
   }
-  burntDraw(g);
+  burntDraw(g);terrDraw(g);
   // stazioni occupate: bordo del colore di chi le tiene
   for(const st of STATIONS){
     const u=unitAt(g,st.x,st.y);if(!u)continue;
