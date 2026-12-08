@@ -952,6 +952,29 @@ function fireEvents(g){
     if(e.wx)g.wx[g.round-1]={t:e.wx,dir:e.dir||'E'};
     if(e.msg)addFx(g,Math.floor(W/2),Math.floor(H/2),e.msg,'#ffe08a',.2)}
 }
+/* Eventi a sorpresa (v0.16.4): in campagna, una volta per livello, a un round casuale accade qualcosa di inatteso. */
+const SUR_K=['tempo','amico','agguato','tesoro'];
+function surPlan(g,def){
+  if(!g.camp||g.tutor||!def||!def.id||!/^\d+-\d+$/.test(def.id)||/^(1-1|1-2)$/.test(def.id)||(def.goal&&def.goal.t==='boss')||MAXR<8){g.sur=null;return}
+  g.sur={r:3+Math.floor(Math.random()*Math.max(1,Math.min(5,MAXR-6))),k:SUR_K[Math.floor(Math.random()*SUR_K.length)],done:false};
+}
+function surprise(g){
+  const e=g.sur;if(!e||e.done||g.round<e.r||g.over!==null)return;e.done=true;
+  const cx=Math.floor(W/2),cy=Math.floor(H/2);
+  if(e.k==='tempo'){
+    const cur=wNow(g).t,o=['pioggia','vento','nebbia'].filter(t=>t!==cur);const t=o[Math.floor(Math.random()*o.length)];
+    g.wx[g.round-1]={t,dir:['N','E','S','O'][Math.floor(Math.random()*4)]};
+    addFx(g,cx,cy,'Tempo improvviso: '+WE[t].n+'!','#9fe3ff',.2);
+  }else if(e.k==='amico'){
+    const c=freeNear(g,BASE[0]);if(c){const t=['G','A','E'][Math.floor(Math.random()*3)],u=mkUnit(g,t,0,c.x,c.y);g.units.push(u);g.waveN++;addFx(g,cx,cy,'Un viandante si unisce a te!','#8fe39a',.2)}
+  }else if(e.k==='agguato'){
+    let n=0;for(let i=0;i<2;i++){const c=freeNear(g,{x:cx+(i?1:-1),y:cy});if(!c)continue;g.units.push(mkUnit(g,'Z',1,c.x,c.y));n++}
+    if(n){g.waveN+=n;addFx(g,cx,cy,'Imboscata di goblin!','#ff9d8f',.2)}
+  }else{
+    if(!norec(g)){g.coins[0]+=3;addFx(g,cx,cy,'Un mercante ti regala 3 monete!','#f2d36b',.2)}
+    else{g.units.filter(u=>u.o===0).forEach(u=>{const n=Math.min(2,mhp(u)-u.hp);if(n>0){u.hp+=n;addFx(g,u.x,u.y,'+'+n,'#8fe39a',.2)}});addFx(g,cx,cy,'Rifornimenti: +2 vita alle tue unità','#8fe39a',.2)}
+  }
+}
 function doMove(g,u,x,y){
   let pth=null;try{pth=pathTo(g,u,x,y)}catch(e){}
   u.px=u.x;u.py=u.y;u.x=x;u.y=y;u.moved=true;
@@ -1297,7 +1320,7 @@ function endTurn(g){
       return;
     }
     g.round++;g.step=0;g.first=(g.round-1+g.off)%2;
-    thaw(g);rfMake(g);spawnWaves(g);fireEvents(g);
+    thaw(g);rfMake(g);spawnWaves(g);fireEvents(g);surprise(g);
     startTurnOf(g,g.first);
   }
 }
@@ -1478,6 +1501,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:164,d:'8 dic 2026',t:'Eventi a sorpresa',n:['Nei livelli della campagna può succedere qualcosa di inatteso: un cambio di tempo improvviso, un viandante che si unisce a te, un\u2019imboscata di goblin o un mercante generoso','Capita una volta per livello, a un round diverso ogni volta']},
 {v:163,d:'8 dic 2026',t:'Brezza e il finale',n:['Brezza, la tua guida, ti dà un consiglio a inizio livello (la prima volta o dopo una sconfitta) e un commento a fine livello','Completando il mondo 10 arriva il finale della Stagione 1: Rosa completa, riepilogo del tuo viaggio e +300 perle']},
 {v:162,d:'8 dic 2026',t:'Abilità speciali',n:['Ogni classe ha un\u2019abilità speciale: seleziona l\u2019unità e tocca il tasto dorato sopra «Recluta»','Cavaliere: Carica (+3 danni, il nemico non contrattacca). Arciere: Raffica (+2). Balestriere: Tiro mirato (+3). Sciamano: Onda (+1 e nemico stordito)','Guerriero: Grido (+2 attacco a te e agli amici vicini). Lanciere: Muro di scudi (−2 danni subiti). Guaritore: Benedizione (+3 vita agli amici vicini)','Esploratore: Scatto (+2 passi). Alfiere: Stendardo (+2 passi agli amici vicini)','Dopo l\u2019uso l\u2019abilità si ricarica in 3–5 round. Solo in campagna, solo per le tue unità']},
 {v:161,d:'8 dic 2026',t:'Veterani',n:['Le tue unità guadagnano esperienza: ogni classe sale di Grado (da I a V) con le uccisioni','Ogni grado dà un piccolo bonus permanente a vita o attacco, e compare una stellina dorata sulle pedine','In Arsenale vedi il grado e quante uccisioni mancano al prossimo']},
@@ -4638,7 +4662,7 @@ function startLevel(def,opt){
   tutEnd();
   strikes.length=0;ghosts.length=0;vfx.length=0;uoff.clear();shake=0;rbT=0;
   const mixOn=MIX&&def.id==='1-1';
-  g=newLevel(mixOn?Object.assign({},def,{map:MIXMAP}):def,opt);if(mixOn)g.mix=1;spawnWaves(g);g.waveN=0;lastSeed=0;sel=null;inspect=null;tinfo=null;busy=false;started=true;
+  g=newLevel(mixOn?Object.assign({},def,{map:MIXMAP}):def,opt);if(mixOn)g.mix=1;spawnWaves(g);g.waveN=0;surPlan(g,def);lastSeed=0;sel=null;inspect=null;tinfo=null;busy=false;started=true;
   if(opt&&opt.extra)for(const t of opt.extra){const c=freeNear(g,BASE[0]);if(!c||!UT[t])continue;g.units.push(mkUnit(g,t,0,c.x,c.y))}
   if(opt&&opt.pets&&g.camp)for(const t of opt.pets){const c=freeNear(g,BASE[0]);if(!c||!UT[t])continue;const pu=mkUnit(g,t,0,c.x,c.y);pu.pet=1;g.units.push(pu)}
   cv.setAttribute('aria-label','Campo di gioco, '+W+' colonne per '+H+' righe. Pizzica per ingrandire, trascina per spostarti.');
@@ -5187,7 +5211,7 @@ function nameTag(u,x,hy,hw){
 /* Bozza C: terreno continuo (niente solchi tra le caselle) con griglia sottile ma ben leggibile. */
 window.ORGON=true;window.ZONES=false; // acqua organica di Muse (laghi e fiumi di forma libera)
 
-window.Isole={dbg:{attack:(a,d)=>doAttack(g,a,d),mk:(t,o,x,y)=>{const u=mkUnit(g,t,o,x,y);u.vx=x;u.vy=y;g.units.push(u);return u},turn:o=>startTurnOf(g,o),after:()=>afterAction(),sel:u=>{sel=u;refreshUI()},tap:(x,y)=>tap(x,y),ab:u=>abUse(g,u)},setLook:(n)=>{LOOK=n;LS.set('isole-look',String(n))},
+window.Isole={dbg:{sur:()=>{surprise(g)},attack:(a,d)=>doAttack(g,a,d),mk:(t,o,x,y)=>{const u=mkUnit(g,t,o,x,y);u.vx=x;u.vy=y;g.units.push(u);return u},turn:o=>startTurnOf(g,o),after:()=>afterAction(),sel:u=>{sel=u;refreshUI()},tap:(x,y)=>tap(x,y),ab:u=>abUse(g,u)},setLook:(n)=>{LOOK=n;LS.set('isole-look',String(n))},
   reach:(u)=>reach(g,u),
   audio:{weatherSfx,musStart,info:()=>({ac:AC&&AC.state,mus:musTimer>0})},
   state:()=>g,setFast:v=>{fast=v},tap,endTurn:playerEnd,lay:()=>lay,

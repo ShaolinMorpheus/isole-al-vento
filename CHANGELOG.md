@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v164 (v0.16.4) — 8 dic 2026 · Eventi a sorpresa
+- `surPlan/surprise` (`g.sur`): un evento per livello a round 3–8 (tempo/amico/agguato/tesoro), solo livelli campagna `N-N`, non 1-1/1-2 né boss
+
 ## v163 (v0.16.3) — 8 dic 2026 · Brezza e il finale
 - `GDL/gdPick/gdBubble/gdStart/gdNote` (guida Brezza con l'immagine dell'Esploratore); carta finale Stagione 1 alla chiusura del mondo 10 (+300 perle)
 
