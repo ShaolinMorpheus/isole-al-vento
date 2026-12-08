@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v160 (v0.16.0) — 8 dic 2026 · Forzieri
+- `CHT`/`chestGive`/`chestRoll`/`chestOpen`/`chestStrip`: 4 posti (`S.ch`), tempi 5 min/30 min/2 h/4 h, apertura anticipata ~1 perla ogni 4 min, notifica locale (id 3000+), badge su Campagna; premi dal livello (legno/argento/oro, magico sul primo boss; ripetizioni 40% legno)
+
 ## v159 (v0.15.9) — 8 dic 2026 · Fine turno che pulsa
 - `#bEnd.rdy` quando tutte le unità del giocatore sono nello stato «done» (non in tutorial, non durante animazioni)
 

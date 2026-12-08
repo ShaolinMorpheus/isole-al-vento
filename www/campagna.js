@@ -135,7 +135,7 @@ const root=el('div');root.id='ovCamp';root.hidden=true;
 root.innerHTML=`<div class="cmTop"><button type="button" class="cmBack" id="cmBack" aria-label="Indietro"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="cmTt" id="cmTt">Campagna</div><div class="cmChip" id="cmStars"></div><div class="cmChip" id="cmPearls"></div></div>
 <div class="adBan" hidden>Spazio pubblicitario (prova)</div><div class="cmBody" id="cmBody"></div>
 <div class="cmTabs" role="tablist">
-<button type="button" class="cmTab" role="tab" data-t="map">${ico('flag')}Campagna</button>
+<button type="button" class="cmTab" role="tab" data-t="map">${ico('flag')}Campagna<i hidden id="mpBadge">1</i></button>
 <button type="button" class="cmTab" role="tab" data-t="daily">${ico('cal')}Sfida<i hidden id="dyBadge">1</i></button>
 <button type="button" class="cmTab" role="tab" data-t="arsenal">${ico('shield')}Arsenale</button>
 <button type="button" class="cmTab" role="tab" data-t="goals">${ico('trophy')}Imprese<i hidden id="acBadge">1</i></button></div>
@@ -155,7 +155,7 @@ let tab='map',focusId=null;
 function setTop(){
   $('cmStars').innerHTML=star(true)+starsTotal();$('cmPearls').innerHTML=pearl+S.perle;
   const n=achReady();const ab=$('acBadge');ab.textContent=n;ab.hidden=!n;
-  const db=$('dyBadge'),dbn=dailyBadgeN();db.textContent=dbn;db.hidden=!dbn;
+  const db=$('dyBadge'),dbn=dailyBadgeN();db.textContent=dbn;db.hidden=!dbn;chBadge();
   root.querySelectorAll('.cmTab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===tab)));
   $('cmTt').textContent={map:'Campagna',daily:'Sfide',arsenal:'Arsenale',goals:'Imprese'}[tab];
 }
@@ -240,6 +240,7 @@ function ambient(id,H){
 }
 function renderMap(b){
   const tailF=document.createDocumentFragment();
+  tailF.appendChild(chestStrip());
   const sv=IAV.saveInfo();
   if(sv&&byId[sv.id]){
     const c=el('div','cmP cmCont');c.innerHTML=`<div style="flex:1;min-width:0"><h3>Partita in corso</h3><p>${byId[sv.id].id} · ${byId[sv.id].name} · round ${sv.round}</p></div>`;
@@ -471,6 +472,73 @@ function renderArsenal(b){
   }
   if(SKINS_ON)renderSkins(b);
   coachArs(b);
+}
+
+/* ------------------------------------------------ Forzieri (4 posti, aprono dopo un tempo o subito con le perle) */
+const CHT={ // tipo: [nome, minuti, colore legno, colore fasce, perle min-max, aiuti sicuri, probabilità aiuto, probabilità stendardo]
+  legno:{n:'Forziere di legno',min:5,w:'#9b6a36',b:'#d9b56a',p:[15,30],aid:0,pa:.25,ps:0},
+  argento:{n:'Forziere d’argento',min:30,w:'#7e8794',b:'#dfe6ee',p:[35,60],aid:0,pa:.5,ps:0},
+  oro:{n:'Forziere d’oro',min:120,w:'#b67a1c',b:'#ffd45a',p:[80,140],aid:1,pa:0,ps:.2},
+  magico:{n:'Forziere magico',min:240,w:'#5b35b0',b:'#c9a6ff',p:[200,320],aid:2,pa:0,ps:.5}
+};
+const CHN=4;
+function chestSVG(t,open){
+  const d=CHT[t];
+  return `<svg class="chSvg" viewBox="0 0 64 56" aria-hidden="true"><g class="chLid" style="transform-origin:8px 24px;${open?'transform:rotate(-38deg)':''}"><path d="M6 24 Q6 8 32 8 Q58 8 58 24 Z" fill="${d.w}" stroke="#2e1a08" stroke-width="2.4" stroke-linejoin="round"/><rect x="28" y="8" width="8" height="16" fill="${d.b}" stroke="#2e1a08" stroke-width="1.6"/></g><rect x="6" y="24" width="52" height="26" rx="3" fill="${d.w}" stroke="#2e1a08" stroke-width="2.4"/><rect x="6" y="30" width="52" height="5" fill="${d.b}" opacity=".9"/><rect x="27" y="26" width="10" height="13" rx="2" fill="${d.b}" stroke="#2e1a08" stroke-width="1.6"/><circle cx="32" cy="32" r="2" fill="#2e1a08"/>${t==='magico'?'<path d="M32 -1 l2 5 5 .5 -4 3 1.5 5 -4.5 -3 -4.5 3 1.5 -5 -4 -3 5 -.5z" fill="#fff3b0" stroke="#7a52c8" stroke-width="1"/>':''}</svg>`;
+}
+function chBadge(){const b=$('mpBadge');if(!b)return;const n=(S.ch||[]).filter(c=>c&&c.rt<=Date.now()).length;b.textContent=n;b.hidden=!n}
+setInterval(chBadge,10000);
+const chLeft=c=>Math.max(0,c.rt-Date.now());
+const chFmt=ms=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return h?`${h} h ${String(m).padStart(2,'0')} min`:m?`${m} min ${String(r).padStart(2,'0')} s`:`${r} s`};
+const chCost=c=>Math.max(1,Math.ceil(chLeft(c)/60000/4)); // circa 1 perla ogni 4 minuti rimasti
+function chestGive(t){
+  S.ch=S.ch||[];while(S.ch.length<CHN)S.ch.push(null);
+  const i=S.ch.indexOf(null);if(i<0)return false;
+  S.ch[i]={t,rt:Date.now()+CHT[t].min*60000};save();try{scheduleNotifs()}catch(e){}return true;
+}
+function chestRoll(t){
+  const d=CHT[t],rw={perle:d.p[0]+Math.floor(Math.random()*(d.p[1]-d.p[0]+1)),aids:[],skin:null};
+  let na=d.aid+(Math.random()<d.pa?1:0);
+  for(let i=0;i<na;i++)rw.aids.push(['sereno','cura','rinforzo'][Math.floor(Math.random()*3)]);
+  if(Math.random()<d.ps){const un=SKINS.filter(s=>s[2]>0&&!skinOwn(s[0])&&(t==='magico'||s[2]<=120));if(un.length)rw.skin=un[Math.floor(Math.random()*un.length)]}
+  if(!rw.skin&&d.ps&&t==='magico')rw.perle+=100;
+  return rw;
+}
+function chestOpen(i){
+  const c=S.ch&&S.ch[i];if(!c||chLeft(c)>0)return;
+  const rw=chestRoll(c.t);S.ch[i]=null;
+  S.perle+=rw.perle;for(const k of rw.aids)S.boost[k]++;
+  if(rw.skin){S.skins=S.skins||{};S.skins[rw.skin[0]]=1}
+  S.stats.chests=(S.stats.chests||0)+1;save();
+  const o=el('div','ov chOv');o.style.zIndex=9100;
+  const rows=[`<div class="chRow">${pearl}<b>+${rw.perle}</b> perle</div>`].concat(rw.aids.map(k=>`<div class="chRow"><img src="${BOOST[k].img||IAV.unitImg('G')}" alt=""><b>${BOOST[k].n}</b></div>`),rw.skin?[`<div class="chRow chRare"><img src="assets/oggetti/icona_${rw.skin[0]}.png" alt=""><b>Stendardo ${rw.skin[1]}!</b></div>`]:[]);
+  o.innerHTML=`<div class="chBox"><h3>${CHT[c.t].n}</h3><div class="chStage"><div class="chShake">${chestSVG(c.t,false)}</div></div><div class="chRows"></div><button type="button" class="cmBtn" hidden>Fantastico!</button></div>`;
+  document.body.appendChild(o);
+  const st=o.querySelector('.chStage'),rr=o.querySelector('.chRows'),bt=o.querySelector('.cmBtn');
+  try{IAV.sfxX('tick')}catch(e){}
+  setTimeout(()=>{st.innerHTML='<div class="chBurst"></div>'+chestSVG(c.t,true);try{IAV.sfxX('bossdown')}catch(e){}try{IAV.buzz&&IAV.buzz([30,40,60])}catch(e){}},900);
+  rows.forEach((r,n)=>setTimeout(()=>{rr.insertAdjacentHTML('beforeend',r);try{IAV.sfxX(n?'star':'coin',0)}catch(e){}},1500+n*550));
+  setTimeout(()=>{bt.hidden=false},1500+rows.length*550);
+  bt.onclick=()=>{o.remove();renderAll()};
+}
+function chestStrip(){
+  const p=el('div','cmP cmCh');p.innerHTML='<h3>Forzieri</h3>';
+  const g=el('div','chGrid');S.ch=S.ch||[];while(S.ch.length<CHN)S.ch.push(null);
+  S.ch.forEach((c,i)=>{
+    const s=el('div','chSlot'+(c?'':' empty'));
+    if(!c){s.innerHTML='<span>Vuoto</span><small>Vinci un livello</small>';g.appendChild(s);return}
+    const left=chLeft(c),d=CHT[c.t];
+    s.dataset.i=i;
+    s.innerHTML=chestSVG(c.t,false)+`<b>${d.n.replace('Forziere ','').replace(/^di /,'').replace(/^d’/,'')}</b>`;
+    const tm=el('small','chT','');s.appendChild(tm);
+    const bt=el('button','cmBtn');bt.type='button';s.appendChild(bt);
+    const upd=()=>{const l=chLeft(c);if(l<=0){s.classList.add('rdy');tm.textContent='Pronto!';bt.textContent='Apri';bt.className='cmBtn';bt.disabled=false;bt.onclick=()=>chestOpen(i)}
+      else{tm.textContent=chFmt(l);const cs=chCost(c);bt.className='cmBtn alt';bt.innerHTML=pearl.replace('<svg','<svg style="width:15px;height:15px"')+cs;bt.disabled=S.perle<cs;bt.onclick=()=>{if(S.perle<cs)return;S.perle-=cs;c.rt=Date.now();save();chestOpen(i)}}};
+    upd();s._u=upd;g.appendChild(s);
+  });
+  p.appendChild(g);
+  if(!p._t)p._t=setInterval(()=>{if(!p.isConnected){clearInterval(p._t);return}g.querySelectorAll('.chSlot').forEach(s=>{if(s._u){const was=s.classList.contains('rdy');s._u();if(!was&&s.classList.contains('rdy')){try{IAV.sfxX('tick')}catch(e){}}}})},1000);
+  return p;
 }
 
 /* ------------------------------------------------ Stendardi della base (cosmetico, si comprano con le perle) */
@@ -800,6 +868,7 @@ async function scheduleNotifs(){
       const n=si.state==='broken'?0:S.daily.streak;
       if(n>=2&&(d===0||(d===1&&claimed))){const a2=new Date(day);a2.setHours(21,30,0,0);if(a2>now)list.push({id:2100+d,title:'La tua serie è a rischio',body:'Hai una serie di '+n+' giorni: ritira il regalo di oggi per non perderla!',schedule:{at:a2,allowWhileIdle:true},smallIcon:'ic_stat_isole',iconColor:'#F5B52E'})}
     }
+    (S.ch||[]).forEach((x,i)=>{if(x&&x.rt>Date.now())list.push({id:3000+i,title:'Isole al Vento',body:'Il tuo '+CHT[x.t].n.toLowerCase()+' è pronto da aprire!',schedule:{at:new Date(x.rt),allowWhileIdle:true},smallIcon:'ic_stat_isole',iconColor:'#F5B52E'})});
     if(list.length)await P.schedule({notifications:list});
   }catch(e){}
 }
@@ -1063,7 +1132,7 @@ IAV.onFinish=(g,o)=>{
   const dd=g.camp.diff===undefined?1:g.camp.diff;
   const st=g.st||{lost:0,kills:0,erupt:0,burn:0},ev=evalStars(l,g,win),prev=S.lv[id]||{s:0,done:0};
   S.stats.plays++;dmAdd('plays',1);S.stats.kills+=st.kills||0;dmAdd('kills',st.kills||0);S.stats.lost+=st.lost||0;S.stats.erupt+=st.erupt||0;
-  let perle=0,first=false,unlockedU=[],note=[],drop=null;
+  let perle=0,first=false,unlockedU=[],note=[],drop=null,chk=null;
   if(win){const al=g.units.filter(u=>u.o===0&&u.pet).map(u=>u.t);S.pets=al.slice(0,2);
     first=!prev.done;const newS=Math.max(0,ev.s-prev.s);
     perle=newS*10+(first?20+((l.reward&&l.reward.bonus)||0):0)+((!first&&!newS)?3:0);
@@ -1073,6 +1142,8 @@ IAV.onFinish=(g,o)=>{
     const wt=(g.wx[Math.min(g.round,g.wx.length)-1]||{}).t;if(wt)S.stats.wx[wt]=(S.stats.wx[wt]||0)+1;
     if(first)for(const t of Object.keys(UN))if(!'GAE'.includes(t)&&firstLevelOf(t)&&firstLevelOf(t).id===id)unlockedU.push(t);
     if(ev.s===3&&prev.s<3){const k=['sereno','cura','rinforzo'][Math.floor(Math.random()*3)];S.boost[k]++;drop=k}
+    {const ct=(l.goal.t==='boss'&&first)?'magico':ev.s>=3?'oro':ev.s===2?'argento':(first||newS>0||Math.random()<.4)?'legno':null;
+     if(ct){chk=chestGive(ct)?ct:'pieni'}}
     const wdNow=worldDone(l.world)&&!S.wd[l.world];
     if(wdNow){S.wd[l.world]=1;perle+=100;for(const k of Object.keys(S.boost))S.boost[k]++;note.push('Mondo completato! +100 perle e un aiuto di ogni tipo.')}
     if(first&&l.goal.t==='boss'&&BOSSQ[l.world]){const nm=bossOf(l);pendCards.push({kind:'sc2Boss',img:IAV.bossImg(nm,true),tag:'Boss sconfitto',title:nm,text:BOSSQ[l.world][1],btn:wdNow?'Avanti':'Continua'})}
@@ -1096,6 +1167,8 @@ IAV.onFinish=(g,o)=>{
   if(win&&first&&l.goal.t==='boss'&&BOSSQ[l.world])h+=`<div class="ceNote"><b>${((l.e||[]).find(u=>u[3]&&u[3].boss)||[0,0,0,{}])[3].name||'Il boss'}:</b> ${BOSSQ[l.world][1]}</div>`;
   for(const t of unlockedU)h+=`<div class="ceNote"><img src="${IAV.unitImg(t)}" alt="">Nuova unità: <b>${UT[t].n}</b> (ora anche nell’Arsenale)</div>`;
   if(drop)h+=`<div class="ceNote">Tre stelle! Ricevi un aiuto: <b>${BOOST[drop].n}</b></div>`;
+  if(chk&&chk!=='pieni')h+=`<div class="ceNote ceCh">${chestSVG(chk,false)}<span><b>${CHT[chk].n}</b> ricevuto! Lo trovi nella mappa: si apre tra ${CHT[chk].min>=60?CHT[chk].min/60+' h':CHT[chk].min+' min'}.</span></div>`;
+  else if(chk==='pieni')h+=`<div class="ceNote">Posti forzieri pieni: apri o sblocca un forziere per riceverne altri.</div>`;
   for(const n of note)h+=`<div class="ceNote">${n}</div>`;
   const canUp=!win&&S.stats.lossRun>=2&&Object.keys(UN).some(upCan);
   const socL=!win?socLevel(id):0;
@@ -1148,7 +1221,7 @@ function refreshHome(){
   const c=currentLevel(),n=doneCount();
   const gw=WORLDS.find(W=>!worldOpen(W.id));
   s.textContent=c?('Livello '+c.id+' · ⭐ '+starsTotal()+'/'+LV.length*3):(n===LV.length?('Stagione 1 completata! ⭐ '+starsTotal()+'/'+LV.length*3):(gw?('Mondo '+gw.id+': servono ⭐ '+gw.need+' · hai '+starsTotal()):'⭐ '+starsTotal()+'/'+LV.length*3));
-  const bd=$('campBadge');if(bd){const k=achReady()+dailyBadgeN();bd.textContent=k;bd.hidden=!k}
+  const bd=$('campBadge');if(bd){const k=achReady()+dailyBadgeN()+(S.ch||[]).filter(c=>c&&c.rt<=Date.now()).length;bd.textContent=k;bd.hidden=!k}
   const ba=$('bAds');if(ba)ba.textContent='Pubblicità (prova): '+(ADS.on()?'accesa':'spenta');
   const bn=$('bNotif');if(bn)bn.textContent='Promemoria giornaliero: '+(S.notif&&S.notif.on?'acceso':'spento');
   {const bs=$('bStats'),ss=window.IAVStats;if(bs&&ss){bs.hidden=!ss.available();bs.textContent='Statistiche anonime: '+(ss.state()==='on'?'accese':'spente')}}
