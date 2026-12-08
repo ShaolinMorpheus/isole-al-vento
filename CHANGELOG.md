@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v153 (v0.15.3) — 8 dic 2026 · Pulsanti più evidenti
+- Selettore Imprese/Titoli/Bestiario non più trasparente: pulsanti pieni con cornice dorata
+
 ## v152 (v0.15.2) — 8 dic 2026 · Volumi separati e mosse del computer
 - `fxOut()`/`muOut()`: due bus audio (effetti, musica) con volume 0-100% (`isole-vs`, `isole-vm`); musica mp3 e sintetica scalate con VM; `AIS` (isole-ais) velocizza computerTurn (attese e passo di cammino) 1×/1,8×/3×
 
