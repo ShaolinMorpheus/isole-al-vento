@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v158 (v0.15.8) — 8 dic 2026 · Tasto Recluta
+- `#bRec.rdy`: padding-right 46px così la scritta si sposta a sinistra del «+»
+
 ## v157 (v0.15.7) — 8 dic 2026 · Stendardi della base
 - Disegni di Muse (consegna-1) integrati in `www/assets/oggetti/`, `SKINS_ON=true`
 
