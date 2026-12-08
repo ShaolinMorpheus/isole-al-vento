@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v163 (v0.16.3) — 8 dic 2026 · Brezza e il finale
+- `GDL/gdPick/gdBubble/gdStart/gdNote` (guida Brezza con l'immagine dell'Esploratore); carta finale Stagione 1 alla chiusura del mondo 10 (+300 perle)
+
 ## v162 (v0.16.2) — 8 dic 2026 · Abilità speciali
 - `AB`/`abLeft`/`abCan`/`abUse`/`abClear`: una abilità per classe (E Scatto, G Grido, A Raffica, K Carica, B Tiro mirato, W Onda, L Muro, H Benedizione, R Stendardo), ricarica in round (`u.abR`); effetti temporanei `tb/bm/arm/sh` azzerati a inizio turno; bottone `#bAb` (`renderAb`); solo `g.camp`, solo unità del giocatore
 

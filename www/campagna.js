@@ -368,7 +368,7 @@ function startLevel(l,d,extra,soc){
   bsSee(l);skinApply();
   const sl=soc?Math.max(socLevel(l.id),1):0;
   const um=()=>{const m=upgMap(d);if(sl){const b=SOC[sl];for(const t of Object.keys(m)){m[t].hp+=b.hp;m[t].atk+=b.atk}}return m};
-  const go=()=>{ST('level_start',{level:l.id,diff:d,soc:sl});IAV.startLevel(foeScale(DF.apply(l,d),l.world),{upg:um(),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});if(sl)setTimeout(()=>IAV.toast('Soccorso attivo: le tue unità partono con '+SOC[sl].t,3600),900)};
+  const go=()=>{ST('level_start',{level:l.id,diff:d,soc:sl});IAV.startLevel(foeScale(DF.apply(l,d),l.world),{upg:um(),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});setTimeout(()=>gdStart(l),1400);if(sl)setTimeout(()=>IAV.toast('Soccorso attivo: le tue unità partono con '+SOC[sl].t,3600),900)};
   S.tu=S.tu||{};
   if(l.id==='1-1'&&!S.tu.intro&&IAV.practiceIntro){ // primo livello: prima il campo di prova guidato su tutte le truppe
     S.tu.intro=1;['G','A','E'].forEach(t=>S.tu[t]=1);save();
@@ -417,6 +417,41 @@ function showCards(cards,done){
 }
 function bossOf(l){const e=(l.e||[]).find(u=>u[3]&&u[3].boss);return e&&e[3]&&e[3].name||'Il boss'}
 IAV.preEnd=(o,cb)=>{if(!pendCards.length)return false;const c=pendCards;pendCards=[];showCards(c,cb);return true};
+
+/* ------------------------------------------------ Brezza, la guida: battute a inizio e a fine livello (v0.16.3) */
+const GD_N='Brezza';
+const GDL={
+ stations:['«Occupa le stazioni e tienile: il vento lavora per chi ha pazienza.»','«Due stazioni valgono più di una carica a testa bassa.»','«Guarda dove sono le stazioni prima di muovere: la mappa parla.»'],
+ elim:['«Qui si vince alla vecchia maniera. Non farti circondare!»','«Colpisci in gruppo: un nemico isolato è mezzo battuto.»','«Meno unità perdi, più stelle porti a casa.»'],
+ survive:['«Non devi vincere: devi durare. Fatti forte dove ti conviene.»','«Resistere è un’arte. Stringiti attorno alla base.»'],
+ reach:['«La strada è lunga, ma il tempo non è infinito. Avanti, senza fermarti!»','«Guarda la meta e pensa ai passi, non ai nemici.»'],
+ carry:['«Chi porta il messaggio non deve combattere: proteggilo!»','«Tienilo dietro le tue unità. Se cade, è finita.»'],
+ boss:['«Questo è un boss: ha più vita e colpisce duro. Usa le abilità!»','«Aspetta il momento giusto e usa Carica o Raffica quando serve.»'],
+ retry:['«Ci riproviamo: stavolta cambia strategia, non coraggio.»','«Ogni sconfitta ti insegna dove mettere le unità. Riprova!»','«Prova a usare un’abilità in più: fanno la differenza.»'],
+ win3:['«Perfetto! Nemmeno un graffio alla tua reputazione.»','«Tre stelle! La Rosa dei Venti ti ringrazia.»','«Così si fa. Il vento è dalla tua parte.»'],
+ win:['«Bella vittoria! Con più calma ora puoi prenderti anche la terza stella.»','«Ottimo lavoro. Rigiocalo per le stelle mancanti?»','«Un passo avanti verso la Rosa. Ma sei capace di fare meglio.»'],
+ lose:['«Non è finita: il vento cambia sempre.»','«Respira. Poi guarda dove hai perso più unità.»','«Capita ai migliori. Riprova con una mossa diversa.»']
+};
+const gdPick=(k,seed)=>{const a=GDL[k]||GDL.stations;let h=0;for(const c of String(seed))h=(h*31+c.charCodeAt(0))>>>0;return a[h%a.length]};
+function gdImg(){return IAV.unitImg('E')}
+function gdBubble(txt){
+  try{
+    let b=$('gdBub');if(!b){b=el('div','');b.id='gdBub';document.body.appendChild(b)}
+    b.innerHTML=`<img src="${gdImg()}" alt=""><div><b>${GD_N}</b><span>${txt}</span></div>`;
+    b.classList.remove('off');b.hidden=false;clearTimeout(b._t);
+    const hide=()=>{b.classList.add('off');setTimeout(()=>{b.hidden=true},400)};
+    b.onclick=hide;b._t=setTimeout(hide,6500);
+  }catch(e){}
+}
+function gdStart(l){
+  if(l.id==='1-1')return;
+  const f=(S.fails&&S.fails[l.id])||0,pr=S.lv[l.id]||{};
+  if(f>0)return gdBubble(gdPick('retry',l.id+f));
+  if(pr.done)return;
+  const k=l.goal&&GDL[l.goal.t]?l.goal.t:'stations';
+  gdBubble(gdPick(k,l.id));
+}
+const gdNote=(win,s,l,f)=>`<div class="ceNote ceGd"><img src="${gdImg()}" alt=""><span><b>${GD_N}:</b> ${gdPick(win?(s>=3?'win3':'win'):'lose',l.id+f+s)}</span></div>`;
 
 /* ------------------------------------------------ Arsenale: unità, potenziamenti e scorte di aiuti */
 const BOOST={
@@ -1156,6 +1191,8 @@ IAV.onFinish=(g,o)=>{
     if(wdNow){S.wd[l.world]=1;perle+=100;for(const k of Object.keys(S.boost))S.boost[k]++;note.push('Mondo completato! +100 perle e un aiuto di ogni tipo.')}
     if(first&&l.goal.t==='boss'&&BOSSQ[l.world]){const nm=bossOf(l);pendCards.push({kind:'sc2Boss',img:IAV.bossImg(nm,true),tag:'Boss sconfitto',title:nm,text:BOSSQ[l.world][1],btn:wdNow?'Avanti':'Continua'})}
     if(wdNow&&EPI[l.world]){const rk=rosaN();pendCards.push({kind:'sc2World',img:'assets/rosa/rosa_'+String(rk).padStart(2,'0')+'.webp',tag:'Mondo '+l.world+' completato · '+rk+'/10 schegge',title:WORLDS[l.world-1].name,text:EPI[l.world][0],text2:EPI[l.world][1],btn:'Continua'})}
+    if(wdNow&&l.world===10){const tot=starsTotal();perle+=300;note.push('Stagione 1 completata! +300 perle di ringraziamento.');
+      pendCards.push({kind:'sc2World',img:'assets/rosa/rosa_10.webp',tag:'Stagione 1 · Finale',title:'La Rosa dei Venti è completa',text:'Hai attraversato dieci mondi, sconfitto dieci boss e riportato il vento sulle isole.',text2:'«'+(GD_N)+': È stato un viaggio fantastico. Il vento ha ancora strade da mostrarci: la Stagione 2 ci aspetta!»',foot:'⭐ '+tot+'/'+LV.length*3+' · Nemici sconfitti: '+(S.stats.kills||0)+' · Vittorie: '+(S.stats.wins||0),btn:'Che viaggio!'})}
     S.perle+=perle;
     {const tn=titleCheck();if(tn.length)note.push('Nuovo titolo: <b>'+tn.join(', ')+'</b>. Lo trovi in Imprese › Titoli.')}
   }else{S.lv[id]=Object.assign({s:0,done:0},prev,{plays:(prev.plays||0)});}
@@ -1178,6 +1215,7 @@ IAV.onFinish=(g,o)=>{
   if(chk&&chk!=='pieni')h+=`<div class="ceNote ceCh">${chestSVG(chk,false)}<span><b>${CHT[chk].n}</b> ricevuto! Lo trovi nella mappa: si apre tra ${CHT[chk].min>=60?CHT[chk].min/60+' h':CHT[chk].min+' min'}.</span></div>`;
   else if(chk==='pieni')h+=`<div class="ceNote">Posti forzieri pieni: apri o sblocca un forziere per riceverne altri.</div>`;
   for(const n of note)h+=`<div class="ceNote">${n}</div>`;
+  h+=gdNote(win,win?ev.s:0,l,S.fails[id]||0);
   const canUp=!win&&S.stats.lossRun>=2&&Object.keys(UN).some(upCan);
   const socL=!win?socLevel(id):0;
   if(socL)h+=`<div class="ceNote">Hai perso ${S.fails[id]} volte di fila: ti offro un <b>soccorso</b>, le tue unità partono con ${SOC[socL].t} (solo nella prossima partita).</div>`;
