@@ -414,3 +414,15 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 .cmUp p{margin-bottom:2px}
 .arIn{padding:10px 10px 10px 8px;border-radius:14px;border:2px solid rgba(255,240,190,.3);background:rgba(10,52,66,.42)}
 .arIn.arLock{border-color:rgba(190,235,255,.3)}
+
+/* icone delle imprese: un colore per famiglia */
+.acRow:not(.done) .ic.t-au{background:radial-gradient(circle at 35% 28%,#fff6c8,#f4c75a 55%,#d9962b);border-color:#fff3c4;color:#4a2f06}
+.acRow:not(.done) .ic.t-bl{background:radial-gradient(circle at 35% 28%,#e3f3ff,#6fb6f2 55%,#2f78c4);border-color:#dff1ff;color:#08284a}
+.acRow:not(.done) .ic.t-rs{background:radial-gradient(circle at 35% 28%,#ffe6e0,#f08a78 55%,#c24535);border-color:#ffe9e4;color:#4a0f08}
+.acRow:not(.done) .ic.t-vi{background:radial-gradient(circle at 35% 28%,#f1e6ff,#b48cf0 55%,#7a4cc4);border-color:#f3eaff;color:#2a0f4a}
+.acRow:not(.done) .ic.t-ci{background:radial-gradient(circle at 35% 28%,#e2fbff,#6fd6e8 55%,#2b95b0);border-color:#e2fbff;color:#06344a}
+.acRow:not(.done) .ic.t-ar{background:radial-gradient(circle at 35% 28%,#fff0d8,#f5a54f 55%,#cf6a1c);border-color:#fff0dc;color:#4a2106}
+.acRow:not(.done) .ic.t-st{background:radial-gradient(circle at 35% 28%,#f0f4f7,#aebdc8 55%,#6d8294);border-color:#f2f6f9;color:#1d2d3a}
+.acRow:not(.done) .ic.t-vd{background:radial-gradient(circle at 35% 28%,#e8ffe6,#8adb7c 55%,#3f9b3a);border-color:#eaffe8;color:#0f3a10}
+.acRow .ic svg{width:27px;height:27px;stroke-width:1.9;filter:drop-shadow(0 1px 0 rgba(255,255,255,.35))}
+.acRow.done .ic{box-shadow:0 0 0 2px rgba(143,227,154,.55)}

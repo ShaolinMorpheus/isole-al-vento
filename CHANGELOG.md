@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v180 (v0.17.10) — 9 dic 2026 · Imprese più belle, boss in ombra
+- `IC`/`ICT` in `campagna.js`: 56 icone diverse (una per impresa, riempimento morbido) e classi `t-xx` in `campagna.css` per il colore del medaglione; le imprese completate tengono la propria icona (medaglione verde)
+- Boss non incontrati: `assets/pedine/boss_*_sil.png` (sagome piene generate dalle pedine, alfa rinforzata); `bsPic` le usa al posto della pedina colorata
+
 ## v179 (v0.17.9) — 9 dic 2026 · Gioco più leggero
 - Pedine su richiesta (`guNeedU`/`guNeedN`, `guPend`): carica solo i tipi presenti nel livello e i boss del livello; all'avvio solo l'esploratore
 - Creature (`crLoad`) solo se ci sono orso, lupo o goblin; `crUnder` non le carica più da solo
