@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v182 (v0.17.12) — 9 dic 2026 · Editor interfaccia
+- `www/editor-ui.js`: editor (Impostazioni → «Editor interfaccia», password) con scritta, spostamento, scala, nascondi, annulla, copia JSON; modifiche in localStorage `iav-ui` e ufficiali in `www/ui-overrides.json` (letto all'avvio)
+- Imprese: filtri dentro il riquadro di testa
+
 ## v181 (v0.17.11) — 9 dic 2026 · Filtro Completate
 - `acF` in `renderImprese`: filtri Tutte / Da fare / Completate; badge `gsN` sulla linguetta Imprese
 

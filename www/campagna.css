@@ -431,3 +431,4 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 .acFb{flex:1;min-height:42px;padding:4px 6px;border:2px solid rgba(255,255,255,.55);border-radius:14px;background:linear-gradient(#3fb3ee,#1f86c8);color:#fff;font:700 14px var(--disp);line-height:1.1}
 .acFb.on{background:linear-gradient(#ffe27a,#f4b83c);border-color:#fff3b0;color:#4a2c14;box-shadow:0 3px 0 #b57a1c}
 .gsB{position:relative}.gsN{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#e8503a;border:2px solid #fff;color:#fff;font:700 12px/16px var(--disp);font-style:normal;text-align:center}
+.cmP>.acFlt{margin:10px 0 2px}

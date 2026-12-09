@@ -760,7 +760,7 @@ function renderImprese(b){
   {const nd=ACH.filter(x=>S.ach[x.id]).length,nr=achReady(),fl=el('div','acFlt');
    for(const [k,t] of [['all','Tutte'],['todo','Da fare'+(nr?' · '+nr+' pronte':'')],['done','Completate · '+nd]]){
      const bt=el('button','acFb'+(acF===k?' on':''),t);bt.type='button';bt.onclick=()=>{acF=k;renderAll()};fl.appendChild(bt)}
-   b.appendChild(fl);
+   head.appendChild(fl);
    if(acF==='done'&&!nd)b.appendChild(el('div','cmP','<p>Nessuna impresa completata, per ora. Ritira le ricompense dalle imprese pronte e le troverai qui.</p>'));}
   for(const a of list){
     if(acF==='done'&&!S.ach[a.id])continue;if(acF==='todo'&&S.ach[a.id])continue;
