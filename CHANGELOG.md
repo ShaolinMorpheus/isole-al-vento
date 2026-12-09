@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v188 (v0.18.8) — 9 dic 2026 · Musica del menu ovunque
+- `menuBgm()` all'avvio, `openCamp` usa `menu` (non più musica del mondo); retry a ogni gesto finché l'audio non parte
+
 ## v187 (v0.18.7) — 9 dic 2026 · Musica del menu, niente recluta al primo turno
 - `assets/musica/menu.mp3` (paulyudin, caricata da Davide): `menuBgm()` la avvia in `showStart`, `bMenu`, `bTut`, `closeCamp` e al primo tocco se la schermata iniziale è aperta
 - `canRecruit`: con `g.round<2` risponde «Dal secondo round» (giocatore e computer)

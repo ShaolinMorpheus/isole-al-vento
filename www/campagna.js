@@ -228,7 +228,7 @@ function openCamp(t,fid){
   tab=t||'map';focusId=fid||null;
   if(tab==='map'&&!fid){const c=currentLevel()||[...LV].reverse().find(l=>done(l.id));focusId=c?c.id:null}
   $('ovStart').hidden=true;$('ovEnd').hidden=true;sheet.hidden=true;root.hidden=false;renderAll();
-  try{const c=currentLevel(),w=c?c.world:1;IAV.bgm&&IAV.bgm('mondo'+(w>=1&&w<=10?w:1),.4)}catch(e){}
+  try{IAV.bgm&&IAV.bgm('menu',.35)}catch(e){}
 }
 function closeCamp(){root.hidden=true;sheet.hidden=true;IAV.showStart();refreshHome();try{IAV.bgm&&IAV.bgm('menu',.35)}catch(e){}}
 $('cmBack').onclick=closeCamp;
