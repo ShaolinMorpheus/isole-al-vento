@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v185 (v0.18.5) — 9 dic 2026 · Meteo più chiaro
+- `addFx` con durata (`dur`, 3400 ms per gli eventi), testo centrato e più piccolo se lungo
+- Previsione vento: casella destinazione tratteggiata + chip con freccia sulla pedina (tolte frecce e pedine fantasma)
+- `drawUnit`: su una stazione meteo la pedina è scalata .8 e spostata di lato; resta solo l'anello di squadra
+
 ## v184 (v0.18.4) — 9 dic 2026 · Mappa: pallini a tema
 - `nodeOff()`: scostamento dei pallini dalla linea (mondo 1 valori di Davide in `NODE_OFF1`, altri mondi per regola); medaglie in CSS con variabili `--n1..--nt` per mondo e emblemi `WEM`; spunta `CKI` sui livelli completati
 - `ui-overrides.json` con `_clear` (v1): toglie le modifiche locali della mappa ormai integrate

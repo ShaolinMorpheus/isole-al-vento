@@ -915,7 +915,7 @@ function hitOf(g,a,d,ax,ay){
   return {dm:dmgOf(g,a,d)+bump,bump,push:info&&info.x!==undefined?{x:info.x,y:info.y}:null};
 }
 function counterOf(g,d,a){let c=Math.max(1,atkOf(g,d)-(d.t==='L'?0:1));if(tileAt(g,a.x,a.y)==='F')c-=1;return Math.max(1,c)}
-function addFx(g,x,y,txt,col,delay){g.fx.push({x,y,txt,col,life:1,delay:delay||0})}
+function addFx(g,x,y,txt,col,delay,dur){g.fx.push({x,y,txt,col,life:1,delay:delay||0,dur:dur||900})}
 function pathTo(g,u,x,y){ // percorso più economico dalla casella attuale a (x,y), con le stesse regole di reach()
   const bud=mvOf(g,u),best=new Map([[u.x+','+u.y,0]]),par=new Map(),q=[[u.x,u.y,0]];
   while(q.length){
@@ -998,14 +998,14 @@ function surprise(g){
   if(e.k==='tempo'){
     const cur=wNow(g).t,o=['pioggia','vento','nebbia'].filter(t=>t!==cur);const t=o[Math.floor(Math.random()*o.length)];
     g.wx[g.round-1]={t,dir:['N','E','S','O'][Math.floor(Math.random()*4)]};
-    addFx(g,cx,cy,'Tempo improvviso: '+WE[t].n+'!','#9fe3ff',.2);
+    addFx(g,cx,cy,'Tempo improvviso: '+WE[t].n+'!','#9fe3ff',.2,3400);
   }else if(e.k==='amico'){
-    const c=freeNear(g,BASE[0]);if(c){const t=['G','A','E'][Math.floor(Math.random()*3)],u=mkUnit(g,t,0,c.x,c.y);g.units.push(u);g.waveN++;addFx(g,cx,cy,'Un viandante si unisce a te!','#8fe39a',.2)}
+    const c=freeNear(g,BASE[0]);if(c){const t=['G','A','E'][Math.floor(Math.random()*3)],u=mkUnit(g,t,0,c.x,c.y);g.units.push(u);g.waveN++;addFx(g,cx,cy,'Un viandante si unisce a te!','#8fe39a',.2,3400)}
   }else if(e.k==='agguato'){
     let n=0;for(let i=0;i<2;i++){const c=freeNear(g,{x:cx+(i?1:-1),y:cy});if(!c)continue;g.units.push(mkUnit(g,'Z',1,c.x,c.y));n++}
-    if(n){g.waveN+=n;addFx(g,cx,cy,'Imboscata di goblin!','#ff9d8f',.2)}
+    if(n){g.waveN+=n;addFx(g,cx,cy,'Imboscata di goblin!','#ff9d8f',.2,3400)}
   }else{
-    if(!norec(g)){g.coins[0]+=3;addFx(g,cx,cy,'Un mercante ti regala 3 monete!','#f2d36b',.2)}
+    if(!norec(g)){g.coins[0]+=3;addFx(g,cx,cy,'Un mercante ti regala 3 monete!','#f2d36b',.2,3400)}
     else{g.units.filter(u=>u.o===0).forEach(u=>{const n=Math.min(2,mhp(u)-u.hp);if(n>0){u.hp+=n;addFx(g,u.x,u.y,'+'+n,'#8fe39a',.2)}});addFx(g,cx,cy,'Rifornimenti: +2 vita alle tue unità','#8fe39a',.2)}
   }
 }
@@ -1535,6 +1535,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:185,d:'9 dic 2026',t:'Meteo più chiaro',n:['Il messaggio degli eventi (Imboscata di goblin, Tempo improvviso, viandante, mercante) resta a schermo per più secondi','Previsione del vento semplificata: niente più frecce e pedine trasparenti, ora una casella tratteggiata colorata e una piccola freccia sulla pedina','Pedina sopra una stazione meteo: si sposta di lato e rimpicciolisce, così la stazione resta visibile, con un anello del colore del giocatore']},
 {v:184,d:'9 dic 2026',t:'Mappa: pallini a tema',n:['Mappa della campagna: i pallini dei livelli sono spostati sotto e di lato rispetto alla linea tratteggiata in tutti i mondi, così stelle e nome non stanno più sopra i puntini (mondo 1 con i tuoi valori)','Pallini nuovi: medaglia con bordo metallico, un colore e un emblema per ogni mondo (onde, nuvola, fuoco, fulmine, foglia, ghiaccio, tuono, isole spezzate, cratere, spirale), spunta verde sui livelli completati, boss con anello rosso e corona','Le tue modifiche dell\u2019editor sulla mappa sono ora nel gioco: quelle salvate sul telefono/PC per la mappa vengono tolte una volta sola']},
 {v:183,d:'9 dic 2026',t:'Nuova schermata di caricamento',n:['Caricamento a tutto schermo con il mare e il vulcano, titolo dorato, barra lucida e un consiglio di gioco che cambia ogni pochi secondi','Il vento dipinto in controluce e un leggero movimento dello sfondo (si ferma se il telefono ha il movimento ridotto)']},
 {v:182,d:'9 dic 2026',t:'Editor interfaccia',n:['Nuovo: Editor interfaccia (Impostazioni, password): tocchi un elemento e ne cambi la scritta, lo sposti col dito, lo ingrandisci o lo nascondi; «Copia modifiche» per mandarle a Claude','Imprese: i filtri Tutte / Da fare / Completate sono ora dentro il riquadro delle Imprese']},
@@ -3713,8 +3714,10 @@ function drawUnit(u,hidden,sc,al){
   const ast=mine?actState(u):null,tired=ast==='done';
   const bob=(sel===u&&!REDUCE&&g.turn===0&&g.over===null&&started)?Math.abs(Math.sin(tick*4.5))*cs*.05:0;
   const gy=y+r*.62,ty=y-r*.12-bob;
-  const scaled=sc!==undefined&&sc!==1;
-  if(scaled){ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.translate(-x,-y)}
+  // su una stazione meteo la pedina si mette di lato e un po' piu' piccola, cosi' la stazione resta ben visibile
+  const onSt=!GHOST&&!(u.path&&u.path.length)&&STATIONS.some(q=>q.x===u.x&&q.y===u.y);
+  const scaled=(sc!==undefined&&sc!==1)||onSt;
+  if(scaled){const s2=(sc===undefined?1:sc)*(onSt?.8:1);ctx.save();ctx.translate(x+(onSt?cs*.24:0),y+(onSt?cs*.05:0));ctx.scale(s2,s2);ctx.translate(-x,-y)}
   ctx.globalAlpha=(tired?.55:1)*(al===undefined?1:al);
   if(ast&&ast!=='done'&&!(sel===u))actMarks(u,x,gy,ast,false);
   if(lay.v34===true){const im34=v34Pawn(u);if(im34){
@@ -4303,6 +4306,12 @@ function drawFrame(ts){
       drawUnit(gh.u,!vis(gh.u),1-k*.85,1-k);
     }
   }
+  // stazione meteo occupata: la pedina la copre, quindi sopra la pedina compare una stazione piccola e un anello del colore di chi la tiene
+  if(!V34A)for(const st of STATIONS){
+    const hu=unitAt(g,st.x,st.y);if(!hu||!vis(hu))continue;
+    const cs2=lay.cs,X=cx(st.x)+cs2*.5,top=cy(st.y),wt=wNow(g).t,sp=wt==='vento'?16:wt==='sereno'?3.2:5.5,col=hu.o===0?'242,184,75':'154,134,238';
+    ctx.save();ctx.strokeStyle=`rgba(${col},.95)`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(X,top+lay.fh*.82,cs2*.42,cs2*.15,0,0,7);ctx.stroke();ctx.restore();
+  }
   crOver();
   if(nebbia&&window.FOGFX&&true)window.FOGFX(ctx,lay,seen,tick,W,H);
   // pericolo eruzione: sopra alberi, montagne e unità, così il segno si vede sempre
@@ -4396,41 +4405,23 @@ function drawFrame(ts){
     ctx.lineWidth=4;ctx.strokeStyle=`rgba(242,184,75,${pulse.toFixed(3)})`;
     for(const t of tut.S[tut.i].tiles()){rr(...faceR(t.x,t.y,1),8);ctx.stroke()}
   }
-  // anteprima del vento: ogni pedina che sara' spinta mostra una freccia larga con scie in movimento, la casella d'arrivo colorata e la pedina "fantasma" li' sopra
+  // anteprima del vento (semplice): casella d'arrivo appena colorata e un gettone con la direzione sulla pedina che verra' spinta
   if(started&&g.over===null&&w.t==='vento'){
     const [dx,dy]=DIRS[w.dir],plan=windPlan(g).filter(p=>vis(p[0]));
     if(plan.length){
-      const pulse=REDUCE?.7:.7+.3*Math.sin(tick*4),fy=cs*.16;
+      const pulse=REDUCE?.7:.7+.3*Math.sin(tick*3.5);
       for(const [u,nx,ny] of plan){
         const mine=u.o===0,rgb=mine?'242,184,75':'154,134,238',dk=mine?'92,58,8':'38,26,92';
-        // casella di partenza (tratteggiata) e di arrivo (colorata)
         ctx.save();
-        ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.strokeStyle=`rgba(${rgb},.75)`;rr(...faceR(u.x,u.y,2),8);ctx.stroke();
-        ctx.setLineDash([]);ctx.fillStyle=`rgba(${rgb},${(.2+.12*pulse).toFixed(3)})`;rr(...faceR(nx,ny,2),8);ctx.fill();
-        ctx.lineWidth=3.2;ctx.strokeStyle=`rgba(${rgb},${pulse.toFixed(3)})`;rr(...faceR(nx,ny,2),8);ctx.stroke();
+        ctx.fillStyle=`rgba(${rgb},${(.16+.1*pulse).toFixed(3)})`;rr(...faceR(nx,ny,2),8);ctx.fill();
+        ctx.lineWidth=2.4;ctx.setLineDash([6,5]);ctx.strokeStyle=`rgba(${rgb},${(.55+.35*pulse).toFixed(3)})`;rr(...faceR(nx,ny,2),8);ctx.stroke();
         ctx.restore();
-        // freccia larga dal punto di partenza a quello di arrivo
-        const x0=gcx(u.vx),y0=gcy(u.vy)+fy,x1=gcx(nx),y1=gcy(ny)+fy,L=Math.hypot(x1-x0,y1-y0)||1,ux=(x1-x0)/L,uy=(y1-y0)/L;
-        const sx=x0+ux*cs*.24,sy=y0+uy*cs*.24,ex=x1-ux*cs*.36,ey=y1-uy*cs*.36,hw=cs*.25;
-        ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
-        ctx.strokeStyle=`rgba(${dk},.55)`;ctx.lineWidth=cs*.27;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();
-        ctx.strokeStyle=`rgba(${rgb},.95)`;ctx.lineWidth=cs*.16;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();
-        const head=()=>{ctx.beginPath();ctx.moveTo(x1-ux*cs*.1,y1-uy*cs*.1);ctx.lineTo(ex-uy*hw,ey+ux*hw);ctx.lineTo(ex+uy*hw,ey-ux*hw);ctx.closePath()};
-        head();ctx.fillStyle=`rgba(${rgb},1)`;ctx.strokeStyle=`rgba(${dk},.8)`;ctx.lineWidth=2.2;ctx.fill();ctx.stroke();
-        // scie di vento che scorrono lungo la freccia
-        if(!REDUCE){
-          ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2.4;
-          for(let k=0;k<3;k++){
-            const t=(tick*.9+k/3)%1,px=sx+(ex-sx)*t,py=sy+(ey-sy)*t,a=cs*.09;
-            ctx.globalAlpha=Math.sin(t*Math.PI);
-            ctx.beginPath();ctx.moveTo(px-ux*a-uy*a,py-uy*a+ux*a);ctx.lineTo(px+ux*a,py+uy*a);ctx.lineTo(px-ux*a+uy*a,py-uy*a-ux*a);ctx.stroke();
-          }
-          ctx.globalAlpha=1;
-        }
+        // gettone sulla pedina: freccia nella direzione in cui verra' spinta
+        const bx=gcx(u.vx)+cs*.34,by=gcy(u.vy)-cs*.3,r=cs*.17,ang=Math.atan2(ny-u.y,nx-u.x);
+        ctx.save();ctx.translate(bx,by);
+        ctx.fillStyle=`rgb(${rgb})`;ctx.strokeStyle=`rgb(${dk})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.stroke();
+        ctx.rotate(ang);ctx.fillStyle=`rgb(${dk})`;ctx.beginPath();ctx.moveTo(r*.62,0);ctx.lineTo(-r*.1,-r*.5);ctx.lineTo(-r*.1,-r*.18);ctx.lineTo(-r*.55,-r*.18);ctx.lineTo(-r*.55,r*.18);ctx.lineTo(-r*.1,r*.18);ctx.lineTo(-r*.1,r*.5);ctx.closePath();ctx.fill();
         ctx.restore();
-        // pedina fantasma nella casella d'arrivo
-        const ovx=u.vx,ovy=u.vy;u.vx=nx;u.vy=ny;GHOST=true;
-        try{drawUnit(u,false,1,.6)}finally{GHOST=false;u.vx=ovx;u.vy=ovy}
       }
     }
   }
@@ -4542,11 +4533,11 @@ function drawFrame(ts){
   // numeri fluttuanti
   for(const f of g.fx){
     if(f.delay>0){f.delay-=dt/1000;continue}
-    f.life-=dt/900;
-    const X=gcx(f.x),Y=cy(f.y)+cs*.1-(1-f.life)*cs*.6;
+    f.life-=dt/(f.dur||900);
+    const long=(f.dur||900)>1500,X=long?Math.max(cs*3,Math.min(lay.cw-cs*3,gcx(f.x))):gcx(f.x),Y=cy(f.y)+cs*.1-(1-f.life)*cs*(long?.35:.6);
     const pop=REDUCE?1:1+Math.max(0,(f.life-.8)/.2)*.7;
     ctx.save();ctx.translate(X,Y);ctx.scale(pop,pop);
-    ctx.globalAlpha=Math.max(0,Math.min(1,f.life*1.4));ctx.font=`700 ${Math.round(cs*.64)}px Fredoka, sans-serif`;ctx.textAlign='center';ctx.lineJoin='round';
+    ctx.globalAlpha=Math.max(0,Math.min(1,f.life*1.4));ctx.font=`700 ${Math.round(cs*(long?.46:.64))}px Fredoka, sans-serif`;ctx.textAlign='center';ctx.lineJoin='round';
     ctx.lineWidth=5.5;ctx.strokeStyle='#10222f';ctx.strokeText(f.txt,0,0);ctx.fillStyle=f.col;ctx.fillText(f.txt,0,0);ctx.restore();ctx.globalAlpha=1;
   }
   g.fx=g.fx.filter(f=>f.life>0);
