@@ -687,7 +687,7 @@ function abClear(u){u.tb=0;u.bm=0;u.arm=0;u.sh=0}
 const WE={
   sereno:{n:'Sereno',d:'Nessun effetto.'},
   vento:{n:'Vento',d:'A fine round spinge le unità di una casella. I boschi riparano. Gli arcieri tirano 1 casella più lontano con il vento a favore e 1 meno con il vento contro.'},
-  pioggia:{n:'Pioggia',d:'Passi −1 (mai sotto 2) e danno da lontano −1.'},
+  pioggia:{n:'Pioggia',d:'Passi −1 e danno da lontano −1.'},
   nebbia:{n:'Nebbia',d:'Vedi solo a 2 caselle. Gli arcieri colpiscono solo da vicino.'},
   gelo:{n:'Gelo',d:'Laghi percorribili. Se il gelo finisce, torni a riva.'}
 };
@@ -854,7 +854,7 @@ const tileAt=(g,x,y)=>g.map[y][x];
 const unitAt=(g,x,y)=>g.units.find(u=>u.x===x&&u.y===y);
 const wNow=g=>g.wx[g.round-1];
 const wNext=g=>g.wx[g.round];
-function mvOf(g,u){if(u.still||u.capt||u.aim)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv+(u.bm||0);if(g.road&&g.road[u.x+','+u.y]&&!u.moved)v+=1;if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(Math.min(v,2),v-1);if(u.how)v+=1;return v}
+function mvOf(g,u){if(u.still||u.capt||u.aim)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv+(u.bm||0);if(g.road&&g.road[u.x+','+u.y]&&!u.moved)v+=1;if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);if(u.how)v+=1;return v}
 function rgOf(g,u){let v=UT[u.t].rg;if(wNow(g).t==='nebbia')v=Math.min(v,1);return v}
 /* Vento e frecce: l'Arciere tira 1 casella piu' lontano se il vento soffia verso il bersaglio (a favore) e 1 meno lontano se soffia contro di lui.
    Di traverso non cambia nulla. Nei boschi l'arciere e' riparato. Conta l'asse piu' lungo del tiro, come per la spinta dello Sciamano. */
@@ -1558,6 +1558,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:192,d:'9 dic 2026',t:'Pioggia come prima',n:['Con la pioggia tutte le unità perdono 1 passo (mai meno di 1), guerriero e arciere compresi']},
 {v:191,d:'9 dic 2026',t:'Testi pioggia',n:['I testi del meteo spiegano la nuova regola della pioggia']},
 {v:190,d:'9 dic 2026',t:'Pioggia meno pesante',n:['Con la pioggia le unità da 2 passi (guerriero, arciere, lanciere…) restano a 2 passi; perdono 1 passo solo quelle più veloci']},
 {v:189,d:'9 dic 2026',t:'Musica ferma in background',n:['Se riduci il gioco a icona la musica si ferma e riparte quando torni','Se resta in background più di 10 minuti, al ritorno il gioco si ricarica (la partita in corso è già salvata)']},
@@ -2627,7 +2628,7 @@ function infoOpen(){
   <h3>Simboli sulla mappa</h3>${ring}`;
   $('ovInfo').hidden=false;
 }
-const WXL={sereno:'Nessun effetto.',vento:'A fine round spinge ogni unità di una casella nella direzione della freccia. I boschi riparano.',pioggia:'Ogni unità fa 1 passo in meno (ma chi ne ha 2 resta a 2). Chi colpisce da lontano (arcieri, sciamani, balestrieri) fa 1 danno in meno.',nebbia:'Vedi solo le caselle a 2 passi dalle tue unità. Gli arcieri colpiscono solo da vicino.',gelo:'I laghi si possono attraversare. Se il gelo finisce mentre sei sul lago, torni a riva.'};
+const WXL={sereno:'Nessun effetto.',vento:'A fine round spinge ogni unità di una casella nella direzione della freccia. I boschi riparano.',pioggia:'Ogni unità fa 1 passo in meno (mai meno di 1). Chi colpisce da lontano (arcieri, sciamani, balestrieri) fa 1 danno in meno.',nebbia:'Vedi solo le caselle a 2 passi dalle tue unità. Gli arcieri colpiscono solo da vicino.',gelo:'I laghi si possono attraversare. Se il gelo finisce mentre sei sul lago, torni a riva.'};
 $('bInfoClose').onclick=()=>{$('ovInfo').hidden=true};
 $('wbox').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bWi'))infoOpen()});
 

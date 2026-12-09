@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v192 (v0.19.2) — 9 dic 2026 · Pioggia come prima
+- `mvOf` torna a `max(1,v-1)` con pioggia; testi allineati
+
 ## v191 (v0.19.1) — 9 dic 2026 · Testi pioggia
 - `WEATHER`/`WXL`: testi allineati a `mvOf`
 
