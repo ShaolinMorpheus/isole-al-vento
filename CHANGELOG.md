@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v195 (v0.19.5) — 10 dic 2026 · Suono sul tasto Campagna
+- `quiet()` (6 s di silenzio dopo i tasti della schermata iniziale, pensato per «Gioca») non scatta più per `#bCamp`
+
 ## v194 (v0.19.4) — 10 dic 2026 · Nuova musica del menu
 - `assets/musica/menu.mp3` sostituita con «Eroi del Medioevo» (caricata da Davide)
 
