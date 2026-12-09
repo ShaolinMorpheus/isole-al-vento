@@ -161,7 +161,14 @@ function addBtn(){
 }
 addBtn();
 /* modifiche ufficiali (messe nel gioco da Claude), poi le tue */
-fetch('ui-overrides.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>{base=j||{};applyAll()}).catch(()=>{});
+fetch('ui-overrides.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>{
+  base=j||{};
+  /* _clear: {v:N, prefixes:[...]} toglie dalle modifiche locali quelle ormai messe nel gioco (una volta sola per versione N) */
+  const c=base._clear;delete base._clear;
+  if(c&&c.prefixes){let done=0;try{done=+localStorage.getItem('iav-ui-clr')||0}catch(x){}
+    if(done<c.v){for(const k of Object.keys(mine))if(c.prefixes.some(p=>k.indexOf(p)===0))delete mine[k];save();try{localStorage.setItem('iav-ui-clr',String(c.v))}catch(x){}
+      document.querySelectorAll('[style*="translate"],[style*="scale"]').forEach(el=>{if(!isEditorUI(el)){el.style.translate='';el.style.scale=''}})}}
+  applyAll()}).catch(()=>{});
 applyAll();
 window.IAVEditor={open:openEditor,all,apply:applyAll};
 })();

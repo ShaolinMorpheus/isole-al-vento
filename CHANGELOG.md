@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v184 (v0.18.4) — 9 dic 2026 · Mappa: pallini a tema
+- `nodeOff()`: scostamento dei pallini dalla linea (mondo 1 valori di Davide in `NODE_OFF1`, altri mondi per regola); medaglie in CSS con variabili `--n1..--nt` per mondo e emblemi `WEM`; spunta `CKI` sui livelli completati
+- `ui-overrides.json` con `_clear` (v1): toglie le modifiche locali della mappa ormai integrate
+
 ## v183 (v0.18.3) — 9 dic 2026 · Nuova schermata di caricamento
 - `#boot` a tutto schermo: `assets/schermate/sfondo_menu.webp` con zoom lento, `logo_titolo.png`, linee di vento, barra con riflesso, consigli a rotazione (`tips`)
 

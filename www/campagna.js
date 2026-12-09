@@ -295,6 +295,30 @@ function ambient(id,H){
   if(vul)for(let i=0;i<6;i++)h+=`<i class="cmEm" style="left:${Math.round(r(i+120)*94)}%;animation-delay:-${(r(i+130)*8).toFixed(1)}s;animation-duration:${(6+r(i+140)*5).toFixed(1)}s"></i>`;
   a.innerHTML=h;return a;
 }
+
+/* Pallini dei livelli: scostamento dal punto della linea tratteggiata, cosi' stelle e nome non stanno sopra i puntini.
+   Mondo 1: valori scelti a mano da Davide con l'editor; altri mondi: stessa logica (in basso e di lato, lontano dalla direzione in cui prosegue la linea). */
+const NODE_OFF1=[[-18,5],[10,28],[0,29],[5,20],[-5,20],[-2,32],[-15,30],[2,46]];
+function nodeOff(w,i,pts,boss){
+  if(w===1&&NODE_OFF1[i])return NODE_OFF1[i];
+  if(boss||i===pts.length-1)return [2,46];
+  const dir=Math.sign(pts[i+1].x-pts[i].x)||1;
+  return [-dir*(i===0?16:9),i===0?6:26];
+}
+const CKI='<i class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></i>';
+const em=p=>`<svg class="em" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
+const WEM={
+  1:em('<path d="M2 15c3-4 5-4 8 0s5 4 8 0l4-1v8H2z" stroke="none"/><path d="M12 3v9M12 3l5 7h-5" />'),
+  2:em('<path d="M7 18a4 4 0 0 1 .3-8 5 5 0 0 1 9.4 1.2A3.4 3.4 0 0 1 17 18z"/>'),
+  3:em('<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .2 1.2.8 2 1.6 2.3C10 8 11 5 12 3z"/>'),
+  4:em('<path d="M13 2L5 13.5h6L10 22l8-11.5h-6z"/>'),
+  5:em('<path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z"/>'),
+  6:em('<path d="M12 2.5v19M4 7l16 10M4 17L20 7" fill="none" stroke-width="2"/>'),
+  7:em('<path d="M7 14a4 4 0 0 1 .3-8 5 5 0 0 1 9.4 1.2A3.4 3.4 0 0 1 17 14z"/><path d="M12.8 12l-3 5h3.4l-1.8 5 4.6-6.4h-3.4l1.4-3.6z" stroke="none"/>'),
+  8:em('<path d="M3 11l7-2 2 6-6 4zM13 7l8 1-1 7-6-1z"/>'),
+  9:em('<path d="M3 21l6-12h6l6 12z"/>'),
+  10:em('<path d="M12 12c0-2 3-2 3 0s-3 4-5 2-1-6 3-7 8 1 8 6" fill="none" stroke-width="2.2"/>')
+};
 function renderMap(b){
   const tailF=document.createDocumentFragment();
   tailF.appendChild(chestStrip());
@@ -327,8 +351,9 @@ function renderMap(b){
     ws.forEach((l,i)=>{
       const un=open&&unlocked(l),dn=done(l.id),cur=un&&!dn,boss=l.goal.t==='boss';
       const n=el('button','cmNode'+(dn?' done':'')+(un?'':' lock')+(cur?' cur':'')+(boss?' boss':''));n.type='button';n.dataset.id=l.id;
-      n.style.left=pts[i].x+'%';n.style.top=pts[i].y+'px';
-      n.innerHTML=(boss?crown:'')+`<div class="md">${un?l.n:lockI}</div>`+(un?`<div class="st">${[1,2,3].map(k=>star(k<=starsOf(l.id))).join('')}</div>`:'')+(un||boss?`<div class="nm">${l.name}</div>`:'');
+      const of=nodeOff(W.id,i,pts,boss);
+      n.style.left='calc('+pts[i].x+'% + '+of[0]+'px)';n.style.top=(pts[i].y+of[1])+'px';
+      n.innerHTML=(boss?crown:'')+`<div class="md">${un?(WEM[W.id]||'')+'<span class="nn">'+l.n+'</span>'+(dn?CKI:''):lockI}</div>`+(un?`<div class="st">${[1,2,3].map(k=>star(k<=starsOf(l.id))).join('')}</div>`:'')+(un||boss?`<div class="nm">${l.name}</div>`:'');
       n.onclick=()=>{if(!open){note(gateText(W),2200);return}if(!un){note('Completa prima il livello '+(i?ws[i-1].id:'precedente'),1800);return}openSheet(l)};
       path.appendChild(n);
     });

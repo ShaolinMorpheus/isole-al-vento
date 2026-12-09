@@ -324,12 +324,7 @@ body.gpui #ovStart .dt .wl>*{background:rgba(255,255,255,.14)!important;border-r
 .cmJ{height:42px;box-sizing:border-box;padding:0 2px}
 .cmJump{box-sizing:border-box;padding:0 2px}
 .cmTab[aria-selected=true],.cmJ.on{border-image:url(assets/interfaccia/ui_bottone_oro_normale.webp) 36 fill/12px stretch!important}
-.cmNode .md{background:url(assets/campagna/medaglia_oro.webp) center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;color:#4a2f06;filter:drop-shadow(0 4px 4px rgba(10,40,50,.45))}
-.cmNode.done .md{background-image:url(assets/campagna/medaglia_verde.webp)!important;color:#073a2c}
-.cmNode.lock .md{background-image:url(assets/campagna/medaglia_grigia.webp)!important;color:#3d525a}
-.cmNode.boss .md{background-image:url(assets/campagna/medaglia_boss.webp)!important;color:#fff}
-.cmNode.boss.done .md{background-image:url(assets/campagna/medaglia_boss_vinto.webp)!important;color:#4a2f06}
-.cmNode.boss.lock .md{background-image:url(assets/campagna/medaglia_grigia.webp)!important}
+.cmNode .md{color:#4a2f06;filter:drop-shadow(0 4px 4px rgba(10,40,50,.45))}
 @keyframes cmPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 4px 4px rgba(10,40,50,.45))}50%{transform:scale(1.08);filter:drop-shadow(0 0 10px rgba(255,236,150,.95))}}
 
 /* pannello Round: il testo non esce piu' dal bordo */
@@ -1540,6 +1535,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:184,d:'9 dic 2026',t:'Mappa: pallini a tema',n:['Mappa della campagna: i pallini dei livelli sono spostati sotto e di lato rispetto alla linea tratteggiata in tutti i mondi, così stelle e nome non stanno più sopra i puntini (mondo 1 con i tuoi valori)','Pallini nuovi: medaglia con bordo metallico, un colore e un emblema per ogni mondo (onde, nuvola, fuoco, fulmine, foglia, ghiaccio, tuono, isole spezzate, cratere, spirale), spunta verde sui livelli completati, boss con anello rosso e corona','Le tue modifiche dell\u2019editor sulla mappa sono ora nel gioco: quelle salvate sul telefono/PC per la mappa vengono tolte una volta sola']},
 {v:183,d:'9 dic 2026',t:'Nuova schermata di caricamento',n:['Caricamento a tutto schermo con il mare e il vulcano, titolo dorato, barra lucida e un consiglio di gioco che cambia ogni pochi secondi','Il vento dipinto in controluce e un leggero movimento dello sfondo (si ferma se il telefono ha il movimento ridotto)']},
 {v:182,d:'9 dic 2026',t:'Editor interfaccia',n:['Nuovo: Editor interfaccia (Impostazioni, password): tocchi un elemento e ne cambi la scritta, lo sposti col dito, lo ingrandisci o lo nascondi; «Copia modifiche» per mandarle a Claude','Imprese: i filtri Tutte / Da fare / Completate sono ora dentro il riquadro delle Imprese']},
 {v:181,d:'9 dic 2026',t:'Filtro Completate',n:['Imprese: filtri Tutte / Da fare / Completate (con il numero) per ritrovare subito quelle già ritirate','Pallino rosso col numero di imprese pronte da ritirare anche sulla linguetta «Imprese» (oltre a quello sul pulsante in basso)']},
