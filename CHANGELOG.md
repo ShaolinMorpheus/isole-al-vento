@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v190 (v0.19.0) — 9 dic 2026 · Pioggia meno pesante
+- `mvOf`: con pioggia `v=max(min(v,2),v-1)` (prima `max(1,v-1)`)
+
 ## v189 (v0.18.9) — 9 dic 2026 · Musica ferma in background
 - `window.Audio` avvolto per tenere traccia degli elementi audio: `bgOff`/`bgOn` su `visibilitychange`/`pagehide`; dopo 10 minuti via, `location.reload()`
 
