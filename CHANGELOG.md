@@ -4,6 +4,12 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v177 (v0.17.7) — 9 dic 2026 · Difficoltà all'inizio, menu riordinato
+- `diffDialog()` in `campagna.js`: scelta difficoltà al primo avvio (dopo la storia, prima del campo di prova) e cambio dal menu/scheda livello; con `ADS.on()` il primo cambio chiede `ADS.rewarded`, poi libero per `DIFF_FREE_MIN` (60) minuti (`S.adDiff`); con pubblicità spente cambia subito
+- Home campagna: riquadro unico `cmHub` (Riprendi, Stagione 1, Rosa dei Venti, Difficoltà) sotto i Forzieri
+- Campo di prova: `PRMAP` con stazione in basso e alberi lontani dalle pedine
+- Testi: «punti vita ciascuna» (Cura, Benedizione)
+
 ## v176 (v0.17.6) — 9 dic 2026 · Vento ben visibile
 - Anteprima del vento in `drawFrame`: casella di partenza tratteggiata, casella di arrivo colorata, freccia larga con scie animate, pedina fantasma (`drawUnit` con flag `GHOST`, senza segni d'azione); oro = tue, viola = nemiche
 

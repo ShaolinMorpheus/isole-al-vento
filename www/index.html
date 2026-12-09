@@ -644,7 +644,7 @@ const AB={
   B:{n:'Tiro mirato',cd:4,arm:1,d:'Il prossimo colpo fa +3 danni'},
   W:{n:'Onda',cd:5,arm:1,d:'Il prossimo colpo fa +1 e stordisce il nemico: salta il suo turno'},
   L:{n:'Muro di scudi',cd:4,inst:1,d:'Fino al tuo prossimo turno subisce 2 danni in meno'},
-  H:{n:'Benedizione',cd:3,inst:1,d:'Cura di 3 vita gli amici entro 2 caselle'},
+  H:{n:'Benedizione',cd:3,inst:1,d:'Cura di 3 punti vita gli amici entro 2 caselle'},
   R:{n:'Stendardo',cd:4,inst:1,d:'Gli amici entro 2 caselle che non si sono mossi: +2 passi'}
 };
 function abLeft(g,u){const a=AB[u.t];if(!a||u.o!==0||u.boss)return 99;if(u.abR===undefined)return 0;return Math.max(0,a.cd-(g.round-u.abR))}
@@ -1524,6 +1524,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:177,d:'9 dic 2026',t:'Difficoltà all\'inizio, menu riordinato',n:['Difficoltà della campagna: si sceglie all\'inizio (dopo la storia, prima del tutorial) e si cambia dal menu Campagna o dalla scheda del livello; con la pubblicità attiva il primo cambio chiede un video, poi per un\'ora si cambia libero','Menu Campagna: un solo riquadro con Riprendi, stagione, Rosa dei Venti e difficoltà (prima erano quattro riquadri separati)','Tutorial: seconda stazione meteo in basso lontana dal vulcano, pedine senza alberi vicini','Cura: «punti vita ciascuna»']},
 {v:176,d:'9 dic 2026',t:'Vento ben visibile',n:['Anteprima del vento molto più chiara: freccia larga con scie che scorrono dalla casella di partenza (tratteggiata) a quella di arrivo (colorata), con la pedina fantasma già nel posto dove finirà; oro le tue, viola quelle nemiche']},
 {v:175,d:'9 dic 2026',t:'Vento sugli arcieri, frecce in Facile',n:['Arcieri: con il vento contro la gittata cala di 1, con il vento a favore (verso il nemico) cresce di 1; si vede nella scheda e nell\'anteprima del contrattacco','Facile: frecce rosse tratteggiate mostrano dove va il nemico e cerchi rossi chi colpisce (previsione, in Facile il nemico a volte salta il turno); in Media e Alta non si vedono']},
 {v:174,d:'9 dic 2026',t:'Alta più dura, 1-5 vincibile',n:['Alta: i nemici crescono con i mondi (più vita e attacco) e dal mondo 3 il nemico parte con una guarnigione in più e chiama rinforzi; ritoccati livello per livello quelli che si vincevano sempre','1-5 in Alta ora si può vincere (niente rinforzi nei livelli con bestie selvatiche)','Alleggeriti in Alta 6-4, 9-6 e 10-9']},
@@ -2597,7 +2598,8 @@ function introPages(){
   ];
 }
 /* --- campo di prova: tutorial guidato su una mappa piccola, senza vincere ne' perdere nulla --- */
-const PRMAP=['MF.2.FM','.......','.S.F.S.','L..F.V.','L.....F','..F.F..','.......','..F1F..','.......'];
+// campo di prova: la seconda stazione sta in basso in uno spazio libero (lontana dal vulcano) e lpedine hanno gli alberi ad almeno 3 caselle
+const PRMAP=['MF.2.FM','.......','.S.F...','L..F.V.','L.....F','F......','.......','...1.S.','.......'];
 const pu=t=>g.units.find(u=>u.o===0&&u.t===t),pe=()=>g.units.find(u=>u.o===1),
   mine=()=>g.units.filter(u=>u.o===0).map(u=>({x:u.x,y:u.y})),
   hit=()=>!g.units.some(u=>u.o===1)||g.units.some(u=>u.o===1&&u.hp<mhp(u)),
@@ -2622,7 +2624,7 @@ function introSteps(full){
     cap(0,'Questo è un nemico: ha i colori blu. Il computer ha unità come le tue e le muove quando finisci il turno.',{tiles:()=>g.units.filter(u=>u.o===1).map(u=>({x:u.x,y:u.y}))}),
     cap(0,'Le due caselle cerchiate sono le stazioni meteo. Per conquistarle devi PORTARCI SOPRA una tua pedina e restarci: non basta difenderle. Servono due pedine, una per stazione, per alcuni round di fila. Ognuna ti dà anche +1 moneta a ogni round.',{tiles:()=>[...STATIONS]}),
     cap(0,'GUERRIERO: è la prima linea. 10 vita, attacco 4, 2 passi, colpisce solo da vicino e contrattacca chi lo attacca. Tocca il Guerriero per sceglierlo.',{inter:1,tiles:()=>[pu('G')].filter(Boolean),done:()=>!!sel&&sel.t==='G'}),
-    cap(0,'Le caselle chiare sono dove può andare: tocca una per muoverlo. Un albero del bosco (cerchiato) costa 2 passi invece di 1.',{inter:1,tiles:()=>[{x:2,y:5},{x:4,y:5}],done:()=>{const u=pu('G');return !u||u.px!==undefined}}),
+    cap(0,'Le caselle chiare sono dove può andare: tocca una per muoverlo. Un albero del bosco (cerchiato) costa 2 passi invece di 1.',{inter:1,tiles:()=>[{x:0,y:5},{x:3,y:3}],done:()=>{const u=pu('G');return !u||u.px!==undefined}}),
     cap(0,'ARCIERE: colpisce da 2 caselle di distanza (vita 6, attacco 4). Tocca l’Arciere.',{inter:1,tiles:()=>[pu('A')].filter(Boolean),done:()=>!!sel&&sel.t==='A'}),
     cap(0,'Il nemico col riquadro giallo-arancio che pulsa è a tiro: toccalo per attaccare. Da 2 caselle non può contrattaccare! Sotto di lui: numero rosso = danno che fai, arancio = contrattacco che subiresti.',{inter:1,tiles:()=>g.units.filter(u=>u.o===1).map(u=>({x:u.x,y:u.y})),done:hit}),
     cap(0,'ESPLORATORE: velocissimo (4 passi) ma fragile (vita 6, attacco 3). Ottimo per arrivare per primo alle stazioni. Tocca l’Esploratore e muovilo dove vuoi.',{inter:1,tiles:()=>[pu('E')].filter(Boolean),done:()=>{const u=pu('E');return !u||u.px!==undefined}}),

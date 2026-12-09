@@ -13,7 +13,7 @@ const KEY='isole-camp';
 
 /* ------------------------------------------------ progressi (salvati sul telefono) */
 const STAT0={lossRun:0,wins:0,plays:0,kills:0,lost:0,perfect:0,boss:0,erupt:0,fast:0,aids:0,daily:0,upg:0,wx:{}};
-function defState(){return {v:1,skin:'oro',skins:{},fails:{},lv:{},perle:0,boost:{sereno:2,cura:2,rinforzo:1},up:{},ach:{},diff:1,stats:Object.assign({},STAT0,{wx:{}}),daily:{last:'',streak:0,done:'',gift:'',graceWk:''},dm:null,notif:null,free:{best:0,day:'',n:0,wins:0,plays:0},week:null,tower:{best:0,run:null},wd:{},ads:0,tu:{}}}
+function defState(){return {v:1,skin:'oro',skins:{},fails:{},lv:{},perle:0,boost:{sereno:2,cura:2,rinforzo:1},up:{},ach:{},diff:1,diffSet:0,adDiff:0,stats:Object.assign({},STAT0,{wx:{}}),daily:{last:'',streak:0,done:'',gift:'',graceWk:''},dm:null,notif:null,free:{best:0,day:'',n:0,wins:0,plays:0},week:null,tower:{best:0,run:null},wd:{},ads:0,tu:{}}}
 function load(){
   let o=null;try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
   const d=defState();if(!o||typeof o!=='object')return d;
@@ -241,16 +241,16 @@ function ambient(id,H){
 function renderMap(b){
   const tailF=document.createDocumentFragment();
   tailF.appendChild(chestStrip());
-  const sv=IAV.saveInfo();
-  if(sv&&byId[sv.id]){
-    const c=el('div','cmP cmCont');c.innerHTML=`<div style="flex:1;min-width:0"><h3>Partita in corso</h3><p>${byId[sv.id].id} · ${byId[sv.id].name} · round ${sv.round}</p></div>`;
-    const bt=el('button','cmBtn','Riprendi');bt.type='button';bt.onclick=()=>{root.hidden=true;IAV.resume()};c.appendChild(bt);tailF.appendChild(c);
-  }
-  const dn=doneCount(),all=dn===LV.length;
-  const se=el('div','cmP cmSeason');se.innerHTML=`<h3>${S1_NAME}${all?' · completata!':''}</h3><p>${WORLDS.length} mondi · ${LV.length} livelli · ${dn} completati · ⭐ ${starsTotal()}/${LV.length*3}</p><div class="acBar"><i style="width:${Math.round(dn/LV.length*100)}%"></i></div>`;tailF.appendChild(se);
-  {const rk=rosaN(),rc=el('div','cmP cmRosa');rc.setAttribute('role','button');rc.tabIndex=0;
-    rc.innerHTML=`<img src="assets/rosa/rosa_${String(rk).padStart(2,'0')}.webp" alt="" width="84" height="84"><div style="flex:1;min-width:0"><h3>La Rosa dei Venti</h3><p>${rk}/10 schegge recuperate${rk<10?' · prossima: '+WORLDS[rk].name:' · completa!'}</p></div><span class="cmRosaGo">›</span>`;
-    rc.onclick=openRosa;rc.onkeydown=e=>{if(e.key==='Enter')openRosa()};tailF.appendChild(rc)}
+  // un solo riquadro: partita in corso, avanzamento della stagione, Rosa dei Venti e difficolta' (v0.17.7)
+  {const dn=doneCount(),all=dn===LV.length,rk=rosaN(),sv2=IAV.saveInfo(),hub=el('div','cmP cmHub');
+    hub.innerHTML=(sv2&&byId[sv2.id]?`<button type="button" class="cmBtn hbRes" id="hbRes"><span>▶ Riprendi</span><small>${byId[sv2.id].id} · ${byId[sv2.id].name} · round ${sv2.round}</small></button>`:'')+
+    `<div class="hbTop"><img src="assets/rosa/rosa_${String(rk).padStart(2,'0')}.webp" alt="" width="64" height="64"><div class="hbTx"><h3>${S1_NAME}${all?' · completata!':''}</h3><p>${dn} di ${LV.length} livelli · ⭐ ${starsTotal()}/${LV.length*3}</p><div class="acBar"><i style="width:${Math.round(dn/LV.length*100)}%"></i></div></div></div>
+    <button type="button" class="hbRow" id="hbRosa"><span>Rosa dei Venti</span><b>${rk}/10 schegge${rk<10?'':' ✓'}</b><i>›</i></button>
+    <button type="button" class="hbRow" id="hbDiff"><span>Difficoltà</span><b>${DN[S.diff]}</b><i>Cambia ›</i></button>`;
+    const r=hub.querySelector('#hbRes');if(r)r.onclick=()=>{root.hidden=true;IAV.resume()};
+    hub.querySelector('#hbRosa').onclick=openRosa;
+    hub.querySelector('#hbDiff').onclick=()=>diffDialog(false,null,null);
+    tailF.appendChild(hub)}
   b.appendChild(tailF);
   const jump=el('div','cmJump');jump.setAttribute('role','navigation');jump.setAttribute('aria-label','Vai al mondo');
   const secs={};
@@ -326,14 +326,14 @@ function openSheet(l){
   const sv=IAV.saveInfo(),same=sv&&sv.id===l.id;
   const wx=[...new Set((l.weather&&l.weather.pool)||['sereno','vento','pioggia','nebbia','gelo'])];
   const en=(l.e||[]).length,wv=(l.waves||[]).reduce((a,w)=>a+w.u.length,0);
-  const d=S.diff,best=dOf(rec),mult=DF.mult[d],hideD=l.world===1&&l.n<=3; // primi livelli: niente scelta difficoltà, si gioca a Medio
+  const d=S.diff,best=dOf(rec),mult=DF.mult[d];
   const card=el('div','card menu shCard');
   const starRows=[['Vinci il livello']].concat((l.stars||[]).map(x=>[x.txt])).map((x,i)=>`<div class="shStar${i<rec.s?'':' off'}">${star(i<rec.s)}<span>${x[0]}</span></div>`).join('');
   card.innerHTML=`<div class="shHead"><div class="shNum${boss?' boss':''}">${l.id}</div><div class="shTt"><h2>${l.name}</h2><small>Mondo ${W.id} · ${W.name}</small></div><button type="button" class="shClose" id="shX" aria-label="Chiudi">×</button></div>
   <div class="sc shBody">
   <p class="shDesc">${l.desc}</p>
   ${shQuote(l,boss)}
-  ${hideD?'':`<div class="shDiff" role="group" aria-label="Difficoltà">${[0,1,2].map(i=>`<button type="button" class="shD" data-d="${i}" aria-pressed="${i===d}">${DN[i]}</button>`).join('')}<button type="button" class="shD lock" id="shIns" aria-disabled="true" aria-label="Insane, bloccata">${lockI}${DN[3]}</button></div>`}
+  <div class="shDiffRow"><span>Difficoltà: <b>${DN[d]}</b></span><button type="button" class="shChg" id="shChg">Cambia</button></div>
   <div class="shMid"><canvas class="shMap" id="shMap"></canvas><div class="shSide"><div class="shGoalT">${ico('flag').replace('<svg','<svg style="width:18px;height:18px;flex:none"')}<b>${g[0]}</b></div><div class="shStars">${starRows}</div></div></div>
   <div class="shNote">${g[1]} Limite: ${l.rounds} round · campo ${l.map[0].length}×${l.map.length}.</div>
   <div class="shChips"><span class="shChip">${en?en+' nemici':'Solo ondate'}${en&&wv?' + '+wv+' a ondate':wv?' · '+wv+' unità':''}</span>${best>=0?`<span class="shChip ok">✓ Vinto in ${DN[best]}</span>`:''}${wx.map(t=>`<span class="shChip" title="${WXN[t]}">${wxIcon(t)}${WXN[t]}</span>`).join('')}</div>
@@ -354,25 +354,52 @@ function openSheet(l){
   if(ADS.on()&&l.id!=='1-1'&&!same){const v=el('button','cmBtn alt','▶ Guarda un video: +1 unità in questo livello');v.type='button';v.style.cssText='width:100%;margin-top:8px';
     v.onclick=()=>ADS.rewarded('unità in più',ok=>{if(!ok)return;xtra=[extraU(l)];v.disabled=true;v.textContent='✓ Unità in più pronta: parte con te'});
     card.querySelector('.shBody').appendChild(v)}
-  card.querySelectorAll('.shD[data-d]').forEach(b=>{b.onclick=()=>{S.diff=+b.dataset.d;save();openSheet(l)}});
-  const insb=card.querySelector('#shIns');if(insb)insb.onclick=()=>note('Insane è bloccata: arriverà più avanti.',1900);
+  card.querySelector('#shChg').onclick=()=>diffDialog(false,()=>openSheet(l),()=>openSheet(l));
   const r=card.querySelector('#shRes');if(r)r.onclick=()=>{sheet.hidden=true;root.hidden=true;IAV.resume()};
+}
+
+/* ------------------------------------------------ difficolta' della campagna (v0.17.7): si sceglie all'inizio, poi si cambia dal menu (con un video: una volta, poi libero per un'ora) */
+const DIFF_FREE_MIN=60;
+const DIFF_TXT=['Il nemico sbaglia di più e ti mostra le mosse che farà. Per imparare con calma.','La sfida di base: il nemico è attento ma non perfetto.','Nemici più forti, rinforzi e nessun errore. Per chi vuole davvero sfidarsi.'];
+function diffDialog(first,done,back){
+  const card=el('div','card menu shCard dfCard');
+  const left=Math.max(0,Math.ceil(((S.adDiff||0)-Date.now())/60000));
+  const apply=d=>{S.diff=d;S.diffSet=1;save();sheet.hidden=true;ST('diff_set',{d,first:first?1:0});renderAll();if(!first)note('Difficoltà: '+DN[d],1800);done&&done()};
+  const close=()=>{sheet.hidden=true;back&&back()};
+  const list=()=>{
+    card.innerHTML=`<div class="shHead"><div class="shTt"><h2>${first?'Scegli la difficoltà':'Cambia difficoltà'}</h2><small>${first?'Vale per tutta la campagna. Potrai cambiarla dal menu.':'Vale per tutta la campagna'}</small></div>${first?'':'<button type="button" class="shClose" id="dfX" aria-label="Chiudi">×</button>'}</div>
+    <div class="sc shBody dfList">${[0,1,2].map(i=>`<button type="button" class="dfOpt" data-d="${i}" aria-pressed="${!first&&i===S.diff}"><b>${DN[i]}</b><span>${DIFF_TXT[i]}</span><small>Perle ×${DF.mult[i]}</small></button>`).join('')}<div class="dfOpt lock">${lockI}<b>Insane</b><span>Arriverà più avanti</span></div>${!first&&left>0?`<div class="shNote">Puoi cambiare liberamente ancora per ${left>=60?Math.round(left/60)+' h':left+' min'}.</div>`:''}</div>`;
+    const x=card.querySelector('#dfX');if(x)x.onclick=close;
+    card.querySelectorAll('.dfOpt[data-d]').forEach(b=>{b.onclick=()=>{
+      const d=+b.dataset.d;
+      if(first||d===S.diff||Date.now()<(S.adDiff||0)||!ADS.on()){if(d===S.diff&&!first){close();return}apply(d);return}
+      ask(d)}});
+  };
+  const ask=d=>{
+    card.innerHTML=`<div class="shHead"><div class="shTt"><h2>Passa a ${DN[d]}</h2><small>Un breve video, poi cambi</small></div></div>
+    <div class="sc shBody"><p class="shDesc">Per cambiare difficoltà guarda un breve video. Dopo, per ${DIFF_FREE_MIN>=60?DIFF_FREE_MIN/60+' ora':DIFF_FREE_MIN+' minuti'} puoi cambiare quante volte vuoi senza altri video.</p></div>
+    <div class="cmRow shFoot"><button type="button" class="cmBtn alt" id="dfNo">Indietro</button><button type="button" class="cmBtn" id="dfYes">▶ Guarda il video</button></div>`;
+    card.querySelector('#dfNo').onclick=list;
+    card.querySelector('#dfYes').onclick=()=>ADS.rewarded('cambio difficoltà',ok=>{if(!ok)return;S.adDiff=Date.now()+DIFF_FREE_MIN*60000;apply(d)});
+  };
+  list();sheet.innerHTML='';sheet.appendChild(card);sheet.hidden=false;
 }
 let RW=0;
 function extraU(l){const a=(l.allow&&l.allow.length)?l.allow:['G'];return a.includes('G')?'G':a[0]}
 /* Soccorso (v0.14.3): dopo 3 sconfitte di fila nello stesso livello il gioco offre una mano gratis; dopo 5 un po' di più */
 const SOC=[null,{hp:2,atk:0,t:'+2 vita'},{hp:3,atk:1,t:'+3 vita e +1 attacco'}];
 function socLevel(id){const n=(S.fails&&S.fails[id])||0;return n>=5?2:n>=3?1:0}
-function startLevel(l,d,extra,soc){
-  d=d===undefined?S.diff:d;root.hidden=true;sheet.hidden=true;RW=0;
+function startLevel(l,dArg,extra,soc){
+  root.hidden=true;sheet.hidden=true;RW=0;
   bsSee(l);skinApply();
   const sl=soc?Math.max(socLevel(l.id),1):0;
+  let d=dArg===undefined?S.diff:dArg; // la scelta della difficolta' puo' arrivare dopo (primo livello)
   const um=()=>{const m=upgMap(d);if(sl){const b=SOC[sl];for(const t of Object.keys(m)){m[t].hp+=b.hp;m[t].atk+=b.atk}}return m};
-  const go=()=>{ST('level_start',{level:l.id,diff:d,soc:sl});IAV.startLevel(foeScale(DF.apply(l,d),l.world),{upg:um(),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});setTimeout(()=>gdStart(l),1400);if(sl)setTimeout(()=>IAV.toast('Soccorso attivo: le tue unità partono con '+SOC[sl].t,3600),900)};
+  const go=()=>{if(dArg===undefined)d=S.diff;ST('level_start',{level:l.id,diff:d,soc:sl});IAV.startLevel(foeScale(DF.apply(l,d),l.world),{upg:um(),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});setTimeout(()=>gdStart(l),1400);if(sl)setTimeout(()=>IAV.toast('Soccorso attivo: le tue unità partono con '+SOC[sl].t,3600),900)};
   S.tu=S.tu||{};
   if(l.id==='1-1'&&!S.tu.intro&&IAV.practiceIntro){ // primo livello: prima il campo di prova guidato su tutte le truppe
     S.tu.intro=1;['G','A','E'].forEach(t=>S.tu[t]=1);save();
-    const prova=()=>{window.__noStory=1;IAV.practiceIntro(go)}; // prima la storia, poi il campo di prova, poi il livello
+    const prova=()=>{window.__noStory=1;const tut=()=>IAV.practiceIntro(go);if(S.diffSet)tut();else diffDialog(true,tut,null)}; // prima la storia, poi la scelta della difficolta', poi il campo di prova, poi il livello
     if(window.StoryW1)window.StoryW1(1,prova);else prova();
     return;
   }
@@ -456,7 +483,7 @@ const gdNote=(win,s,l,f)=>`<div class="ceNote ceGd"><img src="${gdImg()}" alt=""
 /* ------------------------------------------------ Arsenale: unità, potenziamenti e scorte di aiuti */
 const BOOST={
   sereno:{n:'Cielo sereno',d:'Azzera il meteo di questo round: niente vento, pioggia, nebbia o gelo.',img:'assets/interfaccia/icona_meteo_sereno.png'},
-  cura:{n:'Cura',d:'Le tue unità ferite recuperano fino a 3 vita ciascuna.',img:'assets/interfaccia/icona_cuore.png'},
+  cura:{n:'Cura',d:'Le tue unità ferite recuperano fino a 3 punti vita ciascuna.',img:'assets/interfaccia/icona_cuore.png'},
   rinforzo:{n:'Rinforzo',d:'Un Guerriero in più compare subito sulla tua base.',img:null}
 };
 const boostTotal=()=>S.boost.sereno+S.boost.cura+S.boost.rinforzo;
