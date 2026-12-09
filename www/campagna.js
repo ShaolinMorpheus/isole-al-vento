@@ -228,9 +228,9 @@ function openCamp(t,fid){
   tab=t||'map';focusId=fid||null;
   if(tab==='map'&&!fid){const c=currentLevel()||[...LV].reverse().find(l=>done(l.id));focusId=c?c.id:null}
   $('ovStart').hidden=true;$('ovEnd').hidden=true;sheet.hidden=true;root.hidden=false;renderAll();
-  try{IAV.bgm&&IAV.bgm('menu',.35)}catch(e){}
+  try{IAV.bgm&&IAV.bgm('menu',.45)}catch(e){}
 }
-function closeCamp(){root.hidden=true;sheet.hidden=true;IAV.showStart();refreshHome();try{IAV.bgm&&IAV.bgm('menu',.35)}catch(e){}}
+function closeCamp(){root.hidden=true;sheet.hidden=true;IAV.showStart();refreshHome();try{IAV.bgm&&IAV.bgm('menu',.45)}catch(e){}}
 $('cmBack').onclick=closeCamp;
 root.querySelectorAll('.cmTab').forEach(b=>{b.onclick=()=>{tab=b.dataset.t;renderAll();$('cmBody').scrollTop=0}});
 root.addEventListener('click',e=>{if(e.target.closest('button'))IAV.sfx('tap')},true);

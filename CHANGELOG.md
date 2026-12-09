@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v193 (v0.19.3) — 10 dic 2026 · Suoni e musica più equilibrati
+- `sfx` tap/sel: volumi da ~.07 a ~.2; musica menu .35→.45, mondi .3→.38, boss .4→.5
+
 ## v192 (v0.19.2) — 9 dic 2026 · Pioggia come prima
 - `mvOf` torna a `max(1,v-1)` con pioggia; testi allineati
 
