@@ -426,3 +426,8 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 .acRow:not(.done) .ic.t-vd{background:radial-gradient(circle at 35% 28%,#e8ffe6,#8adb7c 55%,#3f9b3a);border-color:#eaffe8;color:#0f3a10}
 .acRow .ic svg{width:27px;height:27px;stroke-width:1.9;filter:drop-shadow(0 1px 0 rgba(255,255,255,.35))}
 .acRow.done .ic{box-shadow:0 0 0 2px rgba(143,227,154,.55)}
+
+.acFlt{display:flex;gap:6px;margin:0 6px 10px}
+.acFb{flex:1;min-height:42px;padding:4px 6px;border:2px solid rgba(255,255,255,.55);border-radius:14px;background:linear-gradient(#3fb3ee,#1f86c8);color:#fff;font:700 14px var(--disp);line-height:1.1}
+.acFb.on{background:linear-gradient(#ffe27a,#f4b83c);border-color:#fff3b0;color:#4a2c14;box-shadow:0 3px 0 #b57a1c}
+.gsB{position:relative}.gsN{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#e8503a;border:2px solid #fff;color:#fff;font:700 12px/16px var(--disp);font-style:normal;text-align:center}

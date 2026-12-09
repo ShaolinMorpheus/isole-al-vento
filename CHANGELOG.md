@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v181 (v0.17.11) — 9 dic 2026 · Filtro Completate
+- `acF` in `renderImprese`: filtri Tutte / Da fare / Completate; badge `gsN` sulla linguetta Imprese
+
 ## v180 (v0.17.10) — 9 dic 2026 · Imprese più belle, boss in ombra
 - `IC`/`ICT` in `campagna.js`: 56 icone diverse (una per impresa, riempimento morbido) e classi `t-xx` in `campagna.css` per il colore del medaglione; le imprese completate tengono la propria icona (medaglione verde)
 - Boss non incontrati: `assets/pedine/boss_*_sil.png` (sagome piene generate dalle pedine, alfa rinforzata); `bsPic` le usa al posto della pedina colorata

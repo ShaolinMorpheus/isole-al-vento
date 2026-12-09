@@ -750,13 +750,20 @@ const ACH=[
   ['w10','Occhio del ciclone','Completa il Mondo 10',()=>worldDone(10)?1:0,1,250,'eye']
 ].map(a=>({id:a[0],n:a[1],d:a[2],val:a[3],goal:a[4],rew:a[5],ic:a[6]}));
 const achReady=()=>ACH.filter(a=>!S.ach[a.id]&&a.val()>=a.goal).length;
+let acF='all';
 function renderImprese(b){
   const head=el('div','cmP','<h3>Imprese</h3><p>Completale per ricevere perle. Sono sempre a portata di mano: gioca come ti piace.</p>');b.appendChild(head);
   {const t=S.stats,mondi=WORLDS.filter(w=>worldDone(w.id)).length,mx=LV.length*3;
    const row=(k,v)=>`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.12)"><span>${k}</span><b>${v}</b></div>`;
    const dr=el('div','cmP','<h3>Diario della Rosa dei Venti</h3>'+row('Titolo',curTitle().n)+row('Livelli completati',doneCount()+' / '+LV.length)+row('Stelle',starsTotal()+' / '+mx)+row('Mondi completati',mondi+' / '+WORLDS.length)+row('Partite giocate',t.plays||0)+row('Vittorie',t.wins||0)+row('Nemici sconfitti',t.kills||0)+row('Unità perse',t.lost||0)+row('Boss sconfitti',t.boss||0)+row('Creature domate',t.tamed||0)+row('Sfide del giorno',t.daily||0)+row('Settimane completate',t.weeks||0)+row('Torre delle Prove','piano '+((S.tower&&S.tower.best)||0)));b.appendChild(dr)}
   const list=ACH.slice().sort((a,c)=>{const ra=!S.ach[a.id]&&a.val()>=a.goal,rc=!S.ach[c.id]&&c.val()>=c.goal;if(ra!==rc)return ra?-1:1;if(!!S.ach[a.id]!==!!S.ach[c.id])return S.ach[a.id]?1:-1;return 0});
+  {const nd=ACH.filter(x=>S.ach[x.id]).length,nr=achReady(),fl=el('div','acFlt');
+   for(const [k,t] of [['all','Tutte'],['todo','Da fare'+(nr?' · '+nr+' pronte':'')],['done','Completate · '+nd]]){
+     const bt=el('button','acFb'+(acF===k?' on':''),t);bt.type='button';bt.onclick=()=>{acF=k;renderAll()};fl.appendChild(bt)}
+   b.appendChild(fl);
+   if(acF==='done'&&!nd)b.appendChild(el('div','cmP','<p>Nessuna impresa completata, per ora. Ritira le ricompense dalle imprese pronte e le troverai qui.</p>'));}
   for(const a of list){
+    if(acF==='done'&&!S.ach[a.id])continue;if(acF==='todo'&&S.ach[a.id])continue;
     const v=Math.min(a.val(),a.goal),got=!!S.ach[a.id],rdy=!got&&v>=a.goal;
     const row=el('div','cmP acRow'+(got?' done':''));
     row.innerHTML=`<div class="ic t-${ICT[a.ic]||'au'}">${ico(a.ic)}</div><div class="tx"><b>${a.n}</b><span>${a.d}</span><div class="acBar"><i style="width:${Math.round(v/a.goal*100)}%"></i></div><span>${v}/${a.goal}</span></div>`;
@@ -891,7 +898,7 @@ function renderTitles(b){
 function renderGoals(b){
   const seg=el('div','gsSeg');seg.setAttribute('role','tablist');
   for(const [k,t] of [['imprese','Imprese'],['titoli','Titoli'],['bestiario','Bestiario']]){
-    const bt=el('button','gsB'+(gsub===k?' on':''),t);bt.type='button';bt.setAttribute('role','tab');bt.setAttribute('aria-selected',String(gsub===k));
+    const bt=el('button','gsB'+(gsub===k?' on':''),t+(k==='imprese'&&achReady()?'<i class="gsN">'+achReady()+'</i>':''));bt.type='button';bt.setAttribute('role','tab');bt.setAttribute('aria-selected',String(gsub===k));
     bt.onclick=()=>{gsub=k;renderAll();$('cmBody').scrollTop=0};seg.appendChild(bt)}
   b.appendChild(seg);
   ({imprese:renderImprese,titoli:renderTitles,bestiario:renderBestiary})[gsub](b);
