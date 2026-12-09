@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v176 (v0.17.6) — 9 dic 2026 · Vento ben visibile
+- Anteprima del vento in `drawFrame`: casella di partenza tratteggiata, casella di arrivo colorata, freccia larga con scie animate, pedina fantasma (`drawUnit` con flag `GHOST`, senza segni d'azione); oro = tue, viola = nemiche
+
 ## v175 (v0.17.5) — 9 dic 2026 · Vento sugli arcieri, frecce in Facile
 - Arcieri: `rgTo(g,u,p,e)` = gittata ±1 secondo il vento rispetto alla direzione del bersaglio (contro -1, a favore +1); usata in `targetsFrom`, contrattacco, IA e testi
 - Facile: `intents()` prevede la mossa del nemico con `aiChoose` (senza caso) e `drawFrame` disegna frecce rosse tratteggiate + cerchio sul bersaglio; solo Facile (campagna `camp.diff===0` e partita rapida), mai in tutorial/2 giocatori

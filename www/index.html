@@ -1524,6 +1524,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:176,d:'9 dic 2026',t:'Vento ben visibile',n:['Anteprima del vento molto più chiara: freccia larga con scie che scorrono dalla casella di partenza (tratteggiata) a quella di arrivo (colorata), con la pedina fantasma già nel posto dove finirà; oro le tue, viola quelle nemiche']},
 {v:175,d:'9 dic 2026',t:'Vento sugli arcieri, frecce in Facile',n:['Arcieri: con il vento contro la gittata cala di 1, con il vento a favore (verso il nemico) cresce di 1; si vede nella scheda e nell\'anteprima del contrattacco','Facile: frecce rosse tratteggiate mostrano dove va il nemico e cerchi rossi chi colpisce (previsione, in Facile il nemico a volte salta il turno); in Media e Alta non si vedono']},
 {v:174,d:'9 dic 2026',t:'Alta più dura, 1-5 vincibile',n:['Alta: i nemici crescono con i mondi (più vita e attacco) e dal mondo 3 il nemico parte con una guarnigione in più e chiama rinforzi; ritoccati livello per livello quelli che si vincevano sempre','1-5 in Alta ora si può vincere (niente rinforzi nei livelli con bestie selvatiche)','Alleggeriti in Alta 6-4, 9-6 e 10-9']},
 {v:173,d:'8 dic 2026',t:'Bilanciamento',n:['Livelli Resisti più duri: ondate più numerose e nemici più robusti, non basta più restare fermi','Media e Alta ora sono diverse: in Media il nemico è un po\' distratto, in Alta è preciso, ha 1 vita in più e nelle missioni Stazioni e Sterminio chiama rinforzi','Nemici che crescono con i mondi dimezzati: si vince anche con pochi potenziamenti','Alleggeriti i livelli che non si vincevano quasi mai (1-5, 1-6, 2-5, 2-7, 4-4, 6-7, 7-7, 9-6, 10-3, 10-8, 10-9) e alcuni boss (1-8, 2-8, 5-8, 6-9, 7-8, 8-9, 10-5, 10-10)']},
@@ -3675,11 +3676,12 @@ function hpBar(u,x,hy,hw){ // barra della vita con il valore dentro
     for(let k=0;k<rk;k++){const cx0=sx0+k*sr*2.05;ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r0=i%2?sr*.45:sr;ctx.lineTo(cx0+Math.cos(a)*r0,sy+Math.sin(a)*r0)}ctx.closePath();ctx.stroke();ctx.fill()}}}
   vulnMark(u,x,hy,hw);
 }
+let GHOST=false;
 function drawUnit(u,hidden,sc,al){
   if(hidden)return;
   const cs=lay.cs,o=uoff.get(u.id),x=gcx(u.vx)+(o?o.x:0),y=gcy(u.vy)+(o?o.y:0),r=cs*.34;
   const col=colO(u.o)===0?'#f2b84b':'#6f9fe0',dk=colO(u.o)===0?'#a8741f':'#5f4cae';
-  const mine=u.o===0&&g.turn===0&&g.over===null&&started&&!busy&&!strikes.some(k=>k.from===u.id||k.to===u.id);
+  const mine=!GHOST&&u.o===0&&g.turn===0&&g.over===null&&started&&!busy&&!strikes.some(k=>k.from===u.id||k.to===u.id);
   const ast=mine?actState(u):null,tired=ast==='done';
   const bob=(sel===u&&!REDUCE&&g.turn===0&&g.over===null&&started)?Math.abs(Math.sin(tick*4.5))*cs*.05:0;
   const gy=y+r*.62,ty=y-r*.12-bob;
@@ -4364,17 +4366,42 @@ function drawFrame(ts){
     ctx.lineWidth=4;ctx.strokeStyle=`rgba(242,184,75,${pulse.toFixed(3)})`;
     for(const t of tut.S[tut.i].tiles()){rr(...faceR(t.x,t.y,1),8);ctx.stroke()}
   }
-  // anteprima del vento: dove finiranno le unità a fine round
+  // anteprima del vento: ogni pedina che sara' spinta mostra una freccia larga con scie in movimento, la casella d'arrivo colorata e la pedina "fantasma" li' sopra
   if(started&&g.over===null&&w.t==='vento'){
-    const [dx,dy]=DIRS[w.dir],r=cs*.34;
-    for(const [u,nx,ny] of windPlan(g)){
-      if(!vis(u))continue;
-      const col=u.o===0?'rgba(242,184,75,.9)':'rgba(154,134,238,.9)';
-      ctx.save();ctx.setLineDash([4,4]);ctx.lineWidth=2;ctx.strokeStyle=col;
-      ctx.beginPath();ctx.ellipse(gcx(nx),gcy(ny)+r*.62,cs*.4,cs*.15,0,0,7);ctx.stroke();ctx.restore();
-      const ax=gcx(u.vx)+dx*cs*.42+(dx===0?cs*.36:0),ay=gcy(u.vy)+dy*cs*.42+(dx!==0?cs*.3:0),a=cs*.11; // spostata di lato: non copre la pedina
-      ctx.fillStyle=col;ctx.beginPath();
-      ctx.moveTo(ax+dx*a,ay+dy*a);ctx.lineTo(ax-dx*a-dy*a,ay-dy*a+dx*a);ctx.lineTo(ax-dx*a+dy*a,ay-dy*a-dx*a);ctx.closePath();ctx.fill();
+    const [dx,dy]=DIRS[w.dir],plan=windPlan(g).filter(p=>vis(p[0]));
+    if(plan.length){
+      const pulse=REDUCE?.7:.7+.3*Math.sin(tick*4),fy=cs*.16;
+      for(const [u,nx,ny] of plan){
+        const mine=u.o===0,rgb=mine?'242,184,75':'154,134,238',dk=mine?'92,58,8':'38,26,92';
+        // casella di partenza (tratteggiata) e di arrivo (colorata)
+        ctx.save();
+        ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.strokeStyle=`rgba(${rgb},.75)`;rr(...faceR(u.x,u.y,2),8);ctx.stroke();
+        ctx.setLineDash([]);ctx.fillStyle=`rgba(${rgb},${(.2+.12*pulse).toFixed(3)})`;rr(...faceR(nx,ny,2),8);ctx.fill();
+        ctx.lineWidth=3.2;ctx.strokeStyle=`rgba(${rgb},${pulse.toFixed(3)})`;rr(...faceR(nx,ny,2),8);ctx.stroke();
+        ctx.restore();
+        // freccia larga dal punto di partenza a quello di arrivo
+        const x0=gcx(u.vx),y0=gcy(u.vy)+fy,x1=gcx(nx),y1=gcy(ny)+fy,L=Math.hypot(x1-x0,y1-y0)||1,ux=(x1-x0)/L,uy=(y1-y0)/L;
+        const sx=x0+ux*cs*.24,sy=y0+uy*cs*.24,ex=x1-ux*cs*.36,ey=y1-uy*cs*.36,hw=cs*.25;
+        ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+        ctx.strokeStyle=`rgba(${dk},.55)`;ctx.lineWidth=cs*.27;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();
+        ctx.strokeStyle=`rgba(${rgb},.95)`;ctx.lineWidth=cs*.16;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();
+        const head=()=>{ctx.beginPath();ctx.moveTo(x1-ux*cs*.1,y1-uy*cs*.1);ctx.lineTo(ex-uy*hw,ey+ux*hw);ctx.lineTo(ex+uy*hw,ey-ux*hw);ctx.closePath()};
+        head();ctx.fillStyle=`rgba(${rgb},1)`;ctx.strokeStyle=`rgba(${dk},.8)`;ctx.lineWidth=2.2;ctx.fill();ctx.stroke();
+        // scie di vento che scorrono lungo la freccia
+        if(!REDUCE){
+          ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2.4;
+          for(let k=0;k<3;k++){
+            const t=(tick*.9+k/3)%1,px=sx+(ex-sx)*t,py=sy+(ey-sy)*t,a=cs*.09;
+            ctx.globalAlpha=Math.sin(t*Math.PI);
+            ctx.beginPath();ctx.moveTo(px-ux*a-uy*a,py-uy*a+ux*a);ctx.lineTo(px+ux*a,py+uy*a);ctx.lineTo(px-ux*a+uy*a,py-uy*a-ux*a);ctx.stroke();
+          }
+          ctx.globalAlpha=1;
+        }
+        ctx.restore();
+        // pedina fantasma nella casella d'arrivo
+        const ovx=u.vx,ovy=u.vy;u.vx=nx;u.vy=ny;GHOST=true;
+        try{drawUnit(u,false,1,.6)}finally{GHOST=false;u.vx=ovx;u.vy=ovy}
+      }
     }
   }
   // evidenzia bersagli e selezione
