@@ -4,6 +4,13 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v179 (v0.17.9) — 9 dic 2026 · Gioco più leggero
+- Pedine su richiesta (`guNeedU`/`guNeedN`, `guPend`): carica solo i tipi presenti nel livello e i boss del livello; all'avvio solo l'esploratore
+- Creature (`crLoad`) solo se ci sono orso, lupo o goblin; `crUnder` non le carica più da solo
+- `REST` del caricamento iniziale senza le pedine (116 invece di 152 file)
+- Tessere dei vecchi laghi (`lago_m`/`ghiaccio_m`, 32 file + `gpKeyGrass`) caricate solo come ripiego dopo 8 s se l'acqua organica non è partita
+- Avvio: da 350 file / 24,5 MB a 227 file / 15,6 MB; confronto pixel prima/dopo su 27 livelli senza differenze
+
 ## v178 (v0.17.8) — 9 dic 2026 · Arsenale più ordinato
 - Potenziamenti: un solo riquadro `cmUp` con titolo e righe unità (`arIn`)
 
