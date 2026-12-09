@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v189 (v0.18.9) — 9 dic 2026 · Musica ferma in background
+- `window.Audio` avvolto per tenere traccia degli elementi audio: `bgOff`/`bgOn` su `visibilitychange`/`pagehide`; dopo 10 minuti via, `location.reload()`
+
 ## v188 (v0.18.8) — 9 dic 2026 · Musica del menu ovunque
 - `menuBgm()` all'avvio, `openCamp` usa `menu` (non più musica del mondo); retry a ogni gesto finché l'audio non parte
 

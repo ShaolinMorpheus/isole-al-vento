@@ -624,6 +624,17 @@ setTimeout(finish,25000);
 <script>
 (()=>{
 'use strict';
+/* App in background: tutta la musica si ferma; se resta via a lungo, al ritorno si ricarica tutto (la partita e' gia' salvata) */
+const AUD=new Set(),_Aud=window.Audio;
+window.Audio=function(src){const a=new _Aud(src);AUD.add(a);return a};window.Audio.prototype=_Aud.prototype;
+let awayAt=0;
+function bgOff(){awayAt=Date.now();for(const a of AUD){try{if(!a.paused){a._rs=1;a.pause()}}catch(e){}}}
+function bgOn(){
+  if(awayAt&&Date.now()-awayAt>10*60*1000){awayAt=0;try{location.reload()}catch(e){}return}
+  awayAt=0;for(const a of AUD){try{if(a._rs){a._rs=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
+}
+document.addEventListener('visibilitychange',()=>{document.hidden?bgOff():bgOn()});
+window.addEventListener('pagehide',bgOff);
 /* ====================== REGOLE (nessun disegno qui dentro) ====================== */
 let W=9,H=13,MID=6,CX=4,MAXR=36,MAXU=8;
 const DIRS={N:[0,-1],E:[1,0],S:[0,1],O:[-1,0]};
@@ -1547,6 +1558,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:189,d:'9 dic 2026',t:'Musica ferma in background',n:['Se riduci il gioco a icona la musica si ferma e riparte quando torni','Se resta in background più di 10 minuti, al ritorno il gioco si ricarica (la partita in corso è già salvata)']},
 {v:188,d:'9 dic 2026',t:'Musica del menu ovunque',n:['La musica del menu parte appena si apre il gioco e resta anche dentro la campagna (mappa, imprese, bestiario…): cambia solo quando entri in un livello']},
 {v:187,d:'9 dic 2026',t:'Musica del menu, niente recluta al primo turno',n:['Nuova musica nel menu: suona mentre navighi tra menu e schermata iniziale, poi lascia il posto a quella dei mondi','Nel primo round non si può reclutare (vale anche per il computer): si recluta dal secondo']},
 {v:186,d:'9 dic 2026',t:'Bestie dai boschi, turno più rapido',n:['Livelli con bestie selvatiche (lupi, goblin, orsi): le ondate escono dai boschi invece di comparire a caso sulla mappa, e sono meno numerose','Il turno del computer va più veloce quando ha tante pedine (fino a quasi 3 volte), così non si aspetta più a lungo']},
