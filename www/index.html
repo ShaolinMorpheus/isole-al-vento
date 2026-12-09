@@ -1562,6 +1562,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:197,d:'10 dic 2026',t:'Nebbia più leggera, telecamera del nemico, imprese riordinate',n:['Nebbia molto meno pesante da disegnare: il gioco resta fluido anche con la nebbia','Turno del computer: la telecamera segue le mosse del nemico con uno zoom morbido e poi torna alla vista di prima (un tocco sullo schermo la ferma)','Imprese: un solo riquadro senza il titolo ripetuto; il Diario della Rosa dei Venti è passato nella scheda Titoli']},
 {v:196,d:'10 dic 2026',t:'Menu con cornice fissa, imprese in un riquadro',n:['Menu iniziale: aprendo «Come si gioca», «Salvataggio» o «Impostazioni» la cornice non si allunga più e non si deforma: scorre l\u2019elenco dentro la cornice','Imprese: filtri (Tutte, Da fare, Completate) e imprese sono nello stesso riquadro, sotto il diario']},
 {v:195,d:'10 dic 2026',t:'Suono sul tasto Campagna',n:['Il tasto Campagna ora fa il suo suono, e anche i pulsanti dentro la campagna non restano più muti nei primi secondi']},
 {v:194,d:'10 dic 2026',t:'Nuova musica del menu',n:['La musica del menu è ora «Eroi del Medioevo»']},
@@ -2853,6 +2854,26 @@ function camZoom(nz,sx,sy){
   cam.ox=sx-u*cs;cam.oy=sy-v*cs*lay.ry;camClamp();camLayout();
 }
 function camFit(){cam.z=1;camClamp();camLayout()}
+/* Telecamera del turno nemico (v0.19.7): segue da vicino le mosse del computer con uno zoom morbido, poi torna a com'era (di solito: tutto il campo) */
+let camAuto=null,camBack=null;
+function camLook(u,v,z){
+  if(!camBack){
+    if(camAuto&&camAuto.end)camBack={z:camAuto.z,u:camAuto.u,v:camAuto.v}; // il turno e' ripreso prima che la camera finisse di tornare: ricorda dove tornare
+    else if(!camAuto)camBack={z:cam.z,u:(lay.cw/2-lay.ox)/lay.cs-.5,v:(lay.ch/2-lay.oy)/(lay.cs*lay.ry)-.5};
+  }
+  camAuto={z,u,v};
+}
+function camRelease(){if(camBack){camAuto={z:camBack.z,u:camBack.u,v:camBack.v,end:true};camBack=null}}
+function camStep(dt){
+  if(!camAuto)return;
+  const k=1-Math.exp(-dt/260),nz=cam.z+(camAuto.z-cam.z)*k,cs=cam.fit*nz,ry=lay.ry||1;
+  const tox=lay.cw/2-(camAuto.u+.5)*cs,toy=lay.ch/2-(camAuto.v+.5)*cs*ry;
+  const dz=Math.abs(camAuto.z-nz);
+  cam.z=nz;cam.ox+=(tox-cam.ox)*k;cam.oy+=(toy-cam.oy)*k;
+  if(camAuto.z<=1.001&&nz<1.02){cam.z=1;camClamp();camLayout();camAuto=null;return}
+  camClamp();
+  if(camAuto.end&&dz<.01&&Math.abs(tox-cam.ox)<1.5&&Math.abs(toy-cam.oy)<1.5)camAuto=null;
+}
 function size(){
   const r=$('stage').getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2.5);
   cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);
@@ -4216,7 +4237,7 @@ function intents(){
 }
 function drawFrame(ts){
   const dt=Math.min(50,ts-last||16);last=ts;tick+=dt/1000;
-  camLayout();
+  camStep(dt);camLayout();
   if(v34Prev!==lay.v34){v34Prev=lay.v34;size();camLayout()}
   if(tut)tutLayout();
   ctx.clearRect(0,0,lay.cw,lay.ch);
@@ -4696,6 +4717,7 @@ async function computerTurn(){
   let guard=0;const t0=Date.now();
   while(g.over===null&&guard++<30){
     const a=aiStep(g,1,L);
+    if(a&&a.unit&&!fast&&!REDUCE&&(a.moved||a.attacked)){const t2=a.attacked&&a.attacked.x!==undefined?a.attacked:null,uu=a.unit;camLook(t2?(uu.x+t2.x)/2:uu.x,t2?(uu.y+t2.y)/2:uu.y,Math.max(1.8,cam.z))}
     const nE=g.units.filter(u=>u.o===1).length;AIS=AIS0*Math.max(1,Math.min(2.8,1+(nE-4)*.2)); // tante pedine: il turno del computer va piu' veloce (anche i passi)
     if(!a)break;
     refreshUI();
@@ -4711,7 +4733,7 @@ async function computerTurn(){
     const mn=Math.min(2600,900+nu*350);
     if(el<mn/AIS&&!fast)await sleep(mn/AIS-el);
   } // mai un turno lampo: dura di più se ha più unità
-  AIS=AIS0;
+  AIS=AIS0;camRelease();
   if(g.over===null)endTurn(g);
   afterEnd();
 }
@@ -5028,6 +5050,7 @@ function endPtr(e,cancel){
 }
 cv.addEventListener('pointerup',e=>endPtr(e,false));
 cv.addEventListener('pointercancel',e=>endPtr(e,true));
+cv.addEventListener('pointerdown',()=>{if(camAuto){camAuto=null;camBack=null}},true);
 cv.addEventListener('wheel',e=>{e.preventDefault();const p=cvPos(e);camZoom(cam.z*Math.exp(-e.deltaY*.0015),p.x,p.y)},{passive:false});
 $('zIn').onclick=()=>camZoom(cam.z*1.4);
 $('zOut').onclick=()=>camZoom(cam.z/1.4);
@@ -5152,33 +5175,38 @@ function nameTag(u,x,hy,hw){
 (function(){
   var img=new Image();img.src='assets/effetti/eff_nebbia.webp';
   var oc=document.createElement('canvas'),oct=oc.getContext('2d'),mk=document.createElement('canvas'),mkt=mk.getContext('2d'),mkKey='';
+  var pats=[null,null],lastT=-9,lastGeo='',lastKey='';
   window.FOGFX=function(ctx,lay,seen,tick,W,H){
     if(!img.complete||!img.naturalWidth)return false;
-    var d=lay.dpr||1,cw=ctx.canvas.width,ch=ctx.canvas.height;
-    if(oc.width!==cw||oc.height!==ch){oc.width=cw;oc.height=ch}
-    var X=lay.ox*d,Y=lay.oy*d,MW=lay.cs*W*d,MH=lay.fh*H*d;
-    oct.setTransform(1,0,0,1,0,0);oct.globalCompositeOperation='source-over';oct.clearRect(0,0,cw,ch);
-    oct.save();
-    var T=Math.max(MW,MH)*1.05;
-    function layer(sc,ox,oy,al){
-      var pat=oct.createPattern(img,'repeat');if(!pat)return;
-      var k=T*sc/img.naturalWidth;
-      pat.setTransform(new DOMMatrix().translate(X+ox*d,Y+oy*d).scale(k));
-      oct.globalAlpha=al;oct.fillStyle=pat;oct.fillRect(0,0,cw,ch)}
-    var cs=lay.cs;
-    layer(1,Math.sin(tick*.22)*cs*1.6,Math.sin(tick*.13+1)*cs*.25,.95);
-    layer(.72,-Math.sin(tick*.17+2)*cs*1.3+cs*2,cs*3+Math.sin(tick*.1)*cs*.2,.7);
-    oct.globalAlpha=1;oct.restore();
-    // maschera morbida: caselle viste
-    var key=W+'x'+H+':'+Array.from(seen).sort().join('|'),R=8;
+    var d=lay.dpr||1,cw=ctx.canvas.width,ch=ctx.canvas.height,S=.5; // v0.19.7: la nebbia e' morbida, si disegna a meta' risoluzione e ~12 volte al secondo
+    var X=lay.ox*d,Y=lay.oy*d,MW=lay.cs*W*d,MH=lay.fh*H*d,R=8;
+    var hh=seen.size;seen.forEach(function(k){var i=k.indexOf(',');hh=(hh^(((+k.slice(0,i)+1)*73856093)^((+k.slice(i+1)+1)*19349663)))>>>0});
+    var key=W+'x'+H+':'+hh;
     if(key!==mkKey){mkKey=key;mk.width=W*R;mk.height=H*R;mkt.clearRect(0,0,mk.width,mk.height);
       mkt.filter='blur('+(R*.4)+'px)';mkt.fillStyle='#fff';
       seen.forEach(function(k){var p=k.split(',');var x=+p[0],y=+p[1];if(x<0||y<0||x>=W||y>=H)return;mkt.fillRect(x*R,y*R,R,R)});
       mkt.filter='none';
       seen.forEach(function(k){var p=k.split(',');var x=+p[0],y=+p[1];if(x<0||y<0||x>=W||y>=H)return;mkt.fillRect(x*R-2,y*R-2,R+4,R+4)})}
-    oct.globalCompositeOperation='destination-out';oct.globalAlpha=1;oct.imageSmoothingQuality='high';oct.drawImage(mk,X,Y,MW,MH);
-    oct.globalCompositeOperation='source-over';oct.globalAlpha=1;
-    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(oc,0,0);ctx.restore();
+    var m=lay.cs*d*.6,rx=Math.max(0,Math.floor(X-m)),ry=Math.max(0,Math.floor(Y-m)),rw=Math.min(cw,Math.ceil(X+MW+m))-rx,rh=Math.min(ch,Math.ceil(Y+MH+m))-ry; // solo il campo (con un po' di margine), non tutto lo schermo
+    if(rw<=0||rh<=0)return true;
+    var geo=[rx,ry,rw,rh,Math.round(X),Math.round(Y),Math.round(MW),Math.round(MH)].join(',');
+    if(geo!==lastGeo||key!==lastKey||tick<lastT||tick-lastT>.08){
+      lastGeo=geo;lastKey=key;lastT=tick;
+      var w=Math.max(1,Math.round(rw*S)),h=Math.max(1,Math.round(rh*S));
+      if(oc.width!==w||oc.height!==h){oc.width=w;oc.height=h;pats=[null,null]}
+      oct.setTransform(1,0,0,1,0,0);oct.globalCompositeOperation='source-over';oct.clearRect(0,0,w,h);
+      var T=Math.max(MW,MH)*1.05,cs=lay.cs;
+      var layer=function(i,sc,ox,oy,al){
+        var pat=pats[i]||(pats[i]=oct.createPattern(img,'repeat'));if(!pat)return;
+        var k=T*sc/img.naturalWidth*S;
+        pat.setTransform(new DOMMatrix().translate((X+ox*d-rx)*S,(Y+oy*d-ry)*S).scale(k));
+        oct.globalAlpha=al;oct.fillStyle=pat;oct.fillRect(0,0,w,h)};
+      layer(0,1,Math.sin(tick*.22)*cs*1.6,Math.sin(tick*.13+1)*cs*.25,.95);
+      layer(1,.72,-Math.sin(tick*.17+2)*cs*1.3+cs*2,cs*3+Math.sin(tick*.1)*cs*.2,.7);
+      oct.globalCompositeOperation='destination-out';oct.globalAlpha=1;oct.imageSmoothingQuality='low';oct.drawImage(mk,(X-rx)*S,(Y-ry)*S,MW*S,MH*S);
+      oct.globalCompositeOperation='source-over';oct.globalAlpha=1;
+    }
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(oc,rx,ry,rw,rh);ctx.restore();
     return true};
 })();
 

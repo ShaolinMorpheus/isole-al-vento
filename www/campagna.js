@@ -776,11 +776,13 @@ const ACH=[
 ].map(a=>({id:a[0],n:a[1],d:a[2],val:a[3],goal:a[4],rew:a[5],ic:a[6]}));
 const achReady=()=>ACH.filter(a=>!S.ach[a.id]&&a.val()>=a.goal).length;
 let acF='all';
-function renderImprese(b){
-  const head=el('div','cmP acBox','<h3>Imprese</h3><p>Completale per ricevere perle. Sono sempre a portata di mano: gioca come ti piace.</p>');
+function renderDiary(b){
   {const t=S.stats,mondi=WORLDS.filter(w=>worldDone(w.id)).length,mx=LV.length*3;
    const row=(k,v)=>`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.12)"><span>${k}</span><b>${v}</b></div>`;
    const dr=el('div','cmP','<h3>Diario della Rosa dei Venti</h3>'+row('Titolo',curTitle().n)+row('Livelli completati',doneCount()+' / '+LV.length)+row('Stelle',starsTotal()+' / '+mx)+row('Mondi completati',mondi+' / '+WORLDS.length)+row('Partite giocate',t.plays||0)+row('Vittorie',t.wins||0)+row('Nemici sconfitti',t.kills||0)+row('Unità perse',t.lost||0)+row('Boss sconfitti',t.boss||0)+row('Creature domate',t.tamed||0)+row('Sfide del giorno',t.daily||0)+row('Settimane completate',t.weeks||0)+row('Torre delle Prove','piano '+((S.tower&&S.tower.best)||0)));b.appendChild(dr)}
+}
+function renderImprese(b){
+  const head=el('div','cmP acBox','<p class="acIntro">Completale per ricevere perle. Sono sempre a portata di mano: gioca come ti piace.</p>');
   b.appendChild(head);
   const list=ACH.slice().sort((a,c)=>{const ra=!S.ach[a.id]&&a.val()>=a.goal,rc=!S.ach[c.id]&&c.val()>=c.goal;if(ra!==rc)return ra?-1:1;if(!!S.ach[a.id]!==!!S.ach[c.id])return S.ach[a.id]?1:-1;return 0});
   {const nd=ACH.filter(x=>S.ach[x.id]).length,nr=achReady(),fl=el('div','acFlt');
@@ -912,6 +914,7 @@ function titleCheck(){ // titoli nuovi dall'ultima volta: restituisce i loro nom
 function renderTitles(b){
   const on=titlesOn(),cur=curTitle();titleCheck();
   b.appendChild(el('div','cmP ttNow',`<h3>Il tuo titolo</h3><div class="ttBig">${cur.n}</div><p>Compare nel Diario e quando condividi un risultato. ${on.length} su ${TITLES.length} sbloccati: tocca un titolo per sceglierlo.</p>`));
+  renderDiary(b);
   colRewards(b,'t',on.length,TITLES.length);
   for(const t of TITLES){
     const got=on.includes(t),use=cur===t;

@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v197 (v0.19.7) — 10 dic 2026 · Nebbia leggera, telecamera del nemico, imprese riordinate
+- `FOGFX`: nebbia a meta' risoluzione, solo sul campo, ridisegnata ~12 volte al secondo, pattern in cache e chiave maschera senza sort (nel test: da 18 a ~29 fps)
+- `camLook/camRelease/camStep`: nel turno del computer la camera zooma (1.8x) su chi muove/attacca e poi torna alla vista precedente; `pointerdown` sul campo la interrompe
+- `renderImprese`: un solo riquadro; `renderDiary` spostato in `renderTitles`
+
 ## v196 (v0.19.6) — 10 dic 2026 · Menu con cornice fissa, imprese in un riquadro
 - `#ovStart .card.menu`: `max-height:calc(100dvh - 72px)` e `.sc` scorrevole (la cornice `border-image` non si stira piu'); `toggle` fa scorrere fino alla voce aperta
 - `renderImprese`: un solo riquadro `.acBox` con titolo, filtri e righe; il diario passa sopra
