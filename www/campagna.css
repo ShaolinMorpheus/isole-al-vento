@@ -408,3 +408,9 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 .dfOpt.lock b{color:#9aa6b2;font-size:16px}
 .dfOpt.lock svg{width:16px;height:16px;flex:none}
 .dfOpt.lock span{grid-column:auto}
+
+/* Arsenale (v0.17.8): Potenziamenti e unita' in un unico riquadro */
+.cmUp{display:flex;flex-direction:column;gap:8px}
+.cmUp p{margin-bottom:2px}
+.arIn{padding:10px 10px 10px 8px;border-radius:14px;border:2px solid rgba(255,240,190,.3);background:rgba(10,52,66,.42)}
+.arIn.arLock{border-color:rgba(190,235,255,.3)}

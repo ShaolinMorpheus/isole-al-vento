@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v178 (v0.17.8) — 9 dic 2026 · Arsenale più ordinato
+- Potenziamenti: un solo riquadro `cmUp` con titolo e righe unità (`arIn`)
+
 ## v177 (v0.17.7) — 9 dic 2026 · Difficoltà all'inizio, menu riordinato
 - `diffDialog()` in `campagna.js`: scelta difficoltà al primo avvio (dopo la storia, prima del campo di prova) e cambio dal menu/scheda livello; con `ADS.on()` il primo cambio chiede `ADS.rewarded`, poi libero per `DIFF_FREE_MIN` (60) minuti (`S.adDiff`); con pubblicità spente cambia subito
 - Home campagna: riquadro unico `cmHub` (Riprendi, Stagione 1, Rosa dei Venti, Difficoltà) sotto i Forzieri
