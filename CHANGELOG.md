@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v175 (v0.17.5) — 9 dic 2026 · Vento sugli arcieri, frecce in Facile
+- Arcieri: `rgTo(g,u,p,e)` = gittata ±1 secondo il vento rispetto alla direzione del bersaglio (contro -1, a favore +1); usata in `targetsFrom`, contrattacco, IA e testi
+- Facile: `intents()` prevede la mossa del nemico con `aiChoose` (senza caso) e `drawFrame` disegna frecce rosse tratteggiate + cerchio sul bersaglio; solo Facile (campagna `camp.diff===0` e partita rapida), mai in tutorial/2 giocatori
+
 ## v174 (v0.17.4) — 9 dic 2026 · Alta più dura
 - Alta (Stazioni/Sterminio): bonus nemico per mondo `ABH/ABA` in `campagna-diff.js` + ritocco per livello `ALTA_BOOST` in `livelli_tara.py` (campo `aBoost`); guarnigione in più al round 1 e rinforzi dal mondo 3, mai nei livelli `wild` (1-5)
 - Prova automatica: Alta vince ~22% (senza potenziamenti), ~33% (metà), ~81% (tutti)
