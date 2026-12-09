@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v186 (v0.18.6) — 9 dic 2026 · Bestie dai boschi, turno più rapido
+- `woodNear()`: nei livelli `wild` le ondate compaiono su caselle di bosco libere (metà alta del campo, lontane dalle tue unità)
+- `livelli_tara._surv`: nei livelli selvatici le unità extra per ondata sono `max(2, round(ex*.4))` (1-4: da 32 a ~22 bestie)
+- `computerTurn`: `AIS` temporaneo cresce con il numero di pedine nemiche (max x2.8), ripristinato a fine turno
+
 ## v185 (v0.18.5) — 9 dic 2026 · Meteo più chiaro
 - `addFx` con durata (`dur`, 3400 ms per gli eventi), testo centrato e più piccolo se lungo
 - Previsione vento: casella destinazione tratteggiata + chip con freccia sulla pedina (tolte frecce e pedine fantasma)

@@ -1165,6 +1165,17 @@ function doRecruit(g,o,t){
   return true;
 }
 // Ondate nemiche (livelli della campagna): a inizio round compaiono unità nuove sulla casella indicata (o vicino alla base nemica).
+// Le bestie selvatiche escono dai boschi: casella di bosco libera piu' vicina al punto previsto, nella meta' alta del campo e lontana dalle tue unita'
+function woodNear(g,a){
+  let best=null,bd=1e9;
+  for(let y=0;y<Math.ceil(H*.6);y++)for(let x=0;x<W;x++){
+    if(tileAt(g,x,y)!=='F'||unitAt(g,x,y))continue;
+    if(g.units.some(u=>u.o===0&&Math.abs(u.x-x)+Math.abs(u.y-y)<=2))continue;
+    const d=Math.abs(x-a[0])*1.2+Math.abs(y-a[1]);
+    if(d<bd){bd=d;best={x,y}}
+  }
+  return best;
+}
 function spawnWaves(g){
   g.waveN=0;
   if(!g.waves)return;
@@ -1173,7 +1184,7 @@ function spawnWaves(g){
     w.done=true;
     const at=(w.at&&w.at.length)?w.at:[[BASE[1].x,BASE[1].y]];let i=0;
     for(const [t,ex] of w.u){
-      const a=at[i++%at.length],c=freeNear(g,{x:a[0],y:a[1]});if(!c)continue;
+      const a=at[i++%at.length],c=(g.rules&&g.rules.wild&&woodNear(g,a))||freeNear(g,{x:a[0],y:a[1]});if(!c)continue;
       const nu=mkUnit(g,t,1,c.x,c.y,ex);g.units.push(nu);g.waveN++;
     }
   }
@@ -1535,6 +1546,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:186,d:'9 dic 2026',t:'Bestie dai boschi, turno più rapido',n:['Livelli con bestie selvatiche (lupi, goblin, orsi): le ondate escono dai boschi invece di comparire a caso sulla mappa, e sono meno numerose','Il turno del computer va più veloce quando ha tante pedine (fino a quasi 3 volte), così non si aspetta più a lungo']},
 {v:185,d:'9 dic 2026',t:'Meteo più chiaro',n:['Il messaggio degli eventi (Imboscata di goblin, Tempo improvviso, viandante, mercante) resta a schermo per più secondi','Previsione del vento semplificata: niente più frecce e pedine trasparenti, ora una casella tratteggiata colorata e una piccola freccia sulla pedina','Pedina sopra una stazione meteo: si sposta di lato e rimpicciolisce, così la stazione resta visibile, con un anello del colore del giocatore']},
 {v:184,d:'9 dic 2026',t:'Mappa: pallini a tema',n:['Mappa della campagna: i pallini dei livelli sono spostati sotto e di lato rispetto alla linea tratteggiata in tutti i mondi, così stelle e nome non stanno più sopra i puntini (mondo 1 con i tuoi valori)','Pallini nuovi: medaglia con bordo metallico, un colore e un emblema per ogni mondo (onde, nuvola, fuoco, fulmine, foglia, ghiaccio, tuono, isole spezzate, cratere, spirale), spunta verde sui livelli completati, boss con anello rosso e corona','Le tue modifiche dell\u2019editor sulla mappa sono ora nel gioco: quelle salvate sul telefono/PC per la mappa vengono tolte una volta sola']},
 {v:183,d:'9 dic 2026',t:'Nuova schermata di caricamento',n:['Caricamento a tutto schermo con il mare e il vulcano, titolo dorato, barra lucida e un consiglio di gioco che cambia ogni pochi secondi','Il vento dipinto in controluce e un leggero movimento dello sfondo (si ferma se il telefono ha il movimento ridotto)']},
@@ -4645,6 +4657,7 @@ function endFx(o){
   efxRaf=requestAnimationFrame(step);
 }
 async function computerTurn(){
+  const AIS0=AIS;
   busy=true;sel=null;inspect=null;tinfo=null;g.trail=[];refreshUI();
   toast('Turno del computer');
   await sleep(500/AIS);
@@ -4652,6 +4665,7 @@ async function computerTurn(){
   let guard=0;const t0=Date.now();
   while(g.over===null&&guard++<30){
     const a=aiStep(g,1,L);
+    const nE=g.units.filter(u=>u.o===1).length;AIS=AIS0*Math.max(1,Math.min(2.8,1+(nE-4)*.2)); // tante pedine: il turno del computer va piu' veloce (anche i passi)
     if(!a)break;
     refreshUI();
     if(a.recruit){sfx('recruit');await sleep(350/AIS);continue}
@@ -4666,6 +4680,7 @@ async function computerTurn(){
     const mn=Math.min(2600,900+nu*350);
     if(el<mn/AIS&&!fast)await sleep(mn/AIS-el);
   } // mai un turno lampo: dura di più se ha più unità
+  AIS=AIS0;
   if(g.over===null)endTurn(g);
   afterEnd();
 }

@@ -61,6 +61,7 @@ def _star_kills(lv, n):
 
 def _surv(lv):
     ex, bh, ba = SURV_SCALA[SURV.get(lv['id'], 0)]
+    if (lv.get('rules') or {}).get('wild'): ex = max(2, round(ex * .4))   # bestie selvatiche: ondate piu' piccole (prima erano sciami, e il turno del computer durava una vita)
     n = 0
     for wave in lv.get('waves', []):
         base = [list(u) for u in wave['u']]
