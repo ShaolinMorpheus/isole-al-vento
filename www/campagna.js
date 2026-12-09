@@ -230,7 +230,7 @@ function openCamp(t,fid){
   $('ovStart').hidden=true;$('ovEnd').hidden=true;sheet.hidden=true;root.hidden=false;renderAll();
   try{const c=currentLevel(),w=c?c.world:1;IAV.bgm&&IAV.bgm('mondo'+(w>=1&&w<=10?w:1),.4)}catch(e){}
 }
-function closeCamp(){root.hidden=true;sheet.hidden=true;IAV.showStart();refreshHome();try{IAV.bgm&&IAV.bgm(null)}catch(e){}}
+function closeCamp(){root.hidden=true;sheet.hidden=true;IAV.showStart();refreshHome();try{IAV.bgm&&IAV.bgm('menu',.35)}catch(e){}}
 $('cmBack').onclick=closeCamp;
 root.querySelectorAll('.cmTab').forEach(b=>{b.onclick=()=>{tab=b.dataset.t;renderAll();$('cmBody').scrollTop=0}});
 root.addEventListener('click',e=>{if(e.target.closest('button'))IAV.sfx('tap')},true);

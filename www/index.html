@@ -1152,6 +1152,7 @@ function holdTick(g){ // a fine round
 }
 function canRecruit(g,o,t){
   const b=BASE[o];
+  if(g.round<2)return 'Dal secondo round: nel primo turno si muove soltanto.';
   if(unitAt(g,b.x,b.y))return 'La base è occupata: sposta l’unità che c’è sopra.';
   if(g.units.filter(u=>u.o===o).length>=MAXU)return 'Hai già '+MAXU+' unità.';
   if(g.coins[o]<UT[t].cost)return 'Monete insufficienti.';
@@ -1546,6 +1547,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:187,d:'9 dic 2026',t:'Musica del menu, niente recluta al primo turno',n:['Nuova musica nel menu: suona mentre navighi tra menu e schermata iniziale, poi lascia il posto a quella dei mondi','Nel primo round non si può reclutare (vale anche per il computer): si recluta dal secondo']},
 {v:186,d:'9 dic 2026',t:'Bestie dai boschi, turno più rapido',n:['Livelli con bestie selvatiche (lupi, goblin, orsi): le ondate escono dai boschi invece di comparire a caso sulla mappa, e sono meno numerose','Il turno del computer va più veloce quando ha tante pedine (fino a quasi 3 volte), così non si aspetta più a lungo']},
 {v:185,d:'9 dic 2026',t:'Meteo più chiaro',n:['Il messaggio degli eventi (Imboscata di goblin, Tempo improvviso, viandante, mercante) resta a schermo per più secondi','Previsione del vento semplificata: niente più frecce e pedine trasparenti, ora una casella tratteggiata colorata e una piccola freccia sulla pedina','Pedina sopra una stazione meteo: si sposta di lato e rimpicciolisce, così la stazione resta visibile, con un anello del colore del giocatore']},
 {v:184,d:'9 dic 2026',t:'Mappa: pallini a tema',n:['Mappa della campagna: i pallini dei livelli sono spostati sotto e di lato rispetto alla linea tratteggiata in tutti i mondi, così stelle e nome non stanno più sopra i puntini (mondo 1 con i tuoi valori)','Pallini nuovi: medaglia con bordo metallico, un colore e un emblema per ogni mondo (onde, nuvola, fuoco, fulmine, foglia, ghiaccio, tuono, isole spezzate, cratere, spirale), spunta verde sui livelli completati, boss con anello rosso e corona','Le tue modifiche dell\u2019editor sulla mappa sono ora nel gioco: quelle salvate sul telefono/PC per la mappa vengono tolte una volta sola']},
@@ -2290,6 +2292,7 @@ function bgmSet(key,vol){ // key: 'mondo3', 'boss' o null (torna il sottofondo s
     bgmRun();
   }catch(e){bgmEl=null;bgmKey=null;if(MUS)musStart()}
 }
+function menuBgm(){const o=document.getElementById('ovStart');if(o&&!o.hidden)bgmSet('menu',.35)} // musica del menu mentre si naviga
 function bgmFor(gg){
   if(!gg||!gg.camp){bgmSet(null);return}
   const w=parseInt(gg.camp.id,10);if(!(w>=1&&w<=10)){bgmSet(null);return}
@@ -2326,7 +2329,7 @@ function weatherSfx(w){ // qualche secondo di ambiente, sopra la musica
 function weatherCue(force){ // una volta per round
   if(!started||g.over!==null)return;const k=g.seed+'/'+g.round;if(!force&&k===lastWxKey)return;lastWxKey=k;weatherSfx(wNow(g));
 }
-document.addEventListener('pointerdown',()=>{if(MUS)musStart()},{once:false,passive:true});
+document.addEventListener('pointerdown',()=>{if(MUS){if(!bgmEl)menuBgm();musStart()}},{once:false,passive:true});
 document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()});
 const lay={cs:40,dz:8,fh:32,th:8,ox:0,oy:0,cw:0,ch:0,dpr:1,ry:1,v34:false};
 /* --- Vista 3/4 (PROVA di Muse): livelli 1-1, 1-2, 1-3 con pezzi dipinti, solo se accesa dal menu con la password --- */
@@ -2671,7 +2674,7 @@ function introSteps(full){
     cap(0,'In alto a sinistra: il meteo di questo round e, sotto, quello del round dopo («Poi»). Il vento spinge, la pioggia rallenta e indebolisce chi tira da lontano, la nebbia nasconde, il gelo apre i laghi.',{dom:'wbox'}),
     cap(0,'Tocca la «i» quando vuoi rileggere meteo, terreno e simboli: è la legenda sempre a portata di mano.',{dom:'bWi'}),
     cap(0,'Le monete si vedono qui: ne ricevi ogni round e più ne hai più unità puoi reclutare.',{dom:'coins'}),
-    cap(0,'«Recluta» apre la lista delle unità: accanto a ognuna c’è il costo in monete. L’unità appare sulla tua base (deve essere libera) e agisce dal turno dopo. Quando puoi reclutare il tasto si illumina e pulsa con un «+».',{dom:'bRec'}),
+    cap(0,'«Recluta» apre la lista delle unità: accanto a ognuna c’è il costo in monete. L’unità appare sulla tua base (deve essere libera) e agisce dal turno dopo. Nel primo round non si recluta: dal secondo sì. Quando puoi reclutare il tasto si illumina e pulsa con un «+».',{dom:'bRec'}),
     cap(0,'Ogni 3 round ricevi anche un rinforzo gratuito: scegli una tra due unità (uguali per te e per il computer).'),
     cap(0,'Il VULCANO (cerchiato) erutta ogni pochi round: ferisce chi gli sta vicino (−3 a 1 casella, −1 a 2). Qui erutterà a fine round 2: stai lontano!',{tiles:()=>[VOL]}),
     cap(0,'Quando hai finito di muovere, tocca «Fine turno»: poi gioca il computer. Provaci!',{inter:1,dom:'bEnd',dock:'top',done:()=>g.round>=2}),
@@ -4901,7 +4904,7 @@ $('bBug').onclick=()=>{
  $('bAIS').onclick=()=>{const i=([1,1.8,3].indexOf(AIS)+1)%3;AIS=[1,1.8,3][i];LS.set('isole-ais',String(i));aiLab()};aiLab()}
 function sndLabel(){$('bSnd').textContent='Suoni: '+(SND?'accesi':'spenti')}
 sndLabel();contButton();
-$('bTut').onclick=()=>practiceIntro(()=>{started=false;$('ovStart').hidden=false;contButton()},true);
+$('bTut').onclick=()=>practiceIntro(()=>{started=false;$('ovStart').hidden=false;contButton();menuBgm()},true);
 $('bG3').onclick=()=>{G3=!G3;LS.set('isole-g3',G3?'1':'0');g3Label()};
 const LOOKN=['a caselle separate','continuo','continuo + linee sottili','continuo + sfumature','continuo e variato','tutt’uno (sfumato)','caselle separate su prato unico','zone di Muse (nuovo, senza altezze)'];
 $('bLook').onclick=()=>{LOOK=(LOOK+1)%8;LS.set('isole-look',String(LOOK));lookLabel()};
@@ -4946,7 +4949,7 @@ $('tutNext').onclick=tutNext;
 $('tutSkip').onclick=tutFinish;
 try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#ovStart button,#ovStart summary,#ovPause button,#ovEnd button,#ovRf button'))sfx('tap')},true);
-$('bMenu').onclick=()=>{$('ovEnd').hidden=true;buildSeg();contButton();$('ovStart').hidden=false;if(window.IAV&&IAV.onMenu)IAV.onMenu()};
+$('bMenu').onclick=()=>{$('ovEnd').hidden=true;buildSeg();contButton();$('ovStart').hidden=false;menuBgm();if(window.IAV&&IAV.onMenu)IAV.onMenu()};
 
 /* menu di gioco (pausa): ritorno al menu principale e impostazioni senza uscire dalla partita */
 function vibLabel(){$('pVib').textContent='Vibrazione: '+(LS.get('isole-vib')==='0'?'spenta':'accesa')}
@@ -5018,7 +5021,7 @@ window.IAV={
   skin:()=>window.__skin||'oro',buzz:p=>buzz(p),ver:()=>CHANGELOG[0].v,share:txt=>window.__shareResult&&window.__shareResult(txt),bossImg:(n,tired)=>BOSSN[n]?'assets/pedine/boss_'+BOSSN[n]+'_'+(tired?'stanca':'normale')+'.png':'',bgm:bgmSet,bgmHold:v=>{bgmHold=v?1:0;bgmRun()},toast,sfx,sfxX,buzz,pause:()=>{$('ovPause').hidden=true},
   unitImg:t=>'assets/pedine/'+GU.T[t]+'_oro_normale.png',
   unitImgBlu:t=>'assets/pedine/'+GU.T[t]+(GU.W[GU.T[t]]?'_selvatico':'_blu')+'_normale.png',
-  showStart:()=>{buildSeg();contButton();$('ovStart').hidden=false},
+  showStart:()=>{buildSeg();contButton();$('ovStart').hidden=false;menuBgm()},
   boardRows:seed=>{useBoard(null);const m=openVol(genMap(seed),VOL.x,VOL.y),r=m.map(row=>row.map(c=>c==='P'?'.':c==='C'?'.':c));r[BASE[0].y][BASE[0].x]='1';r[BASE[1].y][BASE[1].x]='2';return r.map(x=>x.join(''))}
 };
 /* appoggio per le prove automatiche */

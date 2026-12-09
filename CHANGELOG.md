@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v187 (v0.18.7) — 9 dic 2026 · Musica del menu, niente recluta al primo turno
+- `assets/musica/menu.mp3` (paulyudin, caricata da Davide): `menuBgm()` la avvia in `showStart`, `bMenu`, `bTut`, `closeCamp` e al primo tocco se la schermata iniziale è aperta
+- `canRecruit`: con `g.round<2` risponde «Dal secondo round» (giocatore e computer)
+
 ## v186 (v0.18.6) — 9 dic 2026 · Bestie dai boschi, turno più rapido
 - `woodNear()`: nei livelli `wild` le ondate compaiono su caselle di bosco libere (metà alta del campo, lontane dalle tue unità)
 - `livelli_tara._surv`: nei livelli selvatici le unità extra per ondata sono `max(2, round(ex*.4))` (1-4: da 32 a ~22 bestie)
