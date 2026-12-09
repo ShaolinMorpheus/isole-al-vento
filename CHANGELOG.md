@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v196 (v0.19.6) — 10 dic 2026 · Menu con cornice fissa, imprese in un riquadro
+- `#ovStart .card.menu`: `max-height:calc(100dvh - 72px)` e `.sc` scorrevole (la cornice `border-image` non si stira piu'); `toggle` fa scorrere fino alla voce aperta
+- `renderImprese`: un solo riquadro `.acBox` con titolo, filtri e righe; il diario passa sopra
+
 ## v195 (v0.19.5) — 10 dic 2026 · Suono sul tasto Campagna
 - `quiet()` (6 s di silenzio dopo i tasti della schermata iniziale, pensato per «Gioca») non scatta più per `#bCamp`
 

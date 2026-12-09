@@ -457,3 +457,8 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 .cmNode.boss.lock .md{background:conic-gradient(from 200deg,#f4f8fa,#bccbd2 20%,#eef3f5 38%,#7d8f97 58%,#dfe8eb 80%,#f4f8fa);box-shadow:none;color:#3d525a;text-shadow:none}
 .cmNode.boss.lock .md:before{background:radial-gradient(circle at 35% 28%,#e8f0f2,#a5b8bd 60%,#7b9097)}
 .cmNode.boss .nm{scale:1.2;translate:-1px -4px}
+
+/* v0.19.6: filtri ed elenco delle imprese nello stesso riquadro */
+.acBox .acRow{padding:10px 0;border-top:1px solid rgba(255,255,255,.18)}
+.acBox .acFlt{margin:10px 0 4px}
+.acBox .acNone{margin:10px 0 2px}

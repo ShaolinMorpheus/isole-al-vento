@@ -777,24 +777,25 @@ const ACH=[
 const achReady=()=>ACH.filter(a=>!S.ach[a.id]&&a.val()>=a.goal).length;
 let acF='all';
 function renderImprese(b){
-  const head=el('div','cmP','<h3>Imprese</h3><p>Completale per ricevere perle. Sono sempre a portata di mano: gioca come ti piace.</p>');b.appendChild(head);
+  const head=el('div','cmP acBox','<h3>Imprese</h3><p>Completale per ricevere perle. Sono sempre a portata di mano: gioca come ti piace.</p>');
   {const t=S.stats,mondi=WORLDS.filter(w=>worldDone(w.id)).length,mx=LV.length*3;
    const row=(k,v)=>`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.12)"><span>${k}</span><b>${v}</b></div>`;
    const dr=el('div','cmP','<h3>Diario della Rosa dei Venti</h3>'+row('Titolo',curTitle().n)+row('Livelli completati',doneCount()+' / '+LV.length)+row('Stelle',starsTotal()+' / '+mx)+row('Mondi completati',mondi+' / '+WORLDS.length)+row('Partite giocate',t.plays||0)+row('Vittorie',t.wins||0)+row('Nemici sconfitti',t.kills||0)+row('Unità perse',t.lost||0)+row('Boss sconfitti',t.boss||0)+row('Creature domate',t.tamed||0)+row('Sfide del giorno',t.daily||0)+row('Settimane completate',t.weeks||0)+row('Torre delle Prove','piano '+((S.tower&&S.tower.best)||0)));b.appendChild(dr)}
+  b.appendChild(head);
   const list=ACH.slice().sort((a,c)=>{const ra=!S.ach[a.id]&&a.val()>=a.goal,rc=!S.ach[c.id]&&c.val()>=c.goal;if(ra!==rc)return ra?-1:1;if(!!S.ach[a.id]!==!!S.ach[c.id])return S.ach[a.id]?1:-1;return 0});
   {const nd=ACH.filter(x=>S.ach[x.id]).length,nr=achReady(),fl=el('div','acFlt');
    for(const [k,t] of [['all','Tutte'],['todo','Da fare'+(nr?' · '+nr+' pronte':'')],['done','Completate · '+nd]]){
      const bt=el('button','acFb'+(acF===k?' on':''),t);bt.type='button';bt.onclick=()=>{acF=k;renderAll()};fl.appendChild(bt)}
    head.appendChild(fl);
-   if(acF==='done'&&!nd)b.appendChild(el('div','cmP','<p>Nessuna impresa completata, per ora. Ritira le ricompense dalle imprese pronte e le troverai qui.</p>'));}
+   if(acF==='done'&&!nd)head.appendChild(el('p','acNone','Nessuna impresa completata, per ora. Ritira le ricompense dalle imprese pronte e le troverai qui.'));}
   for(const a of list){
     if(acF==='done'&&!S.ach[a.id])continue;if(acF==='todo'&&S.ach[a.id])continue;
     const v=Math.min(a.val(),a.goal),got=!!S.ach[a.id],rdy=!got&&v>=a.goal;
-    const row=el('div','cmP acRow'+(got?' done':''));
+    const row=el('div','acRow'+(got?' done':''));
     row.innerHTML=`<div class="ic t-${ICT[a.ic]||'au'}">${ico(a.ic)}</div><div class="tx"><b>${a.n}</b><span>${a.d}</span><div class="acBar"><i style="width:${Math.round(v/a.goal*100)}%"></i></div><span>${v}/${a.goal}</span></div>`;
     if(rdy){const bt=el('button','cmBtn',`${pearl.replace('<svg','<svg style="width:18px;height:18px"')}+${a.rew}`);bt.type='button';bt.onclick=()=>{S.ach[a.id]=1;S.perle+=a.rew;save();IAV.sfxX('coin');note('Impresa completata: +'+a.rew+' perle',1600);renderAll()};row.appendChild(bt)}
     else row.appendChild(el('div','acRew',got?'✓':pearl+a.rew));
-    b.appendChild(row);
+    head.appendChild(row);
   }
 }
 

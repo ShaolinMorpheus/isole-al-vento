@@ -224,6 +224,10 @@ body.gpui #ovStart .card::after{content:'';position:absolute;left:50%;top:0;widt
 body.gpui #ovStart .card h1{height:80px;font-size:0;margin:-14px 0 -6px;background:url(assets/menu/menu_titolo.png) center/contain no-repeat;flex:none}
 body.gpui #ovStart .card.menu .sc{gap:9px;padding:2px 0}
 body.gpui #ovStart .card.menu .sc{overflow:visible;overscroll-behavior:auto;flex:none}
+/* v0.19.6: la cornice del menu resta della stessa misura: quando si aprono le voci scorre l'elenco dentro la cornice, la cornice non si allunga piu' */
+body.gpui #ovStart .card.menu{max-height:calc(100dvh - 72px)}
+body.gpui #ovStart .card.menu .sc{overflow-x:hidden;overflow-y:auto;flex:1 1 auto;min-height:0;padding:2px 3px;overscroll-behavior:contain;scrollbar-width:none}
+body.gpui #ovStart .card.menu .sc::-webkit-scrollbar{display:none}
 body.gpui #ovStart .card p{color:#fff;text-shadow:0 1px 3px rgba(12,70,88,.7);text-align:center;font-size:14px}
 body.gpui #ovStart .card p.st{color:#f2fbfc;font-size:13px}
 body.gpui #ovStart .seg{gap:8px}
@@ -1558,6 +1562,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:196,d:'10 dic 2026',t:'Menu con cornice fissa, imprese in un riquadro',n:['Menu iniziale: aprendo «Come si gioca», «Salvataggio» o «Impostazioni» la cornice non si allunga più e non si deforma: scorre l\u2019elenco dentro la cornice','Imprese: filtri (Tutte, Da fare, Completate) e imprese sono nello stesso riquadro, sotto il diario']},
 {v:195,d:'10 dic 2026',t:'Suono sul tasto Campagna',n:['Il tasto Campagna ora fa il suo suono, e anche i pulsanti dentro la campagna non restano più muti nei primi secondi']},
 {v:194,d:'10 dic 2026',t:'Nuova musica del menu',n:['La musica del menu è ora «Eroi del Medioevo»']},
 {v:193,d:'10 dic 2026',t:'Suoni e musica più equilibrati',n:['Suono dei pulsanti più forte e più chiaro, anche con la musica','Musica del menu e dei mondi un po\u2019 più alta']},
@@ -2348,6 +2353,7 @@ function weatherSfx(w){ // qualche secondo di ambiente, sopra la musica
 function weatherCue(force){ // una volta per round
   if(!started||g.over!==null)return;const k=g.seed+'/'+g.round;if(!force&&k===lastWxKey)return;lastWxKey=k;weatherSfx(wNow(g));
 }
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('#ovStart details')&&d.open){setTimeout(()=>{try{d.querySelector('summary').scrollIntoView({block:'start',behavior:'smooth'})}catch(x){}},60)}},true); // aprendo una voce del menu, scorre fino a mostrarla
 document.addEventListener('pointerdown',()=>{if(MUS){if(!bgmEl)menuBgm();musStart()}},{once:false,passive:true});
 // la musica del menu parte subito; se il telefono blocca l'audio prima del primo tocco, riprova a ogni gesto finche' non suona
 setTimeout(()=>{if(MUS)menuBgm()},0);
