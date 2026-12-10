@@ -11,6 +11,16 @@ html,body{background:#2b7a8f}
 #boot.out{opacity:0;pointer-events:none}
 #boot .bg{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;opacity:0;transition:opacity .6s;animation:bootZoom 20s ease-in-out infinite alternate}
 #boot .bg.on{opacity:1}
+#poster{position:fixed;inset:0;z-index:99990;display:none;overflow:hidden;background:#2b7a8f;opacity:0;transition:opacity .4s;cursor:pointer}
+#poster.on{opacity:1}
+#poster .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#poster .sh{position:absolute;inset:0;background:linear-gradient(rgba(10,50,80,.22),rgba(10,50,80,0) 28%,rgba(10,50,80,0) 60%,rgba(8,40,66,.7))}
+#poster .lg{position:absolute;left:50%;top:max(3.5%,env(safe-area-inset-top));width:min(80vw,380px);height:auto;transform:translateX(-50%);filter:drop-shadow(0 6px 10px rgba(10,50,80,.45))}
+#poster .ph{position:absolute;left:0;right:0;bottom:max(8%,env(safe-area-inset-bottom));text-align:center;font:700 19px/1.2 system-ui,-apple-system,Roboto,sans-serif;color:#fff;text-shadow:0 2px 8px rgba(6,30,50,.9);animation:phPulse 1.8s ease-in-out infinite}
+@keyframes phPulse{0%,100%{opacity:.55}50%{opacity:1}}
+#bPoster{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:22;width:46px;height:46px;border-radius:14px;border:3px solid #f2c14e;background:linear-gradient(#3aa0ea,#1d6cb8);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 3px 8px rgba(6,30,50,.5)}
+#bPoster svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#ovStart[hidden] #bPoster{display:none}
 @keyframes bootZoom{from{transform:scale(1) translateY(0)}to{transform:scale(1.07) translateY(-1.5%)}}
 #boot .sh{position:absolute;inset:0;background:linear-gradient(rgba(10,50,80,.28),rgba(10,50,80,0) 28%,rgba(10,50,80,0) 52%,rgba(8,40,66,.78))}
 #boot .wd{display:none;position:absolute;left:-30%;width:60%;height:3px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));opacity:0;animation:bootWind 5s linear infinite}
@@ -409,6 +419,7 @@ body.tilt #cv{transform:perspective(900px) rotateX(28deg) scale(.88);transform-o
 </style>
 </head><body>
 <div id="boot"><img class="bg" id="bootBg" src="assets/schermate/caricamento.webp" alt=""><div class="sh"></div><i class="wd"></i><i class="wd"></i><i class="wd"></i><i class="wd"></i><img class="lg" id="bootImg" src="assets/schermate/logo_titolo.png" alt="Isole al Vento"><div class="bx"><div class="tip" id="bootTip"></div><div class="bb"><i id="bootBar"></i></div><div class="bp" id="bootTxt">Preparo il gioco…</div></div></div>
+<div id="poster" aria-hidden="true"><img class="bg" src="assets/schermate/caricamento.webp" alt=""><div class="sh"></div><img class="lg" src="assets/schermate/logo_titolo.png" alt="Isole al Vento"><div class="ph">Tocca per entrare</div></div>
 <script>
 /* Schermata di caricamento: aspetta immagini e font prima di mostrare il gioco, cosi' non compaiono a pezzi */
 (function(){
@@ -430,6 +441,15 @@ CRIT.forEach(function(u){var im=new Image();im.onload=im.onerror=function(){(im.
 REST.forEach(function(u){var im=new Image();im.onload=im.onerror=tick;im.src=u});
 fonts.forEach(function(f){(document.fonts&&document.fonts.load?document.fonts.load(f):Promise.resolve()).then(tick,tick)});
 setTimeout(finish,25000);
+})();
+
+/* tasto «indietro» del menu: rimostra la locandina del titolo (senza barra); un tocco e si torna al menu */
+(function(){
+  var po=document.getElementById('poster');if(!po)return;
+  document.addEventListener('click',function(e){
+    if(e.target.closest&&e.target.closest('#bPoster')){po.style.display='block';void po.offsetWidth;po.classList.add('on')}
+    else if(e.target.closest&&e.target.closest('#poster')){po.classList.remove('on');setTimeout(function(){if(!po.classList.contains('on'))po.style.display='none'},420)}
+  });
 })();
 </script>
 
@@ -473,6 +493,7 @@ setTimeout(finish,25000);
 
 <link rel="stylesheet" href="campagna.css">
 <div class="ov" id="ovStart">
+  <button type="button" id="bPoster" aria-label="Torna alla schermata del titolo"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="card menu">
     <h1>Isole al Vento</h1>
     <div class="sc">
@@ -1565,6 +1586,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:200,d:'10 dic 2026',t:'Tasto indietro verso la locandina',n:['Nel menu iniziale c\u2019\u00e8 una freccia in alto a sinistra: riporta alla schermata del titolo (senza barra di caricamento); un tocco e si torna al menu']},
 {v:199,d:'10 dic 2026',t:'Caricamento più lungo',n:['La schermata di caricamento resta almeno 5 secondi, con la barra che avanza piano, così si vede la locandina']},
 {v:198,d:'10 dic 2026',t:'Nuova locandina di caricamento',n:['La schermata di caricamento usa la nuova illustrazione a tutto schermo, con il titolo sopra il cielo']},
 {v:197,d:'10 dic 2026',t:'Nebbia più leggera, telecamera del nemico, imprese riordinate',n:['Nebbia molto meno pesante da disegnare: il gioco resta fluido anche con la nebbia','Turno del computer: la telecamera segue le mosse del nemico con uno zoom morbido e poi torna alla vista di prima (un tocco sullo schermo la ferma)','Imprese: un solo riquadro senza il titolo ripetuto; il Diario della Rosa dei Venti è passato nella scheda Titoli']},

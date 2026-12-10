@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v200 (v0.20.0) — 10 dic 2026 · Tasto indietro verso la locandina
+- `#poster` (locandina senza barra) e `#bPoster` nel menu iniziale; tocco sulla locandina per tornare al menu
+
 ## v199 (v0.19.9) — 10 dic 2026 · Caricamento più lungo
 - `#boot`: durata minima `MINMS=4800`; la barra mostra `min(caricamento vero, tempo)`; `finish` solo con entrambi al 100% (limite di sicurezza 25 s invariato)
 
