@@ -9,14 +9,14 @@
 html,body{background:#2b7a8f}
 #boot{position:fixed;inset:0;z-index:99999;overflow:hidden;background:linear-gradient(#9cc7e8,#4f9cc0 55%,#2b7a8f);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .5s}
 #boot.out{opacity:0;pointer-events:none}
-#boot .bg{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;opacity:0;transition:opacity .6s;animation:bootZoom 14s ease-in-out infinite alternate}
+#boot .bg{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;opacity:0;transition:opacity .6s;animation:bootZoom 20s ease-in-out infinite alternate}
 #boot .bg.on{opacity:1}
 @keyframes bootZoom{from{transform:scale(1) translateY(0)}to{transform:scale(1.07) translateY(-1.5%)}}
 #boot .sh{position:absolute;inset:0;background:linear-gradient(rgba(10,50,80,.28),rgba(10,50,80,0) 28%,rgba(10,50,80,0) 52%,rgba(8,40,66,.78))}
-#boot .wd{position:absolute;left:-30%;width:60%;height:3px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));opacity:0;animation:bootWind 5s linear infinite}
+#boot .wd{display:none;position:absolute;left:-30%;width:60%;height:3px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));opacity:0;animation:bootWind 5s linear infinite}
 #boot .wd:nth-of-type(1){top:24%;animation-delay:.2s}#boot .wd:nth-of-type(2){top:31%;animation-delay:1.8s;width:44%}#boot .wd:nth-of-type(3){top:41%;animation-delay:3.1s}#boot .wd:nth-of-type(4){top:47%;animation-delay:4s;width:36%}
 @keyframes bootWind{0%{transform:translateX(0);opacity:0}15%{opacity:.9}85%{opacity:.7}100%{transform:translateX(260%);opacity:0}}
-#boot .lg{position:absolute;left:50%;top:max(7%,env(safe-area-inset-top));width:min(88vw,420px);height:auto;transform:translateX(-50%);filter:drop-shadow(0 6px 10px rgba(10,50,80,.45));opacity:0;transition:opacity .5s;animation:bootFloat 4s ease-in-out infinite}
+#boot .lg{position:absolute;left:50%;top:max(3.5%,env(safe-area-inset-top));width:min(80vw,380px);height:auto;transform:translateX(-50%);filter:drop-shadow(0 6px 10px rgba(10,50,80,.45));opacity:0;transition:opacity .5s;animation:bootFloat 4s ease-in-out infinite}
 #boot .lg.on{opacity:1}
 @keyframes bootFloat{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-7px)}}
 #boot .bx{position:absolute;left:0;right:0;bottom:max(7%,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 8vw}
@@ -408,7 +408,7 @@ body.bzc #zoomBox.inmap{display:none}
 body.tilt #cv{transform:perspective(900px) rotateX(28deg) scale(.88);transform-origin:50% 50%}
 </style>
 </head><body>
-<div id="boot"><img class="bg" id="bootBg" src="assets/schermate/sfondo_menu.webp" alt=""><div class="sh"></div><i class="wd"></i><i class="wd"></i><i class="wd"></i><i class="wd"></i><img class="lg" id="bootImg" src="assets/schermate/logo_titolo.png" alt="Isole al Vento"><div class="bx"><div class="tip" id="bootTip"></div><div class="bb"><i id="bootBar"></i></div><div class="bp" id="bootTxt">Preparo il gioco…</div></div></div>
+<div id="boot"><img class="bg" id="bootBg" src="assets/schermate/caricamento.webp" alt=""><div class="sh"></div><i class="wd"></i><i class="wd"></i><i class="wd"></i><i class="wd"></i><img class="lg" id="bootImg" src="assets/schermate/logo_titolo.png" alt="Isole al Vento"><div class="bx"><div class="tip" id="bootTip"></div><div class="bb"><i id="bootBar"></i></div><div class="bp" id="bootTxt">Preparo il gioco…</div></div></div>
 <script>
 /* Schermata di caricamento: aspetta immagini e font prima di mostrare il gioco, cosi' non compaiono a pezzi */
 (function(){
@@ -1562,6 +1562,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:198,d:'10 dic 2026',t:'Nuova locandina di caricamento',n:['La schermata di caricamento usa la nuova illustrazione a tutto schermo, con il titolo sopra il cielo']},
 {v:197,d:'10 dic 2026',t:'Nebbia più leggera, telecamera del nemico, imprese riordinate',n:['Nebbia molto meno pesante da disegnare: il gioco resta fluido anche con la nebbia','Turno del computer: la telecamera segue le mosse del nemico con uno zoom morbido e poi torna alla vista di prima (un tocco sullo schermo la ferma)','Imprese: un solo riquadro senza il titolo ripetuto; il Diario della Rosa dei Venti è passato nella scheda Titoli']},
 {v:196,d:'10 dic 2026',t:'Menu con cornice fissa, imprese in un riquadro',n:['Menu iniziale: aprendo «Come si gioca», «Salvataggio» o «Impostazioni» la cornice non si allunga più e non si deforma: scorre l\u2019elenco dentro la cornice','Imprese: filtri (Tutte, Da fare, Completate) e imprese sono nello stesso riquadro, sotto il diario']},
 {v:195,d:'10 dic 2026',t:'Suono sul tasto Campagna',n:['Il tasto Campagna ora fa il suo suono, e anche i pulsanti dentro la campagna non restano più muti nei primi secondi']},
