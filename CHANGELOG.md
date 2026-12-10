@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v201 (v0.20.1) — 10 dic 2026 · Musica subito
+- `menu.mp3` tagliata di 0.12 s all'inizio (silenzio); `bgmSet('menu')` parte a volume pieno senza fade-in
+
 ## v200 (v0.20.0) — 10 dic 2026 · Tasto indietro verso la locandina
 - `#poster` (locandina senza barra) e `#bPoster` nel menu iniziale; tocco sulla locandina per tornare al menu
 

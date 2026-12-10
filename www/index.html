@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="it"><head>
+<script>/* parte subito, prima ancora che il resto della pagina sia letto: la musica del menu dura per tutto il caricamento */try{var _b=new Audio('assets/musica/menu.mp3');_b.loop=true;_b.volume=.4;var _p=_b.play();if(_p&&_p.catch)_p.catch(function(){});window.__bgm0=_b}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Isole al Vento"><meta name="theme-color" content="#1f6e8c"><meta name="build" content="__BUILD__"><title>Isole al Vento</title>
 <style>
 @font-face{font-family:Fredoka;font-weight:500;font-style:normal;font-display:block;src:url(assets/font/fredoka-latin-500-normal.woff2) format("woff2")}
@@ -1586,6 +1587,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:201,d:'10 dic 2026',t:'Musica subito',n:['La musica del menu parte appena si apre il gioco, già durante il caricamento, senza dissolvenza iniziale','Tolto il pezzetto di silenzio all\u2019inizio della canzone']},
 {v:200,d:'10 dic 2026',t:'Tasto indietro verso la locandina',n:['Nel menu iniziale c\u2019\u00e8 una freccia in alto a sinistra: riporta alla schermata del titolo (senza barra di caricamento); un tocco e si torna al menu']},
 {v:199,d:'10 dic 2026',t:'Caricamento più lungo',n:['La schermata di caricamento resta almeno 5 secondi, con la barra che avanza piano, così si vede la locandina']},
 {v:198,d:'10 dic 2026',t:'Nuova locandina di caricamento',n:['La schermata di caricamento usa la nuova illustrazione a tutto schermo, con il titolo sopra il cielo']},
@@ -2330,6 +2332,7 @@ const bgmOld=[];
 function bgmRun(){if(!bgmTm)bgmTm=setInterval(bgmTick,100)}
 function bgmSet(key,vol){ // key: 'mondo3', 'boss' o null (torna il sottofondo sintetizzato)
   bgmWantK=key||null;bgmWantV=vol||.35;
+  if(key!=='menu')dropEarly();
   if(!MUS||!key){
     if(bgmEl){bgmOld.push(bgmEl);bgmEl=null;bgmKey=null;bgmRun()}
     if(MUS&&!key&&!musTimer)musStart();return}
@@ -2337,14 +2340,15 @@ function bgmSet(key,vol){ // key: 'mondo3', 'boss' o null (torna il sottofondo s
   if(bgmFail>=2)return;
   if(bgmEl){bgmOld.push(bgmEl);bgmEl=null}
   try{
-    const a=new Audio('assets/musica/'+key+'.mp3');a.loop=true;a.volume=0;
+    let a=null;if(key==='menu'&&window.__bgm0){a=window.__bgm0;window.__bgm0=null;AUD.add(a)}else a=new Audio('assets/musica/'+key+'.mp3');a.loop=true;a.volume=(key==='menu'&&!bgmHold)?Math.min(1,bgmWantV*VM):0; // la musica del menu parte subito a volume pieno (niente dissolvenza)
     a.onerror=()=>{bgmFail++;if(bgmEl===a){bgmEl=null;bgmKey=null}if(MUS)musStart()};
     bgmEl=a;bgmKey=key;bgmTv=bgmWantV;musStop();
     const p=a.play();if(p&&p.catch)p.catch(()=>{if(bgmEl===a){bgmEl=null;bgmKey=null}});
     bgmRun();
   }catch(e){bgmEl=null;bgmKey=null;if(MUS)musStart()}
 }
-function menuBgm(){const o=document.getElementById('ovStart');if(o&&!o.hidden)bgmSet('menu',.45)} // musica del menu mentre si naviga
+function dropEarly(){if(window.__bgm0){try{window.__bgm0.pause()}catch(e){}window.__bgm0=null}}
+function menuBgm(){const o=document.getElementById('ovStart');if(o&&!o.hidden&&MUS)bgmSet('menu',.45);else dropEarly()} // musica del menu mentre si naviga
 function bgmFor(gg){
   if(!gg||!gg.camp){bgmSet(null);return}
   const w=parseInt(gg.camp.id,10);if(!(w>=1&&w<=10)){bgmSet(null);return}
