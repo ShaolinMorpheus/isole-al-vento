@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v199 (v0.19.9) — 10 dic 2026 · Caricamento più lungo
+- `#boot`: durata minima `MINMS=4800`; la barra mostra `min(caricamento vero, tempo)`; `finish` solo con entrambi al 100% (limite di sicurezza 25 s invariato)
+
 ## v198 (v0.19.8) — 10 dic 2026 · Nuova locandina di caricamento
 - `assets/schermate/caricamento.webp` (immagine di Davide/Muse) come sfondo di `#boot`; linee di vento nascoste, logo più in alto
 

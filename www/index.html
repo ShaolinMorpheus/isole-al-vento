@@ -421,8 +421,11 @@ function showTip(){tp.style.opacity=0;setTimeout(function(){tp.textContent=tips[
 tp.textContent=tips[ti++%tips.length];var tipT=setInterval(showTip,3500);
 var done=0,fin=false,fonts=['500 16px Fredoka','600 16px Fredoka','600 16px Nunito','800 16px Nunito'];
 var total=CRIT.length+REST.length+fonts.length;
-function finish(){if(fin)return;fin=true;clearInterval(tipT);window.__bootDone=true;boot.classList.add('out');setTimeout(function(){if(boot.parentNode)boot.parentNode.removeChild(boot)},500)}
-function tick(){done++;var p=Math.min(100,Math.round(done/total*100));bar.style.width=p+'%';txt.textContent='Preparo l\u2019arcipelago… '+p+'%';if(done>=total)finish()}
+function finish(){if(fin)return;fin=true;clearInterval(tipT);clearInterval(paintT);window.__bootDone=true;boot.classList.add('out');setTimeout(function(){if(boot.parentNode)boot.parentNode.removeChild(boot)},500)}
+var T0=Date.now(),MINMS=4800,shown=0; // il caricamento dura almeno ~5 secondi (anche se il gioco e' gia' pronto) cosi' si vede la locandina; la barra segue il piu' lento tra caricamento vero e tempo
+function paint(){var real=Math.min(100,done/total*100),tm=Math.min(100,(Date.now()-T0)/MINMS*100),p=Math.round(Math.min(real,tm));if(p>shown){shown=p;bar.style.width=p+'%';txt.textContent='Preparo l\u2019arcipelago… '+p+'%'}if(real>=100&&tm>=100)finish()}
+var paintT=setInterval(paint,60);
+function tick(){done++;paint()}
 CRIT.forEach(function(u){var im=new Image();im.onload=im.onerror=function(){(im.decode?im.decode().catch(function(){}):Promise.resolve()).then(tick)};im.src=u});
 REST.forEach(function(u){var im=new Image();im.onload=im.onerror=tick;im.src=u});
 fonts.forEach(function(f){(document.fonts&&document.fonts.load?document.fonts.load(f):Promise.resolve()).then(tick,tick)});
@@ -1562,6 +1565,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:199,d:'10 dic 2026',t:'Caricamento più lungo',n:['La schermata di caricamento resta almeno 5 secondi, con la barra che avanza piano, così si vede la locandina']},
 {v:198,d:'10 dic 2026',t:'Nuova locandina di caricamento',n:['La schermata di caricamento usa la nuova illustrazione a tutto schermo, con il titolo sopra il cielo']},
 {v:197,d:'10 dic 2026',t:'Nebbia più leggera, telecamera del nemico, imprese riordinate',n:['Nebbia molto meno pesante da disegnare: il gioco resta fluido anche con la nebbia','Turno del computer: la telecamera segue le mosse del nemico con uno zoom morbido e poi torna alla vista di prima (un tocco sullo schermo la ferma)','Imprese: un solo riquadro senza il titolo ripetuto; il Diario della Rosa dei Venti è passato nella scheda Titoli']},
 {v:196,d:'10 dic 2026',t:'Menu con cornice fissa, imprese in un riquadro',n:['Menu iniziale: aprendo «Come si gioca», «Salvataggio» o «Impostazioni» la cornice non si allunga più e non si deforma: scorre l\u2019elenco dentro la cornice','Imprese: filtri (Tutte, Da fare, Completate) e imprese sono nello stesso riquadro, sotto il diario']},
