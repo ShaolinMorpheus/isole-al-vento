@@ -2,6 +2,7 @@ ponte-integro.png.b64
 ponte-crepato.png.b64
 ponte-levatoio-chiuso.png.b64
 ponte-levatoio-alzato.png.b64
+ponte-rotto.png.b64
 LEGGIMI.md
 elenco.txt
 controllo/foglio-controllo.png.b64

@@ -19,6 +19,10 @@ trasparente, orientamento verticale come in gioco.
 - `ponte-levatoio-alzato.png` — ponte levatoio alzato: tavolato sollevato
   e inclinato, corde tese, aggiunto in un secondo invio su richiesta
   dell'utente.
+- `ponte-rotto.png` — ponte rotto (dopo il crollo): due monconi attaccati
+  alle sponde, uno in alto e uno in basso, assi spezzate che penzolano e
+  corde tagliate che cadono verso l'acqua; al centro è tutto vuoto e
+  trasparente, così si vede l'acqua del gioco.
 - `controllo/foglio-controllo.png` — i tre ponti su fondo bianco, per
   controllo visivo.
 
@@ -27,7 +31,6 @@ trasparente, orientamento verticale come in gioco.
 - Stile pittorico come il resto del gioco, colori caldi, senza contorni
   troppo marcati. I pali alle estremità hanno ciuffi di terra alla base,
   come da richiesta.
-- Manca ancora: il ponte rotto (dopo il crollo, due monconi con assi
-  spezzate e corde tagliate), in lavorazione — verrà aggiunto appena pronto.
+- Non manca più niente in questo gruppo: i cinque ponti sono tutti qui.
 
 STATO: pronto
