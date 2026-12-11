@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v202 (v0.20.2) — 11 dic 2026 · Nuova illustrazione di caricamento
+- `assets/schermate/caricamento.webp` sostituita con l'illustrazione di Gemini (672x1456, ritagliata a 9:19.5)
+
 ## v201 (v0.20.1) — 10 dic 2026 · Musica subito
 - `menu.mp3` tagliata di 0.12 s all'inizio (silenzio); `bgmSet('menu')` parte a volume pieno senza fade-in
 
