@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v213 (v0.21.3) — 11 dic 2026 · Laboratorio: Scilla e Cariddi e Isola del Ciclope
+- Laboratorio con 3 campi (`LABS` in campagna.js): «Isole e ponti», «Scilla e Cariddi» (stretto, 1 ponte centrale, 2 scogli con stazione, vento E/O frequente), «Isola del Ciclope» (vulcano, 2 ponti, stazioni ai lati)
+- Simulazione IA vs IA (30 partite): Scilla buono 90% / medio 43% (≈3 annegati per parte), Ciclope buono 100% / medio 70%
+- Telecamera nemica: zoom 1,4× (era 1,8×)
+
 ## v212 (v0.21.2) — 11 dic 2026 · Il campo non sparisce più quando tocchi una pedina
 - Telecamera del turno nemico meno ravvicinata: zoom minimo 1,4× (era 1,8×)
 - Causa: selezionando una pedina con abilità compariva la barra gialla `#bAb` come riga in più nel piede → `#stage` si accorciava → `ResizeObserver` → `size()` azzerava il canvas e ricostruiva le cache del terreno (cs 36→32)

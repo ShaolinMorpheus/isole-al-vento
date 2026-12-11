@@ -1351,31 +1351,59 @@ const LAB_MAP=[
  'L...F2F...L','L.........L','LL..F.F..LL','LLL.....LLL','LLL=LLL=LLL','LLL=LLL=LLL','LL.......LL',
  'LS...F...SL',
  'LL.......LL','LLL=LLL=LLL','LLL=LLL=LLL','LLL.....LLL','LL..F.F..LL','L.........L','L...F1F...L'];
-function labDef(){
-  return {id:'lab',world:0,n:0,name:'Isole e ponti',desc:'Tre isole unite da ponti di legno, tutt’intorno il mare aperto.',
-    tip:'Il vento e lo Sciamano possono spingere in mare. Il bosco ferma il vento. Le due stazioni sono in due calette sul mare.',
-    map:LAB_MAP,seed:5150,
-    p:[['G',3,13],['G',7,13],['A',5,13],['W',5,12],['E',5,11]],
-    e:[['G',7,1],['G',3,1],['A',5,1],['W',5,2],['E',5,3]],
+const LAB_MAP2=[
+ 'LLL..2..LLL','LL.F...F.LL','L.........L','LL.......LL','LLLLL=LLLLL','LLLLL=LLLLL','LLLLL=LLLLL',
+ 'LS===.===SL',
+ 'LLLLL=LLLLL','LLLLL=LLLLL','LLLLL=LLLLL','LL.......LL','L.........L','LL.F...F.LL','LLL..1..LLL'];
+const LAB_MAP3=[
+ 'L...F2F...L','L.........L','LL.......LL','LLLL=L=LLLL','LLLL...LLLL','LLL.F.F.LLL','LL.......LL',
+ 'LS..MVM..SL',
+ 'LL.......LL','LLL.F.F.LLL','LLLL...LLLL','LLLL=L=LLLL','LL.......LL','L.........L','L...F1F...L'];
+const LABS={
+ lab:{id:'lab',name:'Isole e ponti',desc:'Tre isole unite da ponti di legno, tutt’intorno il mare aperto.',
+  tip:'Il vento e lo Sciamano possono spingere in mare. Il bosco ferma il vento. Le due stazioni sono in due calette sul mare.',
+  map:LAB_MAP,seed:5150,
+  p:[['G',3,13],['G',7,13],['A',5,13],['W',5,12],['E',5,11]],e:[['G',7,1],['G',3,1],['A',5,1],['W',5,2],['E',5,3]],
+  seq:['sereno','vento:E','pioggia','vento:O','sereno','nebbia','vento:N','sereno','pioggia','sereno','vento:E','nebbia','sereno','pioggia','vento:O','sereno','sereno','pioggia'],
+  blurb:'Tre isole, ponti stretti e mare aperto: chi finisce in acqua annega. Spingono il vento e lo Sciamano.'},
+ lab2:{id:'lab2',name:'Scilla e Cariddi',desc:'Lo stretto maledetto: una sola lunga passerella tra due isole, e due scogli con le stazioni ai lati.',
+  tip:'Si passa tutti dal ponte centrale. Il vento da est e da ovest butta in mare chi è sulla passerella: non restarci! Le stazioni stanno sui due scogli.',
+  map:LAB_MAP2,seed:7711,
+  p:[['G',4,13],['G',6,13],['A',5,12],['W',5,11],['E',3,12]],e:[['G',4,1],['G',6,1],['A',5,2],['W',5,3],['E',3,2]],
+  seq:['sereno','vento:E','vento:O','pioggia','vento:E','sereno','nebbia','vento:O','vento:E','sereno','pioggia','vento:O','vento:E','nebbia','sereno','vento:O','pioggia','vento:E'],
+  blurb:'Un solo ponte tra due isole e due scogli con le stazioni: il vento di lato è mortale.'},
+ lab3:{id:'lab3',name:'Isola del Ciclope',desc:'Un’isola con un vulcano al centro, raggiunta da due ponti. Le stazioni sono ai lati del fuoco.',
+  tip:'Il vulcano erutta: stai lontano dalla lava. Le stazioni sono ai due lati del vulcano, i rinforzi arrivano dai due ponti.',
+  map:LAB_MAP3,seed:9034,
+  p:[['G',3,13],['G',7,13],['A',5,13],['W',5,12],['E',4,12]],e:[['G',7,1],['G',3,1],['A',5,1],['W',5,2],['E',4,2]],
+  seq:['sereno','pioggia','sereno','vento:N','nebbia','sereno','vento:S','pioggia','sereno','vento:E','sereno','nebbia','vento:O','sereno','pioggia','sereno','vento:N','sereno'],
+  blurb:'Un’isola con vulcano e due ponti: le eruzioni cambiano la battaglia.'}
+};
+function labDef(id){
+  const L=LABS[id||'lab']||LABS.lab;
+  return {id:L.id,world:0,n:0,name:L.name,desc:L.desc,tip:L.tip,map:L.map,seed:L.seed,p:L.p,e:L.e,
     coins:[3,3],rounds:18,maxu:6,goal:{t:'stations',hold:3},rules:{sea:1},ai:{mode:'stations'},lvl:'normale',
-    weather:{seq:['sereno','vento:E','pioggia','vento:O','sereno','nebbia','vento:N','sereno','pioggia','sereno','vento:E','nebbia','sereno','pioggia','vento:O','sereno','sereno','pioggia'],pool:['sereno','pioggia','nebbia','vento']},
-    allow:['G','A','E','K','W','L'],diff:1};
+    weather:{seq:L.seq,pool:['sereno','pioggia','nebbia','vento']},allow:['G','A','E','K','W','L'],diff:1};
 }
-function startLab(){root.hidden=true;IAV.startLevel(labDef(),{upg:upgMap(1),allow:null})}
+let labCur='lab';
+function startLab(id){labCur=id||'lab';root.hidden=true;IAV.startLevel(labDef(labCur),{upg:upgMap(1),allow:null})}
 function renderLab(b){
   const c=el('div','cmP');
   c.innerHTML='<h3>Laboratorio</h3><p>Campi di prova con regole nuove. Niente premi: serve a capire se il gioco diventa più bello.</p>';
-  const r=el('div','arBoost');r.style.marginTop='9px';
-  r.innerHTML='<div class="tx"><b>Isole e ponti</b><span>Tre isole, ponti stretti e mare aperto: chi finisce in acqua annega. Spingono il vento e lo Sciamano.</span></div>';
-  const bt=el('button','cmBtn','Gioca');bt.type='button';bt.style.minWidth='84px';bt.onclick=startLab;r.appendChild(bt);
-  c.appendChild(r);b.appendChild(c);
+  for(const id in LABS){
+    const L=LABS[id],r=el('div','arBoost');r.style.marginTop='9px';
+    r.innerHTML='<div class="tx"><b></b><span></span></div>';r.querySelector('b').textContent=L.name;r.querySelector('span').textContent=L.blurb;
+    const bt=el('button','cmBtn','Gioca');bt.type='button';bt.style.minWidth='84px';bt.onclick=()=>startLab(id);r.appendChild(bt);
+    c.appendChild(r);
+  }
+  b.appendChild(c);
 }
 function finishLab(g,win,box){
   const ok=win===true||g.over===0;
-  box.innerHTML=(ok?`<div class="ceStars">${star(true).replace('<svg','<svg class="pop"')}</div><div class="ceNote"><b>Isole e ponti</b> superato!</div>`:'<div class="ceNote">Non è andata: riprova, il campo è sempre lo stesso.</div>')
+  box.innerHTML=(ok?`<div class="ceStars">${star(true).replace('<svg','<svg class="pop"')}</div><div class="ceNote"><b>${LABS[labCur].name}</b> superato!</div>`:'<div class="ceNote">Non è andata: riprova, il campo è sempre lo stesso.</div>')
     +'<div class="ceNote">Campo di prova: nessun premio. Dimmi cosa ne pensi.</div><div class="ceBtns"></div>';
   const bs=box.querySelector('.ceBtns'),add=(x,alt,fn)=>{const q=el('button','cmBtn'+(alt?' alt':''),x);q.type='button';q.onclick=fn;bs.appendChild(q)};
-  add(ok?'Rigioca':'Riprova',false,()=>{$('ovEnd').hidden=true;startLab()});
+  add(ok?'Rigioca':'Riprova',false,()=>{$('ovEnd').hidden=true;startLab(labCur)});
   add('Torna alle sfide',true,()=>{$('ovEnd').hidden=true;openCamp('daily')});
 }
 /* ---- Sfida con codice (v0.16.9): stesso codice = stesso campo e stessa missione, per sfidare un amico ---- */
@@ -1533,7 +1561,7 @@ IAV.onFinish=(g,o)=>{
   if(id==='inf')return finishInf(g,win,box);
   if(id==='cc')return finishCC(g,win,box);
   if(/^sec\d$/.test(id))return finishSec(g,win,box);
-  if(id==='lab')return finishLab(g,win,box);
+  if(/^lab\d?$/.test(id))return finishLab(g,win,box);
   const l=byId[id];if(!l)return;
   pendCards=[];
   const dd=g.camp.diff===undefined?1:g.camp.diff;
