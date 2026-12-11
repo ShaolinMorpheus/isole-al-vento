@@ -885,13 +885,13 @@ function mkUnit(g,t,o,x,y,ex){
   u.hp=mhp(u);if(ex&&ex.hp)u.hp=Math.min(u.hp,ex.hp);
   return u;
 }
-/* Livello della campagna: mappa logica a caratteri (. prato, F bosco, M monte, L lago, V vulcano, S stazione, 1 base tua, 2 base nemica, T bersaglio).
+/* Livello della campagna: mappa logica a caratteri (. prato, F bosco, M monte, L lago, V vulcano, S stazione, 1 base tua, 2 base nemica, T bersaglio, = ponte; con rules.sea il lago e' mare).
    def: {id,map,p:[[tipo,x,y,{extra}]],e:[...],coins,rounds,maxu,erupt,goal,rules,ai,weather,waves,seed}.
    Il disegno del terreno non sa nulla dei livelli: legge soltanto g.map. */
 function newLevel(def,opt){
   opt=opt||{};
   const rows=def.map,h=rows.length,w=rows[0].length,base=[null,null],st=[],cells=[];let vol=null;
-  const map=Array.from({length:h},()=>Array(w).fill('P')),mud={},road={};
+  const map=Array.from({length:h},()=>Array(w).fill('P')),mud={},road={},bridge={};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const ch=rows[y][x];let t='P';
     if(ch==='F'||ch==='M'||ch==='L'||ch==='D')t=ch;
@@ -902,6 +902,7 @@ function newLevel(def,opt){
     else if(ch==='T')cells.push([x,y]);
     else if(ch==='B')mud[x+','+y]=1;
     else if(ch==='R')road[x+','+y]=1;
+    else if(ch==='=')bridge[x+','+y]=1; // ponte di legno: si cammina come sul prato, ma ai lati c'e' il mare
     map[y][x]=t;
   }
   if(vol)openVol(map,vol[0],vol[1]);
@@ -915,7 +916,7 @@ function newLevel(def,opt){
   for(const [t,x,y,ex] of (def.p||[])){const u=mkUnit(g,t,0,x,y,ex);g.units.push(u);if(ex&&ex.vip){g.vipId=u.id;g.vipName=ex.name||UT[t].n}}
   for(const [t,x,y,ex] of (def.e||[])){const u=mkUnit(g,t,1,x,y,ex);g.units.push(u);if(ex&&ex.boss){g.bossId=u.id;g.bossName=ex.name||UT[t].n}}
   if(!g.dr&&g.units.some(u=>u.t==='D'&&u.o===1))g.dr={from:2,every:3,len:10,dmg:3,warn:null,unit:1};
-  if(Object.keys(mud).length)g.mud=mud;if(Object.keys(road).length)g.road=road;
+  if(Object.keys(mud).length)g.mud=mud;if(Object.keys(road).length)g.road=road;if(Object.keys(bridge).length)g.bridge=bridge;
   if(g.dr)g.dr.dmg={facile:1,normale:2,difficile:3}[lv]||2; // la gittata è sempre quella, cambia il danno
   return g;
 }
@@ -923,6 +924,16 @@ const tileAt=(g,x,y)=>g.map[y][x];
 const unitAt=(g,x,y)=>g.units.find(u=>u.x===x&&u.y===y);
 const wNow=g=>g.wx[g.round-1];
 const wNext=g=>g.wx[g.round];
+/* Mare (regola rules.sea): i laghi diventano mare aperto. Non si attraversa, ma chi vi finisce spinto dal vento o dallo Sciamano annega.
+   Col gelo il mare e' ghiacciato e non fa nulla. */
+const seaOn=g=>!!(g.rules&&g.rules.sea);
+const isSea=(g,x,y)=>seaOn(g)&&x>=0&&y>=0&&x<W&&y<H&&g.map[y][x]==='L'&&wNow(g).t!=='gelo';
+// Vero se chi sta in (x,y) a fine round verrebbe spinto dal vento in mare (il bosco ripara)
+function drownAt(g,x,y){
+  if(!seaOn(g))return false;const w=wNow(g);if(!w||w.t!=='vento'||!DIRS[w.dir])return false;
+  if(tileAt(g,x,y)==='F')return false;
+  return isSea(g,x+DIRS[w.dir][0],y+DIRS[w.dir][1]);
+}
 function mvOf(g,u){if(u.still||u.capt||u.aim)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv+(u.bm||0)+(u.o===0?(g.rmv||0):0);if(g.road&&g.road[u.x+','+u.y]&&!u.moved)v+=1;if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);if(u.how)v+=1;return v}
 function rgOf(g,u){let v=UT[u.t].rg;if(wNow(g).t==='nebbia')v=Math.min(v,1);return v}
 /* Vento e frecce: l'Arciere tira 1 casella piu' lontano se il vento soffia verso il bersaglio (a favore) e 1 meno lontano se soffia contro di lui.
@@ -986,12 +997,14 @@ function pushInfo(g,a,d,ax,ay){
   const dx=d.x-ax,dy=d.y-ay,ux=Math.abs(dx)>=Math.abs(dy)?Math.sign(dx):0,uy=ux?0:Math.sign(dy);
   const nx=d.x+ux,ny=d.y+uy;
   if(nx>=0&&ny>=0&&nx<W&&ny<H&&BASE.some(b=>b.x===nx&&b.y===ny))return {none:true};
+  if(d.t!=='D'&&isSea(g,nx,ny))return {x:nx,y:ny,sea:1}; // spinto in mare: annega
   if(nx<0||ny<0||nx>=W||ny>=H||stepCost(g,nx,ny)===Infinity||unitAt(g,nx,ny))return {bump:1};
   return {x:nx,y:ny};
 }
 // Colpo completo (anche per l'anteprima e per il computer): danno totale e spinta.
 function hitOf(g,a,d,ax,ay){
   const info=pushInfo(g,a,d,ax,ay),bump=info&&info.bump?1:0;
+  if(info&&info.sea)return {dm:Math.max(dmgOf(g,a,d),d.hp),bump:0,push:{x:info.x,y:info.y},sea:1};
   return {dm:dmgOf(g,a,d)+bump,bump,push:info&&info.x!==undefined?{x:info.x,y:info.y}:null};
 }
 function counterOf(g,d,a){let c=Math.max(1,atkOf(g,d)-(d.t==='L'?0:1));if(tileAt(g,a.x,a.y)==='F')c-=1;return Math.max(1,c)}
@@ -1101,7 +1114,8 @@ function doAttack(g,a,d){
   if(a.t==='O'&&md(a,d)===1)lead+=.5; // l'orso carica: si vede la casella segnata prima del colpo
   const dist=md(a,d),h=hitOf(g,a,d),dm=h.dm,tHit=(dist>1?T_RANGED:T_MELEE)+lead;
   const aHp0=a.hp,dHp0=d.hp,dx0=d.x,dy0=d.y;
-  d.hp-=dm;addFx(g,dx0,dy0,'−'+dm,h.bump?'#ffb36b':'#ff8a78',tHit);d.hold=tHit;
+  d.hp-=dm;addFx(g,dx0,dy0,h.sea?'In mare!':'−'+dm,h.sea?'#9fd8ff':(h.bump?'#ffb36b':'#ff8a78'),tHit,h.sea?1500:900);d.hold=tHit;
+  const seaEnd=h.sea?{x:h.push.x,y:h.push.y}:null;
   // spinta dello Sciamano: l'unità scivola via quando il colpo arriva
   let pushed=null;
   if(d.hp>0&&h.push){pushed={fx:dx0,fy:dy0,tx:h.push.x,ty:h.push.y};d.x=h.push.x;d.y=h.push.y;d.wait=tHit}
@@ -1133,7 +1147,7 @@ function doAttack(g,a,d){
   if(res.killed){if(d.o===0)g.st.lost++;else{g.st.kills++;if(a.o===0)kt(a)}}
   if(res.died){if(a.o===0)g.st.lost++;else{g.st.kills++;if(d.o===0)kt(d)}}
   // evento per l'animazione: le unità cadute restano visibili finché il colpo non arriva
-  g.ev.push({aU:a,dU:d,aHp0,dHp0,ax:a.x,ay:a.y,dx:dx0,dy:dy0,dist,dm,counter,lead,push:pushed,bump:h.bump,killed:res.killed,died:res.died,cr});
+  g.ev.push({aU:a,dU:d,aHp0,dHp0,ax:a.x,ay:a.y,dx:dx0,dy:dy0,dist,dm,counter,lead,push:pushed,bump:h.bump,killed:res.killed,died:res.died,cr,sea:seaEnd});
   g.units=g.units.filter(u=>u.hp>0);
   checkElim(g);
   return res;
@@ -1303,6 +1317,7 @@ function windPlan(g){
     if(tileAt(g,p.x,p.y)==='F')continue;
     const nx=p.x+dx,ny=p.y+dy;
     if(nx<0||ny<0||nx>=W||ny>=H)continue;
+    if(isSea(g,nx,ny)){occ.delete(p.x+','+p.y);plan.push([u,nx,ny,1]);continue} // in mare: annega
     if(stepCost(g,nx,ny)===Infinity||occ.has(nx+','+ny))continue;
     occ.delete(p.x+','+p.y);occ.add(nx+','+ny);p.x=nx;p.y=ny;
     plan.push([u,nx,ny]);
@@ -1311,8 +1326,9 @@ function windPlan(g){
 }
 function windPush(g){
   const plan=windPlan(g);
-  for(const [u,nx,ny] of plan){u.x=nx;u.y=ny}
-  g.windN=plan.length;
+  for(const [u,nx,ny,sea] of plan){u.x=nx;u.y=ny;if(sea){u.hp=0;addFx(g,nx,ny,'In mare!','#9fd8ff',.3,1500)}}
+  g.windN=plan.length;g.windSea=plan.filter(q=>q[3]).length;
+  if(g.windSea)spKill(g); // chi e' finito in mare esce di scena (con l'animazione) e conta come perso o sconfitto
 }
 // Quando il gelo finisce, chi è rimasto su un lago torna sulla casella libera più vicina.
 function thaw(g){
@@ -1419,12 +1435,13 @@ function startTurnOf(g,o){
 function endTurn(g){
   checkCapture(g);
   if(g.over!==null)return;
-  g.windN=0;g.thawN=0;g.erupted=false;g.eruptN=0;g.waveN=0;g.dragonFired=null;
+  g.windN=0;g.windSea=0;g.thawN=0;g.erupted=false;g.eruptN=0;g.waveN=0;g.dragonFired=null;
   if(g.step===0){
     g.step=1;
     startTurnOf(g,1-g.first);
   }else{
     windPush(g);
+    if(g.over!==null)return;
     erupt(g);
     if(g.over!==null)return;
     dragonEnd(g);
@@ -1505,6 +1522,7 @@ function aiChoose(g,u,noise){
       if(threats.length){s-=Math.min(...threats.map(e=>md(p,e)))*1.4}
       else s-=dEnemyBase[y][x]*((u.t==='E'||u.t==='K')?1.6:1.4);
       if(tileAt(g,x,y)==='F')s+=1.5;
+      if(drownAt(g,x,y))s-=14; // col vento verso il mare, quella casella e' una trappola
       if(STATIONS.some(q=>q.x===x&&q.y===y))s+=(heldNow>=STATIONS.length-1?9:5);
       if(VOL&&g.round%ERUPT===0){const dv=md(p,VOL);if(dv===1)s-=6;else if(dv===2)s-=2}
       if(x===mb.x&&y===mb.y){if(g.coins[o]>=2&&g.units.filter(v=>v.o===o).length<MAXU)s-=5;else if(threats.length)s+=1}
@@ -1629,6 +1647,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:211,d:'11 dic 2026',t:'Laboratorio: Isole e ponti',n:['Nuovo campo di prova «Isole e ponti» (Sfida › Laboratorio): tre isole unite da ponti di legno e tutt\'intorno il mare aperto','Regola del mare: chi viene spinto in acqua dal vento o dallo Sciamano annega; il bosco ferma il vento e col gelo il mare si può attraversare','Anteprima del vento: la casella in mare diventa rossa con «Annega!»; il computer evita le coste quando il vento soffia verso il mare','Ponti di legno disegnati nel gioco, schizzi d\'acqua e suono di tuffo','Il campo è solo di prova: niente premi, serve a capire se piace']},
 {v:210,d:'11 dic 2026',t:'Reliquie e livelli più tosti',n:['Sopravvivenza infinita: ogni 4 round scegli una reliquia tra tre (+1 vita, +1 attacco, +1 passo, monete, cura completa)','Resisti in Medio: l\'avversario è un po\' più attento, così non si vince più restando fermi; 3-4, 4-2 e 8-8 ritoccati','Livelli 2-6 e 4-5 in Alta più difficili','L\'Esploratore non blocca più i tocchi e sparisce appena tocchi lo schermo']},
 {v:209,d:'11 dic 2026',t:'Informazioni legali (bozza)',n:['Nelle impostazioni c\'è «Informazioni legali» con informativa sulla privacy e termini d\'uso: sono bozze con dei campi da completare prima della pubblicazione su Google Play']},
 {v:208,d:'11 dic 2026',t:'Solo verticale, schermi piccoli e gioco più leggero',n:['Il gioco funziona solo in verticale: se giri il telefono compare «Gira il telefono in verticale»','Sugli schermi piccoli i pannelli sono più compatti e la mappa è più grande','Immagini convertite in WebP senza perdita visibile (da 31 a 11 MB) e musica del menu più leggera (da 4,9 a 2,8 MB): si carica molto più in fretta','Il caricamento dura ~5 secondi solo la prima volta, poi ~2; un tocco lo salta quando è pronto','Titolo del menu un po\' più piccolo sugli schermi stretti']},
@@ -2333,6 +2352,10 @@ function sfxX(k,n){
       [[392,.35],[494,.48],[587,.61],[784,.74]].forEach(([fr,dl],i)=>{tone(fr,t+dl,i===3?1.1:.5,'triangle',.11,d);tone(fr*2,t+dl,.4,'sine',.04,d)});
     }else if(k==='star'){
       const f=[659,784,988][Math.max(0,Math.min(2,(n||1)-1))];tone(f,t,.45,'triangle',.15,d);tone(f*2,t,.3,'sine',.07,d);tone(f*3,t+.02,.2,'sine',.03,d);
+    }else if(k==='splash'){
+      const nz=noiseSrc(),f=a.createBiquadFilter(),gn=a.createGain();f.type='bandpass';f.Q.value=.9;f.frequency.setValueAtTime(1500,t);f.frequency.exponentialRampToValueAtTime(380,t+.45);
+      gn.gain.setValueAtTime(.22,t);gn.gain.exponentialRampToValueAtTime(.0001,t+.5);nz.connect(f);f.connect(gn);gn.connect(d);nz.start(t);nz.stop(t+.55);
+      tone(160,t,.3,'sine',.18,d,70);
     }else if(k==='tick'){
       tone(1250+(n||0)*18,t,.035,'square',.025,d);
     }else if(k==='coin'){
@@ -2614,8 +2637,8 @@ function renderTop(){
 function terrInfo(x,y){
   const t=tileAt(g,x,y),gelo=wNow(g).t==='gelo';
   const nE=eruptionRound(g)-g.round;
-  let n={P:(g.mud&&g.mud[x+','+y])?'Fango':(g.road&&g.road[x+','+y])?'Strada':'Prato',F:'Bosco',L:gelo?'Lago ghiacciato':'Lago',M:'Monte',V:'Vulcano',S:'Stazione meteo',C:'Cenere'}[t];
-  let d={P:(g.mud&&g.mud[x+','+y])?'Costa 2 passi. Rallenta chi attraversa.':(g.road&&g.road[x+','+y])?'Chi inizia il turno qui ha +1 passo.':'Nessun effetto.',F:'Costa 2 passi, −1 ai colpi ricevuti, ripara dal vento.',L:gelo?'Col gelo si attraversa.':'Invalicabile. Col gelo si attraversa.',M:'Invalicabile.',
+  let n={P:(g.bridge&&g.bridge[x+','+y])?'Ponte':(g.mud&&g.mud[x+','+y])?'Fango':(g.road&&g.road[x+','+y])?'Strada':'Prato',F:'Bosco',L:gelo?(seaOn(g)?'Mare ghiacciato':'Lago ghiacciato'):(seaOn(g)?'Mare':'Lago'),M:'Monte',V:'Vulcano',S:'Stazione meteo',C:'Cenere'}[t];
+  let d={P:(g.bridge&&g.bridge[x+','+y])?'Stretto: col vento di lato, chi è qui finisce in mare.':(g.mud&&g.mud[x+','+y])?'Costa 2 passi. Rallenta chi attraversa.':(g.road&&g.road[x+','+y])?'Chi inizia il turno qui ha +1 passo.':'Nessun effetto.',F:'Costa 2 passi, −1 ai colpi ricevuti, ripara dal vento.',L:gelo?'Col gelo si attraversa.':seaOn(g)?'Invalicabile. Chi viene spinto dentro dal vento o dallo Sciamano annega. Col gelo si attraversa.':'Invalicabile. Col gelo si attraversa.',M:'Invalicabile.',
     V:'Invalicabile. Erutta a fine round '+eruptionRound(g)+(nE===0?' (questo round!)':' (tra '+nE+')')+': −3 a 1 casella, −1 a 2.',
     S:'Chi la occupa a fine round prende +1 moneta e vede un round di meteo in più.',C:'Costa 2 passi, nessun riparo.'}[t];
   if(x===BASE[0].x&&y===BASE[0].y){n='La tua base';d='Qui compaiono le unità reclutate. Occuparla non fa vincere.'}
@@ -3962,6 +3985,12 @@ function bossDown(x,y){ // il boss cade: blocco lungo, onde d'oro, scintille, sc
   sfxX('bossdown');buzz([70,40,110,40,170]);
 }
 let comboN=0,comboT=0,slowT=0; // serie di uccisioni ravvicinate e rallentatore sull'ultimo colpo
+function splash(x,y){ // schizzo d'acqua: anelli chiari, goccioline e un tonfo
+  const cs=lay.cs;sfxX('splash');buzz(40);
+  if(REDUCE)return;
+  for(let i=0;i<2;i++)vfx.push({k:'ring',x,y,life:.55+i*.2,max:.55+i*.2,c:i?'#9fd8ff':'#ffffff',r0:cs*.1,r1:cs*(.75+i*.4)});
+  for(let i=0;i<18;i++){const a=-Math.PI*(.12+.76*Math.random()),sp=cs*(1.6+Math.random()*2.4);vfx.push({k:'p',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.6+Math.random()*.4,max:1,c:i%3?'#cfeeff':'#ffffff',r:2.4+Math.random()*2.4})}
+}
 function spawnAnim(e){
   if(e.k==='howl'){crSpawn(e);return}
   if(e.k==='die'){
@@ -3969,6 +3998,7 @@ function spawnAnim(e){
     ghosts.push({u,dead:0,age:0});
     if(u.o===1&&started&&!REDUCE){comboN++;comboT=2.4;if(comboN>=2){const nm=comboN===2?'Doppia!':comboN===3?'Tripla!':'Strage!';try{addFx(g,u.x,u.y,nm,comboN>=4?'#ff7a59':'#ffd24a',.15)}catch(_){}buzz(comboN>=3?[30,30,60]:25);if(comboN>=3)shake=Math.max(shake,1)}}
     if(!REDUCE){impact(gcx(u.vx),gcy(u.vy),colO(u.o)===0?'#f2b84b':'#6f9fe0',true,0,true);shake=Math.max(shake,.7)}
+    if(isSea(g,u.x,u.y))splash(gcx(u.x),gcy(u.y));
     return;
   }
   const ranged=e.dist>1;
@@ -3979,7 +4009,7 @@ function spawnAnim(e){
   const ld=e.lead||0;
   const pd=e.push?[e.push.tx-e.push.fx,e.push.ty-e.push.fy]:null;
   const cd=Math.abs((e.push?e.push.tx:e.dx)-e.ax)+Math.abs((e.push?e.push.ty:e.dy)-e.ay); // distanza del contrattacco (dopo l'eventuale spinta)
-  strikes.push({from:e.aU.id,to:e.dU.id,fx:e.ax,fy:e.ay,tx:e.dx,ty:e.dy,start:ld,ranged,o:e.aU.o,t:0,hit:false,wind:e.aU.t==='W',fire:ranged&&e.aU.t==='D',bump:e.bump||0,pd,gh:e.killed?gh(e.dU):null});
+  strikes.push({from:e.aU.id,to:e.dU.id,fx:e.ax,fy:e.ay,tx:e.dx,ty:e.dy,start:ld,ranged,o:e.aU.o,t:0,hit:false,wind:e.aU.t==='W',fire:ranged&&e.aU.t==='D',bump:e.bump||0,pd,sea:e.sea||null,gh:e.killed?gh(e.dU):null});
   if(e.counter>0)strikes.push({from:e.dU.id,to:e.aU.id,fx:e.push?e.push.tx:e.dx,fy:e.push?e.push.ty:e.dy,tx:e.ax,ty:e.ay,start:ld+T_COUNTER,ranged:cd>1,o:e.dU.o,t:0,hit:false,wind:e.dU.t==='W',fire:cd>1&&e.dU.t==='D',bump:0,pd:null,gh:e.died?gh(e.aU):null});
 }
 // Calcola per ogni unità lo spostamento e il lampo del momento (dt in secondi).
@@ -4004,6 +4034,7 @@ function stepAnims(dt){
       impact(gcx(s.tx),gcy(s.ty),colO(s.o)===0?'#f2b84b':'#6f9fe0',!!s.gh,Math.atan2(dy,dx),s.ranged);
       if(!REDUCE)shake=Math.max(shake,s.ranged?.26:.4);
       if(s.gh){s.gh.dead=0;if(!REDUCE)shake=Math.max(shake,.9)}
+      if(s.sea&&s.gh){s.gh.u.x=s.sea.x;s.gh.u.y=s.sea.y;splash(gcx(s.sea.x),gcy(s.sea.y))}
       if(!REDUCE){
         const du=s.gh&&s.gh.u;
         if(du&&du.boss)bossDown(gcx(s.tx),gcy(s.ty));
@@ -4230,7 +4261,7 @@ function dragonDraw(px,py,ang,L,flap,al,breath){ // grafica di Muse: drago 512x5
   ctx.save();ctx.globalAlpha=al*.4;put(sh,16,20);ctx.globalAlpha=al;put(im,0,0);ctx.restore();
 }
 function terrDraw(g){
-  if(!g.mud&&!g.road)return;
+  if(!g.mud&&!g.road&&!g.bridge)return;
   for(const key in (g.mud||{})){const [x,y]=key.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0);
     ctx.save();rr(fx,fy,fw,fh,6);ctx.clip();
     ctx.fillStyle='rgba(92,62,34,.82)';ctx.fillRect(fx,fy,fw,fh);
@@ -4245,6 +4276,17 @@ function terrDraw(g){
     const hs=(k)=>(((x*73856093)^(y*19349663)^(k*83492791))>>>0)%1000/1000;
     for(let i=0;i<7;i++){ctx.fillStyle='rgba('+(150+i*6)+',120,76,.6)';ctx.beginPath();ctx.arc(fx+fw*(.1+.8*hs(i)),fy+fh*(.1+.8*hs(i+11)),Math.max(1.5,fw*.035),0,7);ctx.fill()}
     ctx.strokeStyle='rgba(120,90,50,.35)';ctx.lineWidth=2;rr(fx+1,fy+1,fw-2,fh-2,6);ctx.stroke();
+    ctx.restore()}
+  // ponti di legno: assi trasversali, parapetti sui lati dove c'e' il mare
+  for(const key in (g.bridge||{})){const [x,y]=key.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0);
+    const sea=(dx,dy)=>{const X=x+dx,Y=y+dy;return X>=0&&Y>=0&&X<W&&Y<H&&g.map[Y][X]==='L'},vert=!(sea(0,-1)&&sea(0,1));
+    ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
+    ctx.fillStyle='#9a6a36';ctx.fillRect(fx,fy,fw,fh);
+    ctx.strokeStyle='rgba(58,34,12,.62)';ctx.lineWidth=Math.max(1.5,fw*.03);
+    const n=4;for(let i=1;i<n;i++){ctx.beginPath();if(vert){ctx.moveTo(fx,fy+fh*i/n);ctx.lineTo(fx+fw,fy+fh*i/n)}else{ctx.moveTo(fx+fw*i/n,fy);ctx.lineTo(fx+fw*i/n,fy+fh)}ctx.stroke()}
+    ctx.fillStyle='rgba(255,226,170,.16)';if(vert){for(let i=0;i<n;i++)ctx.fillRect(fx,fy+fh*i/n+1,fw,fh/n*.22)}else{for(let i=0;i<n;i++)ctx.fillRect(fx+fw*i/n+1,fy,fw/n*.22,fh)}
+    const rl=Math.max(4,fw*.13);ctx.fillStyle='#5c3a1a';
+    if(sea(-1,0))ctx.fillRect(fx,fy,rl,fh);if(sea(1,0))ctx.fillRect(fx+fw-rl,fy,rl,fh);if(sea(0,-1))ctx.fillRect(fx,fy,fw,rl);if(sea(0,1))ctx.fillRect(fx,fy+fh-rl,fw,rl);
     ctx.restore()}
 }
 function burntDraw(g){
@@ -4556,11 +4598,12 @@ function drawFrame(ts){
     const [dx,dy]=DIRS[w.dir],plan=windPlan(g).filter(p=>vis(p[0]));
     if(plan.length){
       const pulse=REDUCE?.7:.7+.3*Math.sin(tick*3.5);
-      for(const [u,nx,ny] of plan){
-        const mine=u.o===0,rgb=mine?'242,184,75':'154,134,238',dk=mine?'92,58,8':'38,26,92';
+      for(const [u,nx,ny,sea] of plan){
+        const mine=u.o===0,rgb=sea?'226,72,58':mine?'242,184,75':'154,134,238',dk=sea?'110,12,12':mine?'92,58,8':'38,26,92';
         ctx.save();
         ctx.fillStyle=`rgba(${rgb},${(.16+.1*pulse).toFixed(3)})`;rr(...faceR(nx,ny,2),8);ctx.fill();
         ctx.lineWidth=2.4;ctx.setLineDash([6,5]);ctx.strokeStyle=`rgba(${rgb},${(.55+.35*pulse).toFixed(3)})`;rr(...faceR(nx,ny,2),8);ctx.stroke();
+        if(sea){ctx.font='800 '+Math.round(cs*.21)+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(110,12,12,.95)';ctx.fillStyle='#fff';ctx.strokeText('Annega!',gcx(nx),gcy(ny));ctx.fillText('Annega!',gcx(nx),gcy(ny))}
         ctx.restore();
         // gettone sulla pedina: freccia nella direzione in cui verra' spinta
         const bx=gcx(u.vx)+cs*.34,by=gcy(u.vy)-cs*.3,r=cs*.17,ang=Math.atan2(ny-u.y,nx-u.x);
@@ -4856,7 +4899,7 @@ function afterEnd(){
   if(g.erupted){sfx('erupt');geEruption();if(!REDUCE){flash=1;rbT=RB0}}else sfx('turn');
   setTimeout(()=>weatherCue(false),900);
   saveGame();
-  toast(g.waveN?'Nuova ondata nemica!':g.dragonFired?'Il drago ha sputato fuoco! '+(g.dragonFired.hit?g.dragonFired.hit+(g.dragonFired.hit===1?' unità colpita':' unità colpite'):'Nessuno colpito'):g.dr&&g.dr.warn&&g.dr.warn.r===g.round?'Il drago sta per sputare fuoco: lascia le caselle segnate!'+(g.dr.warn.note?' '+g.dr.warn.note:''):g.erupted?'Il vulcano erutta! '+(g.eruptN?g.eruptN+(g.eruptN===1?' unità colpita':' unità colpite'):'Nessuno colpito'):g.thawN?'Il ghiaccio si scioglie':g.windN?'Il vento sposta '+g.windN+' unità':'Round '+g.round+' · '+wName(wNow(g)),1800);
+  toast(g.waveN?'Nuova ondata nemica!':g.dragonFired?'Il drago ha sputato fuoco! '+(g.dragonFired.hit?g.dragonFired.hit+(g.dragonFired.hit===1?' unità colpita':' unità colpite'):'Nessuno colpito'):g.dr&&g.dr.warn&&g.dr.warn.r===g.round?'Il drago sta per sputare fuoco: lascia le caselle segnate!'+(g.dr.warn.note?' '+g.dr.warn.note:''):g.erupted?'Il vulcano erutta! '+(g.eruptN?g.eruptN+(g.eruptN===1?' unità colpita':' unità colpite'):'Nessuno colpito'):g.thawN?'Il ghiaccio si scioglie':g.windN?(g.windSea?'Il vento spinge '+g.windSea+' in mare!':'Il vento sposta '+g.windN+' unità'):'Round '+g.round+' · '+wName(wNow(g)),1800);
 }
 function playerEnd(){
   if(!canPlay())return;

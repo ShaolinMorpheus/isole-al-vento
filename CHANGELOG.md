@@ -4,7 +4,12 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
-## v210 (v0.20.10) — 11 dic 2026 · Reliquie e livelli più tosti
+## v211 (v0.21.1) — 11 dic 2026 · Laboratorio: Isole e ponti
+- Regola `rules.sea`: i laghi diventano mare; `isSea`/`drownAt`; `windPlan` restituisce `[u,x,y,1]` per chi finisce in mare e `windPush` lo uccide (`spKill`); `pushInfo`/`hitOf` con `sea` (Sciamano: danno letale, la pedina scivola in acqua); il computer evita le caselle in cui il vento lo butterebbe in mare (-14)
+- Carattere `=` nelle mappe: ponte di legno (`g.bridge`, disegnato in `terrDraw`); scheda casella «Ponte»/«Mare»; anteprima vento rossa con «Annega!»; `splash()` e suono `splash`
+- `www/campagna.js`: `labDef()` (mappa 11×15, 3 isole, 4 ponti, 2 stazioni nelle calette, meteo a sequenza), `renderLab`, `finishLab`; scheda «Laboratorio» in Sfida, senza premi né statistiche
+
+## v210 (v0.21.0) — 11 dic 2026 · Reliquie e livelli più tosti
 - `IAV.onRelic`/`IAV.relicApply` (reliquie ogni 4 round nell'infinita, `g.rmv` per i passi); `AI_MS` Medio-Resisti {noise 1.8, skip .1, rec .6}; SURV 3-4→9, 4-2→5, 8-8→2; ALTA_BOOST 2-6→1, 4-5→4 (prova: Alta pot-buono 2-6 92→66%, 4-5 83→58%)
 
 ## v209 (v0.20.9) — 11 dic 2026 · Informazioni legali (bozza)

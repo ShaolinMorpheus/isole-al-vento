@@ -1178,7 +1178,7 @@ function renderDaily(b){
   const bt=el('button','cmBtn',dn?'Completata · torna domani':'Gioca la sfida');bt.type='button';bt.disabled=dn;bt.style.width='100%';bt.onclick=()=>startDaily();c.appendChild(bt);
   if(dn){const p=el('p','','Puoi comunque rigiocarla per allenarti: non dà altre ricompense.');p.style.marginTop='8px';c.appendChild(p);const r=el('button','cmBtn alt','Rigioca per allenarti');r.type='button';r.style.cssText='width:100%;margin-top:8px';r.onclick=()=>startDaily();c.appendChild(r)}
   b.appendChild(c);
-  renderWeek(b);renderTower(b);renderInf(b);renderSec(b);renderCC(b);
+  renderWeek(b);renderTower(b);renderInf(b);renderSec(b);renderLab(b);renderCC(b);
 }
 /* ------------------------------------------------ Sfide libere: missione a sorpresa e sopravvivenza, con modificatori */
 const FMODS={fog:['Nebbia di guerra','Vedi solo a 3 caselle'],tough:['Nemici coriacei','+2 vita a ogni nemico'],norec:['Niente reclute','Non puoi reclutare'],cur:['Correnti','Correnti sul campo'],storm:['Meteo impazzito','Il meteo cambia di colpo']};
@@ -1346,6 +1346,38 @@ function finishSec(g,win,box){
   add('Torna alle sfide',ok,()=>{$('ovEnd').hidden=true;openCamp('daily')});
   renderAll();
 }
+/* ---- Laboratorio (v0.21.1): campi di prova con regole nuove, senza premi e senza statistiche ---- */
+const LAB_MAP=[
+ 'L...F2F...L','L.........L','LL..F.F..LL','LLL.....LLL','LLL=LLL=LLL','LLL=LLL=LLL','LL.......LL',
+ 'LS...F...SL',
+ 'LL.......LL','LLL=LLL=LLL','LLL=LLL=LLL','LLL.....LLL','LL..F.F..LL','L.........L','L...F1F...L'];
+function labDef(){
+  return {id:'lab',world:0,n:0,name:'Isole e ponti',desc:'Tre isole unite da ponti di legno, tutt’intorno il mare aperto.',
+    tip:'Il vento e lo Sciamano possono spingere in mare. Il bosco ferma il vento. Le due stazioni sono in due calette sul mare.',
+    map:LAB_MAP,seed:5150,
+    p:[['G',3,13],['G',7,13],['A',5,13],['W',5,12],['E',5,11]],
+    e:[['G',7,1],['G',3,1],['A',5,1],['W',5,2],['E',5,3]],
+    coins:[3,3],rounds:18,maxu:6,goal:{t:'stations',hold:3},rules:{sea:1},ai:{mode:'stations'},lvl:'normale',
+    weather:{seq:['sereno','vento:E','pioggia','vento:O','sereno','nebbia','vento:N','sereno','pioggia','sereno','vento:E','nebbia','sereno','pioggia','vento:O','sereno','sereno','pioggia'],pool:['sereno','pioggia','nebbia','vento']},
+    allow:['G','A','E','K','W','L'],diff:1};
+}
+function startLab(){root.hidden=true;IAV.startLevel(labDef(),{upg:upgMap(1),allow:null})}
+function renderLab(b){
+  const c=el('div','cmP');
+  c.innerHTML='<h3>Laboratorio</h3><p>Campi di prova con regole nuove. Niente premi: serve a capire se il gioco diventa più bello.</p>';
+  const r=el('div','arBoost');r.style.marginTop='9px';
+  r.innerHTML='<div class="tx"><b>Isole e ponti</b><span>Tre isole, ponti stretti e mare aperto: chi finisce in acqua annega. Spingono il vento e lo Sciamano.</span></div>';
+  const bt=el('button','cmBtn','Gioca');bt.type='button';bt.style.minWidth='84px';bt.onclick=startLab;r.appendChild(bt);
+  c.appendChild(r);b.appendChild(c);
+}
+function finishLab(g,win,box){
+  const ok=win===true||g.over===0;
+  box.innerHTML=(ok?`<div class="ceStars">${star(true).replace('<svg','<svg class="pop"')}</div><div class="ceNote"><b>Isole e ponti</b> superato!</div>`:'<div class="ceNote">Non è andata: riprova, il campo è sempre lo stesso.</div>')
+    +'<div class="ceNote">Campo di prova: nessun premio. Dimmi cosa ne pensi.</div><div class="ceBtns"></div>';
+  const bs=box.querySelector('.ceBtns'),add=(x,alt,fn)=>{const q=el('button','cmBtn'+(alt?' alt':''),x);q.type='button';q.onclick=fn;bs.appendChild(q)};
+  add(ok?'Rigioca':'Riprova',false,()=>{$('ovEnd').hidden=true;startLab()});
+  add('Torna alle sfide',true,()=>{$('ovEnd').hidden=true;openCamp('daily')});
+}
 /* ---- Sfida con codice (v0.16.9): stesso codice = stesso campo e stessa missione, per sfidare un amico ---- */
 function ccState(){if(!S.cc)S.cc={last:'',best:{},done:{}};return S.cc}
 const ccSeed=c=>(parseInt(String(c).toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,6)||'0',36)%700000000)+1000;
@@ -1501,6 +1533,7 @@ IAV.onFinish=(g,o)=>{
   if(id==='inf')return finishInf(g,win,box);
   if(id==='cc')return finishCC(g,win,box);
   if(/^sec\d$/.test(id))return finishSec(g,win,box);
+  if(id==='lab')return finishLab(g,win,box);
   const l=byId[id];if(!l)return;
   pendCards=[];
   const dd=g.camp.diff===undefined?1:g.camp.diff;
@@ -1662,6 +1695,6 @@ IAV.onMenu=()=>{root.hidden=true;refreshHome()};
 function adGate(fn){if(ADS.due())ADS.interstitial(fn);else fn()}
 IAV.ADS=ADS;
 skinApply();
-window.IAVCamp={S:()=>S,reset:()=>{S=defState();save();renderAll()},open:openCamp,levels:LV,worlds:WORLDS,startLevel,dailyDef,evalStars,unlocked,done,give:o=>{Object.assign(S,o);save();renderAll()},finish:IAV.onFinish};
+window.IAVCamp={S:()=>S,reset:()=>{S=defState();save();renderAll()},open:openCamp,levels:LV,worlds:WORLDS,startLevel,dailyDef,evalStars,unlocked,done,give:o=>{Object.assign(S,o);save();renderAll()},finish:IAV.onFinish,labDef};
 ADS.refresh();refreshHome();
 })();
