@@ -14,7 +14,7 @@ Si misurano con strumenti/bilanciamento/prova.py (vedi LEGGIMI.md lì accanto).
 # Scala di intensità (nemici in più per ondata, vita in più, attacco in più) e quale gradino usa ogni livello «Resisti».
 # I gradini sono stati scelti con la prova automatica: ognuno è il più duro che lascia ~65% di vittorie senza potenziamenti.
 SURV_SCALA = [(2, 0, 0), (3, 0, 0), (4, 0, 0), (4, 1, 0), (5, 1, 0), (5, 1, 1), (6, 1, 1), (6, 2, 1), (7, 2, 1), (8, 2, 1), (8, 3, 1), (9, 3, 2)]
-SURV = {'1-4': 5, '2-4': 4, '3-4': 8, '4-2': 7, '4-6': 9, '5-4': 5, '6-3': 3, '6-8': 4, '7-4': 5, '8-4': 2, '8-8': 1, '9-4': 9, '9-7': 5, '10-4': 8}
+SURV = {'1-4': 5, '2-4': 4, '3-4': 9, '4-2': 5, '4-6': 9, '5-4': 5, '6-3': 3, '6-8': 4, '7-4': 5, '8-4': 2, '8-8': 2, '9-4': 9, '9-7': 5, '10-4': 8}
 
 TARA = {
     # --- livelli troppo duri anche con tutti i potenziamenti, o che senza potenziamenti non si vincono quasi mai
@@ -45,7 +45,7 @@ TARA = {
 }
 
 # Ritocchi della difficoltà Alta per livello (vedi «alta=n» sopra): servono ai livelli che il giocatore automatico vince sempre anche in Alta.
-ALTA_BOOST = {"1-2": 4, "1-3": 1, "1-5": -1, "1-7": 2, "2-2": 3, "3-2": 3, "3-3": 9, "3-5": 3, "4-3": 1, "4-5": 3, "5-5": 3, "6-6": 1, "7-1": 1, "7-2": 3, "7-5": 4, "7-7": 1, "8-2": 2, "8-5": 2, "9-5": 1, "10-1": 1, "10-2": 2, "10-6": 3, "6-4": -5, "9-6": -3, "10-9": -7, "6-7": -1, "10-8": -1, "2-6": 0, "4-1": -1}
+ALTA_BOOST = {"1-2": 4, "1-3": 1, "1-5": -1, "1-7": 2, "2-2": 3, "3-2": 3, "3-3": 9, "3-5": 3, "4-3": 1, "4-5": 4, "5-5": 3, "6-6": 1, "7-1": 1, "7-2": 3, "7-5": 4, "7-7": 1, "8-2": 2, "8-5": 2, "9-5": 1, "10-1": 1, "10-2": 2, "10-6": 3, "6-4": -5, "9-6": -3, "10-9": -7, "6-7": -1, "10-8": -1, "2-6": 1, "4-1": -1}
 for _i, _n in ALTA_BOOST.items():
     TARA.setdefault(_i, {})['alta'] = _n
 

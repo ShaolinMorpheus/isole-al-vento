@@ -923,7 +923,7 @@ const tileAt=(g,x,y)=>g.map[y][x];
 const unitAt=(g,x,y)=>g.units.find(u=>u.x===x&&u.y===y);
 const wNow=g=>g.wx[g.round-1];
 const wNext=g=>g.wx[g.round];
-function mvOf(g,u){if(u.still||u.capt||u.aim)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv+(u.bm||0);if(g.road&&g.road[u.x+','+u.y]&&!u.moved)v+=1;if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);if(u.how)v+=1;return v}
+function mvOf(g,u){if(u.still||u.capt||u.aim)return 0;if(u.slow&&g.round%2===1)return 0;let v=UT[u.t].mv+(u.bm||0)+(u.o===0?(g.rmv||0):0);if(g.road&&g.road[u.x+','+u.y]&&!u.moved)v+=1;if(g.item&&g.item.held===u.id)v=Math.max(1,v-1);if(u.t!=='R'&&g.units.some(a=>a.o===u.o&&a.t==='R'&&a!==u&&md(a,u)<=1))v+=1;if(wNow(g).t==='pioggia')v=Math.max(1,v-1);if(u.how)v+=1;return v}
 function rgOf(g,u){let v=UT[u.t].rg;if(wNow(g).t==='nebbia')v=Math.min(v,1);return v}
 /* Vento e frecce: l'Arciere tira 1 casella piu' lontano se il vento soffia verso il bersaglio (a favore) e 1 meno lontano se soffia contro di lui.
    Di traverso non cambia nulla. Nei boschi l'arciere e' riparato. Conta l'asse piu' lungo del tiro, come per la spinta dello Sciamano. */
@@ -1413,6 +1413,8 @@ function startTurnOf(g,o){
     if(wv.length){wv.forEach(u=>{u.how=1});g.ev.push({k:'howl',u:wv[0]})}
   }
   if(o===0)setTimeout(()=>turnSnap(g),0);
+  // Sopravvivenza infinita: ogni 4 round una reliquia da scegliere tra tre
+  if(o===0&&g.camp&&g.camp.id==='inf'&&g.round>=4&&g.round%4===0&&g.relicR!==g.round){g.relicR=g.round;setTimeout(()=>{try{if(window.IAV&&IAV.onRelic&&g===IAV.g&&g.over===null&&g.turn===0)IAV.onRelic(g)}catch(e){console.error(e)}},700)}
 }
 function endTurn(g){
   checkCapture(g);
@@ -1627,6 +1629,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:210,d:'11 dic 2026',t:'Reliquie e livelli più tosti',n:['Sopravvivenza infinita: ogni 4 round scegli una reliquia tra tre (+1 vita, +1 attacco, +1 passo, monete, cura completa)','Resisti in Medio: l\'avversario è un po\' più attento, così non si vince più restando fermi; 3-4, 4-2 e 8-8 ritoccati','Livelli 2-6 e 4-5 in Alta più difficili','L\'Esploratore non blocca più i tocchi e sparisce appena tocchi lo schermo']},
 {v:209,d:'11 dic 2026',t:'Informazioni legali (bozza)',n:['Nelle impostazioni c\'è «Informazioni legali» con informativa sulla privacy e termini d\'uso: sono bozze con dei campi da completare prima della pubblicazione su Google Play']},
 {v:208,d:'11 dic 2026',t:'Solo verticale, schermi piccoli e gioco più leggero',n:['Il gioco funziona solo in verticale: se giri il telefono compare «Gira il telefono in verticale»','Sugli schermi piccoli i pannelli sono più compatti e la mappa è più grande','Immagini convertite in WebP senza perdita visibile (da 31 a 11 MB) e musica del menu più leggera (da 4,9 a 2,8 MB): si carica molto più in fretta','Il caricamento dura ~5 secondi solo la prima volta, poi ~2; un tocco lo salta quando è pronto','Titolo del menu un po\' più piccolo sugli schermi stretti']},
 {v:207,d:'11 dic 2026',t:'Via la barra vuota',n:['Non compare più la barra gialla vuota sopra i tasti quando nessuna unità con abilità è selezionata']},
@@ -5153,6 +5156,19 @@ window.IAV={
   unitImgBlu:t=>'assets/pedine/'+GU.T[t]+(GU.W[GU.T[t]]?'_selvatico':'_blu')+'_normale.webp',
   showStart:()=>{buildSeg();contButton();$('ovStart').hidden=false;menuBgm()},
   boardRows:seed=>{useBoard(null);const m=openVol(genMap(seed),VOL.x,VOL.y),r=m.map(row=>row.map(c=>c==='P'?'.':c==='C'?'.':c));r[BASE[0].y][BASE[0].x]='1';r[BASE[1].y][BASE[1].x]='2';return r.map(x=>x.join(''))}
+};
+/* Reliquie della Sopravvivenza infinita */
+IAV.relicApply=function(k){
+  const gg=g;if(!gg||!gg.camp||gg.camp.id!=='inf')return false;
+  const mine=gg.units.filter(u=>u.o===0);gg.relics=(gg.relics||[]).concat(k);
+  const up=(f)=>{gg.upg=gg.upg||{};for(const t of Object.keys(UT)){gg.upg[t]=gg.upg[t]||{hp:0,atk:0};f(gg.upg[t])}};
+  if(k==='hp'){mine.forEach(u=>{u.bh=(u.bh||0)+1;u.hp+=1});up(o=>{o.hp=(o.hp||0)+1})}
+  else if(k==='atk'){mine.forEach(u=>{u.ba=(u.ba||0)+1});up(o=>{o.atk=(o.atk||0)+1})}
+  else if(k==='mv'){gg.rmv=(gg.rmv||0)+1}
+  else if(k==='gold'){gg.coins[0]=(gg.coins[0]||0)+6}
+  else if(k==='heal'){mine.forEach(u=>{const n=mhp(u)-u.hp;if(n>0){u.hp=mhp(u);addFx(gg,u.x,u.y,'+'+n,'#8fe39a',.1)}})}
+  else return false;
+  sfx('recruit');buzz(30);saveGame();refreshUI();return true;
 };
 /* appoggio per le prove automatiche */
 /* BOZZA-C-PROMOSSA *//* Bozza C: suoni piu' ricchi (file sintetizzati). Se un file manca, resta il suono di prima. */

@@ -7,7 +7,7 @@ const ORD=['facile','normale','difficile'];
 const NAMES=['Facile','Medio','Alta','Insane'];
 const MULT=[0.6,1,1.5];            // moltiplicatore delle perle di ricompensa
 // Avversario: Medio = un po' distratto (salta spesso il turno); Alta = preciso. Tarati con strumenti/bilanciamento.
-const AI_M={noise:2.5,skip:0.4,rec:0.5},AI_MS={noise:2.2,skip:0.2,rec:0.5},AI_A={noise:0.8,skip:0.05,rec:1};
+const AI_M={noise:2.5,skip:0.4,rec:0.5},AI_MS={noise:1.8,skip:0.1,rec:0.6},AI_A={noise:0.8,skip:0.05,rec:1};
 const PBONUS=[{hp:1,atk:0},{hp:0,atk:0},{hp:0,atk:0}]; // bonus a tutte le tue unità
 const clone=o=>JSON.parse(JSON.stringify(o));
 function apply(def,d){

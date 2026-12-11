@@ -465,7 +465,8 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 .acBox .acIntro{margin:0 0 2px}
 
 /* Esploratore che avvisa delle notifiche */
-#scout{position:fixed;inset:0;z-index:60;pointer-events:auto;transition:opacity .3s}
+#scout{position:fixed;inset:0;z-index:60;pointer-events:none;transition:opacity .3s}
+#scout .scCard{pointer-events:auto}
 #scout.out{opacity:0}
 #scout .scRing{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:3px solid #ffd54a;box-shadow:0 0 14px #ffd54a,inset 0 0 10px #ffd54a99;animation:scPulse 1s ease-in-out infinite;pointer-events:none}
 @keyframes scPulse{0%,100%{transform:scale(.85);opacity:.9}50%{transform:scale(1.25);opacity:.45}}
@@ -480,3 +481,8 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 
 .dyM{display:inline-block;margin-left:8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;border:2px solid #fff;color:#fff;font:700 12px/16px var(--disp,system-ui);font-style:normal;text-align:center;vertical-align:2px;box-sizing:border-box}
 .dyM.td{background:#e8503a}.dyM.ok{background:#2fa84f}
+
+#relicBox{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(5,20,28,.72);padding:18px}
+#relicBox .rlCard{width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px}
+#relicBox .rlCard h3{margin:0}#relicBox .rlCard p{margin:0}
+#relicBox .rlCard .cmBtn{width:100%;min-height:62px;padding:8px 12px;line-height:1.25}

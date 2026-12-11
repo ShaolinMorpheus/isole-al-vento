@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v210 (v0.20.10) — 11 dic 2026 · Reliquie e livelli più tosti
+- `IAV.onRelic`/`IAV.relicApply` (reliquie ogni 4 round nell'infinita, `g.rmv` per i passi); `AI_MS` Medio-Resisti {noise 1.8, skip .1, rec .6}; SURV 3-4→9, 4-2→5, 8-8→2; ALTA_BOOST 2-6→1, 4-5→4 (prova: Alta pot-buono 2-6 92→66%, 4-5 83→58%)
+
 ## v209 (v0.20.9) — 11 dic 2026 · Informazioni legali (bozza)
 - `www/privacy.html`, `www/termini.html` (bozze con segnaposto gialli: nome sviluppatore, email, data, pubblico, annunci), sezione «Informazioni legali» nelle impostazioni; `strumenti/prova-rapida/prova.py` (prova prima di ogni rilascio)
 

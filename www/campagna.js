@@ -235,6 +235,7 @@ function scoutSay(target,txt){
   card.style.setProperty('--ax',(ax-parseFloat(getComputedStyle(card).left||0))+'px');
   const hide=()=>{d.classList.add('out');setTimeout(()=>d.remove(),300);clearTimeout(scoutT)};
   d.onclick=hide;scoutT=setTimeout(hide,6500);
+  const away=()=>{document.removeEventListener('pointerdown',away,true);setTimeout(hide,150)};document.addEventListener('pointerdown',away,true);
   try{IAV.sfx&&IAV.sfx('sel')}catch(e){}
 }
 function scoutCamp(){
@@ -1387,10 +1388,22 @@ function infDef(){return freeDef('inf',new Set(),{id:'inf',name:'Sopravvivenza i
 function startInf(){root.hidden=true;IAV.startLevel(infDef(),{upg:upgMap(1),allow:null})}
 function renderInf(b){
   const t=infState(),c=el('div','cmP');
-  c.innerHTML=`<h3>Sopravvivenza infinita</h3><p>Un campo, la tua squadra e ondate di nemici sempre più forti, senza una fine. Tieni la base il più a lungo possibile: ogni round e ogni nemico sconfitto fa punti.</p><p style="margin-top:6px">Record: <b>${t.best||0} punti</b> · round più lontano: <b>${t.bestR||0}</b></p>`;
+  c.innerHTML=`<h3>Sopravvivenza infinita</h3><p>Un campo, la tua squadra e ondate di nemici sempre più forti, senza una fine. Ogni 4 round trovi una reliquia da scegliere tra tre. Tieni la base il più a lungo possibile: ogni round e ogni nemico sconfitto fa punti.</p><p style="margin-top:6px">Record: <b>${t.best||0} punti</b> · round più lontano: <b>${t.bestR||0}</b></p>`;
   const bt=el('button','cmBtn','Inizia a resistere');bt.type='button';bt.style.cssText='width:100%;margin-top:8px';bt.onclick=startInf;c.appendChild(bt);
   b.appendChild(c);
 }
+/* ---- Reliquie della Sopravvivenza infinita: ogni 4 round se ne sceglie una tra tre ---- */
+const RELICS={hp:['Elmo del Capitano','+1 vita a tutte le tue unità, anche a quelle che recluterai'],atk:['Spada affilata','+1 attacco a tutte le tue unità'],mv:['Stivali di vento','+1 passo a tutte le tue unità'],gold:['Borsa piena','+6 monete subito'],heal:['Cuore antico','Cura del tutto le tue unità']};
+IAV.onRelic=g=>{
+  if(document.getElementById('relicBox'))return;
+  const ks=Object.keys(RELICS).sort(()=>Math.random()-.5).slice(0,3);
+  const o=el('div');o.id='relicBox';
+  o.innerHTML='<div class="cmP rlCard"><h3>Reliquia antica!</h3><p>Round '+g.round+': scegline una, resta con te fino alla fine della partita.</p></div>';
+  const card=o.firstChild;
+  ks.forEach(k=>{const b=el('button','cmBtn','');b.type='button';b.innerHTML='<b>'+RELICS[k][0]+'</b><br><span style="font-weight:500;font-size:13px">'+RELICS[k][1]+'</span>';
+    b.onclick=()=>{o.remove();try{IAV.relicApply(k)}catch(e){console.error(e)}};card.appendChild(b)});
+  document.body.appendChild(o);
+};
 function finishInf(g,win,box){
   const t=infState(),sx=g.st||{},rd=Math.max(1,g.round),kills=sx.kills||0;
   S.stats.plays++;dmAdd('plays',1);S.stats.kills+=kills;dmAdd('kills',kills);S.stats.lost+=sx.lost||0;
