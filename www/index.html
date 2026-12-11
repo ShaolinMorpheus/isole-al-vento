@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="it"><head>
-<script>/* parte subito, prima ancora che il resto della pagina sia letto: la musica del menu dura per tutto il caricamento */try{var _b=new Audio('assets/musica/menu.mp3');_b.loop=true;_b.volume=.4;var _p=_b.play();if(_p&&_p.catch)_p.catch(function(){});window.__bgm0=_b}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>/* parte subito, prima ancora che il resto della pagina sia letto: la musica del menu dura per tutto il caricamento */try{if(localStorage.getItem('isole-mus')!=='0'){var _b=new Audio('assets/musica/menu.mp3');_b.loop=true;_b.volume=.4;var _p=_b.play();if(_p&&_p.catch)_p.catch(function(){});window.__bgm0=_b}}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Isole al Vento"><meta name="theme-color" content="#1f6e8c"><meta name="build" content="__BUILD__"><title>Isole al Vento</title>
 <style>
 @font-face{font-family:Fredoka;font-weight:500;font-style:normal;font-display:block;src:url(assets/font/fredoka-latin-500-normal.woff2) format("woff2")}
@@ -704,17 +704,36 @@ setTimeout(finish,25000);
 <script>
 (()=>{
 'use strict';
-/* App in background: tutta la musica si ferma; se resta via a lungo, al ritorno si ricarica tutto (la partita e' gia' salvata) */
+/* App in background: tutta la musica si ferma; se resta via a lungo, al ritorno si ricarica tutto (la partita e' gia' salvata).
+   Dal v0.21.5: niente puo' riavviare l'audio mentre l'app e' in background (i timer del gioco girano anche li') e anche la musica anticipata del caricamento viene fermata */
 const AUD=new Set(),_Aud=window.Audio;
-window.Audio=function(src){const a=new _Aud(src);AUD.add(a);return a};window.Audio.prototype=_Aud.prototype;
-let awayAt=0;
-function bgOff(){awayAt=Date.now();for(const a of AUD){try{if(!a.paused){a._rs=1;a.pause()}}catch(e){}}}
+let away=false,awayAt=0;
+window.__away=()=>away||document.hidden;
+function track(a){ // da qui in poi play() non parte se l'app e' in background: riparte al ritorno
+  AUD.add(a);if(a._tk)return;a._tk=1;const pl=a.play;
+  a.play=function(){if(away||document.hidden){a._rs=1;return Promise.resolve()}return pl.apply(a,arguments)};
+}
+window.Audio=function(src){const a=new _Aud(src);track(a);return a};window.Audio.prototype=_Aud.prototype;
+if(window.__bgm0)track(window.__bgm0);
+function bgOff(){
+  if(!away)awayAt=Date.now();away=true;
+  for(const a of AUD){try{if(!a.paused){a._rs=1;a.pause()}}catch(e){}}
+  try{if(AC&&AC.state==='running')AC.suspend()}catch(e){}
+}
 function bgOn(){
+  if(document.hidden)return;
   if(awayAt&&Date.now()-awayAt>10*60*1000){awayAt=0;try{location.reload()}catch(e){}return}
-  awayAt=0;for(const a of AUD){try{if(a._rs){a._rs=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
+  const was=away;awayAt=0;away=false;
+  for(const a of AUD){try{if(a._rs){a._rs=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
+  if(was)try{if(AC&&AC.state==='suspended')AC.resume()}catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{document.hidden?bgOff():bgOn()});
-window.addEventListener('pagehide',bgOff);
+window.addEventListener('pagehide',bgOff);window.addEventListener('pageshow',()=>{if(!document.hidden)bgOn()});
+document.addEventListener('pause',bgOff);document.addEventListener('resume',bgOn); // eventi nativi (Capacitor/Cordova)
+document.addEventListener('freeze',bgOff);
+window.addEventListener('blur',()=>{if(document.hidden)bgOff()});
+// rete di sicurezza: se l'app e' in background e qualcosa suona, lo fermo
+setInterval(()=>{try{if(document.hidden){let on=false;for(const a of AUD)if(!a.paused){on=true;break}if(on||(AC&&AC.state==='running'))bgOff()}}catch(e){}},1500);
 /* ====================== REGOLE (nessun disegno qui dentro) ====================== */
 let W=9,H=13,MID=6,CX=4,MAXR=36,MAXU=8;
 const DIRS={N:[0,-1],E:[1,0],S:[0,1],O:[-1,0]};
@@ -1703,6 +1722,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:215,d:'12 dic 2026',t:'Audio sistemato, correnti più morbide, due stazioni',n:['Musica: con «Musica: spenta» non parte più nemmeno la musica del caricamento (prima tornava dopo la pagina Privacy)','Musica e suoni si fermano davvero quando l\'app va in background e nulla può farli ripartire finché non torni; dopo 10 minuti fuori il gioco si ricarica (la partita è salvata)','Correnti: le frecce scivolano piano e si dissolvono, senza scatti','Le 4 mappe nuove del Laboratorio hanno due stazioni invece di tre']},
 {v:214,d:'11 dic 2026',t:'Laboratorio: ponti che cedono, correnti, marea e ponte levatoio',n:['Quattro nuovi campi meteo nel Laboratorio (Sfide), tutti con tre stazioni da tenere: «Ponti traballanti» (ogni ponte cede dopo 3 passaggi), «Correnti» (due rapide che portano in mare), «Marea montante» (le spiagge si allagano a ondate) e «Ponte levatoio» (i ponti si alzano e si abbassano a round alterni)','Avvisi sulla mappa: crepe e punto esclamativo rosso sul ponte che sta per cedere, riquadro blu con onde sulla battigia che sta per allagarsi, riquadro arancione sul ponte levatoio che si alzerà, frecce arancioni sulle correnti che finiscono in mare','L’IA evita le caselle che a fine round diventano trappole']},
 {v:213,d:'11 dic 2026',t:'Laboratorio: Scilla e Cariddi e Isola del Ciclope',n:['Due nuovi campi di prova nel Laboratorio (Sfide): «Scilla e Cariddi» (un solo ponte lungo tra due isole, stazioni su due scogli, vento di lato mortale) e «Isola del Ciclope» (vulcano al centro, due ponti, stazioni ai lati del fuoco)','Telecamera del turno nemico meno ravvicinata (zoom 1,4× invece di 1,8×)']},
 {v:212,d:'11 dic 2026',t:'Il campo non sparisce più quando tocchi una pedina',n:['Telecamera del turno nemico meno ravvicinata (zoom 1,4× invece di 1,8×)','I testi del pannello in basso e del pulsante abilità si adattano da soli alla misura reale (anche con i caratteri ingranditi dal telefono): prima si rimpiccioliscono un po\', poi passano alla versione corta, e niente resta tagliato','Sistemato il titolo del pannello che si schiacciava e spariva a metà; il testo dell\'abilità in ricarica o attiva ora si legge bene','L\'abilità della pedina (Scatto, Grido, Onda…) ora sta nel pannello in basso, a destra: toccare una pedina non rimpicciolisce più la mappa e non la fa più sparire per un attimo','Se il campo cambia misura (per esempio compare il pulsante Doma) viene ridisegnato subito, senza un fotogramma vuoto']},
@@ -2426,7 +2446,9 @@ function sfxX(k,n){
 let hitStop=0;
 /* --- musica di sottofondo e suoni del meteo (tutto sintetizzato, nessun file) --- */
 let MUS=LS.get('isole-mus')!=='0',musTimer=0,musNext=0,musBar=0,musGain=null,noiseBuf=null,lastWxKey='';
-function acx(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+if(!MUS)setTimeout(()=>dropEarly(),0); // «Musica: spenta»: niente musica anticipata del caricamento
+function acx(){try{if(window.__away&&window.__away())return AC; // in background non si riattiva niente
+  AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
 function noiseSrc(){const a=acx();if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   const n=a.createBufferSource();n.buffer=noiseBuf;n.loop=true;return n}
 function tone(f,t0,dur,type,vol,dest,f2){const a=AC,o=a.createOscillator(),gn=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+dur);
@@ -4530,15 +4552,22 @@ function drawFrame(ts){
     for(const k in g.sp){
       const [sx,sy]=k.split(',').map(Number),c=g.sp[k];
       if(nebbia&&!seen.has(k))continue;
-      const X=gcx(sx),Y=gcy(sy),ph=.5+.5*Math.sin(tick*3+sx+sy);
+      const X=gcx(sx),Y=gcy(sy),ph=.5+.5*Math.sin(tick*(c.k==='cur'?1.1:3)+sx+sy);
       ctx.save();
       if(c.k==='cur'){
         const dd0=DIRS[c.d]||[1,0],deadly=seaOn(g)&&isSea(g,sx+dd0[0],sy+dd0[1]);
         ctx.fillStyle=deadly?'rgba(230,110,70,'+(.22+.12*ph).toFixed(2)+')':'rgba(90,170,230,'+(.22+.1*ph).toFixed(2)+')';rr(...faceR(sx,sy,1),6);ctx.fill();
-        const d=DIRS[c.d]||[1,0],mv=REDUCE?0:((tick*1.2)%1-.5)*cs*.3;
-        ctx.translate(X+d[0]*mv,Y+d[1]*mv);ctx.rotate(Math.atan2(d[1],d[0]));
-        ctx.strokeStyle='rgba(230,248,255,.92)';ctx.lineWidth=Math.max(2,cs*.07);ctx.lineCap='round';ctx.lineJoin='round';
-        ctx.beginPath();ctx.moveTo(-cs*.2,0);ctx.lineTo(cs*.2,0);ctx.moveTo(cs*.06,-cs*.14);ctx.lineTo(cs*.2,0);ctx.lineTo(cs*.06,cs*.14);ctx.stroke();
+        const d=DIRS[c.d]||[1,0],ang=Math.atan2(d[1],d[0]);
+        // due frecce che scivolano piano e si dissolvono agli estremi (nessuno scatto): una ogni mezzo ciclo, ciclo di circa 4 secondi
+        const nA=REDUCE?1:2;
+        for(let q=0;q<nA;q++){
+          const pp=REDUCE?.5:((tick*.25+q*.5)%1),mv=(pp-.5)*cs*.42,al=REDUCE?.9:.92*Math.pow(Math.sin(Math.PI*pp),1.4);
+          if(al<.02)continue;
+          ctx.save();ctx.translate(X+d[0]*mv,Y+d[1]*mv);ctx.rotate(ang);
+          ctx.strokeStyle='rgba(230,248,255,'+al.toFixed(3)+')';ctx.lineWidth=Math.max(2,cs*.07);ctx.lineCap='round';ctx.lineJoin='round';
+          ctx.beginPath();ctx.moveTo(-cs*.2,0);ctx.lineTo(cs*.2,0);ctx.moveTo(cs*.06,-cs*.14);ctx.lineTo(cs*.2,0);ctx.lineTo(cs*.06,cs*.14);ctx.stroke();
+          ctx.restore();
+        }
       }else if(c.k==='ice'){
         ctx.fillStyle='rgba(205,236,255,'+(.38+.12*ph).toFixed(2)+')';rr(...faceR(sx,sy,1),6);ctx.fill();
         ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(X-cs*.28,Y+cs*.1);ctx.lineTo(X-cs*.05,Y-cs*.22);ctx.moveTo(X+cs*.02,Y+cs*.24);ctx.lineTo(X+cs*.28,Y-cs*.08);ctx.stroke();
@@ -5214,7 +5243,7 @@ $('bPlay').onclick=()=>{toast('Gioca contro il computer: temporaneamente non dis
 $('bCont').onclick=()=>toast('Partita veloce disabilitata per il momento');
 $('bSame').onclick=()=>startGame(false,lastSeed);
 $('bSnd').onclick=()=>{SND=!SND;LS.set('isole-snd',SND?'1':'0');sndLabel();sfx('recruit')};
-$('bMus').onclick=()=>{MUS=!MUS;LS.set('isole-mus',MUS?'1':'0');musLabel();if(MUS){bgmSet(bgmWantK,bgmWantV);musStart()}else{musStop();if(bgmEl){bgmOld.push(bgmEl);bgmEl=null;bgmKey=null;bgmRun()}}};
+$('bMus').onclick=()=>{MUS=!MUS;LS.set('isole-mus',MUS?'1':'0');musLabel();if(MUS){bgmSet(bgmWantK,bgmWantV);musStart()}else{dropEarly();musStop();if(bgmEl){bgmOld.push(bgmEl);bgmEl=null;bgmKey=null;bgmRun()}}};
 function musLabel(){$('bMus').textContent='Musica: '+(MUS?'accesa':'spenta')}
 musLabel();
 $('bBug').onclick=()=>{

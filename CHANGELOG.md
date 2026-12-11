@@ -4,6 +4,12 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v215 (v0.21.5) — 12 dic 2026 · Audio sistemato, correnti più morbide, due stazioni
+- Bug: lo script in `<head>` faceva partire `menu.mp3` senza guardare `isole-mus` → con musica spenta ripartiva dopo la pagina Privacy (navigazione vera → ricarica). Ora controlla `isole-mus`, e `dropEarly()` se spenta
+- Bug: la musica anticipata non era tracciata (`AUD`) e `acx()` riattivava `AudioContext` da timer in background. Ora `track()` blocca `play()` in background (riparte al ritorno), `acx()` non riattiva se `document.hidden`/`away`, eventi aggiuntivi (`pause`/`resume`/`freeze`/`pageshow`) e controllo di sicurezza ogni 1,5 s
+- Correnti: due frecce con dissolvenza, ciclo ~4 s (prima ~0,8 s a scatti); pulsazione del riquadro più lenta
+- Laboratorio: lab4–lab7 con 2 stazioni (x=3 e x=7)
+
 ## v214 (v0.21.4) — 11 dic 2026 · Laboratorio: ponti che cedono, correnti, marea e ponte levatoio
 - 4 nuovi campi in `LABS` (campagna.js, ora con `rules` e `sp` per campo): «Ponti traballanti» (`rules.crack:3`), «Correnti» (caselle `cur` verso il mare), «Marea montante» (caselle `a/b/c`, `rules.tide`), «Ponte levatoio» (caselle `d/e`, `rules.draw`) — tutti con 3 stazioni da tenere
 - Motore (solo se la regola è attiva): `mapEnd` (ponti usurati cedono a fine round), `mapRound` (marea e ponti levatoi al cambio di round), `trapAt` (IA: vento, corrente, marea, ponte che cede/si alza); le correnti ora possono portare in mare
