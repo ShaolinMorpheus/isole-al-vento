@@ -98,8 +98,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #zoomBox button[disabled]{opacity:.35;cursor:default}
 #zoomBox svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #info{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px 10px;height:82px;overflow:hidden;flex:none;box-sizing:border-box;font-size:13.5px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
-#info b{font-family:var(--disp);font-weight:600;font-size:14.5px}
-#info .sub{color:var(--muted);font-size:11.5px;line-height:1.25}
+#info b{font-family:var(--disp);font-weight:600;font-size:calc(14.5px*var(--k,1))}
+#info .sub{color:var(--muted);font-size:calc(11.5px*var(--k,1));line-height:1.25}
 #ovHot{position:fixed;inset:0;z-index:9998;background:radial-gradient(#173a52,#071420);display:flex;align-items:center;justify-content:center;padding:24px}
 #ovHot[hidden]{display:none}
 .hotCard{text-align:center;color:#fff;max-width:340px}
@@ -111,14 +111,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #bAb[hidden]{display:none!important}
 #infoWrap{position:relative;flex:none}
 /* L'abilita' sta sul lato destro del pannello info: selezionare una pedina non cambia l'altezza del campo (niente ridimensionamento e niente schermo vuoto) */
-#bAb{position:absolute;top:5px;right:5px;bottom:5px;width:min(41%,158px);min-height:0!important;padding:2px 6px!important;font-size:14px;background:linear-gradient(#ffd877,#e9a93a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;line-height:1.12;border-radius:10px}
-#bAb b{font-family:var(--disp);font-weight:600;font-size:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bAb small{font:600 10.5px/1.15 var(--body);opacity:.88;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
-#bAb small i{font-style:normal}#bAb small .s{display:none}
-#info.hasAb{padding-right:calc(min(41%,158px) + 12px)}
-#info.hasAb b,#info.hasAb .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#bAb{position:absolute;top:5px;right:5px;bottom:5px;width:min(42%,164px);min-height:0!important;padding:0 1px!important;border-width:8px!important;border-image-width:8px!important;font-size:14px;background:linear-gradient(#ffd877,#e9a93a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;line-height:1.12;border-radius:10px}
+#bAb b{font-family:var(--disp);font-weight:600;font-size:calc(14px*var(--k,1));max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bAb small{font:600 calc(10.5px*var(--k,1))/1.15 var(--body);opacity:.88;display:block;max-width:100%}
+#bAb small i{font-style:normal}#bAb small .s{display:none}#bAb.sh small .f{display:none}#bAb.sh small .s{display:inline}#bAb.t small{display:none}
+#info.hasAb{padding-right:calc(min(42%,164px) + 12px)}
+#info>*,#bAb>*{flex:none}
+#info.nh .sub:last-child{display:none}
+#info.hasAb b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 #bAb[disabled]{background:var(--sea2);color:var(--ink);border:1px solid var(--line)}
 #bAb.on{background:linear-gradient(#ff9d7a,#e2573a);color:#fff}
+body.gpui #bAb[disabled]{color:#eaf7fb!important}body.gpui #bAb.on[disabled]{color:#fff!important}body.gpui #bAb.on small{opacity:1}#bAb[disabled] small{opacity:.95}
 #bAb.rdy{animation:abGlow 1.1s ease-in-out infinite}
 @keyframes abGlow{50%{filter:drop-shadow(0 0 8px rgba(255,214,90,.95))}}
 @media (prefers-reduced-motion:reduce){#bAb.rdy{animation:none}}
@@ -434,9 +437,9 @@ body.tilt #cv{transform:perspective(900px) rotateX(28deg) scale(.88);transform-o
   body.gpui #goalBar{min-height:34px;padding:0 4px;font-size:12px}
   #goalBar b{font-size:14.5px}#goalBar span{font-size:14px}
   #info{height:60px;font-size:12.5px;padding:3px 8px}
-  #bAb{top:3px;bottom:3px;right:3px}#bAb b{font-size:13px}#bAb small{font-size:10px;-webkit-line-clamp:1}#bAb small .f{display:none}#bAb small .s{display:inline}
+  #bAb{top:3px;bottom:3px;right:3px}#bAb b{font-size:calc(13px*var(--k,1))}#bAb small{font-size:calc(10px*var(--k,1))}
   #tools{height:36px}#toast{padding:2px 8px!important;font-size:12px!important;line-height:1.1}
-  #info b{font-size:13.5px}#info .sub{font-size:11px;line-height:1.2}
+  #info b{font-size:calc(13.5px*var(--k,1))}#info .sub{font-size:calc(11px*var(--k,1));line-height:1.2}
   .btns .btn,body.gpui .btns .btn{min-height:38px;font-size:14px;padding:0 4px}
   .foot{gap:2px}
 }
@@ -1655,7 +1658,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
-{v:212,d:'11 dic 2026',t:'Il campo non sparisce più quando tocchi una pedina',n:['L\'abilità della pedina (Scatto, Grido, Onda…) ora sta nel pannello in basso, a destra: toccare una pedina non rimpicciolisce più la mappa e non la fa più sparire per un attimo','Se il campo cambia misura (per esempio compare il pulsante Doma) viene ridisegnato subito, senza un fotogramma vuoto']},
+{v:212,d:'11 dic 2026',t:'Il campo non sparisce più quando tocchi una pedina',n:['I testi del pannello in basso e del pulsante abilità si adattano da soli alla misura reale (anche con i caratteri ingranditi dal telefono): prima si rimpiccioliscono un po\', poi passano alla versione corta, e niente resta tagliato','Sistemato il titolo del pannello che si schiacciava e spariva a metà; il testo dell\'abilità in ricarica o attiva ora si legge bene','L\'abilità della pedina (Scatto, Grido, Onda…) ora sta nel pannello in basso, a destra: toccare una pedina non rimpicciolisce più la mappa e non la fa più sparire per un attimo','Se il campo cambia misura (per esempio compare il pulsante Doma) viene ridisegnato subito, senza un fotogramma vuoto']},
 {v:211,d:'11 dic 2026',t:'Laboratorio: Isole e ponti',n:['Nuovo campo di prova «Isole e ponti» (Sfida › Laboratorio): tre isole unite da ponti di legno e tutt\'intorno il mare aperto','Regola del mare: chi viene spinto in acqua dal vento o dallo Sciamano annega; il bosco ferma il vento e col gelo il mare si può attraversare','Anteprima del vento: la casella in mare diventa rossa con «Annega!»; il computer evita le coste quando il vento soffia verso il mare','Ponti di legno disegnati nel gioco, schizzi d\'acqua e suono di tuffo','Il campo è solo di prova: niente premi, serve a capire se piace']},
 {v:210,d:'11 dic 2026',t:'Reliquie e livelli più tosti',n:['Sopravvivenza infinita: ogni 4 round scegli una reliquia tra tre (+1 vita, +1 attacco, +1 passo, monete, cura completa)','Resisti in Medio: l\'avversario è un po\' più attento, così non si vince più restando fermi; 3-4, 4-2 e 8-8 ritoccati','Livelli 2-6 e 4-5 in Alta più difficili','L\'Esploratore non blocca più i tocchi e sparisce appena tocchi lo schermo']},
 {v:209,d:'11 dic 2026',t:'Informazioni legali (bozza)',n:['Nelle impostazioni c\'è «Informazioni legali» con informativa sulla privacy e termini d\'uso: sono bozze con dei campi da completare prima della pubblicazione su Google Play']},
@@ -2654,7 +2657,8 @@ function terrInfo(x,y){
   else if(x===BASE[1].x&&y===BASE[1].y&&!(g.rules&&g.rules.wild)){n='Base nemica';d='Qui compaiono le sue unità. Occuparla non fa vincere.'}
   return [n,d];
 }
-function renderInfo(){
+function renderInfo(){renderInfo0();fitInfo()}
+function renderInfo0(){
   const el=$('info'),bEnd=$('bEnd');
   const pl=g.turn===0&&!busy&&g.over===null;
   const u=sel||inspect;
@@ -2682,14 +2686,42 @@ function canUndoRec(){return canPlay()&&g.lastRec&&g.units.some(u=>u.id===g.last
 function canUndo(){
   return canUndoRec()||canPlay()&&!!sel&&g.units.includes(sel)&&sel.o===0&&sel.moved&&!sel.done&&sel.px!==undefined&&wNow(g).t!=='nebbia';
 }
-function renderAb(){
+/* Adatta i testi al riquadro anche se il telefono ha i caratteri ingranditi: prima riduce un po' il carattere, poi usa la versione corta, poi solo il titolo */
+function fitsIn(el){
+  const r=el.getBoundingClientRect(),c=getComputedStyle(el),f=n=>parseFloat(c[n])||0;
+  const t=r.top+f('borderTopWidth')+f('paddingTop'),bo=r.bottom-f('borderBottomWidth')-f('paddingBottom');
+  for(const k of el.children){
+    if(k.offsetParent===null&&getComputedStyle(k).position!=='fixed')continue;
+    const q=k.getBoundingClientRect();
+    if(q.top<t-.6||q.bottom>bo+.6)return false;
+    if(k.scrollWidth>k.clientWidth+1)return false;
+  }
+  return true;
+}
+function fitInfo(){
+  const el=$('info');if(!el||!started)return;
+  el.style.removeProperty('--k');el.classList.remove('nh');
+  const go=()=>{for(let k=1;k>=.7;k-=.04){el.style.setProperty('--k',k.toFixed(2));if(fitsIn(el))return true}return false};
+  if(fitsIn(el)||go())return;
+  el.classList.add('nh');if(fitsIn(el)||go())return; // ultima risorsa: via la riga di suggerimento
+}
+function fitAb(){
+  const b=$('bAb');if(!b||b.hidden)return;
+  b.classList.remove('sh','t');b.style.removeProperty('--k');
+  const go=()=>{for(let k=1;k>=.72;k-=.04){b.style.setProperty('--k',k.toFixed(2));if(fitsIn(b))return true}return false};
+  if(go())return;
+  b.classList.add('sh');if(go())return;
+  b.style.setProperty('--k','1');b.classList.add('t');
+}
+function renderAb(){renderAb0();fitInfo();fitAb()}
+function renderAb0(){
   const b=$('bAb');if(!b)return;
   const u=sel,ok=started&&g.turn===0&&!busy&&g.over===null&&!g.tutor&&u&&g.units.includes(u)&&u.o===0&&AB[u.t]&&!u.boss&&!!g.camp;
   const inf=$('info');
   if(!ok){b.hidden=true;b.onclick=null;if(inf)inf.classList.remove('hasAb');return}
   const a=AB[u.t],left=abLeft(g,u);b.hidden=false;b.className='btn';if(inf)inf.classList.add('hasAb');
   const bt=(t,d,sh)=>{b.innerHTML='<b></b><small><i class="f"></i><i class="s"></i></small>';b.firstChild.textContent=t;const q=b.lastChild.children;q[0].textContent=d;q[1].textContent=sh||d};
-  if(u.arm){b.disabled=true;b.classList.add('on');bt('⚡ '+a.n+' attiva','Tocca un nemico a tiro','Tocca un nemico')}
+  if(u.arm){b.disabled=true;b.classList.add('on');bt('⚡ '+a.n,'Attiva: tocca un nemico a tiro','Attiva: tocca un nemico')}
   else if(left>0){b.disabled=true;bt(a.n,'Pronta tra '+left+' round','Tra '+left+' round')}
   else if(u.done||(u.t==='E'&&u.moved)){b.disabled=true;bt(a.n,u.done?'Ha già agito':'Usala prima di muoverti',u.done?'Ha già agito':'Prima di muoverti')}
   else{b.disabled=false;b.classList.add('rdy');bt('⚡ '+a.n,a.d,a.s)}
@@ -3005,7 +3037,9 @@ function size(){
   }
   camClamp();camLayout();cam.ready=true;
   if(chg&&wasReady&&started){try{drawFrame(last+.01)}catch(_){}} // ridisegna subito: mai un fotogramma vuoto mentre il campo cambia misura
+  try{fitInfo();fitAb()}catch(_){}
 }
+try{document.fonts&&document.fonts.ready.then(()=>{try{fitInfo();fitAb()}catch(_){}})}catch(_){}
 const parts=[];
 function seedParts(){
   parts.length=0;
@@ -5608,7 +5642,7 @@ function nameTag(u,x,hy,hw){
 /* Bozza C: terreno continuo (niente solchi tra le caselle) con griglia sottile ma ben leggibile. */
 window.ORGON=true;window.ZONES=false; // acqua organica di Muse (laghi e fiumi di forma libera)
 
-window.Isole={dbg:{sur:()=>{surprise(g)},attack:(a,d)=>doAttack(g,a,d),mk:(t,o,x,y)=>{const u=mkUnit(g,t,o,x,y);u.vx=x;u.vy=y;g.units.push(u);return u},turn:o=>startTurnOf(g,o),after:()=>afterAction(),sel:u=>{sel=u;refreshUI()},tap:(x,y)=>tap(x,y),ab:u=>abUse(g,u)},setLook:(n)=>{LOOK=n;LS.set('isole-look',String(n))},
+window.Isole={dbg:{sur:()=>{surprise(g)},attack:(a,d)=>doAttack(g,a,d),mk:(t,o,x,y)=>{const u=mkUnit(g,t,o,x,y);u.vx=x;u.vy=y;g.units.push(u);return u},turn:o=>startTurnOf(g,o),after:()=>afterAction(),sel:u=>{sel=u;refreshUI()},tap:(x,y)=>tap(x,y),ab:u=>abUse(g,u),fit:()=>{fitInfo();fitAb()}},setLook:(n)=>{LOOK=n;LS.set('isole-look',String(n))},
   reach:(u)=>reach(g,u),
   audio:{weatherSfx,musStart,info:()=>({ac:AC&&AC.state,mus:musTimer>0})},
   state:()=>g,setFast:v=>{fast=v},tap,endTurn:playerEnd,lay:()=>lay,

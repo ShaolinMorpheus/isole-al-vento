@@ -8,6 +8,8 @@
 - Causa: selezionando una pedina con abilità compariva la barra gialla `#bAb` come riga in più nel piede → `#stage` si accorciava → `ResizeObserver` → `size()` azzerava il canvas e ricostruiva le cache del terreno (cs 36→32)
 - `#bAb` ora è dentro `#infoWrap`, a destra del pannello info (posizione assoluta): nessun cambio di altezza; testo corto (`s`) negli schermi bassi
 - `size()` riassegna `cv.width/height` solo se cambiano e ridisegna subito (`drawFrame`)
+- Testi adattati alla misura reale (`fitInfo`/`fitAb`/`fitsIn`): carattere ridotto fino a 0,72 → versione corta (`s`) → solo titolo; riga di suggerimento nascosta come ultima risorsa. Provato con caratteri ×1,0 / ×1,15 / ×1,3 su 5 schermi, 9 classi × 5 stati: nessun testo tagliato
+- `#info>*,#bAb>*{flex:none}`: il titolo `<b>` (overflow:hidden) non si schiaccia più a altezza 0; bordo del pulsante abilità 8px; colori leggibili in ricarica/attiva
 - `#tools` ad altezza fissa e `#toast` che non la allarga: i messaggi a due righe non cambiano più la misura del campo
 
 ## v211 (v0.21.1) — 11 dic 2026 · Laboratorio: Isole e ponti
