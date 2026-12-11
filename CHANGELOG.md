@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v206 (v0.20.6) — 11 dic 2026 · Caricamento più robusto
+- Preload immagini UI: fino a 3 tentativi se falliscono, riferimenti tenuti in `window.__keep`
+
 ## v205 (v0.20.5) — 11 dic 2026 · Segnalini nelle Sfide
 - Esploratore solo in campagna e solo per le Imprese; `dyMk`: chip «1» rosso / ✓ verde per regalo, missioni, sfida del giorno, prove settimanali
 
