@@ -902,7 +902,7 @@ function mkUnit(g,t,o,x,y,ex){
 function newLevel(def,opt){
   opt=opt||{};
   const rows=def.map,h=rows.length,w=rows[0].length,base=[null,null],st=[],cells=[];let vol=null;
-  const map=Array.from({length:h},()=>Array(w).fill('P')),mud={},road={},bridge={};
+  const map=Array.from({length:h},()=>Array(w).fill('P')),mud={},road={},bridge={},tide={},dbrm={};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const ch=rows[y][x];let t='P';
     if(ch==='F'||ch==='M'||ch==='L'||ch==='D')t=ch;
@@ -914,6 +914,8 @@ function newLevel(def,opt){
     else if(ch==='B')mud[x+','+y]=1;
     else if(ch==='R')road[x+','+y]=1;
     else if(ch==='=')bridge[x+','+y]=1; // ponte di legno: si cammina come sul prato, ma ai lati c'e' il mare
+    else if(ch==='a'||ch==='b'||ch==='c')tide[x+','+y]=ch.charCodeAt(0)-96; // battigia: la marea la sommerge piu' avanti (a prima, c per ultima)
+    else if(ch==='d'||ch==='e')dbrm[x+','+y]=ch==='d'?0:1; // ponte levatoio: d chiuso nei round dispari, e chiuso nei round pari
     map[y][x]=t;
   }
   if(vol)openVol(map,vol[0],vol[1]);
@@ -928,6 +930,9 @@ function newLevel(def,opt){
   for(const [t,x,y,ex] of (def.e||[])){const u=mkUnit(g,t,1,x,y,ex);g.units.push(u);if(ex&&ex.boss){g.bossId=u.id;g.bossName=ex.name||UT[t].n}}
   if(!g.dr&&g.units.some(u=>u.t==='D'&&u.o===1))g.dr={from:2,every:3,len:10,dmg:3,warn:null,unit:1};
   if(Object.keys(mud).length)g.mud=mud;if(Object.keys(road).length)g.road=road;if(Object.keys(bridge).length)g.bridge=bridge;
+  if(Object.keys(tide).length){const R=(def.rules&&def.rules.tide)||{},fr=R.from||4,ev=R.every||3;g.tide={};for(const k in tide)g.tide[k]=fr+(tide[k]-1)*ev}
+  if(Object.keys(dbrm).length){g.dbr=dbrm;g.dopen={};const ev=Math.max(1,((def.rules&&def.rules.draw)||{}).every||1);for(const k in dbrm){const open=dbOpen(dbrm[k],1,ev);g.dopen[k]=open;const [x,y]=k.split(',').map(Number);if(open)map[y][x]='L';else{g.bridge=g.bridge||{};g.bridge[k]=1}}}
+  if(def.rules&&def.rules.crack)g.wear={};
   if(g.dr)g.dr.dmg={facile:1,normale:2,difficile:3}[lv]||2; // la gittata è sempre quella, cambia il danno
   return g;
 }
@@ -1061,11 +1066,46 @@ function spKill(g){
   for(const u of g.units)if(u.hp<=0){g.ev.push({k:'die',u});g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};if(u.o===0)g.st.lost++;else g.st.kills++}
   g.units=g.units.filter(u=>u.hp>0);checkElim(g)
 }
+/* ---- Dinamiche di mappa (v0.21.4, regole del Laboratorio): ponti che cedono, marea che sale, ponte levatoio ---- */
+const dbOpen=(ph,round,ev)=>((Math.floor((round-1)/ev)+ph)%2)===1;
+const dbEv=g=>Math.max(1,((g.rules&&g.rules.draw)||{}).every||1);
+function dropIn(g,x,y,msg){const u=unitAt(g,x,y);if(u&&u.t!=='D'){u.hp=0;addFx(g,x,y,'In mare!','#9fd8ff',.3,1500)}addFx(g,x,y,msg,'#ffe08a',.05,1300)}
+function mapEnd(g){ // a fine round: i ponti troppo usati cedono
+  const N=g.rules&&g.rules.crack;if(!N||!g.wear)return;
+  let n=0;
+  for(const k in g.wear){if(g.wear[k]<N||!g.bridge||!g.bridge[k])continue;const [x,y]=k.split(',').map(Number);
+    dropIn(g,x,y,'Il ponte cede!');g.map[y][x]='L';delete g.bridge[k];delete g.wear[k];n++}
+  g.crackN=n;if(n)spKill(g);
+}
+function mapRound(g){ // al cambio di round: la marea sale, i ponti levatoi si alzano o si abbassano
+  let ch=0;
+  if(g.tide)for(const k in g.tide){if(g.tide[k]!==g.round)continue;const [x,y]=k.split(',').map(Number);
+    delete g.tide[k];if(g.map[y][x]==='L')continue;dropIn(g,x,y,'Sale la marea!');g.map[y][x]='L';ch++}
+  if(g.dbr){const ev=dbEv(g);
+    for(const k in g.dbr){const open=dbOpen(g.dbr[k],g.round,ev);if(open===!!g.dopen[k])continue;
+      g.dopen[k]=open;const [x,y]=k.split(',').map(Number);ch++;
+      if(open){dropIn(g,x,y,'Si alza!');g.map[y][x]='L';if(g.bridge)delete g.bridge[k]}
+      else{g.map[y][x]='P';g.bridge=g.bridge||{};g.bridge[k]=1;addFx(g,x,y,'Si abbassa','#ffe08a',.05,1000)}}}
+  g.mapN=ch;if(ch)spKill(g);
+}
+// Vero se chi finisce il turno in (x,y) rischia di perdere la pedina a fine round (vento, corrente, marea, ponte che cede o si alza)
+function trapAt(g,u,x,y){
+  if(drownAt(g,x,y))return true;
+  if(!seaOn(g))return false;
+  const k=x+','+y,s=g.sp&&g.sp[k];
+  if(s&&s.k==='cur'&&DIRS[s.d]&&isSea(g,x+DIRS[s.d][0],y+DIRS[s.d][1]))return true;
+  if(g.tide&&g.tide[k]===g.round+1)return true;
+  if(g.dbr&&g.dbr[k]!==undefined&&!g.dopen[k]&&dbOpen(g.dbr[k],g.round+1,dbEv(g)))return true;
+  const N=g.rules&&g.rules.crack;
+  if(N&&g.wear&&g.bridge&&g.bridge[k]&&(g.wear[k]||0)+((u&&x===u.x&&y===u.y)?0:1)>=N)return true;
+  return false;
+}
 function spEnd(g){
   if(g.sp){
     for(const u of g.units){const s=g.sp[u.x+','+u.y];if(!s)continue;
       if(s.k==='cur'&&DIRS[s.d]){const nx=u.x+DIRS[s.d][0],ny=u.y+DIRS[s.d][1];
-        if(nx>=0&&ny>=0&&nx<W&&ny<H&&stepCost(g,nx,ny,u)<Infinity&&!unitAt(g,nx,ny)){u.x=nx;u.y=ny;addFx(g,nx,ny,'Corrente','#9fd8ff')}}
+        if(u.t!=='D'&&isSea(g,nx,ny)){u.x=nx;u.y=ny;u.hp=0;addFx(g,nx,ny,'In mare!','#9fd8ff',.3,1500)}
+        else if(nx>=0&&ny>=0&&nx<W&&ny<H&&stepCost(g,nx,ny,u)<Infinity&&!unitAt(g,nx,ny)){u.x=nx;u.y=ny;addFx(g,nx,ny,'Corrente','#9fd8ff')}}
       else if(s.k==='lava'&&u.t!=='D'&&u.t!=='Q'){u.hp-=1;addFx(g,u.x,u.y,'−1','#ff8a78')}}
   }
   const F=g.flood;
@@ -1116,6 +1156,7 @@ function surprise(g){
 function doMove(g,u,x,y){
   let pth=null;try{pth=pathTo(g,u,x,y)}catch(e){}
   u.px=u.x;u.py=u.y;u.x=x;u.y=y;u.moved=true;
+  if(g.wear&&g.bridge){const st=pth&&pth.length>1?pth.slice(1):[{x,y}];for(const q of st){const k=q.x+','+q.y;if(g.bridge[k]&&!(g.dbr&&g.dbr[k]!==undefined))g.wear[k]=(g.wear[k]||0)+1}}
   spAfterMove(g,u,pth);
   u.path=pth&&pth.length>1?pth:null; // unità a una sola casella: nessun percorso da mostrare
 }
@@ -1451,6 +1492,8 @@ function endTurn(g){
     g.step=1;
     startTurnOf(g,1-g.first);
   }else{
+    mapEnd(g);
+    if(g.over!==null)return;
     windPush(g);
     if(g.over!==null)return;
     erupt(g);
@@ -1477,6 +1520,8 @@ function endTurn(g){
     }
     g.round++;g.step=0;g.first=(g.round-1+g.off)%2;
     thaw(g);rfMake(g);spawnWaves(g);fireEvents(g);surprise(g);
+    mapRound(g);
+    if(g.over!==null)return;
     startTurnOf(g,g.first);
   }
 }
@@ -1533,7 +1578,7 @@ function aiChoose(g,u,noise){
       if(threats.length){s-=Math.min(...threats.map(e=>md(p,e)))*1.4}
       else s-=dEnemyBase[y][x]*((u.t==='E'||u.t==='K')?1.6:1.4);
       if(tileAt(g,x,y)==='F')s+=1.5;
-      if(drownAt(g,x,y))s-=14; // col vento verso il mare, quella casella e' una trappola
+      if(trapAt(g,u,x,y))s-=14; // vento verso il mare, corrente, marea, ponte che cede o si alza: quella casella e' una trappola
       if(STATIONS.some(q=>q.x===x&&q.y===y))s+=(heldNow>=STATIONS.length-1?9:5);
       if(VOL&&g.round%ERUPT===0){const dv=md(p,VOL);if(dv===1)s-=6;else if(dv===2)s-=2}
       if(x===mb.x&&y===mb.y){if(g.coins[o]>=2&&g.units.filter(v=>v.o===o).length<MAXU)s-=5;else if(threats.length)s+=1}
@@ -1658,6 +1703,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:214,d:'11 dic 2026',t:'Laboratorio: ponti che cedono, correnti, marea e ponte levatoio',n:['Quattro nuovi campi meteo nel Laboratorio (Sfide), tutti con tre stazioni da tenere: «Ponti traballanti» (ogni ponte cede dopo 3 passaggi), «Correnti» (due rapide che portano in mare), «Marea montante» (le spiagge si allagano a ondate) e «Ponte levatoio» (i ponti si alzano e si abbassano a round alterni)','Avvisi sulla mappa: crepe e punto esclamativo rosso sul ponte che sta per cedere, riquadro blu con onde sulla battigia che sta per allagarsi, riquadro arancione sul ponte levatoio che si alzerà, frecce arancioni sulle correnti che finiscono in mare','L’IA evita le caselle che a fine round diventano trappole']},
 {v:213,d:'11 dic 2026',t:'Laboratorio: Scilla e Cariddi e Isola del Ciclope',n:['Due nuovi campi di prova nel Laboratorio (Sfide): «Scilla e Cariddi» (un solo ponte lungo tra due isole, stazioni su due scogli, vento di lato mortale) e «Isola del Ciclope» (vulcano al centro, due ponti, stazioni ai lati del fuoco)','Telecamera del turno nemico meno ravvicinata (zoom 1,4× invece di 1,8×)']},
 {v:212,d:'11 dic 2026',t:'Il campo non sparisce più quando tocchi una pedina',n:['Telecamera del turno nemico meno ravvicinata (zoom 1,4× invece di 1,8×)','I testi del pannello in basso e del pulsante abilità si adattano da soli alla misura reale (anche con i caratteri ingranditi dal telefono): prima si rimpiccioliscono un po\', poi passano alla versione corta, e niente resta tagliato','Sistemato il titolo del pannello che si schiacciava e spariva a metà; il testo dell\'abilità in ricarica o attiva ora si legge bene','L\'abilità della pedina (Scatto, Grido, Onda…) ora sta nel pannello in basso, a destra: toccare una pedina non rimpicciolisce più la mappa e non la fa più sparire per un attimo','Se il campo cambia misura (per esempio compare il pulsante Doma) viene ridisegnato subito, senza un fotogramma vuoto']},
 {v:211,d:'11 dic 2026',t:'Laboratorio: Isole e ponti',n:['Nuovo campo di prova «Isole e ponti» (Sfida › Laboratorio): tre isole unite da ponti di legno e tutt\'intorno il mare aperto','Regola del mare: chi viene spinto in acqua dal vento o dallo Sciamano annega; il bosco ferma il vento e col gelo il mare si può attraversare','Anteprima del vento: la casella in mare diventa rossa con «Annega!»; il computer evita le coste quando il vento soffia verso il mare','Ponti di legno disegnati nel gioco, schizzi d\'acqua e suono di tuffo','Il campo è solo di prova: niente premi, serve a capire se piace']},
@@ -2654,6 +2700,11 @@ function terrInfo(x,y){
   let d={P:(g.bridge&&g.bridge[x+','+y])?'Stretto: col vento di lato, chi è qui finisce in mare.':(g.mud&&g.mud[x+','+y])?'Costa 2 passi. Rallenta chi attraversa.':(g.road&&g.road[x+','+y])?'Chi inizia il turno qui ha +1 passo.':'Nessun effetto.',F:'Costa 2 passi, −1 ai colpi ricevuti, ripara dal vento.',L:gelo?'Col gelo si attraversa.':seaOn(g)?'Invalicabile. Chi viene spinto dentro dal vento o dallo Sciamano annega. Col gelo si attraversa.':'Invalicabile. Col gelo si attraversa.',M:'Invalicabile.',
     V:'Invalicabile. Erutta a fine round '+eruptionRound(g)+(nE===0?' (questo round!)':' (tra '+nE+')')+': −3 a 1 casella, −1 a 2.',
     S:'Chi la occupa a fine round prende +1 moneta e vede un round di meteo in più.',C:'Costa 2 passi, nessun riparo.'}[t];
+  {const kk=x+','+y;
+    if(g.dbr&&g.dbr[kk]!==undefined){n=g.dopen&&g.dopen[kk]?'Ponte levatoio alzato':'Ponte levatoio';d='Si alza e si abbassa a round alterni: chi è sopra quando si alza annega. Un riquadro arancione avvisa un round prima.'}
+    else if(g.tide&&g.tide[kk]&&t==='P'){n='Battigia';d='Sarà sommersa all\u2019inizio del round '+g.tide[kk]+' (tra '+(g.tide[kk]-g.round)+'): chi è qui in quel momento annega.'}
+    else if(g.rules&&g.rules.crack&&g.bridge&&g.bridge[kk]){const w=(g.wear&&g.wear[kk])||0;n='Ponte fragile';d='Cede dopo '+g.rules.crack+' passaggi ('+w+' già fatti): chi è sopra quando cede annega.'}
+    else if(g.sp&&g.sp[kk]&&g.sp[kk].k==='cur'&&seaOn(g)){n='Corrente';d='A fine round trascina chi è qui di una casella nel verso della freccia: in mare si annega.'}}
   if(x===BASE[0].x&&y===BASE[0].y){n='La tua base';d='Qui compaiono le unità reclutate. Occuparla non fa vincere.'}
   else if(x===BASE[1].x&&y===BASE[1].y&&!(g.rules&&g.rules.wild)){n='Base nemica';d='Qui compaiono le sue unità. Occuparla non fa vincere.'}
   return [n,d];
@@ -4482,7 +4533,8 @@ function drawFrame(ts){
       const X=gcx(sx),Y=gcy(sy),ph=.5+.5*Math.sin(tick*3+sx+sy);
       ctx.save();
       if(c.k==='cur'){
-        ctx.fillStyle='rgba(90,170,230,'+(.22+.1*ph).toFixed(2)+')';rr(...faceR(sx,sy,1),6);ctx.fill();
+        const dd0=DIRS[c.d]||[1,0],deadly=seaOn(g)&&isSea(g,sx+dd0[0],sy+dd0[1]);
+        ctx.fillStyle=deadly?'rgba(230,110,70,'+(.22+.12*ph).toFixed(2)+')':'rgba(90,170,230,'+(.22+.1*ph).toFixed(2)+')';rr(...faceR(sx,sy,1),6);ctx.fill();
         const d=DIRS[c.d]||[1,0],mv=REDUCE?0:((tick*1.2)%1-.5)*cs*.3;
         ctx.translate(X+d[0]*mv,Y+d[1]*mv);ctx.rotate(Math.atan2(d[1],d[0]));
         ctx.strokeStyle='rgba(230,248,255,.92)';ctx.lineWidth=Math.max(2,cs*.07);ctx.lineCap='round';ctx.lineJoin='round';
@@ -4499,6 +4551,59 @@ function drawFrame(ts){
         ctx.fillStyle='rgba(255,210,90,'+(.55+.3*ph).toFixed(2)+')';ctx.beginPath();ctx.arc(X-cs*.12,Y+cs*.05,cs*.07,0,7);ctx.arc(X+cs*.14,Y-cs*.1,cs*.05,0,7);ctx.fill();
       }
       ctx.restore();
+    }
+  }
+  // dinamiche di mappa (v0.21.4): ponti che cedono, marea che sale, ponte levatoio
+  if(started&&(g.wear||g.tide||g.dbr)){
+    const cs=lay.cs,ph=REDUCE?.5:.5+.5*Math.sin(tick*4),inM=(X,Y)=>X>=0&&Y>=0&&X<W&&Y<H;
+    const warn=(fx,fy,fw,fh,col)=>{ctx.fillStyle=col.replace('A',(.16+.2*ph).toFixed(2));ctx.fillRect(fx,fy,fw,fh)};
+    const bang=(fx,fy,fw,fh,col)=>{const r=Math.max(7,cs*.17),X=fx+fw-r*.9,Y=fy+r*.9;ctx.fillStyle=col;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='700 '+Math.round(r*1.5)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',X,Y+r*.08)};
+    const N=g.rules&&g.rules.crack;
+    if(N&&g.wear)for(const k in g.bridge||{}){
+      const w=g.wear[k]||0;if(!w||(g.dbr&&g.dbr[k]!==undefined))continue;
+      const [x,y]=k.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0),last=w>=N-1;
+      ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
+      ctx.strokeStyle='rgba(38,20,6,.9)';ctx.lineWidth=Math.max(1.5,cs*.05);ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.beginPath();ctx.moveTo(fx+fw*.18,fy+fh*.1);ctx.lineTo(fx+fw*.42,fy+fh*.42);ctx.lineTo(fx+fw*.32,fy+fh*.6);ctx.lineTo(fx+fw*.56,fy+fh*.92);
+      if(w>=2){ctx.moveTo(fx+fw*.84,fy+fh*.08);ctx.lineTo(fx+fw*.64,fy+fh*.38);ctx.lineTo(fx+fw*.74,fy+fh*.58);ctx.lineTo(fx+fw*.5,fy+fh*.86)}
+      ctx.stroke();
+      if(last)warn(fx,fy,fw,fh,'rgba(235,70,50,A)');
+      ctx.restore();
+      if(last)bang(fx,fy,fw,fh,'#d6382b');
+    }
+    if(g.tide)for(const k in g.tide){
+      const d=g.tide[k]-g.round;if(d<1||d>2)continue;
+      const [x,y]=k.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0);
+      ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
+      ctx.fillStyle=d===1?'rgba(70,150,235,'+(.3+.22*ph).toFixed(2)+')':'rgba(90,170,240,.15)';ctx.fillRect(fx,fy,fw,fh);
+      ctx.strokeStyle=d===1?'rgba(235,248,255,.95)':'rgba(235,248,255,.5)';ctx.lineWidth=Math.max(1.4,cs*.045);ctx.lineCap='round';
+      for(const yy of [.38,.66]){ctx.beginPath();for(let i=0;i<=8;i++){const px=fx+fw*(.12+.76*i/8),py=fy+fh*yy+Math.sin(i*1.5+(REDUCE?0:tick*3))*fh*.05;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke()}
+      ctx.restore();
+      if(d===1)bang(fx,fy,fw,fh,'#2f78d6');
+    }
+    if(g.dbr){const ev=dbEv(g);
+      for(const k in g.dbr){
+        const [x,y]=k.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0),open=!!g.dopen[k],nxt=dbOpen(g.dbr[k],g.round+1,ev);
+        if(!open){
+          ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
+          ctx.strokeStyle='rgba(60,60,66,.8)';ctx.lineWidth=Math.max(1.5,cs*.045);
+          for(const q of [[.12,.12],[.88,.12],[.12,.88],[.88,.88]]){ctx.fillStyle='#4a4a52';ctx.beginPath();ctx.arc(fx+fw*q[0],fy+fh*q[1],Math.max(1.8,cs*.045),0,7);ctx.fill()}
+          if(nxt)warn(fx,fy,fw,fh,'rgba(245,170,40,A)');
+          ctx.restore();
+          if(nxt)bang(fx,fy,fw,fh,'#e08a14');
+        }else{
+          const land=(dx,dy)=>inM(x+dx,y+dy)&&g.map[y+dy][x+dx]!=='L';
+          ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
+          ctx.fillStyle='#7a4f24';ctx.strokeStyle='#3d2610';ctx.lineWidth=Math.max(1.2,cs*.035);
+          const t=Math.max(4,fh*.16);
+          if(land(0,-1)){ctx.fillRect(fx+fw*.14,fy,fw*.72,t);ctx.strokeRect(fx+fw*.14,fy,fw*.72,t)}
+          if(land(0,1)){ctx.fillRect(fx+fw*.14,fy+fh-t,fw*.72,t);ctx.strokeRect(fx+fw*.14,fy+fh-t,fw*.72,t)}
+          if(land(-1,0)){ctx.fillRect(fx,fy+fh*.14,t,fh*.72);ctx.strokeRect(fx,fy+fh*.14,t,fh*.72)}
+          if(land(1,0)){ctx.fillRect(fx+fw-t,fy+fh*.14,t,fh*.72);ctx.strokeRect(fx+fw-t,fy+fh*.14,t,fh*.72)}
+          if(!nxt)warn(fx,fy,fw,fh,'rgba(110,220,130,A)');
+          ctx.restore();
+        }
+      }
     }
   }
   // unità: tween

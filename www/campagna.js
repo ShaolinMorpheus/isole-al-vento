@@ -1359,6 +1359,23 @@ const LAB_MAP3=[
  'L...F2F...L','L.........L','LL.......LL','LLLL=L=LLLL','LLLL...LLLL','LLL.F.F.LLL','LL.......LL',
  'LS..MVM..SL',
  'LL.......LL','LLL.F.F.LLL','LLLL...LLLL','LLLL=L=LLLL','LL.......LL','L.........L','L...F1F...L'];
+const LAB_MAP4=[
+ 'L...F2F...L','L.........L','LL.......LL','LL=LL=LL=LL','LL=LL=LL=LL',
+ 'L.........L','LL..F.F..LL','LS...S...SL','LL..F.F..LL','L.........L',
+ 'LL=LL=LL=LL','LL=LL=LL=LL','LL.......LL','L.........L','L...F1F...L'];
+const LAB_MAP5=[
+ 'L...F2F...L','L.........L','LL.......LL','L...F.F...L','L.........L',
+ 'L.........L','LL.......LL','LS...S...SL','LL.......LL','L.........L',
+ 'L.........L','L...F.F...L','LL.......LL','L.........L','L...F1F...L'];
+const LAB_MAP6=[
+ 'LLLL.2.LLLL','LLLa...aLLL','LLab...baLL','LLbb...bbLL','LabcF.FcbaL',
+ 'Labc...cbaL','Lac.....caL','LbcS.S.ScbL','Lac.....caL','Labc...cbaL',
+ 'LabcF.FcbaL','LLbb...bbLL','LLab...baLL','LLLa...aLLL','LLLL.1.LLLL'];
+const LAB_MAP7=[
+ 'L...F2F...L','L.........L','L.........L','LL.......LL','LLdLLeLLdLL',
+ 'LLdLLeLLdLL','LL.......LL','LS...S...SL','LL.......LL','LLdLLeLLdLL',
+ 'LLdLLeLLdLL','LL.......LL','L.........L','L.........L','L...F1F...L'];
+const LAB_SP5=[];for(let x=1;x<=9;x++){LAB_SP5.push([x,5,'cur','E']);LAB_SP5.push([x,9,'cur','O'])}
 const LABS={
  lab:{id:'lab',name:'Isole e ponti',desc:'Tre isole unite da ponti di legno, tutt’intorno il mare aperto.',
   tip:'Il vento e lo Sciamano possono spingere in mare. Il bosco ferma il vento. Le due stazioni sono in due calette sul mare.',
@@ -1377,12 +1394,36 @@ const LABS={
   map:LAB_MAP3,seed:9034,
   p:[['G',3,13],['G',7,13],['A',5,13],['W',5,12],['E',4,12]],e:[['G',7,1],['G',3,1],['A',5,1],['W',5,2],['E',4,2]],
   seq:['sereno','pioggia','sereno','vento:N','nebbia','sereno','vento:S','pioggia','sereno','vento:E','sereno','nebbia','vento:O','sereno','pioggia','sereno','vento:N','sereno'],
-  blurb:'Un’isola con vulcano e due ponti: le eruzioni cambiano la battaglia.'}
+  blurb:'Un’isola con vulcano e due ponti: le eruzioni cambiano la battaglia.'},
+ lab4:{id:'lab4',name:'Ponti traballanti',desc:'Sei ponti di legno vecchi e marci tra tre isole: ogni passaggio li consuma.',
+  tip:'Ogni ponte cede dopo 3 passaggi (tuoi o del nemico) e chi è sopra annega. Le crepe e il punto esclamativo rosso avvisano. Tre stazioni: servono tutte.',
+  map:LAB_MAP4,seed:3301,rules:{crack:3},
+  p:[['G',3,13],['G',7,13],['A',5,13],['W',5,12],['E',4,12]],e:[['G',7,1],['G',3,1],['A',5,1],['W',5,2],['E',4,2]],
+  seq:['sereno','pioggia','sereno','vento:E','sereno','nebbia','sereno','vento:O','pioggia','sereno','vento:N','sereno','nebbia','sereno','vento:E','sereno','pioggia','sereno'],
+  blurb:'Ogni ponte cede dopo 3 passaggi: scegli bene dove passare. Tre stazioni da tenere.'},
+ lab5:{id:'lab5',name:'Correnti',desc:'Due rapide attraversano l’isola: una porta a est, l’altra a ovest, dritte verso il mare.',
+  tip:'Le caselle con la freccia trascinano chi si ferma lì di un passo a fine round. Le frecce arancioni portano in mare: attraversale senza fermarti! Tre stazioni al centro.',
+  map:LAB_MAP5,seed:4417,sp:LAB_SP5,
+  p:[['G',3,13],['G',7,13],['A',5,13],['W',5,12],['E',4,12]],e:[['G',7,1],['G',3,1],['A',5,1],['W',5,2],['E',4,2]],
+  seq:['sereno','pioggia','sereno','nebbia','sereno','vento:N','sereno','pioggia','sereno','nebbia','sereno','vento:S','sereno','pioggia','sereno','nebbia','sereno','sereno'],
+  blurb:'Due rapide con correnti verso il mare: attraversale in fretta. Tre stazioni.'},
+ lab6:{id:'lab6',name:'Marea montante',desc:'Un’isola a cuore stretto: la marea sale a ondate e si mangia le spiagge.',
+  tip:'Le spiagge si allagano a ondate (round 4, 7 e 10): un avviso blu compare un round prima. Chi è lì in quel momento annega. Tre stazioni al centro.',
+  map:LAB_MAP6,seed:5528,rules:{tide:{from:4,every:3}},
+  p:[['G',4,13],['G',6,13],['A',5,12],['W',5,11],['E',4,12]],e:[['G',4,1],['G',6,1],['A',5,2],['W',5,3],['E',4,2]],
+  seq:['sereno','sereno','pioggia','sereno','vento:E','sereno','nebbia','sereno','vento:O','sereno','pioggia','sereno','vento:E','sereno','nebbia','sereno','vento:O','sereno'],
+  blurb:'La marea sale a ondate e restringe l’isola: batti il nemico al centro. Tre stazioni.'},
+ lab7:{id:'lab7',name:'Ponte levatoio',desc:'Due canali, tre ponti levatoi in ciascuno: quelli ai lati e quello al centro si alzano a turno.',
+  tip:'I ponti con i chiodi si abbassano e si alzano ogni round: quando due sono su, l’altro è giù. Il riquadro arancione avvisa che si alzerà: non restarci sopra! Tre stazioni sull’isolotto.',
+  map:LAB_MAP7,seed:6639,rules:{draw:{every:1}},
+  p:[['G',3,13],['G',7,13],['A',5,13],['W',5,12],['E',4,12]],e:[['G',7,1],['G',3,1],['A',5,1],['W',5,2],['E',4,2]],
+  seq:['sereno','pioggia','sereno','nebbia','sereno','vento:N','sereno','pioggia','sereno','nebbia','sereno','vento:S','sereno','pioggia','sereno','nebbia','sereno','sereno'],
+  blurb:'Ponti levatoi che si alzano a turni alterni: scegli il momento giusto. Tre stazioni.'}
 };
 function labDef(id){
   const L=LABS[id||'lab']||LABS.lab;
   return {id:L.id,world:0,n:0,name:L.name,desc:L.desc,tip:L.tip,map:L.map,seed:L.seed,p:L.p,e:L.e,
-    coins:[3,3],rounds:18,maxu:6,goal:{t:'stations',hold:3},rules:{sea:1},ai:{mode:'stations'},lvl:'normale',
+    coins:[3,3],rounds:L.rounds||18,maxu:6,goal:{t:'stations',hold:3},rules:Object.assign({sea:1},L.rules||{}),sp:L.sp||null,ai:{mode:'stations'},lvl:'normale',
     weather:{seq:L.seq,pool:['sereno','pioggia','nebbia','vento']},allow:['G','A','E','K','W','L'],diff:1};
 }
 let labCur='lab';

@@ -4,6 +4,12 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v214 (v0.21.4) — 11 dic 2026 · Laboratorio: ponti che cedono, correnti, marea e ponte levatoio
+- 4 nuovi campi in `LABS` (campagna.js, ora con `rules` e `sp` per campo): «Ponti traballanti» (`rules.crack:3`), «Correnti» (caselle `cur` verso il mare), «Marea montante» (caselle `a/b/c`, `rules.tide`), «Ponte levatoio» (caselle `d/e`, `rules.draw`) — tutti con 3 stazioni da tenere
+- Motore (solo se la regola è attiva): `mapEnd` (ponti usurati cedono a fine round), `mapRound` (marea e ponti levatoi al cambio di round), `trapAt` (IA: vento, corrente, marea, ponte che cede/si alza); le correnti ora possono portare in mare
+- Avvisi disegnati sulla mappa (crepe, onde, riquadri arancioni, frecce rosse) e testi in `terrInfo`
+- Simulazione IA vs IA (20 partite): ponti buono 100% / medio 70%, correnti 100% / 55%, marea 100% / 50%, levatoio 80% / 60%; prova rapida «Tutto ok»
+
 ## v213 (v0.21.3) — 11 dic 2026 · Laboratorio: Scilla e Cariddi e Isola del Ciclope
 - Laboratorio con 3 campi (`LABS` in campagna.js): «Isole e ponti», «Scilla e Cariddi» (stretto, 1 ponte centrale, 2 scogli con stazione, vento E/O frequente), «Isola del Ciclope» (vulcano, 2 ponti, stazioni ai lati)
 - Simulazione IA vs IA (30 partite): Scilla buono 90% / medio 43% (≈3 annegati per parte), Ciclope buono 100% / medio 70%
