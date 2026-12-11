@@ -463,3 +463,17 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 .acBox .acFlt{margin:10px 0 4px}
 .acBox .acNone{margin:10px 0 2px}
 .acBox .acIntro{margin:0 0 2px}
+
+/* Esploratore che avvisa delle notifiche */
+#scout{position:fixed;inset:0;z-index:60;pointer-events:auto;transition:opacity .3s}
+#scout.out{opacity:0}
+#scout .scRing{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:3px solid #ffd54a;box-shadow:0 0 14px #ffd54a,inset 0 0 10px #ffd54a99;animation:scPulse 1s ease-in-out infinite;pointer-events:none}
+@keyframes scPulse{0%,100%{transform:scale(.85);opacity:.9}50%{transform:scale(1.25);opacity:.45}}
+#scout .scCard{position:absolute;left:10px;right:10px;max-width:380px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:16px;background:linear-gradient(#fff6dc,#f2dcaa);color:#3a2a10;border:2px solid #b8862b;box-shadow:0 6px 18px #0007;animation:scIn .45s cubic-bezier(.2,1.4,.4,1)}
+#scout .scCard img{width:64px;height:66px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 3px #0005);animation:scBob 1.6s ease-in-out infinite}
+#scout .scCard p{margin:0;font:600 15px/1.25 var(--body,system-ui)}
+#scout .scCard::after{content:'';position:absolute;left:var(--ax,50%);width:16px;height:16px;margin-left:-8px;background:#f2dcaa;border:2px solid #b8862b;transform:rotate(45deg)}
+#scout .scAbove::after{bottom:-10px;border-top:0;border-left:0}
+#scout .scBelow::after{top:-10px;border-bottom:0;border-right:0}
+@keyframes scIn{from{transform:translateY(24px) scale(.8);opacity:0}to{transform:none;opacity:1}}
+@keyframes scBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}

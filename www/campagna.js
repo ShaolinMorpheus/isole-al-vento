@@ -216,6 +216,43 @@ function setTop(){
   root.querySelectorAll('.cmTab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===tab)));
   $('cmTt').textContent={map:'Campagna',daily:'Sfide',arsenal:'Arsenale',goals:'Imprese'}[tab];
 }
+/* ------------------------------------------------ l'Esploratore avvisa delle notifiche */
+let scoutT=0,scoutLast=0,scoutOpenDone=false;
+function scoutSay(target,txt){
+  const old=document.getElementById('scout');if(old)old.remove();clearTimeout(scoutT);
+  if(!target||!target.getBoundingClientRect)return;
+  const r=target.getBoundingClientRect();if(!r.width)return;
+  const d=el('div');d.id='scout';
+  const below=r.top<innerHeight*.55;
+  d.innerHTML='<i class="scRing"></i><div class="scCard"><img src="assets/pedine/esploratore_oro_normale.png" alt=""><p>'+txt+'</p></div>';
+  document.body.appendChild(d);
+  const ring=d.firstChild,card=d.lastChild;
+  ring.style.cssText='left:'+(r.left+r.width/2)+'px;top:'+(r.top+r.height/2)+'px';
+  card.classList.add(below?'scBelow':'scAbove');
+  card.style.top=below?Math.min(innerHeight-130,r.bottom+16)+'px':'';
+  card.style.bottom=below?'':Math.max(8,innerHeight-r.top+16)+'px';
+  const ax=Math.max(30,Math.min(innerWidth-30,r.left+r.width/2));
+  card.style.setProperty('--ax',(ax-parseFloat(getComputedStyle(card).left||0))+'px');
+  const hide=()=>{d.classList.add('out');setTimeout(()=>d.remove(),300);clearTimeout(scoutT)};
+  d.onclick=hide;scoutT=setTimeout(hide,6500);
+  try{IAV.sfx&&IAV.sfx('sel')}catch(e){}
+}
+function scoutHome(){
+  const bd=$('campBadge'),k=bd&&!bd.hidden?+bd.textContent||0:0;
+  if(k<=scoutLast){scoutLast=k;return}
+  const st=$('ovStart'),po=$('poster');
+  const vis=e=>!!e&&(!e.hidden&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>0);
+  if(!st||st.hidden||vis($('boot'))||vis(po)||!root.hidden)return;
+  scoutLast=k;
+  setTimeout(()=>{if(!st.hidden&&root.hidden)scoutSay($('bCamp'),'Ehi capo! Ci sono novità in campagna: <b>'+k+(k>1?' cose':' cosa')+'</b> da controllare.')},900);
+}
+setInterval(()=>{try{scoutHome()}catch(e){0}},1500);
+function scoutCamp(){
+  if(scoutOpenDone)return;scoutOpenDone=true;
+  const b=['mpBadge','dyBadge','acBadge'].map($).find(e=>e&&!e.hidden);if(!b)return;
+  const t=b.closest('.cmTab');
+  setTimeout(()=>{if(!root.hidden)scoutSay(t,'Ehi capo! Qui c\'è qualcosa da ritirare.')},700);
+}
 function renderAll(){
   refreshHome();
   if(root.hidden)return;
@@ -227,10 +264,10 @@ function renderAll(){
 function openCamp(t,fid){
   tab=t||'map';focusId=fid||null;
   if(tab==='map'&&!fid){const c=currentLevel()||[...LV].reverse().find(l=>done(l.id));focusId=c?c.id:null}
-  $('ovStart').hidden=true;$('ovEnd').hidden=true;sheet.hidden=true;root.hidden=false;renderAll();
+  $('ovStart').hidden=true;$('ovEnd').hidden=true;sheet.hidden=true;root.hidden=false;renderAll();scoutCamp();
   try{IAV.bgm&&IAV.bgm('menu',.45)}catch(e){}
 }
-function closeCamp(){root.hidden=true;sheet.hidden=true;IAV.showStart();refreshHome();try{IAV.bgm&&IAV.bgm('menu',.45)}catch(e){}}
+function closeCamp(){scoutOpenDone=false;{const o=document.getElementById('scout');if(o)o.remove()}root.hidden=true;sheet.hidden=true;IAV.showStart();refreshHome();try{IAV.bgm&&IAV.bgm('menu',.45)}catch(e){}}
 $('cmBack').onclick=closeCamp;
 root.querySelectorAll('.cmTab').forEach(b=>{b.onclick=()=>{tab=b.dataset.t;renderAll();$('cmBody').scrollTop=0}});
 root.addEventListener('click',e=>{if(e.target.closest('button'))IAV.sfx('tap')},true);
@@ -1558,7 +1595,7 @@ function refreshHome(){
   const c=currentLevel(),n=doneCount();
   const gw=WORLDS.find(W=>!worldOpen(W.id));
   s.textContent=c?('Livello '+c.id+' · ⭐ '+starsTotal()+'/'+LV.length*3):(n===LV.length?('Stagione 1 completata! ⭐ '+starsTotal()+'/'+LV.length*3):(gw?('Mondo '+gw.id+': servono ⭐ '+gw.need+' · hai '+starsTotal()):'⭐ '+starsTotal()+'/'+LV.length*3));
-  const bd=$('campBadge');if(bd){const k=goalsReady()+dailyBadgeN()+(S.ch||[]).filter(c=>c&&c.rt<=Date.now()).length;bd.textContent=k;bd.hidden=!k}
+  const bd=$('campBadge');if(bd){const k=goalsReady()+dailyBadgeN()+(S.ch||[]).filter(c=>c&&c.rt<=Date.now()).length;bd.textContent=k;bd.hidden=!k;scoutHome()}
   const ba=$('bAds');if(ba)ba.textContent='Pubblicità (prova): '+(ADS.on()?'accesa':'spenta');
   const bn=$('bNotif');if(bn)bn.textContent='Promemoria giornaliero: '+(S.notif&&S.notif.on?'acceso':'spento');
   {const bs=$('bStats'),ss=window.IAVStats;if(bs&&ss){bs.hidden=!ss.available();bs.textContent='Statistiche anonime: '+(ss.state()==='on'?'accese':'spente')}}
