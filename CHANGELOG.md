@@ -4,6 +4,12 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v212 (v0.21.2) — 11 dic 2026 · Il campo non sparisce più quando tocchi una pedina
+- Causa: selezionando una pedina con abilità compariva la barra gialla `#bAb` come riga in più nel piede → `#stage` si accorciava → `ResizeObserver` → `size()` azzerava il canvas e ricostruiva le cache del terreno (cs 36→32)
+- `#bAb` ora è dentro `#infoWrap`, a destra del pannello info (posizione assoluta): nessun cambio di altezza; testo corto (`s`) negli schermi bassi
+- `size()` riassegna `cv.width/height` solo se cambiano e ridisegna subito (`drawFrame`)
+- `#tools` ad altezza fissa e `#toast` che non la allarga: i messaggi a due righe non cambiano più la misura del campo
+
 ## v211 (v0.21.1) — 11 dic 2026 · Laboratorio: Isole e ponti
 - Regola `rules.sea`: i laghi diventano mare; `isSea`/`drownAt`; `windPlan` restituisce `[u,x,y,1]` per chi finisce in mare e `windPush` lo uccide (`spKill`); `pushInfo`/`hitOf` con `sea` (Sciamano: danno letale, la pedina scivola in acqua); il computer evita le caselle in cui il vento lo butterebbe in mare (-14)
 - Carattere `=` nelle mappe: ponte di legno (`g.bridge`, disegnato in `terrDraw`); scheda casella «Ponte»/«Mare»; anteprima vento rossa con «Annega!»; `splash()` e suono `splash`
