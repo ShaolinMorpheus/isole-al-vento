@@ -5,6 +5,7 @@
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
 ## v212 (v0.21.2) — 11 dic 2026 · Il campo non sparisce più quando tocchi una pedina
+- Telecamera del turno nemico meno ravvicinata: zoom minimo 1,4× (era 1,8×)
 - Causa: selezionando una pedina con abilità compariva la barra gialla `#bAb` come riga in più nel piede → `#stage` si accorciava → `ResizeObserver` → `size()` azzerava il canvas e ricostruiva le cache del terreno (cs 36→32)
 - `#bAb` ora è dentro `#infoWrap`, a destra del pannello info (posizione assoluta): nessun cambio di altezza; testo corto (`s`) negli schermi bassi
 - `size()` riassegna `cv.width/height` solo se cambiano e ridisegna subito (`drawFrame`)
