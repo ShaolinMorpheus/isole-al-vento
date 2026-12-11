@@ -217,7 +217,7 @@ function setTop(){
   $('cmTt').textContent={map:'Campagna',daily:'Sfide',arsenal:'Arsenale',goals:'Imprese'}[tab];
 }
 /* ------------------------------------------------ l'Esploratore avvisa delle notifiche */
-let scoutT=0,scoutLast=0,scoutOpenDone=false;
+let scoutT=0,scoutOpenDone=false;
 function scoutSay(target,txt){
   const old=document.getElementById('scout');if(old)old.remove();clearTimeout(scoutT);
   if(!target||!target.getBoundingClientRect)return;
@@ -237,21 +237,11 @@ function scoutSay(target,txt){
   d.onclick=hide;scoutT=setTimeout(hide,6500);
   try{IAV.sfx&&IAV.sfx('sel')}catch(e){}
 }
-function scoutHome(){
-  const bd=$('campBadge'),k=bd&&!bd.hidden?+bd.textContent||0:0;
-  if(k<=scoutLast){scoutLast=k;return}
-  const st=$('ovStart'),po=$('poster');
-  const vis=e=>!!e&&(!e.hidden&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>0);
-  if(!st||st.hidden||vis($('boot'))||vis(po)||!root.hidden)return;
-  scoutLast=k;
-  setTimeout(()=>{if(!st.hidden&&root.hidden)scoutSay($('bCamp'),'Ehi capo! Ci sono novità in campagna: <b>'+k+(k>1?' cose':' cosa')+'</b> da controllare.')},900);
-}
-setInterval(()=>{try{scoutHome()}catch(e){0}},1500);
 function scoutCamp(){
   if(scoutOpenDone)return;scoutOpenDone=true;
-  const b=['mpBadge','dyBadge','acBadge'].map($).find(e=>e&&!e.hidden);if(!b)return;
+  const b=$('acBadge');if(!b||b.hidden)return;
   const t=b.closest('.cmTab');
-  setTimeout(()=>{if(!root.hidden)scoutSay(t,'Ehi capo! Qui c\'è qualcosa da ritirare.')},700);
+  setTimeout(()=>{if(!root.hidden)scoutSay(t,'Ehi capo! Nelle Imprese c\'è qualcosa da ritirare.')},700);
 }
 function renderAll(){
   refreshHome();
@@ -1147,13 +1137,14 @@ IAV.onEndShown=function(o){
     for(let i=1;i<=steps;i++)setTimeout(()=>{if(r.lastChild!==tn)return;tn.nodeValue='+'+Math.round(N*i/steps);if(i<steps)IAV.sfxX('tick',i);else IAV.sfxX('coin')},t0+i*(650/steps));
   }catch(e){console.error(e)}
 };
+const dyMk=(st,t)=>'<span class="dyM '+(st?'ok':'td')+'">'+(st?'✓':'1')+'</span>';
 function renderDaily(b){
   const ds=todayStr(),K=DAYK[new Date().getDay()],dn=S.daily.done===ds,si=streakInfo(),gr=giftReady();
   const streak=si.n,claimedToday=S.daily.last===ds,nextDay=claimedToday?streak:streak+1;
   const pos=streak>0?(!claimedToday&&streak%7===0?0:((streak-1)%7)+1):0,curD=((nextDay-1)%7)+1;
   // 1) regalo di accesso
   const g=el('div','cmP');
-  g.innerHTML=`<h3>Regalo di oggi</h3><p>Ritira il regalo ogni giorno, anche senza giocare: la serie sale e il premio cresce. Il settimo giorno è il più ricco.</p>
+  g.innerHTML=`<h3>Regalo di oggi${dyMk(!gr)}</h3><p>Ritira il regalo ogni giorno, anche senza giocare: la serie sale e il premio cresce. Il settimo giorno è il più ricco.</p>
   <div class="dyDays">${[1,2,3,4,5,6,7].map(i=>`<div class="dyD${i<=pos?' on':''}${i===curD&&gr?' cur':''}">Giorno<b>${i}</b><em>+${GIFT[i-1]}</em></div>`).join('')}</div>`;
   const gb=el('button','cmBtn',gr?'Ritira il regalo · +'+dailyGift(nextDay)+' perle':'Ritirato · torna tra');
   gb.type='button';gb.disabled=!gr;gb.style.width='100%';gb.onclick=claimGift;
@@ -1170,7 +1161,7 @@ function renderDaily(b){
   m.innerHTML=`<h3>Missioni di oggi</h3><p>Tre piccole missioni, nuove ogni giorno. Completa tutte e tre per un bonus di <b>${MBONUS} perle</b>. Nuove tra ${cd('day')}.</p>`;
   [0,1,2].forEach(i=>{
     const df=dmDef(i),pv=Math.min(df.t,d.p[df.k]||0),ok=pv>=df.t,row=el('div','dmRow'+(d.c[i]?' off':''));
-    row.innerHTML=`<div class="dmT"><b>${df.x}</b><span>${pv}/${df.t}</span></div><div class="dmBar"><i style="width:${Math.round(pv/df.t*100)}%"></i></div>`;
+    row.innerHTML=`<div class="dmT"><b>${df.x}${dyMk(!!d.c[i])}</b><span>${pv}/${df.t}</span></div><div class="dmBar"><i style="width:${Math.round(pv/df.t*100)}%"></i></div>`;
     const bt=el('button','cmBtn'+(d.c[i]?' alt':''),d.c[i]?'✓ Ritirata':ok?'Ritira +'+df.r+' perle':'+'+df.r+' perle');bt.type='button';bt.disabled=!!d.c[i]||!ok;bt.onclick=()=>dmClaim(i);
     bt.style.cssText='width:100%;margin-top:6px;min-height:40px;font-size:14px';row.appendChild(bt);m.appendChild(row);
   });
@@ -1182,7 +1173,7 @@ function renderDaily(b){
   }
   const c=el('div','cmP');
   const rew=dailyReward(Math.max(1,nextDay));
-  c.innerHTML=`<h3>${K.n}</h3><p>${K.d}</p><p style="margin-top:6px">Un campo nuovo ogni giorno, uguale per tutti. Vinci per ricevere <b>${rew.perle} perle</b>${rew.boost?' e un aiuto di ogni tipo':''}. ${dn?'Nuova sfida tra '+cd('day')+'.':'Scade tra '+cd('day')+'.'}</p>`;
+  c.innerHTML=`<h3>${K.n}${dyMk(dn)}</h3><p>${K.d}</p><p style="margin-top:6px">Un campo nuovo ogni giorno, uguale per tutti. Vinci per ricevere <b>${rew.perle} perle</b>${rew.boost?' e un aiuto di ogni tipo':''}. ${dn?'Nuova sfida tra '+cd('day')+'.':'Scade tra '+cd('day')+'.'}</p>`;
   const bt=el('button','cmBtn',dn?'Completata · torna domani':'Gioca la sfida');bt.type='button';bt.disabled=dn;bt.style.width='100%';bt.onclick=()=>startDaily();c.appendChild(bt);
   if(dn){const p=el('p','','Puoi comunque rigiocarla per allenarti: non dà altre ricompense.');p.style.marginTop='8px';c.appendChild(p);const r=el('button','cmBtn alt','Rigioca per allenarti');r.type='button';r.style.cssText='width:100%;margin-top:8px';r.onclick=()=>startDaily();c.appendChild(r)}
   b.appendChild(c);
@@ -1262,7 +1253,7 @@ function renderWeek(b){
   c.innerHTML=`<h3>Settimana di prove</h3><p>Tre prove nuove ogni settimana, uguali per tutti. Ogni prova dà perle una sola volta; completale tutte e tre per un bonus di <b>40 perle</b>. Completate: <b>${nd}/3</b>. Nuove prove tra ${cd('week')}.</p>`;
   T.forEach((t,i)=>{
     const nm=t.kind==='surv'?'Sopravvivenza':({elim:'Elimina i nemici',tesoro:'Caccia al tesoro',silenzio:'Silenzio',ostaggio:'Ostaggio',stations:'Tieni le stazioni'})[t.miss];
-    const bt=el('button','cmBtn'+(st.done[i]?' alt':''),(st.done[i]?'✓ ':'')+'Prova '+(i+1)+' · '+nm+' · +'+t.rew);bt.type='button';bt.style.cssText='width:100%;margin-top:8px;min-height:44px;font-size:14px';bt.onclick=()=>startWeek(i);c.appendChild(bt);
+    const bt=el('button','cmBtn'+(st.done[i]?' alt':''),(st.done[i]?'✓ ':'')+'Prova '+(i+1)+' · '+nm+' · +'+t.rew);bt.type='button';bt.insertAdjacentHTML('beforeend',dyMk(st.done[i]));bt.style.cssText='width:100%;margin-top:8px;min-height:44px;font-size:14px';bt.onclick=()=>startWeek(i);c.appendChild(bt);
     const p=el('p','',t.mods.map(k=>FMODS[k][0]).join(' · '));p.style.cssText='margin:2px 0 0;font-size:13px;opacity:.85';c.appendChild(p);
   });
   b.appendChild(c);
@@ -1595,7 +1586,7 @@ function refreshHome(){
   const c=currentLevel(),n=doneCount();
   const gw=WORLDS.find(W=>!worldOpen(W.id));
   s.textContent=c?('Livello '+c.id+' · ⭐ '+starsTotal()+'/'+LV.length*3):(n===LV.length?('Stagione 1 completata! ⭐ '+starsTotal()+'/'+LV.length*3):(gw?('Mondo '+gw.id+': servono ⭐ '+gw.need+' · hai '+starsTotal()):'⭐ '+starsTotal()+'/'+LV.length*3));
-  const bd=$('campBadge');if(bd){const k=goalsReady()+dailyBadgeN()+(S.ch||[]).filter(c=>c&&c.rt<=Date.now()).length;bd.textContent=k;bd.hidden=!k;scoutHome()}
+  const bd=$('campBadge');if(bd){const k=goalsReady()+dailyBadgeN()+(S.ch||[]).filter(c=>c&&c.rt<=Date.now()).length;bd.textContent=k;bd.hidden=!k;}
   const ba=$('bAds');if(ba)ba.textContent='Pubblicità (prova): '+(ADS.on()?'accesa':'spenta');
   const bn=$('bNotif');if(bn)bn.textContent='Promemoria giornaliero: '+(S.notif&&S.notif.on?'acceso':'spento');
   {const bs=$('bStats'),ss=window.IAVStats;if(bs&&ss){bs.hidden=!ss.available();bs.textContent='Statistiche anonime: '+(ss.state()==='on'?'accese':'spente')}}
