@@ -1,0 +1,4 @@
+ponte-integro.png.b64
+ponte-crepato.png.b64
+ponte-levatoio-chiuso.png.b64
+controllo/foglio-controllo.png.b64
