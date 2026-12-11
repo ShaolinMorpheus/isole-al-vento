@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v208 (v0.20.8) — 11 dic 2026 · Solo verticale, schermi piccoli e gioco più leggero
+- `#rotaMsg`: avviso in orizzontale (touch, h≤700); media query `max-height:740/640` per pannelli compatti; PNG→WebP (381 file: terreni lossy q95, il resto lossless) e riferimenti aggiornati; menu.mp3 112 kbps senza copertina; boot 4,8 s la prima volta, 2 s poi (`iav_bootseen`), tocco per saltare
+
 ## v207 (v0.20.7) — 11 dic 2026 · Via la barra vuota
 - `#bAb[hidden]{display:none!important}`: il `display:flex` annullava l'attributo hidden e la barra restava visibile vuota
 

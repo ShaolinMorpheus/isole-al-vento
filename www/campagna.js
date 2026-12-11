@@ -158,7 +158,7 @@ function goalText0(l){
   if(G.t==='boss'){const b=(l.e||[]).find(u=>u[3]&&u[3].boss);return ['Sconfiggi '+(b&&b[3].name||'il boss'),'Il boss ha il segno rosso accanto alla vita. Le guardie lo proteggono.']}
   return ['Tieni le stazioni meteo per '+(G.hold||3)+' round di fila','Devi occupare tutte le stazioni (bandierine) alla fine di ogni round.'];
 }
-const wxIcon=t=>`<img src="assets/interfaccia/icona_meteo_${t}.png" alt="${t}">`;
+const wxIcon=t=>`<img src="assets/interfaccia/icona_meteo_${t}.webp" alt="${t}">`;
 const WXN={sereno:'Sereno',vento:'Vento',pioggia:'Pioggia',nebbia:'Nebbia',gelo:'Gelo'};
 function levelReward(l){const b=(l.reward&&l.reward.bonus)||0;return 20+30+b}
 
@@ -224,7 +224,7 @@ function scoutSay(target,txt){
   const r=target.getBoundingClientRect();if(!r.width)return;
   const d=el('div');d.id='scout';
   const below=r.top<innerHeight*.55;
-  d.innerHTML='<i class="scRing"></i><div class="scCard"><img src="assets/pedine/esploratore_oro_normale.png" alt=""><p>'+txt+'</p></div>';
+  d.innerHTML='<i class="scRing"></i><div class="scCard"><img src="assets/pedine/esploratore_oro_normale.webp" alt=""><p>'+txt+'</p></div>';
   document.body.appendChild(d);
   const ring=d.firstChild,card=d.lastChild;
   ring.style.cssText='left:'+(r.left+r.width/2)+'px;top:'+(r.top+r.height/2)+'px';
@@ -374,7 +374,7 @@ function renderMap(b){
     let d='M'+pts[0].x+' '+pts[0].y;for(let i=1;i<pts.length;i++){const a=pts[i-1],c=pts[i],my=(a.y+c.y)/2;d+=' C'+a.x+' '+my+' '+c.x+' '+my+' '+c.x+' '+c.y}
     path.innerHTML=`<svg class="cmLine" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
     path.insertBefore(ambient(W.id,H),path.firstChild);
-    (DEC[W.id]||DEC[1]).forEach((n,i)=>{if(i>=ws.length)return;const left=i%2===0,im=el('img','cmDec');im.src='assets/oggetti/'+n+'.png';im.alt='';const sz=n.startsWith('terreno')?96:n.startsWith('montagna')?84:60;im.style.width=sz+'px';im.style[left?'left':'right']='0px';im.style.top=(40+i*104-sz/3)+'px';im.style.opacity=.95;path.appendChild(im)});
+    (DEC[W.id]||DEC[1]).forEach((n,i)=>{if(i>=ws.length)return;const left=i%2===0,im=el('img','cmDec');im.src='assets/oggetti/'+n+'.webp';im.alt='';const sz=n.startsWith('terreno')?96:n.startsWith('montagna')?84:60;im.style.width=sz+'px';im.style[left?'left':'right']='0px';im.style.top=(40+i*104-sz/3)+'px';im.style.opacity=.95;path.appendChild(im)});
     ws.forEach((l,i)=>{
       const un=open&&unlocked(l),dn=done(l.id),cur=un&&!dn,boss=l.goal.t==='boss';
       const n=el('button','cmNode'+(dn?' done':'')+(un?'':' lock')+(cur?' cur':'')+(boss?' boss':''));n.type='button';n.dataset.id=l.id;
@@ -591,8 +591,8 @@ const gdNote=(win,s,l,f)=>`<div class="ceNote ceGd"><img src="${gdImg()}" alt=""
 
 /* ------------------------------------------------ Arsenale: unità, potenziamenti e scorte di aiuti */
 const BOOST={
-  sereno:{n:'Cielo sereno',d:'Azzera il meteo di questo round: niente vento, pioggia, nebbia o gelo.',img:'assets/interfaccia/icona_meteo_sereno.png'},
-  cura:{n:'Cura',d:'Le tue unità ferite recuperano fino a 3 punti vita ciascuna.',img:'assets/interfaccia/icona_cuore.png'},
+  sereno:{n:'Cielo sereno',d:'Azzera il meteo di questo round: niente vento, pioggia, nebbia o gelo.',img:'assets/interfaccia/icona_meteo_sereno.webp'},
+  cura:{n:'Cura',d:'Le tue unità ferite recuperano fino a 3 punti vita ciascuna.',img:'assets/interfaccia/icona_cuore.webp'},
   rinforzo:{n:'Rinforzo',d:'Un Guerriero in più compare subito sulla tua base.',img:null}
 };
 const boostTotal=()=>S.boost.sereno+S.boost.cura+S.boost.rinforzo;
@@ -691,7 +691,7 @@ function chestOpen(i){
   if(rw.skin){S.skins=S.skins||{};S.skins[rw.skin[0]]=1}
   S.stats.chests=(S.stats.chests||0)+1;save();
   const o=el('div','ov chOv');o.style.zIndex=9100;
-  const rows=[`<div class="chRow">${pearl}<b>+${rw.perle}</b> perle</div>`].concat(rw.aids.map(k=>`<div class="chRow"><img src="${BOOST[k].img||IAV.unitImg('G')}" alt=""><b>${BOOST[k].n}</b></div>`),rw.skin?[`<div class="chRow chRare"><img src="assets/oggetti/icona_${rw.skin[0]}.png" alt=""><b>Stendardo ${rw.skin[1]}!</b></div>`]:[]);
+  const rows=[`<div class="chRow">${pearl}<b>+${rw.perle}</b> perle</div>`].concat(rw.aids.map(k=>`<div class="chRow"><img src="${BOOST[k].img||IAV.unitImg('G')}" alt=""><b>${BOOST[k].n}</b></div>`),rw.skin?[`<div class="chRow chRare"><img src="assets/oggetti/icona_${rw.skin[0]}.webp" alt=""><b>Stendardo ${rw.skin[1]}!</b></div>`]:[]);
   o.innerHTML=`<div class="chBox"><h3>${CHT[c.t].n}</h3><div class="chStage"><div class="chShake">${chestSVG(c.t,false)}</div></div><div class="chRows"></div><button type="button" class="cmBtn" hidden>Fantastico!</button></div>`;
   document.body.appendChild(o);
   const st=o.querySelector('.chStage'),rr=o.querySelector('.chRows'),bt=o.querySelector('.cmBtn');
@@ -733,7 +733,7 @@ function renderSkins(b){
   const g=el('div','skGrid');
   for(const [k,n,pr] of SKINS){
     const own=skinOwn(k),use=(S.skin||'oro')===k,c=el('div','skCard'+(use?' use':''));
-    c.innerHTML=`<img src="assets/oggetti/icona_${k}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>${n}</b>`;
+    c.innerHTML=`<img src="assets/oggetti/icona_${k}.webp" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>${n}</b>`;
     const bt=el('button','cmBtn'+(own?' alt':''),use?'In uso':own?'Usa':`${pearl.replace('<svg','<svg style="width:16px;height:16px"')}${pr}`);bt.type='button';bt.disabled=use||(!own&&S.perle<pr);
     bt.onclick=()=>{
       if(!own){if(S.perle<pr)return;S.perle-=pr;S.skins=S.skins||{};S.skins[k]=1;IAV.sfxX('coin');note(n+' sbloccato!',2200)}
@@ -861,19 +861,19 @@ const bsSeenT=t=>!!(S.bs&&S.bs[t])||LV.some(l=>done(l.id)&&lvHas(l,t));
 const bsSeenB=n=>{const b=BSB[n];return !!(S.bs&&S.bs['b:'+b[0]])||done(b[1])};
 const bsFirst=t=>LV.find(l=>lvHas(l,t));
 function bsCount(){return [Object.keys(BSL).filter(bsSeenT).length+Object.keys(BSB).filter(bsSeenB).length,Object.keys(BSL).length+Object.keys(BSB).length]}
-function bsPic(src,seen,cls){if(!seen)src=src.replace(/(boss_[a-z]+)_normale\.png$/,'$1_sil.png');return `<img class="${cls||'bsImg'}${seen?'':' dark'}" src="${src}" alt="" loading="lazy">`}
+function bsPic(src,seen,cls){if(!seen)src=src.replace(/(boss_[a-z]+)_normale\.webp$/,'$1_sil.webp');return `<img class="${cls||'bsImg'}${seen?'':' dark'}" src="${src}" alt="" loading="lazy">`}
 function bsOpen(kind,key){
   const card=el('div','card menu shCard');let h='';
   if(kind==='t'){
     const [slug,fam,lore]=BSL[key],u=UT[key],seen=bsSeenT(key),f=bsFirst(key),W=f&&WORLDS.find(w=>w.id===f.world);
     h=`<div class="shHead"><div class="shTt"><h2>${seen?u.n:'???'}</h2><small>${fam}</small></div><button type="button" class="shClose" id="shX" aria-label="Chiudi">×</button></div><div class="sc shBody">`+
-      `<div class="bsBig">${bsPic('assets/pedine/'+slug+'_'+(BSW[key]?'selvatico':'blu')+'_normale.png',seen,'bsImgBig')}</div>`+
+      `<div class="bsBig">${bsPic('assets/pedine/'+slug+'_'+(BSW[key]?'selvatico':'blu')+'_normale.webp',seen,'bsImgBig')}</div>`+
       (seen?`<div class="bsStats"><span>Vita <b>${u.hp}</b></span><span>Attacco <b>${u.atk}</b></span><span>Passi <b>${u.mv}</b></span><span>Gittata <b>${u.rg}</b></span></div><p class="shDesc">${u.d}</p><p class="bsLore">${lore}</p>`+(f?`<p class="shNote">Lo incontri per la prima volta nel livello ${f.id} (${W?W.name:''}).</p>`:''):
         `<p class="shDesc">Non l’hai ancora incontrato.${W?' Continua la campagna: ti aspetta nel Mondo '+W.id+'.':''}</p>`)+`</div>`;
   }else{
     const b=BSB[key],seen=bsSeenB(key),lv=byId[b[1]],W=WORLDS.find(w=>w.id===lv.world),dn=done(b[1]),q=b[2]||(BSOSSQ()[lv.world]||[''])[0];
     h=`<div class="shHead"><div class="shTt"><h2>${seen?key:'???'}</h2><small>Boss · Mondo ${W.id} ${W.name}</small></div><button type="button" class="shClose" id="shX" aria-label="Chiudi">×</button></div><div class="sc shBody">`+
-      `<div class="bsBig">${bsPic('assets/pedine/boss_'+b[0]+'_normale.png',seen,'bsImgBig')}</div>`+
+      `<div class="bsBig">${bsPic('assets/pedine/boss_'+b[0]+'_normale.webp',seen,'bsImgBig')}</div>`+
       (seen?`<p class="bsLore">${q}</p><p class="shNote">${dn?'✓ Sconfitto nel livello '+b[1]+'.':'Ancora in libertà: lo affronti nel livello '+b[1]+'.'}</p>`:`<p class="shDesc">Non l’hai ancora incontrato. Lo troverai nel Mondo ${W.id}.</p>`)+`</div>`;
   }
   card.innerHTML=h;sheet.innerHTML='';sheet.appendChild(card);sheet.hidden=false;card.querySelector('#shX').onclick=()=>{sheet.hidden=true};
@@ -911,9 +911,9 @@ function renderBestiary(b){
     for(const it of items){const c=el('button','bsCard'+(it.seen?'':' lock'));c.type='button';
       c.innerHTML=bsPic(it.src,it.seen)+`<span>${it.seen?it.n:'???'}</span>${it.badge&&it.seen?'<i class="bsOk">✓</i>':''}`;c.onclick=()=>bsOpen(it.k,it.key);g.appendChild(c)}
     p.appendChild(g);b.appendChild(p)};
-  const grp=f=>Object.keys(BSL).filter(t=>BSL[t][1]===f).map(t=>({k:'t',key:t,n:UT[t].n,seen:bsSeenT(t),src:'assets/pedine/'+BSL[t][0]+'_'+(BSW[t]?'selvatico':'blu')+'_normale.png'}));
+  const grp=f=>Object.keys(BSL).filter(t=>BSL[t][1]===f).map(t=>({k:'t',key:t,n:UT[t].n,seen:bsSeenT(t),src:'assets/pedine/'+BSL[t][0]+'_'+(BSW[t]?'selvatico':'blu')+'_normale.webp'}));
   sec('Creature selvatiche',grp('Selvatici'));sec('Truppe nemiche',grp('Truppe nemiche'));
-  sec('Boss',Object.keys(BSB).map(nm=>({k:'b',key:nm,n:nm,seen:bsSeenB(nm),badge:done(BSB[nm][1]),src:'assets/pedine/boss_'+BSB[nm][0]+'_normale.png'})));
+  sec('Boss',Object.keys(BSB).map(nm=>({k:'b',key:nm,n:nm,seen:bsSeenB(nm),badge:done(BSB[nm][1]),src:'assets/pedine/boss_'+BSB[nm][0]+'_normale.webp'})));
 }
 const TITLES=[ // dal più semplice al più prestigioso: [id, nome, come si ottiene, condizione]
   ['mozzo','Mozzo','Ci sei dentro dal primo giorno',()=>true],

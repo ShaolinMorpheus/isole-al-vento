@@ -222,7 +222,7 @@ body.gpui #ovStart{background:linear-gradient(rgba(5,14,20,.12),rgba(5,14,20,.12
 body.gpui #ovEnd.vit{background:url(assets/schermate/sfondo_vittoria.webp) center/cover no-repeat}
 body.gpui #ovEnd.sco{background:url(assets/schermate/sfondo_sconfitta.webp) center/cover no-repeat}
 body.gpui #ovEnd.par{background:url(assets/schermate/sfondo_pareggio.webp) center/cover no-repeat}
-body.gpui #ovStart .card h1{font-size:0;flex:none;height:118px;margin:-4px 0 0;background:url(assets/schermate/logo_titolo.png) center/contain no-repeat}
+body.gpui #ovStart .card h1{font-size:0;flex:none;height:118px;margin:-4px 0 0;background:url(assets/schermate/logo_titolo.webp) center/contain no-repeat}
 
 /* Menu iniziale «Mare dipinto» (pezzi di Muse estratti dalla bozza approvata) */
 body.gpui #ovStart{background:url(assets/menu/sfondo_menu.webp) center/cover no-repeat;padding-top:62px}
@@ -232,8 +232,8 @@ body.gpui #ovStart img.tx{max-width:100%;height:auto}
 body.gpui #ovStart{overflow-y:auto;overflow-x:hidden;align-items:flex-start;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 body.gpui #ovStart .card{margin:auto}
 body.gpui #ovStart .card::before{content:'';position:absolute;inset:0;z-index:-1;border:80px solid transparent;border-image:url(assets/menu/menu_pannello.webp) 240 fill/80px stretch;pointer-events:none}
-body.gpui #ovStart .card::after{content:'';position:absolute;left:50%;top:0;width:150px;height:150px;transform:translate(-50%,-50%);background:url(assets/menu/menu_simbolo.png) center/contain no-repeat;pointer-events:none;z-index:2}
-body.gpui #ovStart .card h1{height:80px;font-size:0;margin:-14px 0 -6px;background:url(assets/menu/menu_titolo.png) center/contain no-repeat;flex:none}
+body.gpui #ovStart .card::after{content:'';position:absolute;left:50%;top:0;width:150px;height:150px;transform:translate(-50%,-50%);background:url(assets/menu/menu_simbolo.webp) center/contain no-repeat;pointer-events:none;z-index:2}
+body.gpui #ovStart .card h1{height:80px;font-size:0;margin:-14px 0 -6px;background:url(assets/menu/menu_titolo.webp) center/contain no-repeat;flex:none}
 body.gpui #ovStart .card.menu .sc{gap:9px;padding:2px 0}
 body.gpui #ovStart .card.menu .sc{overflow:visible;overscroll-behavior:auto;flex:none}
 /* v0.19.6: la cornice del menu resta della stessa misura: quando si aprono le voci scorre l'elenco dentro la cornice, la cornice non si allunga piu' */
@@ -265,7 +265,7 @@ body.gpui #ovStart #seedIn{flex:none;height:54px;min-height:0!important;border:0
 body.gpui #ovStart .dt{flex:none;background:none;border:0;border-radius:0;padding:0}
 body.gpui #ovStart .dt summary{overflow:visible;height:54px;padding:0 18px;box-sizing:border-box;background:url(assets/menu/menu_sezione.webp) 0 0/100% 100% no-repeat;color:#e4f4f7;font-size:16px}
 body.gpui #ovStart .dt[open] summary{background-image:url(assets/menu/menu_sezione_aperta.webp)}
-body.gpui #ovStart .dt summary::after{content:'';width:22px;height:22px;background:#e4f4f7;-webkit-mask:url(assets/menu/icona_freccia_giu.png) center/contain no-repeat;mask:url(assets/menu/icona_freccia_giu.png) center/contain no-repeat;transition:transform .2s}
+body.gpui #ovStart .dt summary::after{content:'';width:22px;height:22px;background:#e4f4f7;-webkit-mask:url(assets/menu/icona_freccia_giu.webp) center/contain no-repeat;mask:url(assets/menu/icona_freccia_giu.webp) center/contain no-repeat;transition:transform .2s}
 body.gpui #ovStart .dt[open] summary::after{transform:rotate(180deg)}
 body.gpui #ovStart .dt ul,body.gpui #ovStart .dtb,body.gpui #ovStart .dt .wl{margin:0 0 2px;padding:10px 12px 10px 28px;background:rgba(6,32,44,.55);border-radius:0 0 14px 14px;color:#d9eef2}
 body.gpui #ovStart .dtb{padding:10px;display:flex;flex-direction:column;gap:8px}
@@ -419,13 +419,39 @@ body.bzc #zoomBox.inmap{display:none}
 #bAid span{right:-9px;top:-3px;transform-origin:0 60%}
 body.tilt #cv{transform:perspective(900px) rotateX(28deg) scale(.88);transform-origin:50% 50%}
 </style>
+<style>/* v0.20.8: schermi corti + solo verticale */
+@media (max-height:740px){
+  .top{height:max(env(safe-area-inset-top,0px),54px)!important}
+  body.gpui .stat{min-height:46px!important}
+  #tools{min-height:36px}
+  body.gpui #goalBar{min-height:34px;padding:0 4px;font-size:12px}
+  #goalBar b{font-size:14.5px}#goalBar span{font-size:14px}
+  #info{height:60px;font-size:12.5px;padding:3px 8px}
+  #info b{font-size:13.5px}#info .sub{font-size:11px;line-height:1.2}
+  .btns .btn,body.gpui .btns .btn{min-height:38px;font-size:14px;padding:0 4px}
+  .foot{gap:2px}
+}
+@media (max-width:380px){body.gpui #ovStart .card h1{background-size:88% auto}}
+@media (max-height:640px){
+  #info{height:58px}
+  .btns .btn,body.gpui .btns .btn{min-height:34px;font-size:13.5px}
+}
+#rotaMsg{display:none}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:700px){
+  #rotaMsg{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#2b7a8f url(assets/menu/sfondo_menu.webp) center/cover;color:#fff;font:600 20px/1.25 var(--disp,system-ui);text-align:center;padding:20px}
+  #rotaMsg svg{width:64px;height:64px;animation:rotaTurn 2.2s ease-in-out infinite}
+  #rotaMsg span{background:rgba(10,40,52,.75);padding:10px 18px;border-radius:14px}
+}
+@keyframes rotaTurn{0%,30%{transform:rotate(90deg)}70%,100%{transform:rotate(0)}}
+</style>
 </head><body>
-<div id="boot"><img class="bg" id="bootBg" src="assets/schermate/caricamento.webp" alt=""><div class="sh"></div><i class="wd"></i><i class="wd"></i><i class="wd"></i><i class="wd"></i><img class="lg" id="bootImg" src="assets/schermate/logo_titolo.png" alt="Isole al Vento"><div class="bx"><div class="tip" id="bootTip"></div><div class="bb"><i id="bootBar"></i></div><div class="bp" id="bootTxt">Preparo il gioco…</div></div></div>
-<div id="poster" aria-hidden="true"><img class="bg" src="assets/schermate/caricamento.webp" alt=""><div class="sh"></div><img class="lg" src="assets/schermate/logo_titolo.png" alt="Isole al Vento"><div class="ph">Tocca per entrare</div></div>
+<div id="rotaMsg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg><span>Gira il telefono in verticale</span></div>
+<div id="boot"><img class="bg" id="bootBg" src="assets/schermate/caricamento.webp" alt=""><div class="sh"></div><i class="wd"></i><i class="wd"></i><i class="wd"></i><i class="wd"></i><img class="lg" id="bootImg" src="assets/schermate/logo_titolo.webp" alt="Isole al Vento"><div class="bx"><div class="tip" id="bootTip"></div><div class="bb"><i id="bootBar"></i></div><div class="bp" id="bootTxt">Preparo il gioco…</div></div></div>
+<div id="poster" aria-hidden="true"><img class="bg" src="assets/schermate/caricamento.webp" alt=""><div class="sh"></div><img class="lg" src="assets/schermate/logo_titolo.webp" alt="Isole al Vento"><div class="ph">Tocca per entrare</div></div>
 <script>
 /* Schermata di caricamento: aspetta immagini e font prima di mostrare il gioco, cosi' non compaiono a pezzi */
 (function(){
-var CRIT=["assets/menu/icona_freccia_giu.png", "assets/menu/menu_bottone_oro_disattivo.webp", "assets/menu/menu_bottone_oro_normale.webp", "assets/menu/menu_bottone_oro_premuto.webp", "assets/menu/menu_bottone_oro_pulsante.webp", "assets/menu/menu_bottone_vetro_disattivo.webp", "assets/menu/menu_bottone_vetro_normale.webp", "assets/menu/menu_bottone_vetro_premuto.webp", "assets/menu/menu_campo_mappa.webp", "assets/menu/menu_difficolta_normale.webp", "assets/menu/menu_difficolta_premuto.webp", "assets/menu/menu_difficolta_selezionato.webp", "assets/menu/menu_pannello.webp", "assets/menu/menu_pannello_piccolo.webp", "assets/menu/menu_sezione.webp", "assets/menu/menu_sezione_aperta.webp", "assets/menu/menu_simbolo.png", "assets/menu/menu_t_comesigioca.png", "assets/menu/menu_t_difficile_vetro.png", "assets/menu/menu_t_facile_vetro.png", "assets/menu/menu_t_gioca.png", "assets/menu/menu_t_normale_oro.png", "assets/menu/menu_t_tutorial.png", "assets/menu/menu_titolo.png", "assets/menu/sfondo_menu.webp", "assets/interfaccia/icona_meteo_pioggia.png", "assets/interfaccia/icona_meteo_sereno.png", "assets/interfaccia/icona_meteo_vento.png", "assets/interfaccia/icona_moneta.png", "assets/interfaccia/ui_bottone_chiaro_disattivo.webp", "assets/interfaccia/ui_bottone_chiaro_normale.webp", "assets/interfaccia/ui_bottone_chiaro_premuto.webp", "assets/interfaccia/ui_bottone_oro_disattivo.webp", "assets/interfaccia/ui_bottone_oro_normale.webp", "assets/interfaccia/ui_bottone_oro_premuto.webp", "assets/interfaccia/ui_bottone_oro_pulsante.webp", "assets/interfaccia/ui_pannello_info.webp", "assets/interfaccia/ui_pannello_meteo.webp", "assets/interfaccia/ui_pannello_riga.webp", "assets/interfaccia/ui_pannello_scheda.webp", "assets/interfaccia/ui_pannello_stat.webp", "assets/interfaccia/ui_zoom_disattivo.webp", "assets/interfaccia/ui_zoom_normale.webp", "assets/interfaccia/ui_zoom_premuto.webp", "assets/schermate/logo_titolo.png", "assets/schermate/sfondo_menu.webp", "assets/schermate/sfondo_pareggio.webp", "assets/schermate/sfondo_sconfitta.webp", "assets/schermate/sfondo_vittoria.webp"],REST=["assets/effetti/eff_cenere.png", "assets/effetti/eff_cenere_caduta.png", "assets/effetti/eff_colpo.png", "assets/effetti/eff_colpo_critico.png", "assets/effetti/eff_fiocco_a.png", "assets/effetti/eff_fiocco_b.png", "assets/effetti/eff_foglia_a.png", "assets/effetti/eff_foglia_b.png", "assets/effetti/eff_freccia.png", "assets/effetti/eff_fumo.png", "assets/effetti/eff_goccia.png", "assets/effetti/eff_lava_a.png", "assets/effetti/eff_lava_b.png", "assets/effetti/eff_onda_vento.png", "assets/effetti/eff_scintilla.png", "assets/effetti/eff_taglio.png", "assets/effetti/meteo_gelo.png", "assets/effetti/meteo_nebbia.png", "assets/effetti/meteo_pioggia.png", "assets/effetti/meteo_vento.png", "assets/effetti/ui_anello_selezione.png", "assets/effetti/ui_casella_attacco.png", "assets/effetti/ui_casella_libera.png", "assets/effetti/ui_casella_pericolo.png", "assets/oggetti/bandiera_blu_1.png", "assets/oggetti/bandiera_blu_2.png", "assets/oggetti/bandiera_oro_1.png", "assets/oggetti/bandiera_oro_2.png", "assets/oggetti/boschetto_a.png", "assets/oggetti/boschetto_b.png", "assets/oggetti/montagna_a.png", "assets/oggetti/montagna_b.png", "assets/oggetti/pino_a.png", "assets/oggetti/pino_b.png", "assets/oggetti/pino_c.png", "assets/oggetti/stazione_0.png", "assets/oggetti/stazione_40.png", "assets/oggetti/stazione_80.png", "assets/oggetti/stazione_f00.png", "assets/oggetti/stazione_f01.png", "assets/oggetti/stazione_f02.png", "assets/oggetti/stazione_f03.png", "assets/oggetti/stazione_f04.png", "assets/oggetti/stazione_f05.png", "assets/oggetti/stazione_f06.png", "assets/oggetti/stazione_f07.png", "assets/oggetti/stazione_f08.png", "assets/oggetti/stazione_f09.png", "assets/oggetti/stazione_f10.png", "assets/oggetti/stazione_f11.png", "assets/oggetti/stazione_f12.png", "assets/oggetti/stazione_f13.png", "assets/oggetti/stazione_f14.png", "assets/oggetti/stazione_f15.png", "assets/oggetti/stazione_f16.png", "assets/oggetti/stazione_f17.png", "assets/oggetti/stazione_f18.png", "assets/oggetti/stazione_f19.png", "assets/oggetti/stazione_f20.png", "assets/oggetti/stazione_f21.png", "assets/oggetti/stazione_f22.png", "assets/oggetti/stazione_f23.png", "assets/oggetti/terreno_vulcano_arde.png", "assets/oggetti/terreno_vulcano_calmo.png", "assets/oggetti/terreno_vulcano_eruttato.png", "assets/terreno-unico/bordo_sabbia_lago_a.png", "assets/terreno-unico/bordo_sabbia_lago_b.png", "assets/terreno-unico/dettaglio_ciuffi_a.png", "assets/terreno-unico/dettaglio_ciuffi_b.png", "assets/terreno-unico/dettaglio_ciuffi_c.png", "assets/terreno-unico/dettaglio_fiori_a.png", "assets/terreno-unico/dettaglio_fiori_b.png", "assets/terreno-unico/dettaglio_fiori_c.png", "assets/terreno-unico/dettaglio_foglie_a.png", "assets/terreno-unico/dettaglio_foglie_b.png", "assets/terreno-unico/dettaglio_funghi_a.png", "assets/terreno-unico/dettaglio_funghi_b.png", "assets/terreno-unico/dettaglio_sassi_a.png", "assets/terreno-unico/dettaglio_sassi_b.png", "assets/terreno-unico/dettaglio_sassi_c.png", "assets/terreno-unico/terreno_erbasecca_a.png", "assets/terreno-unico/terreno_erbasecca_b.png", "assets/terreno-unico/terreno_erbasecca_c.png", "assets/terreno-unico/terreno_fango_a.png", "assets/terreno-unico/terreno_fango_b.png", "assets/terreno-unico/terreno_prato_c.jpg", "assets/terreno-unico/terreno_prato_d.jpg", "assets/terreno-unico/terreno_prato_e.jpg", "assets/terreno-unico/terreno_prato_f.jpg", "assets/terreno-unico/terreno_prato_g.jpg", "assets/terreno-unico/terreno_prato_h.jpg", "assets/terreno-unico/terreno_sabbia_a.png", "assets/terreno-unico/terreno_sabbia_b.png", "assets/terreno-unico/terreno_sabbia_c.png", "assets/terreno-unico/terreno_sassi_a.png", "assets/terreno-unico/terreno_sassi_b.png", "assets/terreno-unico/terreno_sassi_c.png", "assets/terreno-unico/terreno_terra_a.png", "assets/terreno-unico/terreno_terra_b.png", "assets/terreno-unico/terreno_terra_c.png", "assets/terreno-v2/terreno_base_blu.png", "assets/terreno-v2/terreno_base_oro.png", "assets/terreno-v2/terreno_bosco_a.png", "assets/terreno-v2/terreno_bosco_b.png", "assets/terreno-v2/terreno_cenere_a.png", "assets/terreno-v2/terreno_cenere_b.png", "assets/terreno-v2/terreno_ghiaccio_a.png", "assets/terreno-v2/terreno_ghiaccio_b.png", "assets/terreno-v2/terreno_lago_a.png", "assets/terreno-v2/terreno_lago_b.png", "assets/terreno-v2/terreno_monte_a.png", "assets/terreno-v2/terreno_monte_b.png", "assets/terreno-v2/terreno_prato_a.png", "assets/terreno-v2/terreno_prato_b.png", "assets/terreno-v2/terreno_stazione_a.png", "assets/terreno-v2/terreno_stazione_b.png"];
+var CRIT=["assets/menu/icona_freccia_giu.webp", "assets/menu/menu_bottone_oro_disattivo.webp", "assets/menu/menu_bottone_oro_normale.webp", "assets/menu/menu_bottone_oro_premuto.webp", "assets/menu/menu_bottone_oro_pulsante.webp", "assets/menu/menu_bottone_vetro_disattivo.webp", "assets/menu/menu_bottone_vetro_normale.webp", "assets/menu/menu_bottone_vetro_premuto.webp", "assets/menu/menu_campo_mappa.webp", "assets/menu/menu_difficolta_normale.webp", "assets/menu/menu_difficolta_premuto.webp", "assets/menu/menu_difficolta_selezionato.webp", "assets/menu/menu_pannello.webp", "assets/menu/menu_pannello_piccolo.webp", "assets/menu/menu_sezione.webp", "assets/menu/menu_sezione_aperta.webp", "assets/menu/menu_simbolo.webp", "assets/menu/menu_t_comesigioca.webp", "assets/menu/menu_t_difficile_vetro.webp", "assets/menu/menu_t_facile_vetro.webp", "assets/menu/menu_t_gioca.webp", "assets/menu/menu_t_normale_oro.webp", "assets/menu/menu_t_tutorial.webp", "assets/menu/menu_titolo.webp", "assets/menu/sfondo_menu.webp", "assets/interfaccia/icona_meteo_pioggia.webp", "assets/interfaccia/icona_meteo_sereno.webp", "assets/interfaccia/icona_meteo_vento.webp", "assets/interfaccia/icona_moneta.webp", "assets/interfaccia/ui_bottone_chiaro_disattivo.webp", "assets/interfaccia/ui_bottone_chiaro_normale.webp", "assets/interfaccia/ui_bottone_chiaro_premuto.webp", "assets/interfaccia/ui_bottone_oro_disattivo.webp", "assets/interfaccia/ui_bottone_oro_normale.webp", "assets/interfaccia/ui_bottone_oro_premuto.webp", "assets/interfaccia/ui_bottone_oro_pulsante.webp", "assets/interfaccia/ui_pannello_info.webp", "assets/interfaccia/ui_pannello_meteo.webp", "assets/interfaccia/ui_pannello_riga.webp", "assets/interfaccia/ui_pannello_scheda.webp", "assets/interfaccia/ui_pannello_stat.webp", "assets/interfaccia/ui_zoom_disattivo.webp", "assets/interfaccia/ui_zoom_normale.webp", "assets/interfaccia/ui_zoom_premuto.webp", "assets/schermate/logo_titolo.webp", "assets/schermate/sfondo_menu.webp", "assets/schermate/sfondo_pareggio.webp", "assets/schermate/sfondo_sconfitta.webp", "assets/schermate/sfondo_vittoria.webp"],REST=["assets/effetti/eff_cenere.webp", "assets/effetti/eff_cenere_caduta.webp", "assets/effetti/eff_colpo.webp", "assets/effetti/eff_colpo_critico.webp", "assets/effetti/eff_fiocco_a.webp", "assets/effetti/eff_fiocco_b.webp", "assets/effetti/eff_foglia_a.webp", "assets/effetti/eff_foglia_b.webp", "assets/effetti/eff_freccia.webp", "assets/effetti/eff_fumo.webp", "assets/effetti/eff_goccia.webp", "assets/effetti/eff_lava_a.webp", "assets/effetti/eff_lava_b.webp", "assets/effetti/eff_onda_vento.webp", "assets/effetti/eff_scintilla.webp", "assets/effetti/eff_taglio.webp", "assets/effetti/meteo_gelo.webp", "assets/effetti/meteo_nebbia.webp", "assets/effetti/meteo_pioggia.webp", "assets/effetti/meteo_vento.webp", "assets/effetti/ui_anello_selezione.webp", "assets/effetti/ui_casella_attacco.webp", "assets/effetti/ui_casella_libera.webp", "assets/effetti/ui_casella_pericolo.webp", "assets/oggetti/bandiera_blu_1.webp", "assets/oggetti/bandiera_blu_2.webp", "assets/oggetti/bandiera_oro_1.webp", "assets/oggetti/bandiera_oro_2.webp", "assets/oggetti/boschetto_a.webp", "assets/oggetti/boschetto_b.webp", "assets/oggetti/montagna_a.webp", "assets/oggetti/montagna_b.webp", "assets/oggetti/pino_a.webp", "assets/oggetti/pino_b.webp", "assets/oggetti/pino_c.webp", "assets/oggetti/stazione_0.webp", "assets/oggetti/stazione_40.webp", "assets/oggetti/stazione_80.webp", "assets/oggetti/stazione_f00.webp", "assets/oggetti/stazione_f01.webp", "assets/oggetti/stazione_f02.webp", "assets/oggetti/stazione_f03.webp", "assets/oggetti/stazione_f04.webp", "assets/oggetti/stazione_f05.webp", "assets/oggetti/stazione_f06.webp", "assets/oggetti/stazione_f07.webp", "assets/oggetti/stazione_f08.webp", "assets/oggetti/stazione_f09.webp", "assets/oggetti/stazione_f10.webp", "assets/oggetti/stazione_f11.webp", "assets/oggetti/stazione_f12.webp", "assets/oggetti/stazione_f13.webp", "assets/oggetti/stazione_f14.webp", "assets/oggetti/stazione_f15.webp", "assets/oggetti/stazione_f16.webp", "assets/oggetti/stazione_f17.webp", "assets/oggetti/stazione_f18.webp", "assets/oggetti/stazione_f19.webp", "assets/oggetti/stazione_f20.webp", "assets/oggetti/stazione_f21.webp", "assets/oggetti/stazione_f22.webp", "assets/oggetti/stazione_f23.webp", "assets/oggetti/terreno_vulcano_arde.webp", "assets/oggetti/terreno_vulcano_calmo.webp", "assets/oggetti/terreno_vulcano_eruttato.webp", "assets/terreno-unico/bordo_sabbia_lago_a.webp", "assets/terreno-unico/bordo_sabbia_lago_b.webp", "assets/terreno-unico/dettaglio_ciuffi_a.webp", "assets/terreno-unico/dettaglio_ciuffi_b.webp", "assets/terreno-unico/dettaglio_ciuffi_c.webp", "assets/terreno-unico/dettaglio_fiori_a.webp", "assets/terreno-unico/dettaglio_fiori_b.webp", "assets/terreno-unico/dettaglio_fiori_c.webp", "assets/terreno-unico/dettaglio_foglie_a.webp", "assets/terreno-unico/dettaglio_foglie_b.webp", "assets/terreno-unico/dettaglio_funghi_a.webp", "assets/terreno-unico/dettaglio_funghi_b.webp", "assets/terreno-unico/dettaglio_sassi_a.webp", "assets/terreno-unico/dettaglio_sassi_b.webp", "assets/terreno-unico/dettaglio_sassi_c.webp", "assets/terreno-unico/terreno_erbasecca_a.webp", "assets/terreno-unico/terreno_erbasecca_b.webp", "assets/terreno-unico/terreno_erbasecca_c.webp", "assets/terreno-unico/terreno_fango_a.webp", "assets/terreno-unico/terreno_fango_b.webp", "assets/terreno-unico/terreno_prato_c.jpg", "assets/terreno-unico/terreno_prato_d.jpg", "assets/terreno-unico/terreno_prato_e.jpg", "assets/terreno-unico/terreno_prato_f.jpg", "assets/terreno-unico/terreno_prato_g.jpg", "assets/terreno-unico/terreno_prato_h.jpg", "assets/terreno-unico/terreno_sabbia_a.webp", "assets/terreno-unico/terreno_sabbia_b.webp", "assets/terreno-unico/terreno_sabbia_c.webp", "assets/terreno-unico/terreno_sassi_a.webp", "assets/terreno-unico/terreno_sassi_b.webp", "assets/terreno-unico/terreno_sassi_c.webp", "assets/terreno-unico/terreno_terra_a.webp", "assets/terreno-unico/terreno_terra_b.webp", "assets/terreno-unico/terreno_terra_c.webp", "assets/terreno-v2/terreno_base_blu.webp", "assets/terreno-v2/terreno_base_oro.webp", "assets/terreno-v2/terreno_bosco_a.webp", "assets/terreno-v2/terreno_bosco_b.webp", "assets/terreno-v2/terreno_cenere_a.webp", "assets/terreno-v2/terreno_cenere_b.webp", "assets/terreno-v2/terreno_ghiaccio_a.webp", "assets/terreno-v2/terreno_ghiaccio_b.webp", "assets/terreno-v2/terreno_lago_a.webp", "assets/terreno-v2/terreno_lago_b.webp", "assets/terreno-v2/terreno_monte_a.webp", "assets/terreno-v2/terreno_monte_b.webp", "assets/terreno-v2/terreno_prato_a.webp", "assets/terreno-v2/terreno_prato_b.webp", "assets/terreno-v2/terreno_stazione_a.webp", "assets/terreno-v2/terreno_stazione_b.webp"];
 var boot=document.getElementById('boot'),bar=document.getElementById('bootBar'),txt=document.getElementById('bootTxt'),img=document.getElementById('bootImg');
 img.onload=function(){img.classList.add('on')};if(img.complete&&img.naturalWidth)img.classList.add('on');
 var bg=document.getElementById('bootBg');bg.onload=function(){bg.classList.add('on')};if(bg.complete&&bg.naturalWidth)bg.classList.add('on');
@@ -435,8 +461,9 @@ tp.textContent=tips[ti++%tips.length];var tipT=setInterval(showTip,3500);
 var done=0,fin=false,fonts=['500 16px Fredoka','600 16px Fredoka','600 16px Nunito','800 16px Nunito'];
 var total=CRIT.length+REST.length+fonts.length;
 function finish(){if(fin)return;fin=true;clearInterval(tipT);clearInterval(paintT);window.__bootDone=true;boot.classList.add('out');setTimeout(function(){if(boot.parentNode)boot.parentNode.removeChild(boot)},500)}
-var T0=Date.now(),MINMS=4800,shown=0; // il caricamento dura almeno ~5 secondi (anche se il gioco e' gia' pronto) cosi' si vede la locandina; la barra segue il piu' lento tra caricamento vero e tempo
-function paint(){var real=Math.min(100,done/total*100),tm=Math.min(100,(Date.now()-T0)/MINMS*100),p=Math.round(Math.min(real,tm));if(p>shown){shown=p;bar.style.width=p+'%';txt.textContent='Preparo l\u2019arcipelago… '+p+'%'}if(real>=100&&tm>=100)finish()}
+var T0=Date.now(),seenB=0,skipB=0;try{seenB=localStorage.getItem('iav_bootseen')}catch(e){}var MINMS=seenB?2000:4800,shown=0;boot.addEventListener('click',function(){skipB=1}); // la prima volta ~5 s; dopo ~2 s; un tocco salta l'attesa quando il gioco e' pronto
+ // il caricamento dura almeno ~5 secondi (anche se il gioco e' gia' pronto) cosi' si vede la locandina; la barra segue il piu' lento tra caricamento vero e tempo
+function paint(){var real=Math.min(100,done/total*100),tm=Math.min(100,(Date.now()-T0)/MINMS*100),p=Math.round(Math.min(real,tm));if(p>shown){shown=p;bar.style.width=p+'%';txt.textContent='Preparo l\u2019arcipelago… '+p+'%'}if(real>=100&&(tm>=100||skipB)){try{localStorage.setItem('iav_bootseen','1')}catch(e){}finish()}}
 var paintT=setInterval(paint,60);
 function tick(){done++;paint()}
 window.__keep=window.__keep||[];
@@ -514,12 +541,12 @@ setTimeout(finish,25000);
     <div class="seg" id="seg" inert style="opacity:.5;filter:grayscale(.6)" role="group" aria-label="Livello del computer"></div>
     <p class="st" id="stats"></p>
     <button class="btn" id="bCont" type="button" style="min-height:48px" hidden>Continua partita</button>
-    <button class="btn" id="bPlay" type="button" aria-label="Gioca contro il computer (non disponibile)" disabled style="min-height:48px;opacity:.55;filter:grayscale(.6)"><img class="tx" src="assets/menu/menu_t_gioca.png" alt="" style="width:300px;transform:translateY(-3px)"></button>
+    <button class="btn" id="bPlay" type="button" aria-label="Gioca contro il computer (non disponibile)" disabled style="min-height:48px;opacity:.55;filter:grayscale(.6)"><img class="tx" src="assets/menu/menu_t_gioca.webp" alt="" style="width:300px;transform:translateY(-3px)"></button>
     <input id="seedIn" disabled type="text" inputmode="numeric" maxlength="9" placeholder="Mappa n. (vuoto = a caso)" aria-label="Numero della mappa" style="min-height:40px;border-radius:12px;border:1px solid #2c4a5c;background:#0f2433;color:#e8f1f4;text-align:center;font:inherit;padding:0 10px">
       </div>
     </details>
-    <button class="btn alt" id="bTut" type="button" style="min-height:44px" aria-label="Tutorial"><img class="tx" src="assets/menu/menu_t_tutorial.png" alt="" style="width:140px;transform:translateY(-2px)"></button>
-    <details class="dt"><summary aria-label="Come si gioca"><img class="tx" src="assets/menu/menu_t_comesigioca.png" alt="" style="width:233px;height:40px;margin-left:-66px"></summary>
+    <button class="btn alt" id="bTut" type="button" style="min-height:44px" aria-label="Tutorial"><img class="tx" src="assets/menu/menu_t_tutorial.webp" alt="" style="width:140px;transform:translateY(-2px)"></button>
+    <details class="dt"><summary aria-label="Come si gioca"><img class="tx" src="assets/menu/menu_t_comesigioca.webp" alt="" style="width:233px;height:40px;margin-left:-66px"></summary>
       <ul>
       <li>Vinci stando con una tua pedina SOPRA ciascuna delle due stazioni meteo per 3 round di fila (non basta difenderle), o eliminando tutte le unità nemiche.</li>
       <li>Ogni turno muovi e attacca con le tue unità, poi tocca Fine turno. Chi muove per primo si alterna a ogni round.</li>
@@ -1594,6 +1621,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:208,d:'11 dic 2026',t:'Solo verticale, schermi piccoli e gioco più leggero',n:['Il gioco funziona solo in verticale: se giri il telefono compare «Gira il telefono in verticale»','Sugli schermi piccoli i pannelli sono più compatti e la mappa è più grande','Immagini convertite in WebP senza perdita visibile (da 31 a 11 MB) e musica del menu più leggera (da 4,9 a 2,8 MB): si carica molto più in fretta','Il caricamento dura ~5 secondi solo la prima volta, poi ~2; un tocco lo salta quando è pronto','Titolo del menu un po\' più piccolo sugli schermi stretti']},
 {v:207,d:'11 dic 2026',t:'Via la barra vuota',n:['Non compare più la barra gialla vuota sopra i tasti quando nessuna unità con abilità è selezionata']},
 {v:206,d:'11 dic 2026',t:'Caricamento più robusto',n:['Le immagini dell\'interfaccia (pannelli, tasti) vengono ricaricate se la rete ne perde una durante il caricamento e restano in memoria, per evitare tasti e riquadri che spariscono in partita']},
 {v:205,d:'11 dic 2026',t:'Segnalini nelle Sfide',n:['L\'Esploratore non compare più nel menu: avvisa solo quando entri in campagna e solo per le Imprese','Nelle Sfide ogni cosa da fare ha un "1" rosso accanto al titolo, che diventa una spunta verde quando è fatta (regalo, missioni, sfida del giorno, prove della settimana)']},
@@ -2234,7 +2262,7 @@ function buildSeg(){
   const el=$('seg');el.innerHTML='';
   for(const k of Object.keys(AI_LEVELS)){
     const b=document.createElement('button');b.type='button';b.className='sg';
-    b.setAttribute('aria-label',AI_LEVELS[k].n);b.innerHTML='<img class="tx" alt="" src="assets/menu/menu_t_'+k+'_'+(k===level?'oro':'vetro')+'.png" style="width:90px;height:40px">';b.setAttribute('aria-pressed',String(k===level));
+    b.setAttribute('aria-label',AI_LEVELS[k].n);b.innerHTML='<img class="tx" alt="" src="assets/menu/menu_t_'+k+'_'+(k===level?'oro':'vetro')+'.webp" style="width:90px;height:40px">';b.setAttribute('aria-pressed',String(k===level));
     b.onclick=()=>{level=k;LS.set('isole-level',k);buildSeg()};
     el.appendChild(b);
   }
@@ -2437,31 +2465,31 @@ function gpKeyGrass(im){
 }
 function gpLoad(){
   if(GP.loading)return;GP.loading=true;goLoad();guLoad();geLoad();gtLoad();
-  for(const n of GP.names){imgRetry(GP.dir+n+'.png',im=>{GP.mips[n]=gpMips(im)})}
+  for(const n of GP.names){imgRetry(GP.dir+n+'.webp',im=>{GP.mips[n]=gpMips(im)})}
 }
 const GO={im:{},names:['pino_a','pino_b','pino_c','boschetto_a','boschetto_b','montagna_a','montagna_b','stazione_0','stazione_40','stazione_80','stazione_f00','stazione_f01','stazione_f02','stazione_f03','stazione_f04','stazione_f05','stazione_f06','stazione_f07','stazione_f08','stazione_f09','stazione_f10','stazione_f11','stazione_f12','stazione_f13','stazione_f14','stazione_f15','stazione_f16','stazione_f17','stazione_f18','stazione_f19','stazione_f20','stazione_f21','stazione_f22','stazione_f23','bandiera_oro_1','bandiera_oro_2','bandiera_blu_1','bandiera_blu_2','terreno_vulcano_calmo','terreno_vulcano_arde','terreno_vulcano_eruttato'],
   A:{pino_a:356,pino_b:296,pino_c:340,boschetto_a:316,boschetto_b:312,montagna_a:256,montagna_b:231,stazione_0:296,stazione_40:296,stazione_80:296,stazione_f00:296,stazione_f01:296,stazione_f02:296,stazione_f03:296,stazione_f04:296,stazione_f05:296,stazione_f06:296,stazione_f07:296,stazione_f08:296,stazione_f09:296,stazione_f10:296,stazione_f11:296,stazione_f12:296,stazione_f13:296,stazione_f14:296,stazione_f15:296,stazione_f16:296,stazione_f17:296,stazione_f18:296,stazione_f19:296,stazione_f20:296,stazione_f21:296,stazione_f22:296,stazione_f23:296,bandiera_oro_1:320,bandiera_oro_2:320,bandiera_blu_1:320,bandiera_blu_2:320}};
 function imgRetry(src,cb,n){n=n||0;const im=new Image();im.onload=()=>cb(im);im.onerror=()=>{if(n<4)setTimeout(()=>imgRetry(src,cb,n+1),1500*(n+1))};im.src=src+(n?'?r='+n:'')} // se una immagine non arriva (rete lenta, prima apertura) riprova da sola
-function goLoad(){for(const n of GO.names)imgRetry('assets/oggetti/'+n+'.png',im=>{GO.im[n]=im})}
+function goLoad(){for(const n of GO.names)imgRetry('assets/oggetti/'+n+'.webp',im=>{GO.im[n]=im})}
 const GU={im:{},X:{lanciere:1.14},H:{esploratore:264,guerriero:245,arciere:286,cavaliere:316,sciamano:294,lanciere:300,guaritore:280,balestriere:270,alfiere:320,orso:290,lupo:230,goblin:220,drago:330,troll:320,golem:300},W:{orso:1,lupo:1,goblin:1,drago:1,troll:1,golem:1},T:{E:'esploratore',G:'guerriero',A:'arciere',K:'cavaliere',W:'sciamano',L:'lanciere',H:'guaritore',B:'balestriere',R:'alfiere',O:'orso',U:'lupo',Z:'goblin',T:'troll',Q:'golem',D:'drago'}};
 const BOSSH={burrasca:320,nebbia:330,vulcano:336,gigante:400,fulmine:335,druido:335,gelo:334,tuoni:334,maree:336,titano:329,bora:332,venti:331};
 const BOSSN={'Capitano Burrasca':'burrasca','Signora della Nebbia':'nebbia','Re del Vulcano':'vulcano','Il Gigante di cenere':'gigante','Ammiraglio Fulmine':'fulmine','Druido Antico':'druido','Regina del Gelo':'gelo','Signore dei Tuoni':'tuoni','Re delle Maree':'maree','Titano di Magma':'titano','Generale Bora':'bora','Signore dei Venti':'venti'};
 // v0.17.9: le pedine si caricano solo quando servono (prima si caricavano tutte: 84 immagini, ~26 MB in memoria)
 GU.req={};
-function guNeedN(n){if(GU.im[n]||GU.req[n])return;GU.req[n]=performance.now();imgRetry('assets/pedine/'+n+'.png',im=>{GU.im[n]=im})}
+function guNeedN(n){if(GU.im[n]||GU.req[n])return;GU.req[n]=performance.now();imgRetry('assets/pedine/'+n+'.webp',im=>{GU.im[n]=im})}
 function guNames(u){const tn=GU.T[u.t];if(!tn)return[];const bs=u.boss&&BOSSN[u.nm],o=[];
   for(const pz of['normale','stanca']){if(bs)o.push('boss_'+bs+'_'+pz);o.push(tn+'_'+(colO(u.o)===0?'oro':GU.W[tn]?'selvatico':'blu')+'_'+pz)}
   return o}
 function guNeedU(u){for(const n of guNames(u))guNeedN(n)}
 function guPend(u){const t=performance.now();return guNames(u).some(n=>!GU.im[n]&&GU.req[n]&&t-GU.req[n]<1800)} // in arrivo: meglio un attimo senza pedina che il disegno di ripiego
 function guLoad(){guNeedN('esploratore_oro_normale')}
-function ICO(t){return 'pedine/'+GU.T[t]+'_oro_normale.png'}
+function ICO(t){return 'pedine/'+GU.T[t]+'_oro_normale.webp'}
 function guReady(){return gpReady()&&!!GU.im.esploratore_oro_normale}
 const GE={im:{},names:['eff_goccia','eff_fiocco_a','eff_fiocco_b','eff_foglia_a','eff_foglia_b','eff_cenere','eff_colpo','eff_colpo_critico','eff_taglio','eff_freccia','eff_scintilla','eff_onda_vento','eff_lava_a','eff_lava_b','eff_fumo','eff_cenere_caduta','meteo_pioggia','meteo_nebbia','meteo_gelo','meteo_vento','ui_casella_libera','ui_casella_attacco','ui_casella_pericolo','ui_anello_selezione']};
 const GT={im:{},names:['terreno_terra_a','terreno_terra_b','terreno_terra_c','terreno_sabbia_a','terreno_sabbia_b','terreno_sabbia_c','terreno_erbasecca_a','terreno_erbasecca_b','terreno_erbasecca_c','terreno_fango_a','terreno_fango_b','terreno_sassi_a','terreno_sassi_b','terreno_sassi_c','bordo_sabbia_lago_a','bordo_sabbia_lago_b','dettaglio_fiori_a','dettaglio_fiori_b','dettaglio_fiori_c','dettaglio_ciuffi_a','dettaglio_ciuffi_b','dettaglio_ciuffi_c','dettaglio_sassi_a','dettaglio_sassi_b','dettaglio_sassi_c','dettaglio_funghi_a','dettaglio_funghi_b','dettaglio_foglie_a','dettaglio_foglie_b'],pr:['terreno_prato_c','terreno_prato_d','terreno_prato_e','terreno_prato_f','terreno_prato_g','terreno_prato_h']};
-function gtLoad(){for(const n of GT.names){imgRetry('assets/terreno-unico/'+n+'.png',im=>{GT.im[n]=im})}
+function gtLoad(){for(const n of GT.names){imgRetry('assets/terreno-unico/'+n+'.webp',im=>{GT.im[n]=im})}
   for(const n of GT.pr){const im=new Image();im.onload=()=>{GT.im[n]=im};im.src='assets/terreno-unico/'+n+'.jpg'}}
-function geLoad(){for(const n of GE.names){imgRetry('assets/effetti/'+n+'.png',im=>{GE.im[n]=im})}}
+function geLoad(){for(const n of GE.names){imgRetry('assets/effetti/'+n+'.webp',im=>{GE.im[n]=im})}}
 function geReady(){return gpReady()&&!!GE.im.ui_casella_libera&&!!GE.im.meteo_vento}
 function geSpr(n,x,y,size,rot,al){const im=GE.im[n];if(!im)return;ctx.save();ctx.globalAlpha=al===undefined?1:al;ctx.translate(x,y);if(rot)ctx.rotate(rot);ctx.drawImage(im,-size/2,-size/2,size,size);ctx.restore()}
 function geTiles(n,T,ox,oy,al){ // tessera ripetuta a tappeto, scorrevole
@@ -2516,7 +2544,7 @@ function gpName(t,x,y,gelo){
     if(window.LAGO16){ // laghi, fiumi e ghiaccio: 16 tessere scelte dai vicini (N=1,E=2,S=4,O=8); se mancano si usano le pozze
       const P=gelo?'ghiaccio_m':'lago_m';
       if(!GP.lk){GP.lk=1;setTimeout(()=>{if(window.ORGANICO&&window.ORGANICO_G)return; // v0.17.9: le 32 tessere dei vecchi laghi servono solo se l'acqua organica non si e' caricata
-        for(const q of['lago_m','ghiaccio_m'])for(let i=0;i<16;i++){const n=q+(i<10?'0':'')+i;const im=new Image();im.onload=()=>{GP.mips[n]=gpMips(q==='lago_m'?gpKeyGrass(im):im);try{GCACHE.clear();GOFFK=''}catch(e){}};im.src=GP.dir+n+'.png'}},8000)}
+        for(const q of['lago_m','ghiaccio_m'])for(let i=0;i<16;i++){const n=q+(i<10?'0':'')+i;const im=new Image();im.onload=()=>{GP.mips[n]=gpMips(q==='lago_m'?gpKeyGrass(im):im);try{GCACHE.clear();GOFFK=''}catch(e){}};im.src=GP.dir+n+'.webp'}},8000)}
       let m=0;[[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]].forEach(([dx,dy,b])=>{const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&tileAt(g,X,Y)==='L')m|=b});
       const n=P+(m<10?'0':'')+m;if(GP.mips[n])return n;
     }
@@ -2536,7 +2564,7 @@ function gpLabel(){$('bGP').textContent='Grafica di prova: '+(GP.on?'accesa':'sp
 if(GP.on)gpLoad();
 
 function icon(t,dir){
-  if(GP.on){const rot=t==='vento'?{E:0,S:90,O:180,N:270}[dir||'E']:0;return `<img src="assets/interfaccia/icona_meteo_${t}.png" alt=""${rot?` style="transform:rotate(${rot}deg)"`:''}>`}
+  if(GP.on){const rot=t==='vento'?{E:0,S:90,O:180,N:270}[dir||'E']:0;return `<img src="assets/interfaccia/icona_meteo_${t}.webp" alt=""${rot?` style="transform:rotate(${rot}deg)"`:''}>`}
   const st='fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
   if(t==='sereno')return `<svg viewBox="0 0 24 24" ${st}><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>`;
   if(t==='vento'){const rot={E:0,S:90,O:180,N:270}[dir||'E'];return `<svg viewBox="0 0 24 24" ${st}><g transform="rotate(${rot} 12 12)"><path d="M3 12h16M13.5 6.5 19 12l-5.5 5.5"/></g></svg>`}
@@ -2571,7 +2599,7 @@ function renderTop(){
   $('wbox').innerHTML=`<div class="wnow">${icon(n.t,n.dir)}<span>${wShort(n)}</span></div><div class="wnext"><em>Poi:</em>${icon(x.t,x.dir)}<span><b>${wShort(x)}</b></span>${more}</div><button type="button" class="wi" id="bWi" aria-label="Legenda: meteo, terreno e regole">i</button>`;
   $('rnd').innerHTML='Round '+g.round+' di '+MAXR+'<small>'+(g.first===0?'Muovi per primo':'Muovi per secondo')+(g.hold&&(g.hold[0]||g.hold[1])?' · stazioni '+g.hold[0]+'/'+HOLD+' contro '+g.hold[1]+'/'+HOLD:'')+'</small>';
   renderGoal();
-  $('coins').innerHTML=(GP.on?'<img src="assets/interfaccia/icona_moneta.png" alt="">':'')+g.coins[0]+' <small>+'+(INC+heldBy(g,0))+' a round</small>';
+  $('coins').innerHTML=(GP.on?'<img src="assets/interfaccia/icona_moneta.webp" alt="">':'')+g.coins[0]+' <small>+'+(INC+heldBy(g,0))+' a round</small>';
 }
 function terrInfo(x,y){
   const t=tileAt(g,x,y),gelo=wNow(g).t==='gelo';
@@ -2864,7 +2892,7 @@ function recSheet(){
   for(const t of ['G','L','A','B','E','K','W','H','R'].filter(t=>!g.allow||g.allow.includes(t))){
     const r=canRecruit(g,0,t);if(r&&!why)why=r;
     const b=document.createElement('button');b.type='button';b.className='rec';b.disabled=!!r;
-    b.innerHTML=(GP.on?`<img class="ui" src="assets/${ICO(t)}" alt="">`:'')+`<div class="t"><div class="n">${UT[t].n}</div><div class="d">${UT[t].d} · vita ${UT[t].hp} · att. ${UT[t].atk} · passi ${UT[t].mv}</div></div><div class="p"><span class="pc">${GP.on?'<img src="assets/interfaccia/icona_moneta.png" alt="">':''}${UT[t].cost}</span><small>${UT[t].cost===1?'moneta':'monete'}</small></div>`;
+    b.innerHTML=(GP.on?`<img class="ui" src="assets/${ICO(t)}" alt="">`:'')+`<div class="t"><div class="n">${UT[t].n}</div><div class="d">${UT[t].d} · vita ${UT[t].hp} · att. ${UT[t].atk} · passi ${UT[t].mv}</div></div><div class="p"><span class="pc">${GP.on?'<img src="assets/interfaccia/icona_moneta.webp" alt="">':''}${UT[t].cost}</span><small>${UT[t].cost===1?'moneta':'monete'}</small></div>`;
     b.onclick=()=>{if(doRecruit(g,0,t)){g.lastRec=g.units[g.units.length-1].id;sfx('recruit');$('ovRec').hidden=true;sel=null;inspect=null;toast(UT[t].n+' reclutato');refreshUI()}};
     l.appendChild(b);
   }
@@ -3149,7 +3177,7 @@ function zsLoad(){
   if(ZS.lk)return;ZS.lk=true;
   let tmr=0;for(const n of ZSTEX.concat(ZSTR,ZSEX,ZSSPR)){const im=new Image();im.onload=()=>{ZS.im[n]=im;
     if(ZSTEX.every(k=>ZS.im[k])&&ZSTR.every(k=>ZS.im[k])){ZS.ok=true;clearTimeout(tmr);tmr=setTimeout(()=>{try{GCACHE.clear();G1K='';GOFFK=''}catch(e){}},400)}};
-    im.src='assets/terreno-v2/zone/'+n+'.png'}
+    im.src='assets/terreno-v2/zone/'+n+'.webp'}
 }
 function zsField(){
   const sig=(g&&g.seed)+'|'+W+'|'+H+'|'+(g&&g.level)+'|'+(VOL?1:0);
@@ -3418,7 +3446,7 @@ function orgLoad(){
   for(const n of ORGN){const im=new Image();im.onload=()=>{ORGT[n]=im;
     if(!window.ORGANICO&&['acqua_base','acqua_fonda','acqua_riflessi','riva_sabbia','riva_bagnata','ninfea_a','canne_a','sasso_riva_a'].every(k=>ORGT[k])){window.ORGANICO=true;try{GCACHE.clear();GOFFK=''}catch(e){}}
     if(!window.ORGANICO_G&&['ghiaccio_base','ghiaccio_fondo','ghiaccio_riflessi','neve_riva','neve_bagnata'].every(k=>ORGT[k])){window.ORGANICO_G=true;try{GCACHE.clear();GOFFK=''}catch(e){}}};
-    im.src='assets/terreno-v2/acqua/'+n+'.png'}
+    im.src='assets/terreno-v2/acqua/'+n+'.webp'}
 }
 function orgBuild(cells,cs,ph,dpr,gelo){
   const w=Math.ceil(W*cs*dpr),h=Math.ceil(H*ph*dpr),cp=cs*dpr,cph=ph*dpr,mk=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -3721,7 +3749,7 @@ function drawObject(x,y,t,tick){
 const skinReq={};
 function skinLoad(sn){ // stendardo scelto dal giocatore: si carica una volta sola; finché non arriva si vede quello oro
   if(skinReq[sn])return;skinReq[sn]=1;GO.A[sn]=GO.A.bandiera_oro_1;
-  imgRetry('assets/oggetti/'+sn+'.png',im=>{if(im.width===256&&im.height>=300)GO.im[sn]=im})
+  imgRetry('assets/oggetti/'+sn+'.webp',im=>{if(im.width===256&&im.height>=300)GO.im[sn]=im})
 }
 function baseFlag(o,tick){
   if(goReady()){const b0=BASE[o];let nm='bandiera_'+(colO(o)===0?'oro_':'blu_')+'1';
@@ -5113,9 +5141,9 @@ window.IAV={
   saveInfo:()=>{const o=loadSave(SAVEKC);return o?{id:o.g.camp&&o.g.camp.id,name:o.g.camp&&o.g.camp.name,round:o.g.round}:null},
   dropSave:()=>clearSave(SAVEKC),
   useBoost:useBoostUI,canPlay,goalInfo:()=>goalInfo(g),
-  skin:()=>window.__skin||'oro',buzz:p=>buzz(p),ver:()=>CHANGELOG[0].v,share:txt=>window.__shareResult&&window.__shareResult(txt),bossImg:(n,tired)=>BOSSN[n]?'assets/pedine/boss_'+BOSSN[n]+'_'+(tired?'stanca':'normale')+'.png':'',bgm:bgmSet,bgmHold:v=>{bgmHold=v?1:0;bgmRun()},toast,sfx,sfxX,buzz,pause:()=>{$('ovPause').hidden=true},
-  unitImg:t=>'assets/pedine/'+GU.T[t]+'_oro_normale.png',
-  unitImgBlu:t=>'assets/pedine/'+GU.T[t]+(GU.W[GU.T[t]]?'_selvatico':'_blu')+'_normale.png',
+  skin:()=>window.__skin||'oro',buzz:p=>buzz(p),ver:()=>CHANGELOG[0].v,share:txt=>window.__shareResult&&window.__shareResult(txt),bossImg:(n,tired)=>BOSSN[n]?'assets/pedine/boss_'+BOSSN[n]+'_'+(tired?'stanca':'normale')+'.webp':'',bgm:bgmSet,bgmHold:v=>{bgmHold=v?1:0;bgmRun()},toast,sfx,sfxX,buzz,pause:()=>{$('ovPause').hidden=true},
+  unitImg:t=>'assets/pedine/'+GU.T[t]+'_oro_normale.webp',
+  unitImgBlu:t=>'assets/pedine/'+GU.T[t]+(GU.W[GU.T[t]]?'_selvatico':'_blu')+'_normale.webp',
   showStart:()=>{buildSeg();contButton();$('ovStart').hidden=false;menuBgm()},
   boardRows:seed=>{useBoard(null);const m=openVol(genMap(seed),VOL.x,VOL.y),r=m.map(row=>row.map(c=>c==='P'?'.':c==='C'?'.':c));r[BASE[0].y][BASE[0].x]='1';r[BASE[1].y][BASE[1].x]='2';return r.map(x=>x.join(''))}
 };
@@ -5258,7 +5286,7 @@ function nameTag(u,x,hy,hw){
 (function(){
   var NAMES=['prato_a','prato_b','stazione_a','stazione_b','bosco_a','bosco_b','lago_a','lago_b','monte_a','monte_b','base_oro','base_blu'];
   var alba={},orig={},cur='std';
-  NAMES.forEach(function(n){var im=new Image();im.onload=function(){alba[n]=gpMips(im)};im.src='assets/terreno-alba/terreno_'+n+'.png'});
+  NAMES.forEach(function(n){var im=new Image();im.onload=function(){alba[n]=gpMips(im)};im.src='assets/terreno-alba/terreno_'+n+'.webp'});
   function theme(){
     try{
       var w=(g&&g.camp&&started)?String(g.camp.id).split('-')[0]:'0';
@@ -5496,7 +5524,7 @@ function nameTag(u,x,hy,hw){
 })();
 
 /* Bozza C: laghi e fiumi che si uniscono (16 tessere di Muse: terreno_lago_m00..15). Attivo solo se le tessere esistono. */
-(function(){var im=new Image();im.onload=function(){window.LAGO16=true};im.src='assets/terreno-v2/terreno_lago_m15.png'})();
+(function(){var im=new Image();im.onload=function(){window.LAGO16=true};im.src='assets/terreno-v2/terreno_lago_m15.webp'})();
 
 /* Bozza C: terreno continuo (niente solchi tra le caselle) con griglia sottile ma ben leggibile. */
 window.ORGON=true;window.ZONES=false; // acqua organica di Muse (laghi e fiumi di forma libera)
