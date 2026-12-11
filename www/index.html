@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="it"><head>
-<script>/* parte subito, prima ancora che il resto della pagina sia letto: la musica del menu dura per tutto il caricamento */try{if(localStorage.getItem('isole-mus')!=='0'){var _b=new Audio('assets/musica/menu.mp3');_b.loop=true;_b.volume=.4;var _p=_b.play();if(_p&&_p.catch)_p.catch(function(){});window.__bgm0=_b}}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>/* parte subito, prima ancora che il resto della pagina sia letto: la musica del menu dura per tutto il caricamento */try{if(localStorage.getItem('isole-mus')!=='0'){var _b=new Audio('assets/musica/menu.mp3?m=3');_b.loop=true;_b.volume=.4;var _p=_b.play();if(_p&&_p.catch)_p.catch(function(){});window.__bgm0=_b}}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Isole al Vento"><meta name="theme-color" content="#1f6e8c"><meta name="build" content="__BUILD__"><title>Isole al Vento</title>
 <style>
 @font-face{font-family:Fredoka;font-weight:500;font-style:normal;font-display:block;src:url(assets/font/fredoka-latin-500-normal.woff2) format("woff2")}
@@ -1722,6 +1722,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:216,d:'12 dic 2026',t:'Brani sempre quelli nuovi',n:['Il telefono non può più riusare copie vecchie dei brani: ogni brano ha un nuovo indirizzo e viene scaricato di nuovo']},
 {v:215,d:'12 dic 2026',t:'Audio sistemato, correnti più morbide, due stazioni',n:['Musica: con «Musica: spenta» non parte più nemmeno la musica del caricamento (prima tornava dopo la pagina Privacy)','Musica e suoni si fermano davvero quando l\'app va in background e nulla può farli ripartire finché non torni; dopo 10 minuti fuori il gioco si ricarica (la partita è salvata)','Correnti: le frecce scivolano piano e si dissolvono, senza scatti','Le 4 mappe nuove del Laboratorio hanno due stazioni invece di tre']},
 {v:214,d:'11 dic 2026',t:'Laboratorio: ponti che cedono, correnti, marea e ponte levatoio',n:['Quattro nuovi campi meteo nel Laboratorio (Sfide), tutti con tre stazioni da tenere: «Ponti traballanti» (ogni ponte cede dopo 3 passaggi), «Correnti» (due rapide che portano in mare), «Marea montante» (le spiagge si allagano a ondate) e «Ponte levatoio» (i ponti si alzano e si abbassano a round alterni)','Avvisi sulla mappa: crepe e punto esclamativo rosso sul ponte che sta per cedere, riquadro blu con onde sulla battigia che sta per allagarsi, riquadro arancione sul ponte levatoio che si alzerà, frecce arancioni sulle correnti che finiscono in mare','L’IA evita le caselle che a fine round diventano trappole']},
 {v:213,d:'11 dic 2026',t:'Laboratorio: Scilla e Cariddi e Isola del Ciclope',n:['Due nuovi campi di prova nel Laboratorio (Sfide): «Scilla e Cariddi» (un solo ponte lungo tra due isole, stazioni su due scogli, vento di lato mortale) e «Isola del Ciclope» (vulcano al centro, due ponti, stazioni ai lati del fuoco)','Telecamera del turno nemico meno ravvicinata (zoom 1,4× invece di 1,8×)']},
@@ -2495,7 +2496,7 @@ function bgmSet(key,vol){ // key: 'mondo3', 'boss' o null (torna il sottofondo s
   if(bgmFail>=2)return;
   if(bgmEl){bgmOld.push(bgmEl);bgmEl=null}
   try{
-    let a=null;if(key==='menu'&&window.__bgm0){a=window.__bgm0;window.__bgm0=null;AUD.add(a)}else a=new Audio('assets/musica/'+key+'.mp3');a.loop=true;a.volume=(key==='menu'&&!bgmHold)?Math.min(1,bgmWantV*VM):0; // la musica del menu parte subito a volume pieno (niente dissolvenza)
+    let a=null;if(key==='menu'&&window.__bgm0){a=window.__bgm0;window.__bgm0=null;AUD.add(a)}else a=new Audio('assets/musica/'+key+'.mp3?m=3');a.loop=true;a.volume=(key==='menu'&&!bgmHold)?Math.min(1,bgmWantV*VM):0; // la musica del menu parte subito a volume pieno (niente dissolvenza)
     a.onerror=()=>{bgmFail++;if(bgmEl===a){bgmEl=null;bgmKey=null}if(MUS)musStart()};
     bgmEl=a;bgmKey=key;bgmTv=bgmWantV;musStop();
     const p=a.play();if(p&&p.catch)p.catch(()=>{if(bgmEl===a){bgmEl=null;bgmKey=null}});
@@ -5631,7 +5632,7 @@ function nameTag(u,x,hy,hw){
     musicStop(true);
     try{if(typeof SND!=='undefined'&&!SND)return;
       if(window.IAV&&IAV.bgmHold)IAV.bgmHold(1);
-      var a=new Audio('assets/musica/mondo'+w+'.mp3');a.loop=true;a.volume=0;mus=a;var p=a.play();if(p&&p.catch)p.catch(function(){});
+      var a=new Audio('assets/musica/mondo'+w+'.mp3?m=3');a.loop=true;a.volume=0;mus=a;var p=a.play();if(p&&p.catch)p.catch(function(){});
       clearInterval(mfade);mfade=setInterval(function(){if(!mus){clearInterval(mfade);return}mus.volume=Math.min(.55*VM,mus.volume+.03);if(mus.volume>=.55*VM)clearInterval(mfade)},120)}catch(e){}
   }
   function musicStop(now){

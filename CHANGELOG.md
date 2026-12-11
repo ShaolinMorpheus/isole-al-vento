@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v216 (v0.21.6) — 12 dic 2026 · Brani sempre quelli nuovi
+- Tutti i brani (`menu`, `mondo1-10`, `boss`) hanno `?m=3` nell'indirizzo (script in `<head>`, `bgmSet`, storia): la cache del telefono (HTTP e service worker) non può servire una copia vecchia di `menu.mp3`. Il vecchio file non esiste più nel gioco da v0.19.4 (era 2,3 MB)
+
 ## v215 (v0.21.5) — 12 dic 2026 · Audio sistemato, correnti più morbide, due stazioni
 - Bug: lo script in `<head>` faceva partire `menu.mp3` senza guardare `isole-mus` → con musica spenta ripartiva dopo la pagina Privacy (navigazione vera → ricarica). Ora controlla `isole-mus`, e `dropEarly()` se spenta
 - Bug: la musica anticipata non era tracciata (`AUD`) e `acx()` riattivava `AudioContext` da timer in background. Ora `track()` blocca `play()` in background (riparte al ritorno), `acx()` non riattiva se `document.hidden`/`away`, eventi aggiuntivi (`pause`/`resume`/`freeze`/`pageshow`) e controllo di sicurezza ogni 1,5 s
