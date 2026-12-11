@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v207 (v0.20.7) — 11 dic 2026 · Via la barra vuota
+- `#bAb[hidden]{display:none!important}`: il `display:flex` annullava l'attributo hidden e la barra restava visibile vuota
+
 ## v206 (v0.20.6) — 11 dic 2026 · Caricamento più robusto
 - Preload immagini UI: fino a 3 tentativi se falliscono, riferimenti tenuti in `window.__keep`
 

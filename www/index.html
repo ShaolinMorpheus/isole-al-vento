@@ -108,6 +108,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .hotCard .btn{min-height:54px;padding:0 34px;font-size:18px}
 .btns{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:6px}
 .btns .btn{padding:0 8px}
+#bAb[hidden]{display:none!important}
 #bAb{grid-column:1/-1;min-height:34px;font-size:14px;background:linear-gradient(#ffd877,#e9a93a);display:flex;align-items:center;justify-content:center;gap:6px}
 #bAb[disabled]{background:var(--sea2);color:var(--ink);border:1px solid var(--line)}
 #bAb.on{background:linear-gradient(#ff9d7a,#e2573a);color:#fff}
@@ -1593,6 +1594,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:207,d:'11 dic 2026',t:'Via la barra vuota',n:['Non compare più la barra gialla vuota sopra i tasti quando nessuna unità con abilità è selezionata']},
 {v:206,d:'11 dic 2026',t:'Caricamento più robusto',n:['Le immagini dell\'interfaccia (pannelli, tasti) vengono ricaricate se la rete ne perde una durante il caricamento e restano in memoria, per evitare tasti e riquadri che spariscono in partita']},
 {v:205,d:'11 dic 2026',t:'Segnalini nelle Sfide',n:['L\'Esploratore non compare più nel menu: avvisa solo quando entri in campagna e solo per le Imprese','Nelle Sfide ogni cosa da fare ha un "1" rosso accanto al titolo, che diventa una spunta verde quando è fatta (regalo, missioni, sfida del giorno, prove della settimana)']},
 {v:204,d:'11 dic 2026',t:'L\'Esploratore ti avvisa',n:['Quando ci sono notifiche compare l\'Esploratore col suo cannocchiale: ti dice "Ehi capo!" e indica il tasto con le novità (nel menu e dentro la campagna)']},
