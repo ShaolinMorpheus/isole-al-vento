@@ -16,6 +16,9 @@ trasparente, orientamento verticale come in gioco.
   sono trasparenti).
 - `ponte-levatoio-chiuso.png` — ponte levatoio chiuso (abbassato, quindi
   attraversabile): come l'integro ma con catene e cardini di ferro in cima.
+- `ponte-levatoio-alzato.png` — ponte levatoio alzato: tavolato sollevato
+  e inclinato, corde tese, aggiunto in un secondo invio su richiesta
+  dell'utente.
 - `controllo/foglio-controllo.png` — i tre ponti su fondo bianco, per
   controllo visivo.
 
@@ -24,9 +27,7 @@ trasparente, orientamento verticale come in gioco.
 - Stile pittorico come il resto del gioco, colori caldi, senza contorni
   troppo marcati. I pali alle estremità hanno ciuffi di terra alla base,
   come da richiesta.
-- La quarta variante (ponte levatoio alzato) è stata disegnata ma NON è
-  in questa consegna: l'utente ha chiesto di mandare solo i primi tre
-  ponti. Resta in locale in `ponte-legno/finali/ponte-levatoio-alzato.png`,
-  pronta se servirà.
+- Manca ancora: il ponte rotto (dopo il crollo, due monconi con assi
+  spezzate e corde tagliate), in lavorazione — verrà aggiunto appena pronto.
 
 STATO: pronto
