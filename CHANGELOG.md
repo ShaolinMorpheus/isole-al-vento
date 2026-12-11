@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v203 (v0.20.3) — 11 dic 2026 · Notifiche per i premi delle collezioni
+- `colTiers`/`colReady`/`goalsReady`: i premi collezione (bestiario, titoli) pronti entrano nei contatori di `acBadge`, `campBadge` e delle schede `.gsB`
+
 ## v202 (v0.20.2) — 11 dic 2026 · Nuova illustrazione di caricamento
 - `assets/schermate/caricamento.webp` sostituita con l'illustrazione di Gemini (672x1456, ritagliata a 9:19.5)
 

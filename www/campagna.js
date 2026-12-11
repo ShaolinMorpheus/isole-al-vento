@@ -211,7 +211,7 @@ let tab='map',focusId=null;
 
 function setTop(){
   $('cmStars').innerHTML=star(true)+starsTotal();$('cmPearls').innerHTML=pearl+S.perle;
-  const n=achReady();const ab=$('acBadge');ab.textContent=n;ab.hidden=!n;
+  const n=goalsReady();const ab=$('acBadge');ab.textContent=n;ab.hidden=!n;
   const db=$('dyBadge'),dbn=dailyBadgeN();db.textContent=dbn;db.hidden=!dbn;chBadge();
   root.querySelectorAll('.cmTab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===tab)));
   $('cmTt').textContent={map:'Campagna',daily:'Sfide',arsenal:'Arsenale',goals:'Imprese'}[tab];
@@ -853,9 +853,16 @@ function bsOpen(kind,key){
 }
 const BSOSSQ=()=>BOSSQ;
 /* Premi collezione (v0.16.8): traguardi di bestiario e titoli, da ritirare */
+const colTiers=m=>[[5,30],[10,60],[15,100],[m,150,'magico']].filter((x,i,a)=>x[0]<=m&&!(i===3&&a[2]&&a[2][0]>=m));
+function colReady(kind){ // premi della collezione pronti da ritirare (bestiario o titoli)
+  S.col=S.col||{};let n,m;
+  if(kind==='b')[n,m]=bsCount();else{n=titlesOn().length;m=TITLES.length}
+  return colTiers(m).filter(x=>!S.col[kind+x[0]]&&n>=x[0]).length;
+}
+const goalsReady=()=>achReady()+colReady('b')+colReady('t');
 function colRewards(b,kind,n,m){
   S.col=S.col||{};
-  const T=[[5,30],[10,60],[15,100],[m,150,'magico']].filter((x,i,a)=>x[0]<=m&&!(i===3&&a[2]&&a[2][0]>=m));
+  const T=colTiers(m);
   const p=el('div','cmP','<h3>Premi della collezione</h3><p>Più ne scopri, più ricevi.</p>');
   for(const [need,pl,ch] of T){
     const key=kind+need,got=!!S.col[key],ok=n>=need;
@@ -927,7 +934,7 @@ function renderTitles(b){
 function renderGoals(b){
   const seg=el('div','gsSeg');seg.setAttribute('role','tablist');
   for(const [k,t] of [['imprese','Imprese'],['titoli','Titoli'],['bestiario','Bestiario']]){
-    const bt=el('button','gsB'+(gsub===k?' on':''),t+(k==='imprese'&&achReady()?'<i class="gsN">'+achReady()+'</i>':''));bt.type='button';bt.setAttribute('role','tab');bt.setAttribute('aria-selected',String(gsub===k));
+    const bt=el('button','gsB'+(gsub===k?' on':''),t+((k==='imprese'?achReady():k==='titoli'?colReady('t'):colReady('b'))?'<i class="gsN">'+(k==='imprese'?achReady():k==='titoli'?colReady('t'):colReady('b'))+'</i>':''));bt.type='button';bt.setAttribute('role','tab');bt.setAttribute('aria-selected',String(gsub===k));
     bt.onclick=()=>{gsub=k;renderAll();$('cmBody').scrollTop=0};seg.appendChild(bt)}
   b.appendChild(seg);
   ({imprese:renderImprese,titoli:renderTitles,bestiario:renderBestiary})[gsub](b);
@@ -1551,7 +1558,7 @@ function refreshHome(){
   const c=currentLevel(),n=doneCount();
   const gw=WORLDS.find(W=>!worldOpen(W.id));
   s.textContent=c?('Livello '+c.id+' · ⭐ '+starsTotal()+'/'+LV.length*3):(n===LV.length?('Stagione 1 completata! ⭐ '+starsTotal()+'/'+LV.length*3):(gw?('Mondo '+gw.id+': servono ⭐ '+gw.need+' · hai '+starsTotal()):'⭐ '+starsTotal()+'/'+LV.length*3));
-  const bd=$('campBadge');if(bd){const k=achReady()+dailyBadgeN()+(S.ch||[]).filter(c=>c&&c.rt<=Date.now()).length;bd.textContent=k;bd.hidden=!k}
+  const bd=$('campBadge');if(bd){const k=goalsReady()+dailyBadgeN()+(S.ch||[]).filter(c=>c&&c.rt<=Date.now()).length;bd.textContent=k;bd.hidden=!k}
   const ba=$('bAds');if(ba)ba.textContent='Pubblicità (prova): '+(ADS.on()?'accesa':'spenta');
   const bn=$('bNotif');if(bn)bn.textContent='Promemoria giornaliero: '+(S.notif&&S.notif.on?'acceso':'spento');
   {const bs=$('bStats'),ss=window.IAVStats;if(bs&&ss){bs.hidden=!ss.available();bs.textContent='Statistiche anonime: '+(ss.state()==='on'?'accese':'spente')}}
