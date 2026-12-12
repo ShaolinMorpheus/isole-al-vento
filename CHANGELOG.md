@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v238 (v0.23.8) — 12 dic 2026 · Ponte a pedana: un solo disegno
+- `terrDraw` salta le celle `dbr===2` (il vecchio ponte legacy restava sotto `padBridge`)
+- stato alzato/abbassato del ponte a pedana letto da `g.map` (`P`) invece che da `g.dopen`; dimensioni di `padBridge` limitate alla casella
+
 ## v237 (v0.23.7) — 12 dic 2026 · Ponte appoggiato alle rive
 - `padBridge`: usa il rettangolo pieno della casella (non la faccia ridotta), allungato del 12% su entrambe le rive; niente clip arrotondata
 
