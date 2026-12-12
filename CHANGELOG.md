@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v223 (v0.22.3) — 12 dic 2026 · Anello blu sulle stazioni nemiche
+- anello della stazione tenuta dal nemico da viola (154,134,238) a blu (111,159,224)
+
 ## v222 (v0.22.2) — 12 dic 2026 · Annulla anche con la nebbia
 - `canUndo`/`undoMove`: tolto il blocco della nebbia per l'annullo della mossa
 
