@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v239 (v0.23.9) — 12 dic 2026 · Il ponte si abbassa verso di noi
+- `padHinge`: la cerniera del ponte a pedana è sulla riva dalla parte della base nemica (`g.board.base[1]`); foglia alzata e animazione crescono verso la nostra riva
+
 ## v238 (v0.23.8) — 12 dic 2026 · Ponte a pedana: un solo disegno
 - `terrDraw` salta le celle `dbr===2` (il vecchio ponte legacy restava sotto `padBridge`)
 - stato alzato/abbassato del ponte a pedana letto da `g.map` (`P`) invece che da `g.dopen`; dimensioni di `padBridge` limitate alla casella
