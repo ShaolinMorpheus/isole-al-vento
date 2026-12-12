@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v219 (v0.21.9) — 12 dic 2026 · Nebbia nitida vicino a te, marea senza scritte, zoom standard, rinforzi dopo gli effetti
+- `FOGFX`: nucleo nitido sulle caselle viste; `mapRound`: niente `addFx` per casella con la marea, un solo `toast`; `camBack.z=1`; `rfCheck` aspetta `g.fx` e `camAuto`
+
 ## v218 (v0.21.8) — 12 dic 2026 · Nebbia più morbida, telecamera ferma con la nebbia
 - `camLook` esce se `fogR(g)>0` (nessun inseguimento del turno nemico con la nebbia)
 - `FOGFX`: maschera a R=24 px per casella con sfocatura R·0,55, senza il riquadro nitido sovrapposto (prima R=8, blur 3 px + quadrati)
