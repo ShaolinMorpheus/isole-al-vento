@@ -23,7 +23,7 @@ def da_lab(lab, stars, vip=None, drop=(), sea=False, **over):
 
 LAB_LIVELLI = {
  # Mondo 2 - Monti della Nebbia
- '2-3': da_lab('lab29', [S('rounds', 26, 'Vinci entro 26 round'), S('lost', 1, 'Perdi al massimo 1 unità')],
+ '2-3': da_lab('lab29', [S('rounds', 28, 'Vinci entro 28 round'), S('lost', 1, 'Perdi al massimo 1 unità')],
                name='La nebbia dei ponti incrociati',
                weather={'pool': ['nebbia', 'nebbia', 'sereno', 'pioggia']}),
  '2-5': da_lab('lab30', [S('rounds', 22, 'Vinci entro 22 round'), S('vipsafe', 0, 'Il Carovaniere non subisce mai danni')],
@@ -52,3 +52,110 @@ LAB_LIVELLI['2-6'] = dict(
   coins=[4, 0], rounds=26, maxu=8, goal={"t": "stations", "hold": 2}, rules={"sea": 1}, ai={"mode": "stations"},
   weather={"pool": ["vento", "sereno", "vento", "pioggia"]},
   allow=["G", "A", "E", "L", "W", "K"], stars=[S('rounds', 18, 'Vinci entro 18 round'), S('lost', 1, 'Perdi al massimo 1 unità')])
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Mondi 6-10 (v0.24.2): mappe nuove, più difficili, con pedane, ponti e fuoco. Stesso linguaggio dei campi del
+# Laboratorio: `q` = foglia di ponte, pedana azzurra = ponte, pedana arancio (`fx:'fire', inv`) = spegne il fuoco.
+def g(t, x, y, wake=3, **k):
+    """Difensore fermo che si sveglia solo se qualcuno si avvicina."""
+    d = {'mode': 'guard', 'anchor': [x, y], 'wake': wake}
+    d.update(k)
+    return [t, x, y, d]
+
+ALLOW = ["G", "A", "E", "K", "W", "L", "H", "B"]
+R_ = {"eNoRec": True, "eNoRf": True}
+RW = {"eNoRec": True, "eNoRf": True, "wild": True}
+
+LAB_LIVELLI.update({
+ # Mondo 6 - Altopiani del Gelo (niente gelo nel meteo: il ghiaccio salterebbe i ponti)
+ '6-2': dict(
+  name='I due salti del ghiacciaio',
+  desc='Due canali di ghiaccio nero uno dopo l’altro. Il primo ponte si abbassa dalla tua riva, il secondo solo da una pedana sull’isola in mezzo, dove ti aspettano i lupi.',
+  tip='Lascia una pedina ferma sulla prima pedana e passa. Sull’isola, un’altra pedina deve restare sulla seconda: i lupi attaccano appena il primo ponte si abbassa, tienili a bada con il tank.',
+  map=["LL...T...LL", "L.F.....F.L", "L....2....L", "LL.......LL", "LLLLLqLLLLL", "LL.......LL", "L...F.F...L", "L.........L", "LL.......LL", "LLLLLqLLLLL", "LL.......LL", "L..F...F..L", "L.........L", "LL.......LL", "LLL..1..LLL"],
+  seed=602, p=[["G", 5, 13], ["G", 4, 12], ["A", 6, 13], ["K", 5, 12], ["E", 4, 13]],
+  e=[g('U', 4, 2, spr='lupo_alfa'), g('Z', 3, 1), g('Z', 7, 1), g('U', 3, 7), g('U', 7, 7)],
+  coins=[5, 0], rounds=28, maxu=8, goal={"t": "reach"}, rules=RW, ai={"mode": "guard", "wake": 3},
+  weather={"pool": ["nebbia", "sereno", "vento", "nebbia"]},
+  pads=[{"at": [8, 12], "fx": "bridge", "cells": [[5, 9]]}, {"at": [8, 6], "fx": "bridge", "cells": [[5, 4]]}],
+  allow=ALLOW, stars=[S('rounds', 20, 'Vinci entro 20 round'), S('lost', 1, 'Perdi al massimo 1 unità')]),
+ '6-5': dict(
+  name='Il passo dei tre ponti',
+  desc='Il Mulattiere deve portare il suo carico oltre il canale. Ci sono tre ponti, alzati, e ognuno ha la sua pedana: quanti ne apri è una tua scelta.',
+  tip='Il Mulattiere ti segue da solo. Il ponte in mezzo basta per passare, ma i lupi e i goblin escono da tutti e tre appena si abbassano: chi apre di più prende i nemici di lato, e li lascia passare anche a loro.',
+  map=["LL...T...LL", "L.F.....F.L", "L....2....L", "LL.......LL", "L.........L", "LL.......LL", "LLqLLqLLqLL", "LL.......LL", "L...F.F...L", "L.........L", "L..F...F..L", "L.........L", "LL.......LL", "L.........L", "LLL..1..LLL"],
+  seed=605, p=[["H", 4, 13, {"vip": True, "follow": True, "name": "Il Mulattiere", "bh": 3}], ["G", 5, 13], ["A", 6, 13], ["K", 5, 12], ["E", 3, 12]],
+  e=[g('U', 3, 3), g('U', 7, 3), g('Z', 5, 2)],
+  coins=[5, 0], rounds=32, maxu=8, goal={"t": "reach", "vip": True}, rules=RW, ai={"mode": "guard", "wake": 3},
+  weather={"pool": ["nebbia", "sereno", "vento", "nebbia"]},
+  pads=[{"at": [1, 10], "fx": "bridge", "cells": [[2, 6]]}, {"at": [5, 10], "fx": "bridge", "cells": [[5, 6]]}, {"at": [9, 10], "fx": "bridge", "cells": [[8, 6]]}],
+  allow=ALLOW, stars=[S('rounds', 19, 'Vinci entro 19 round'), S('vipsafe', 0, 'Il Mulattiere non subisce mai danni')]),
+ # Mondo 7 - Valle dei Tuoni
+ '7-3': dict(
+  name='Il ponte crollato',
+  desc='La piena ha portato via i ponti. Un argano, su questa riva, ne rimette in piedi due: ma i cecchini del Signore dei Tuoni tengono d’occhio l’argano.',
+  tip='Una sola pedana abbassa entrambi i ponti, ma chi la preme resta fermo sotto il tiro degli arcieri: sceglila un tank e proteggilo. Quando i ponti si abbassano, i nemici passano anche loro.',
+  map=["LL...T...LL", "L.F.....F.L", "L....2....L", "LL.......LL", "L...F.F...L", "L.........L", "LL.......LL", "LLLqLLLqLLL", "LL.......LL", "L...F.F...L", "L.........L", "L..F...F..L", "LL.......LL", "L.........L", "LLL..1..LLL"],
+  seed=703, p=[["G", 5, 13], ["G", 4, 12], ["A", 6, 13], ["K", 5, 12], ["E", 4, 13]],
+  e=[g('A', 3, 4, wake=2), g('A', 7, 4, wake=2), g('G', 4, 3, wake=2), g('G', 6, 3, wake=2)],
+  coins=[6, 0], rounds=34, maxu=8, goal={"t": "reach"}, rules=R_, ai={"mode": "guard", "wake": 2},
+  pads=[{"at": [5, 9], "fx": "bridge", "cells": [[3, 7], [7, 7]]}],
+  allow=ALLOW, stars=[S('rounds', 18, 'Vinci entro 18 round'), S('lost', 1, 'Perdi al massimo 1 unità')]),
+ # Mondo 8 - Arcipelago Spezzato
+ '8-5': dict(
+  name='Le tre isole',
+  desc='Tre isole in fila, una stazione su ognuna. Tienile tutte e tre: ma i ponti si abbassano solo con le pedane e il nemico ha una sentinella che non lascia mai la sua.',
+  tip='La prima pedana abbassa il ponte verso l’isola di mezzo, la seconda quello verso il nemico. Chi sta su una pedana non può muoversi: scegli bene chi.',
+  map=["LLL.....LLL", "L....2....L", "L...F.F...L", "L..S......L", "LL.......LL", "LLLqLLLLLLL", "LL.......LL", "L...F.F...L", "L.......S.L", "LL.......LL", "LLLLLLLqLLL", "LLS......LL", "L...F.F...L", "L....1....L", "LLL.....LLL"],
+  seed=805, p=[["G", 5, 12], ["A", 4, 13], ["A", 6, 13], ["K", 3, 12], ["E", 7, 12]],
+  e=[g('L', 8, 2, spr='sentinella', pad=1, padWhen='always'), g('G', 5, 2), g('A', 4, 1), g('A', 6, 1), g('K', 3, 2), g('E', 7, 2, spr='ladro'), g('G', 4, 3), g('A', 6, 3)],
+  coins=[5, 0], rounds=36, maxu=8, goal={"t": "stations", "hold": 3}, rules=R_, ai={"mode": "stations"},
+  pads=[{"at": [2, 12], "fx": "bridge", "cells": [[7, 10]]}, {"at": [8, 6], "fx": "bridge", "cells": [[3, 5]]}],
+  allow=ALLOW, stars=[S('rounds', 30, 'Vinci entro 30 round'), S('lost', 2, 'Perdi al massimo 2 unità')]),
+ # Mondo 9 - Cratere Antico (fuoco)
+ '9-2': dict(
+  name='Colata di lava',
+  desc='Raggiungi la torre oltre due fiumi di lava: tre caselle di fuoco ciascuno. Il fuoco si spegne solo finché una pedina preme la pedana arancio del suo fiume.',
+  tip='Una pedina ferma sulla pedana della tua isola spegne il primo fuoco; sull’isola di mezzo un’altra pedina spegne il secondo. Il fuoco brucia 3 a chi resta sulla lava a fine round: l’Esploratore e il Cavaliere (4 passi) la attraversano in un turno.',
+  map=["LL...T...LL", "L.F..2..F.L", "LLLLLLL.LLL", "LLLLLLL.LLL", "LLLLLLL.LLL", "LL.......LL", "L...F.F...L", "L.........L", "LLL.LLLLLLL", "LLL.LLLLLLL", "LLL.LLLLLLL", "L.........L", "L...F.F...L", "L.........L", "LLL..1..LLL"],
+  seed=902, p=[["G", 5, 13], ["G", 4, 12], ["A", 6, 13], ["K", 5, 12], ["E", 4, 13]],
+  e=[g('Z', 4, 1), g('Z', 6, 1), g('A', 3, 1), g('G', 4, 0), g('U', 3, 7), g('U', 7, 7)],
+  coins=[6, 0], rounds=30, maxu=8, goal={"t": "reach"}, rules=RW, ai={"mode": "guard", "wake": 3},
+  pads=[{"at": [8, 12], "fx": "fire", "inv": True, "cells": [[3, 8], [3, 9], [3, 10]]}, {"at": [8, 6], "fx": "fire", "inv": True, "cells": [[7, 2], [7, 3], [7, 4]]}],
+  allow=ALLOW, stars=[S('rounds', 22, 'Vinci entro 22 round'), S('lost', 2, 'Perdi al massimo 2 unità')]),
+ '9-3': dict(
+  name='Fuga dal cratere',
+  desc='La Guida deve uscire dal cratere. Un ponte alzato e, oltre, un fiume di lava: ogni passaggio ha la sua pedana, e i lupi di roccia ti aspettano sull’isola di mezzo.',
+  tip='La Guida ti segue da sola. La pedana azzurra, sulla tua riva, abbassa il ponte. La pedana arancio, sull’isola di mezzo, spegne la lava: lascia lì una pedina finché la Guida passa, e non farla fermare sul fuoco.',
+  map=["LL...T...LL", "L.F.....F.L", "LL...2...LL", "LLLLL.LLLLL", "LLLLL.LLLLL", "LLLLL.LLLLL", "LL.......LL", "L...F.F...L", "L.........L", "LL.......LL", "LLLLqLLLLLL", "LL.......LL", "L...F.F...L", "L.........L", "LLL..1..LLL"],
+  seed=903, p=[["H", 4, 13, {"vip": True, "follow": True, "name": "La Guida", "bh": 3}], ["G", 5, 13], ["A", 6, 13], ["K", 5, 12], ["E", 3, 12]],
+  e=[g('Z', 4, 2), g('Z', 6, 2), g('U', 3, 1), g('E', 5, 1, spr='ladro'), g('U', 3, 8), g('U', 7, 8)],
+  coins=[5, 0], rounds=30, maxu=8, goal={"t": "reach", "vip": True}, rules=RW, ai={"mode": "guard", "wake": 3},
+  weather={"pool": ["sereno", "vento", "pioggia"]},
+  pads=[{"at": [8, 12], "fx": "bridge", "cells": [[4, 10]]}, {"at": [2, 7], "fx": "fire", "inv": True, "cells": [[5, 3], [5, 4], [5, 5]]}],
+  allow=ALLOW, stars=[S('rounds', 22, 'Vinci entro 22 round'), S('vipsafe', 0, 'La Guida non subisce mai danni')]),
+ # Mondo 10 - Occhio del Ciclone
+ '10-3': dict(
+  name='La staffetta del ciclone',
+  desc='Ponti da abbassare, poi un fiume di fuoco, poi la fortezza. Il ciclone vuole che la tua staffetta arrivi in cima: scegli chi preme le pedane e chi corre.',
+  tip='Due ponti, due pedane: apri quello che preferisci. Sull’isola di mezzo, la pedana arancio spegne il fuoco davanti alla fortezza: una pedina resta lì, le altre corrono. Il fuoco brucia 3: sono due caselle, le attraversano tutti.',
+  map=["LLLL..T..LLLL", "LL....2....LL", "L.F.......F.L", "LL.........LL", "LLLLLL.LLLLLL", "LLLLLL.LLLLLL", "LLLLLL.LLLLLL", "LL.........LL", "L...F...F...L", "L...........L", "LL.........LL", "LLLLqLLLLqLLL", "LL.........LL", "L..F.....F..L", "L...........L", "LL.........LL", "LLLL..1..LLLL"],
+  seed=1003, p=[["G", 6, 15], ["G", 5, 14], ["A", 7, 15], ["K", 6, 14], ["E", 7, 14], ["G", 8, 15], ["W", 4, 15]],
+  e=[g('K', 5, 2), g('A', 4, 2), g('A', 8, 2), g('G', 6, 2), g('U', 9, 8)],
+  coins=[6, 0], rounds=34, maxu=8, goal={"t": "reach"}, rules=RW, ai={"mode": "guard", "wake": 3},
+  weather={"pool": ["sereno", "vento", "pioggia", "nebbia"]},
+  pads=[{"at": [2, 14], "fx": "bridge", "cells": [[4, 11]]}, {"at": [10, 14], "fx": "bridge", "cells": [[9, 11]]}, {"at": [3, 8], "fx": "fire", "inv": True, "cells": [[6, 4], [6, 5]]}],
+  allow=ALLOW, stars=[S('rounds', 26, 'Vinci entro 26 round'), S('lost', 2, 'Perdi al massimo 2 unità')]),
+ '10-7': dict(
+  name='Il ponte del ciclone',
+  desc='Tre ponti, ma servono due pedane premute insieme per abbassarli. Oltre il canale, un fiume di fuoco e la fortezza di Bora.',
+  tip='Due pedine ferme sulle due pedane azzurre tengono i tre ponti giù. Sull’isola di mezzo, una terza pedina sulla pedana arancio spegne il fuoco. Tre pedine ferme, le altre combattono: scegli quelle giuste.',
+  map=["LLLL..T..LLLL", "LL....2....LL", "L.F.......F.L", "LLLLLL.LLLLLL", "LLLLLL.LLLLLL", "LLLLLL.LLLLLL", "LL.........LL", "LLLqLLqLLqLLL", "LL.........LL", "L...F...F...L", "L...........L", "L..F.....F..L", "LL.........LL", "L...........L", "L...........L", "LL.........LL", "LLLL..1..LLLL"],
+  seed=1007, p=[["G", 6, 15], ["G", 5, 14], ["A", 7, 15], ["K", 6, 14], ["E", 7, 14], ["W", 5, 15], ["G", 8, 15], ["A", 4, 15]],
+  e=[g('K', 4, 6), g('A', 6, 6), g('A', 3, 2), g('G', 5, 2), g('G', 7, 2)],
+  coins=[7, 0], rounds=36, maxu=8, goal={"t": "reach"}, rules=R_, ai={"mode": "guard", "wake": 2},
+  weather={"pool": ["sereno", "vento", "pioggia", "nebbia"]},
+  pads=[{"at": [2, 10], "fx": "bridge", "cells": [[3, 7], [6, 7], [9, 7]]}, {"at": [10, 10], "fx": "bridge", "cells": [[3, 7], [6, 7], [9, 7]]}, {"at": [3, 6], "fx": "fire", "inv": True, "cells": [[6, 3], [6, 4]]}],
+  allow=ALLOW, stars=[S('rounds', 28, 'Vinci entro 28 round'), S('lost', 2, 'Perdi al massimo 2 unità')]),
+})
