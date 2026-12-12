@@ -1750,6 +1750,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:228,d:'12 dic 2026',t:'Cambio di round più lento e chiaro',n:['A ogni cambio di round compare un cartello «Round N» che dice cosa cambia (gelo che finisce o arriva, tempo, vento, marea, ponti, ondate, eruzione)','Se cambia il meteo, per un momento il campo resta com’era (ad esempio coi laghi ghiacciati) e poi cambia, con una pausa per leggere'],},
 {v:227,d:'12 dic 2026',t:'Pedine speciali e pedane di Muse nel gioco',n:['Il Pescatore, il Troll del ponte, il Re Orso e le Sentinelle della nebbia hanno il loro disegno','Pedane, bracieri (spento e acceso animato) e foglia del ponte a pedana ora sono i disegni di Muse, con anello colorato per collegare pedana e bersaglio'],},
 {v:226,d:'12 dic 2026',t:'Scritte più lunghe e dentro lo schermo, nebbia senza quadrati, Gigante pulito',n:['Le scritte «Si abbassa», «Si alza» e «Pedana premuta» restano molto più a lungo','Tutte le scritte fluttuanti restano dentro lo schermo, non vengono più tagliate sul bordo','Nebbia: spariti i quadrati netti sulle caselle visibili (soprattutto sul mare)','Il Gigante di cenere non ha più lo sfondo bianco intorno ai piedi e tra le braccia'],},
 {v:225,d:'12 dic 2026',t:'Pedane nel Laboratorio',n:['Nuovo meccanismo: le pedane. Una pedina sopra attiva un effetto (ponte levatoio abbassato, fiamme accese o spente), colori diversi per collegare pedana e bersaglio','Tre nuovi campi di prova: La pedana del ponte, Il cancello di fuoco, Due pedane due ponti','Le fiamme bruciano 3 vita a fine round; un ponte a pedana resta giù finché ci cammina qualcuno'],},
@@ -4616,7 +4617,7 @@ function drawFrame(ts){
   }
   if(comboT>0){comboT-=dt/1000;if(comboT<=0)comboN=0}
   if(hitStop>0)hitStop=Math.max(0,hitStop-dt);else{const sk=slowT>0?.35:1;if(slowT>0)slowT-=dt/1000;stepAnims(dt/1000*sk)}
-  const w=wNow(g),gelo=w.t==='gelo',FR=fogR(g),nebbia=FR>0,cs=lay.cs;
+  const w=g.vw||wNow(g),gelo=w.t==='gelo',FR=fogR(g),nebbia=FR>0,cs=lay.cs;
   // nebbia: si vede solo a 2 caselle dalle proprie unità
   const seen=new Set();
   if(nebbia)for(const u of g.units)if(u.o===0)for(let yy=-FR;yy<=FR;yy++)for(let xx=-FR;xx<=FR;xx++)if(Math.abs(xx)+Math.abs(yy)<=FR)seen.add((u.x+xx)+','+(u.y+yy));
@@ -5238,9 +5239,36 @@ function afterEnd(){
 }
 // Fine round: se le dinamiche di mappa (vento, corrente, marea, ponti, lava...) toccano una tua pedina, la telecamera la mostra
 // e aspetta che si legga cosa succede, poi riprende il gioco.
+// Cambio di round (v0.22.8): cartello «Round N» con cosa cambia; se cambia il meteo si vede prima com'era (es. ghiaccio) e poi cambia, con una pausa per leggere.
+function ensureRb(){let e=document.getElementById('rbBan');if(e)return e;
+  const st=document.createElement('style');st.textContent='#rbBan{position:fixed;left:50%;top:13%;transform:translate(-50%,-8px);z-index:60;pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;min-width:62%;max-width:90%;text-align:center;padding:12px 18px;border-radius:18px;background:rgba(10,52,66,.92);border:3px solid #f2b84b;box-shadow:0 6px 24px rgba(0,0,0,.45);color:#e8f6f8;font-family:var(--disp,Fredoka,sans-serif)}#rbBan.on{opacity:1;transform:translate(-50%,0)}#rbBan b{display:block;font-size:26px;color:#ffe9a6;font-weight:700}#rbBan span{display:block;font-size:15px;line-height:1.25;margin-top:5px;font-weight:600}#rbBan span.k{color:#ffd37a;font-size:17px}';
+  document.head.appendChild(st);e=document.createElement('div');e.id='rbBan';document.body.appendChild(e);return e}
+async function roundBeat(prevW,rB){
+  const w=wNow(g),lines=[],wc=prevW&&prevW.t!==w.t&&true;
+  if(wc){
+    if(prevW.t==='gelo')lines.push(['Il gelo finisce: il ghiaccio si scioglie','k']);
+    else if(w.t==='gelo')lines.push(['Arriva il gelo: i laghi si ghiacciano','k']);
+    else lines.push(['Il tempo cambia: '+wName(w),'k']);
+  }else if(prevW&&prevW.t==='vento'&&w.t==='vento'&&prevW.dir!==w.dir)lines.push(['Il vento cambia: '+wName(w),'k']);
+  if(g.thawN)lines.push([g.thawN+(g.thawN===1?' pedina riportata':' pedine riportate')+' a riva','']);
+  if(g.windN||g.windSea)lines.push(['Il vento spinge le pedine','']);
+  if(g.erupted)lines.push(['Il vulcano erutta!','']);
+  if(g.waveN)lines.push(['Nuova ondata nemica','']);
+  if(g.mapN||g.crackN)lines.push(['Il campo cambia: acqua e ponti','']);
+  const e=ensureRb();
+  e.innerHTML='<b>Round '+g.round+'</b>'+lines.map(l=>'<span class="'+l[1]+'">'+l[0]+'</span>').join('');
+  busy=true;refreshUI();
+  if(wc)g.vw=prevW; // per un momento il campo resta com'era
+  e.classList.add('on');
+  await sleep(wc?1400:1700);
+  if(wc){g.vw=null;try{weatherSfx(w)}catch(_){}} // ora il campo cambia, e resta a vista
+  await sleep(wc?2300:lines.length?1500:300);
+  e.classList.remove('on');await sleep(350);
+}
 async function endAndShow(){
-  const before=g.units.filter(u=>u.o===0).map(u=>({u,x:u.x,y:u.y,hp:u.hp}));
+  const before=g.units.filter(u=>u.o===0).map(u=>({u,x:u.x,y:u.y,hp:u.hp})),prevW=wNow(g),rB=g.round;
   endTurn(g);
+  if(!fast&&!REDUCE&&started&&g.over===null&&g.round!==rB&&!g.dragonFired)await roundBeat(prevW,rB);
   if(fast||REDUCE||g.dragonFired)return;
   const sp=[];
   for(const b of before){if(!g.units.includes(b.u)||b.u.x!==b.x||b.u.y!==b.y||b.u.hp<b.hp)sp.push([b.u.x,b.u.y])}

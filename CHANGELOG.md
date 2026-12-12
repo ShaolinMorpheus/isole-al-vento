@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v228 (v0.22.8) — 12 dic 2026 · Cambio di round più lento e chiaro
+- `roundBeat`: cartello «Round N» con le righe di cosa cambia; `g.vw` mantiene il meteo precedente nel disegno (ghiaccio) per ~1,4 s prima di passare al nuovo, poi pausa di lettura
+
 ## v227 (v0.22.7) — 12 dic 2026 · Pedine speciali e pedane di Muse nel gioco
 - `spKey(u)`: sprite per nome (Pescatore, Troll del ponte, Re Orso) o per `spr` (sentinella); assets `pedine/boss_<slug>_*.webp`
 - pedane/bracieri/foglia da `assets/pedane/*.webp` (anello colorato in codice, fiamma 7 fps)
