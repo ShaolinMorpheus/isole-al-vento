@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v236 (v0.23.6) — 12 dic 2026 · Ponte a pedana ridisegnato
+- `padBridge` unico per alzato/abbassato/animazione (sostituisce `padDeck` e `padLeafUp`): occupa tutta la casella, clip rettangolare, nessun tratteggio né catene
+
 ## v235 (v0.23.5) — 12 dic 2026 · Acqua sotto il ponte uguale al lago
 - `drawOrganic`: le celle `dbr===2` (ponte a pedana) sono sempre acqua nella maschera; `padDeck` disegna solo il ponte (niente più acqua propria)
 - Acqua organica: riflessi ×2,8 più veloci, aggiornati ogni 75 ms; onde del lago di ripiego più rapide
