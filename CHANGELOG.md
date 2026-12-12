@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v232 (v0.23.2) — 12 dic 2026 · Bestiario: personaggi del Laboratorio
+- `BSS`/`bsSeeSp`: sezione «Personaggi del Laboratorio» (11 schede, sagoma finché non li incontri in un campo del Laboratorio); contano in `bsCount` (il totale del Bestiario passa da 27 a 38, quindi i premi collezione hanno un nuovo traguardo «completa»)
+
 ## v231 (v0.23.1) — 12 dic 2026 · La scorta ti segue
 - Scorta che segue (`ex.follow`): `followStep` la muove il computer a ogni round dopo di te (dietro la tua pedina più avanzata, lontano da nemici e trappole); il giocatore non può muoverla. Campo lab30 «La carovana del mercante»
 - Bot di prova: `autoPads` assegna da solo le pedine alle pedane utili (`pl.autoPad`); `Isole.simTrace` racconta una prova round per round

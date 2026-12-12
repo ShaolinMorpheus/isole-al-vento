@@ -854,6 +854,25 @@ const BSB={ // nome boss: [slug, livello, frase propria (se manca si usa quella 
   'Re del Vulcano':['vulcano','3-8'],'Ammiraglio Fulmine':['fulmine','4-7'],'Druido Antico':['druido','5-8'],'Regina del Gelo':['gelo','6-9'],
   'Signore dei Tuoni':['tuoni','7-8'],'Re delle Maree':['maree','8-9'],'Titano di Magma':['titano','9-8'],
   'Generale Bora':['bora','10-5','«La Bora non chiede il permesso: passa e porta via tutto. Vediamo se resti in piedi.»'],'Signore dei Venti':['venti','10-10']};
+/* Personaggi speciali (v0.23.2): disegnati da Muse, compaiono solo nei campi del Laboratorio; si scoprono giocandoli. [nome, frase] */
+const BSS={
+  pescatore:['Il Pescatore','Conosce ogni corrente e ogni secca. Se lo porti al faro, ti ricorderà il tuo nome per sempre.'],
+  mercante:['Il Mercante','Ha visto più porti che tramonti. Non combatte: conta chi lo difende.'],
+  ladro:['Ladro','Sparisce dove la luce non arriva. Se lo senti, è già troppo tardi.'],
+  sentinella:['Sentinella','Non dorme mai. Se ti vede, suona l’allarme e tutta l’isola lo sa.'],
+  cinghiale:['Cinghiale','Corre dritto, senza chiedersi cosa c’è in mezzo.'],
+  lupo_alfa:['Il Lupo Alfa','Il branco non lo sceglie: lo segue. Quando ulula, nessuno resta indietro.'],
+  troll_ponte:['Il Troll del ponte','Il ponte è suo. Chi passa paga, e lui le ferite le ripaga con gli interessi.'],
+  re_orso:['Il Re Orso','Non porta corona: gli basta il ruggito. Quando si arrabbia, trema anche il ponte.'],
+  granchio:['Granchio','Cammina di lato ma colpisce di fronte. La marea è la sua alleata.'],
+  serpente_mare:['Serpente di mare','Vive dove l’acqua è più scura. Lo vedi solo quando è troppo vicino.'],
+  spirito_nebbia:['Spirito della nebbia','Non ha un volto: ha una nebbia. Chi lo insegue, si perde.']
+};
+const BSSN={'Il Pescatore':'pescatore','Il Mercante':'mercante','Il Troll del ponte':'troll_ponte','Il Re Orso':'re_orso','Il Lupo Alfa':'lupo_alfa'};
+const bsSlug=u=>(u&&u[3]&&(BSSN[u[3].name]||(BSS[u[3].spr]&&u[3].spr)))||null;
+function bsSeeSp(l){try{S.bs=S.bs||{};for(const u of [].concat(l.p||[],l.e||[],...(l.waves||[]).map(w=>w.u||[]))){const s=bsSlug(u);if(s)S.bs['s:'+s]=1}save()}catch(e){}}
+const bsSeenS=k=>!!(S.bs&&S.bs['s:'+k]);
+function bsLab(k){for(const id in LABS){const l=LABS[id];if([].concat(l.p||[],l.e||[],...(l.waves||[]).map(w=>w.u||[])).some(u=>bsSlug(u)===k))return l}return null}
 function bsSee(l){
   try{S.bs=S.bs||{};for(const u of [].concat(l.e||[],...(l.waves||[]).map(w=>w.u||[]))){if(!u||!u[0])continue;S.bs[u[0]]=1;if(u[3]&&u[3].boss&&BSB[u[3].name])S.bs['b:'+BSB[u[3].name][0]]=1}save()}catch(e){}
 }
@@ -861,8 +880,8 @@ const lvHas=(l,t)=>[].concat(l.e||[],...(l.waves||[]).map(w=>w.u||[])).some(u=>u
 const bsSeenT=t=>!!(S.bs&&S.bs[t])||LV.some(l=>done(l.id)&&lvHas(l,t));
 const bsSeenB=n=>{const b=BSB[n];return !!(S.bs&&S.bs['b:'+b[0]])||done(b[1])};
 const bsFirst=t=>LV.find(l=>lvHas(l,t));
-function bsCount(){return [Object.keys(BSL).filter(bsSeenT).length+Object.keys(BSB).filter(bsSeenB).length,Object.keys(BSL).length+Object.keys(BSB).length]}
-function bsPic(src,seen,cls){if(!seen)src=src.replace(/(boss_[a-z]+)_normale\.webp$/,'$1_sil.webp');return `<img class="${cls||'bsImg'}${seen?'':' dark'}" src="${src}" alt="" loading="lazy">`}
+function bsCount(){return [Object.keys(BSL).filter(bsSeenT).length+Object.keys(BSB).filter(bsSeenB).length+Object.keys(BSS).filter(bsSeenS).length,Object.keys(BSL).length+Object.keys(BSB).length+Object.keys(BSS).length]}
+function bsPic(src,seen,cls){if(!seen)src=src.replace(/(boss_[a-z]+)_normale\.webp$/,(m,a)=>Object.values(BSB).some(b=>'boss_'+b[0]===a)?a+'_sil.webp':m);return `<img class="${cls||'bsImg'}${seen?'':' dark'}" src="${src}" alt="" loading="lazy">`}
 function bsOpen(kind,key){
   const card=el('div','card menu shCard');let h='';
   if(kind==='t'){
@@ -871,6 +890,11 @@ function bsOpen(kind,key){
       `<div class="bsBig">${bsPic('assets/pedine/'+slug+'_'+(BSW[key]?'selvatico':'blu')+'_normale.webp',seen,'bsImgBig')}</div>`+
       (seen?`<div class="bsStats"><span>Vita <b>${u.hp}</b></span><span>Attacco <b>${u.atk}</b></span><span>Passi <b>${u.mv}</b></span><span>Gittata <b>${u.rg}</b></span></div><p class="shDesc">${u.d}</p><p class="bsLore">${lore}</p>`+(f?`<p class="shNote">Lo incontri per la prima volta nel livello ${f.id} (${W?W.name:''}).</p>`:''):
         `<p class="shDesc">Non l’hai ancora incontrato.${W?' Continua la campagna: ti aspetta nel Mondo '+W.id+'.':''}</p>`)+`</div>`;
+  }else if(kind==='s'){
+    const [nm,lore]=BSS[key],seen=bsSeenS(key),lb=bsLab(key);
+    h=`<div class="shHead"><div class="shTt"><h2>${seen?nm:'???'}</h2><small>Personaggio del Laboratorio</small></div><button type="button" class="shClose" id="shX" aria-label="Chiudi">×</button></div><div class="sc shBody">`+
+      `<div class="bsBig">${bsPic('assets/pedine/boss_'+key+'_normale.webp',seen,'bsImgBig')}</div>`+
+      (seen?`<p class="bsLore">${lore}</p>`+(lb?`<p class="shNote">Lo trovi nel Laboratorio: ${lb.name}.</p>`:''):`<p class="shDesc">Non l’hai ancora incontrato. Cercalo tra i campi del Laboratorio.</p>`)+`</div>`;
   }else{
     const b=BSB[key],seen=bsSeenB(key),lv=byId[b[1]],W=WORLDS.find(w=>w.id===lv.world),dn=done(b[1]),q=b[2]||(BSOSSQ()[lv.world]||[''])[0];
     h=`<div class="shHead"><div class="shTt"><h2>${seen?key:'???'}</h2><small>Boss · Mondo ${W.id} ${W.name}</small></div><button type="button" class="shClose" id="shX" aria-label="Chiudi">×</button></div><div class="sc shBody">`+
@@ -914,6 +938,7 @@ function renderBestiary(b){
     p.appendChild(g);b.appendChild(p)};
   const grp=f=>Object.keys(BSL).filter(t=>BSL[t][1]===f).map(t=>({k:'t',key:t,n:UT[t].n,seen:bsSeenT(t),src:'assets/pedine/'+BSL[t][0]+'_'+(BSW[t]?'selvatico':'blu')+'_normale.webp'}));
   sec('Creature selvatiche',grp('Selvatici'));sec('Truppe nemiche',grp('Truppe nemiche'));
+  sec('Personaggi del Laboratorio',Object.keys(BSS).map(k=>({k:'s',key:k,n:BSS[k][0],seen:bsSeenS(k),src:'assets/pedine/boss_'+k+'_normale.webp'})));
   sec('Boss',Object.keys(BSB).map(nm=>({k:'b',key:nm,n:nm,seen:bsSeenB(nm),badge:done(BSB[nm][1]),src:'assets/pedine/boss_'+BSB[nm][0]+'_normale.webp'})));
 }
 const TITLES=[ // dal più semplice al più prestigioso: [id, nome, come si ottiene, condizione]
@@ -1833,7 +1858,7 @@ function labDef(id){
   return d;
 }
 let labCur='lab';
-function startLab(id){labCur=id||'lab';root.hidden=true;IAV.startLevel(labDef(labCur),{upg:upgMap(1),allow:null})}
+function startLab(id){labCur=id||'lab';root.hidden=true;bsSeeSp(LABS[labCur]||{});IAV.startLevel(labDef(labCur),{upg:upgMap(1),allow:null})}
 function renderLab(b){
   const c=el('div','cmP');
   c.innerHTML='<h3>Laboratorio</h3><p>Campi di prova con regole nuove. Niente premi: serve a capire se il gioco diventa più bello.</p>';
