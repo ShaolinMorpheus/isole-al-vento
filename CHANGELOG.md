@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v234 (v0.23.4) — 12 dic 2026 · Ponti a pedana chiari, mare più mosso
+- `padDeck`: ponte abbassato con acqua animata sotto (`seaBack` riusato), assi/travi/ombra/schiuma e animazione di discesa (`g.dAnim`); `padLeafUp`: foglia alzata ritta sulla riva + contorno tratteggiato
+- `drawSea`/`seaBack`: correnti ×1,8, 44 creste più grandi e veloci, strati che ondeggiano
+
 ## v233 (v0.23.3) — 12 dic 2026 · Mondo 1 con pedane
 - Nuovo `strumenti/campagna/livelli_manuali.py` (applicato per ultimo da `livelli.py`): livelli disegnati a mano che sostituiscono quelli generati. 1-2 «Il primo ponte» (nuovo, una pedana), 1-5 «Il cancello dell'orso» (Re Orso, due pedane), 1-6 «Il mercante e il faro» (scorta `follow`)
 - `bsSeeSp` anche in `startLevel` della campagna

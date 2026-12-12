@@ -1103,7 +1103,7 @@ function padUpdate(g,quiet){
   for(const p of g.pads){const on=pr(p);if(on&&!p.on&&!quiet&&g.units.length)addFx(g,p.x,p.y,p.fx==='fire'?(p.inv?'Fiamme spente':'Fiamme!'):'Pedana premuta','#ffe08a',.05,2600);p.on=on;
     for(const c of p.cells){const k=c[0]+','+c[1];if(p.fx==='fire')fc[k]=fc[k]||(p.inv?!on:on);else bc[k]=(bc[k]===undefined?true:bc[k])&&on}}
   for(const k in bc){if(!g.dbr||g.dbr[k]!==2)continue;const [x,y]=k.split(',').map(Number),open=!!g.dopen[k];
-    if(bc[k]&&open){g.dopen[k]=false;g.map[y][x]='P';g.bridge=g.bridge||{};g.bridge[k]=1;addFx(g,x,y,'Si abbassa','#ffe08a',.05,2600)}
+    if(bc[k]&&open){g.dAnim=g.dAnim||{};g.dAnim[k]=tick;g.dopen[k]=false;g.map[y][x]='P';g.bridge=g.bridge||{};g.bridge[k]=1;addFx(g,x,y,'Si abbassa','#ffe08a',.05,2600)}
     else if(!bc[k]&&!open&&!unitAt(g,x,y)){g.dopen[k]=true;g.map[y][x]='L';if(g.bridge)delete g.bridge[k];addFx(g,x,y,'Si alza','#ffe08a',.05,2600)}}
   for(const k in fc){if(!!g.fire[k]===!!fc[k])continue;if(fc[k])g.fire[k]=1;else delete g.fire[k]}
 }
@@ -1811,6 +1811,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:234,d:'12 dic 2026',t:'Ponti a pedana più chiari e mare più mosso',n:['Il ponte che si abbassa ora lascia l’acqua che scorre sotto: ponte di assi con travi, ombra e schiuma sull’acqua, e si abbassa con un’animazione','Quando è alzato si vede la foglia ritta contro la riva e il contorno tratteggiato di dove scenderà','Mare più vivo: correnti più veloci, più onde che si gonfiano e il fondale che ondeggia'],},
 {v:233,d:'12 dic 2026',t:'Mondo 1: primi livelli con pedane e ponti',n:['Nuovo 1-2 «Il primo ponte»: un canale, un ponte alzato e una pedana che lo abbassa','1-5 diventa «Il cancello dell’orso» (Re Orso, due pedane insieme) e 1-6 «Il mercante e il faro» (il Mercante ti segue da solo)','Il Bestiario sblocca i personaggi speciali anche giocando la campagna'],},
 {v:232,d:'12 dic 2026',t:'Bestiario: i personaggi del Laboratorio',n:['Nuova sezione «Personaggi del Laboratorio» con 11 schede: Pescatore, Mercante, Ladro, Sentinella, Cinghiale, Lupo Alfa, Troll del ponte, Re Orso, Granchio, Serpente di mare e Spirito della nebbia','Si scoprono giocando i campi del Laboratorio (sagoma finché non li incontri) e contano nel totale del Bestiario'],},
 {v:231,d:'12 dic 2026',t:'La scorta ti segue da sola: La carovana del mercante',n:['Nuova missione di scorta nel Laboratorio: il Mercante non lo muovi tu, ti segue da solo dietro la tua pedina più avanzata, evitando nemici e trappole','Tu apri la strada: pedane, ponte e cancello di fuoco da superare con una pedina ferma su ciascuna pedana'],},
@@ -3289,29 +3290,34 @@ function seaPat(pat,ox,oy,al){
   ctx.translate(((ox%T)+T)%T-T,((oy%T)+T)%T-T);ctx.scale(1/d,1/d);ctx.fillStyle=pat;
   ctx.fillRect(0,0,(lay.cw+2*SEA.T)*d,(lay.ch+2*SEA.T)*d);ctx.restore();
 }
+// Sfondo del mare (sfumatura + due strati di onde che scorrono): usato anche sotto i ponti a pedana, così l'acqua sotto è identica a quella intorno
+function seaBack(w){
+  const cw=lay.cw,ch=lay.ch,cs=lay.cs,mx=lay.ox+cs*W/2,my=lay.oy+cs*H/2,R=Math.max(cw,ch)*.9;
+  const g0=ctx.createRadialGradient(mx,my,cs*3,mx,my,R);
+  g0.addColorStop(0,'#62c0c2');g0.addColorStop(.4,'#46a6b6');g0.addColorStop(1,'#276f88');
+  ctx.fillStyle=g0;ctx.fillRect(-12,-12,cw+24,ch+24);
+  const wb=REDUCE?0:Math.sin(tick*.9)*cs*.1,wc=REDUCE?0:Math.cos(tick*.7)*cs*.08; // il mare «respira»: gli strati ondeggiano oltre a scorrere
+  seaPat(SEA.B,lay.ox*.7-SEA.x*.55+wc,lay.oy*.7-SEA.y*.55+30+wb,w.t==='vento'?1:.9);
+  seaPat(SEA.A,lay.ox*.9+SEA.x+wb,lay.oy*.9+SEA.y+wc,1);
+}
 function drawSea(dt,w){
   const cw=lay.cw,ch=lay.ch,cs=lay.cs;
   if(SEA.d!==lay.dpr){SEA.d=lay.dpr;SEA.A=seaTile(SEA.d,7,46,16,40,.30,2,10,false);SEA.B=seaTile(SEA.d,31,22,30,62,.20,3.2,12,true)}
   // corrente delle onde: col vento vanno nella sua direzione e più veloci
-  let tx=14,ty=5;if(w.t==='vento'){const [dx,dy]=DIRS[w.dir];tx=dx*26;ty=dy*26}else if(w.t==='nebbia'){tx=2.5;ty=1}
+  let tx=26,ty=9;if(w.t==='vento'){const [dx,dy]=DIRS[w.dir];tx=dx*40;ty=dy*40}else if(w.t==='nebbia'){tx=4,ty=1.6}
   if(REDUCE){tx=0;ty=0}
   SEA.vx+=(tx-SEA.vx)*Math.min(1,dt*1.5);SEA.vy+=(ty-SEA.vy)*Math.min(1,dt*1.5);
   SEA.x+=SEA.vx*dt;SEA.y+=SEA.vy*dt;SEA.cl+=(SEA.vx*.5+3)*dt;
-  const mx=lay.ox+cs*W/2,my=lay.oy+cs*H/2,R=Math.max(cw,ch)*.9;
-  const g0=ctx.createRadialGradient(mx,my,cs*3,mx,my,R);
-  g0.addColorStop(0,'#62c0c2');g0.addColorStop(.4,'#46a6b6');g0.addColorStop(1,'#276f88');
-  ctx.fillStyle=g0;ctx.fillRect(-12,-12,cw+24,ch+24);
-  seaPat(SEA.B,lay.ox*.7-SEA.x*.55,lay.oy*.7-SEA.y*.55+30,w.t==='vento'?1:.9);
-  seaPat(SEA.A,lay.ox*.9+SEA.x,lay.oy*.9+SEA.y,1);
+  seaBack(w);
   // creste d'onda: linee chiare che scorrono, si gonfiano e svaniscono
   if(!REDUCE){
     ctx.save();ctx.lineCap='round';ctx.lineWidth=Math.max(1.4,cs*.035);
-    for(let i=0;i<26;i++){
-      const per=5+(i%5),ph=(tick/per+i*.381)%1,k=Math.sin(ph*Math.PI);
+    for(let i=0;i<44;i++){
+      const per=3.4+(i%5)*.7,ph=(tick/per+i*.381)%1,k=Math.sin(ph*Math.PI);
       const bx=((i*.6180339+.23)%1)*cw,by=((i*.7548777+.05)%1)*ch;
-      const X=((bx+SEA.x*.8+ph*cs*1.6)%(cw+cs*2)+cw+cs*2)%(cw+cs*2)-cs,Y=by+Math.sin(tick*1.3+i)*cs*.07,L=cs*(.28+.12*(i%3));
-      ctx.strokeStyle='rgba(235,252,255,'+(.42*k).toFixed(2)+')';
-      ctx.beginPath();ctx.moveTo(X-L,Y);ctx.quadraticCurveTo(X-L*.3,Y-cs*.09*k,X,Y);ctx.quadraticCurveTo(X+L*.3,Y+cs*.09*k,X+L,Y);ctx.stroke();
+      const X=((bx+SEA.x*.8+ph*cs*2.6)%(cw+cs*2)+cw+cs*2)%(cw+cs*2)-cs,Y=by+Math.sin(tick*1.9+i)*cs*.1,L=cs*(.3+.14*(i%3));
+      ctx.strokeStyle='rgba(235,252,255,'+(.5*k).toFixed(2)+')';
+      ctx.beginPath();ctx.moveTo(X-L,Y);ctx.quadraticCurveTo(X-L*.3,Y-cs*.13*k,X,Y);ctx.quadraticCurveTo(X+L*.3,Y+cs*.13*k,X+L,Y);ctx.stroke();
     }
     ctx.restore();
   }
@@ -4515,6 +4521,74 @@ function dragonDraw(px,py,ang,L,flap,al,breath){ // grafica di Muse: drago 512x5
   const put=(img,ox,oy)=>{ctx.save();ctx.translate(px+ox*k,py+oy*k);if(left){ctx.scale(-1,1);ctx.rotate(Math.PI-ang)}else ctx.rotate(ang);ctx.drawImage(img,-266*k,-304*k,512*k,512*k);ctx.restore()};
   ctx.save();ctx.globalAlpha=al*.4;put(sh,16,20);ctx.globalAlpha=al;put(im,0,0);ctx.restore();
 }
+// Ponte a pedana abbassato (v0.23.4): sotto resta l'acqua, che scorre lungo il canale; sopra un ponte di assi con parapetti, ombra sull'acqua e schiuma.
+function padDeck(g,x,y,fx,fy,fw,fh,vv){
+  const key=x+','+y,t0=g.dAnim&&g.dAnim[key];let a=1;
+  if(t0!==undefined&&!REDUCE&&!fast)a=Math.min(1,(tick-t0)/.8);
+  const ea=1-Math.pow(1-a,3);
+  seaBack(g.vw||wNow(g));
+  const ph=REDUCE?0:tick;
+  ctx.save();ctx.lineCap='round';
+  for(let i=0;i<7;i++){ // linee d'acqua che scorrono lungo il canale (sotto il ponte)
+    const o=(i+.5)/7,f=((ph*.55+i*.29)%1),al=(.22+.4*Math.sin(f*Math.PI)).toFixed(2),L=.28;
+    ctx.strokeStyle='rgba(235,252,255,'+al+')';ctx.lineWidth=Math.max(1.3,lay.cs*.04);
+    ctx.beginPath();
+    if(vv){const X0=fx-fw*.3+f*fw*1.6,Y0=fy+fh*o;ctx.moveTo(X0,Y0);ctx.quadraticCurveTo(X0+fw*L*.5,Y0-fh*.04,X0+fw*L,Y0)}
+    else{const Y0=fy-fh*.3+f*fh*1.6,X0=fx+fw*o;ctx.moveTo(X0,Y0);ctx.quadraticCurveTo(X0-fw*.04,Y0+fh*L*.5,X0,Y0+fh*L)}
+    ctx.stroke();
+  }
+  ctx.restore();
+  const dw=.62,cs=lay.cs;
+  // asse del ponte: copre l'intera lunghezza della traversata, ma solo una parte della larghezza
+  const dx=vv?fx+fw*(1-dw)/2:fx,dy=vv?fy:fy+fh*(1-dw)/2,DW=vv?fw*dw:fw,DH=vv?fh:fh*dw;
+  // si abbassa: la lunghezza cresce dalla riva (sud/ovest) verso l'altra
+  const LX=vv?DW:DW*ea,LY=vv?DH*ea:DH,X0=vv?dx:dx+DW-LX,Y0=vv?dy+DH-LY:dy;
+  if(a>0){
+    ctx.fillStyle='rgba(6,44,66,.38)';ctx.fillRect(X0+fw*.05,Y0+fh*.07,LX,LY); // ombra sull'acqua
+    ctx.fillStyle='#a9763a';ctx.fillRect(X0,Y0,LX,LY);
+    ctx.strokeStyle='rgba(58,34,12,.65)';ctx.lineWidth=Math.max(1.4,cs*.03);const n=5;
+    for(let i=1;i<n;i++){ctx.beginPath();if(vv){ctx.moveTo(X0,Y0+LY*i/n);ctx.lineTo(X0+LX,Y0+LY*i/n)}else{ctx.moveTo(X0+LX*i/n,Y0);ctx.lineTo(X0+LX*i/n,Y0+LY)}ctx.stroke()}
+    ctx.fillStyle='rgba(255,226,170,.18)';if(vv){for(let i=0;i<n;i++)ctx.fillRect(X0,Y0+LY*i/n+1,LX,LY/n*.2)}else{for(let i=0;i<n;i++)ctx.fillRect(X0+LX*i/n+1,Y0,LX/n*.2,LY)}
+    const rl=Math.max(3.5,cs*.085);ctx.fillStyle='#5c3a1a'; // travi laterali
+    if(vv){ctx.fillRect(X0,Y0,rl,LY);ctx.fillRect(X0+LX-rl,Y0,rl,LY)}else{ctx.fillRect(X0,Y0,LX,rl);ctx.fillRect(X0,Y0+LY-rl,LX,rl)}
+    ctx.fillStyle='#3d2610';const pw=rl*1.5; // paletti alle estremità
+    for(const [px,py] of vv?[[X0,Y0],[X0+LX-rl,Y0],[X0,Y0+LY-pw],[X0+LX-rl,Y0+LY-pw]]:[[X0,Y0],[X0+LX-pw,Y0],[X0,Y0+LY-rl],[X0+LX-pw,Y0+LY-rl]])ctx.fillRect(px,py,vv?rl:pw,vv?pw:rl);
+    if(a>=1){ // schiuma dell'acqua che sbatte contro le travi
+      ctx.strokeStyle='rgba(240,252,255,.75)';ctx.lineWidth=Math.max(1.2,cs*.03);ctx.lineCap='round';
+      for(let i=0;i<4;i++){const f=((ph*.8+i*.25)%1),al=(.7*Math.sin(f*Math.PI)).toFixed(2);ctx.strokeStyle='rgba(240,252,255,'+al+')';
+        for(const sd of [0,1]){ctx.beginPath();
+          if(vv){const X=sd?X0+LX+cs*.02:X0-cs*.02,Y=fy+fh*(.12+.2*i)+Math.sin(ph*3+i)*fh*.02;ctx.moveTo(X,Y);ctx.lineTo(X+(sd?1:-1)*fw*.08,Y+fh*.03)}
+          else{const Y=sd?Y0+LY+cs*.02:Y0-cs*.02,X=fx+fw*(.12+.2*i)+Math.sin(ph*3+i)*fw*.02;ctx.moveTo(X,Y);ctx.lineTo(X+fw*.03,Y+(sd?1:-1)*fh*.08)}
+          ctx.stroke()}}
+    }
+  }
+}
+// Ponte a pedana alzato: una sola foglia ritta contro la riva (di sotto/di lato), con le catene, e il contorno tratteggiato di dove scenderà.
+function padLeafUp(g,x,y,fx,fy,fw,fh,land){
+  const cs=lay.cs,vv=!(land(-1,0)||land(1,0)),dw=.62;
+  // riva a cui è incernierata: sud (o ovest) se c'è, altrimenti l'altra
+  const hs=vv?(land(0,1)?1:-1):(land(-1,0)?-1:1);
+  const dx=vv?fx+fw*(1-dw)/2:fx,dy=vv?fy:fy+fh*(1-dw)/2,DW=vv?fw*dw:fw,DH=vv?fh:fh*dw;
+  ctx.save();
+  ctx.setLineDash([cs*.1,cs*.07]);ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=Math.max(1.4,cs*.035);ctx.strokeRect(dx,dy,DW,DH);ctx.setLineDash([]); // dove scenderà
+  const bob=REDUCE?0:Math.sin(tick*1.6)*cs*.012,len=.34;
+  // la foglia vista quasi di taglio: poco alta, scura in basso
+  let lx,ly,lw,lh;
+  if(vv){lw=DW;lh=DH*len;lx=dx;ly=hs>0?dy+DH-lh:dy}else{lw=DW*len;lh=DH;lx=hs>0?dx+DW-lw:dx;ly=dy}
+  ly+=bob;
+  const gr=vv?ctx.createLinearGradient(0,ly,0,ly+lh):ctx.createLinearGradient(lx,0,lx+lw,0);
+  const far=vv?(hs>0?0:1):(hs>0?0:1),near=1-far;gr.addColorStop(far,'#c18f55');gr.addColorStop(near,'#6e4520');
+  ctx.fillStyle='rgba(6,44,66,.4)';ctx.fillRect(lx+fw*.05,ly+fh*.06,lw,lh);
+  ctx.fillStyle=gr;ctx.fillRect(lx,ly,lw,lh);
+  ctx.strokeStyle='rgba(40,24,8,.85)';ctx.lineWidth=Math.max(1.4,cs*.035);ctx.strokeRect(lx,ly,lw,lh);
+  for(let i=1;i<3;i++){ctx.beginPath();if(vv){ctx.moveTo(lx,ly+lh*i/3);ctx.lineTo(lx+lw,ly+lh*i/3)}else{ctx.moveTo(lx+lw*i/3,ly);ctx.lineTo(lx+lw*i/3,ly+lh)}ctx.stroke()}
+  // catene verso l'altra riva
+  ctx.strokeStyle='rgba(60,60,70,.95)';ctx.lineWidth=Math.max(1.6,cs*.04);ctx.setLineDash([cs*.06,cs*.05]);
+  for(const o of [.12,.88]){ctx.beginPath();
+    if(vv){const X=lx+lw*o,Y1=hs>0?ly:ly+lh,Y2=hs>0?dy:dy+DH;ctx.moveTo(X,Y1);ctx.lineTo(X,Y2)}else{const Y=ly+lh*o,X1=hs>0?lx:lx+lw,X2=hs>0?dx:dx+DW;ctx.moveTo(X1,Y);ctx.lineTo(X2,Y)}
+    ctx.stroke()}
+  ctx.setLineDash([]);ctx.restore();
+}
 function terrDraw(g){
   if(!g.mud&&!g.road&&!g.bridge)return;
   for(const key in (g.mud||{})){const [x,y]=key.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0);
@@ -4805,7 +4879,7 @@ function drawFrame(ts){
         if(!open){
           ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
           const vv=!(inM(x-1,y)&&g.map[y][x-1]==='L'&&inM(x+1,y)&&g.map[y][x+1]==='L')?false:true; // true: ponte verticale
-          if(g.dbr[k]===2&&PADI.foglia_ponte_pedana){ctx.save();ctx.translate(fx+fw/2,fy+fh/2);if(!vv)ctx.rotate(Math.PI/2);const a1=vv?fw:fh,b1=vv?fh:fw;ctx.drawImage(PADI.foglia_ponte_pedana,-a1/2,-b1/2,a1,b1);ctx.restore()}else{
+          if(g.dbr[k]===2){padDeck(g,x,y,fx,fy,fw,fh,vv)}else{
           ctx.fillStyle='rgba(70,44,18,.38)';ctx.fillRect(fx,fy,fw,fh);
           const ir=(X,Y,w2,h2)=>{ctx.fillStyle='#34343c';ctx.fillRect(X,Y,w2,h2);ctx.fillStyle='rgba(190,190,205,.55)';ctx.fillRect(X,Y,w2,Math.max(1,h2*.18))};
           const bt=Math.max(4,cs*.12);
@@ -4820,7 +4894,8 @@ function drawFrame(ts){
         }else{
           const land=(dx,dy)=>inM(x+dx,y+dy)&&g.map[y+dy][x+dx]!=='L';
           ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
-          for(const [dx,dy,ang] of [[0,-1,0],[1,0,Math.PI/2],[0,1,Math.PI],[-1,0,-Math.PI/2]]){
+          if(g.dbr[k]===2)padLeafUp(g,x,y,fx,fy,fw,fh,land);
+          else for(const [dx,dy,ang] of [[0,-1,0],[1,0,Math.PI/2],[0,1,Math.PI],[-1,0,-Math.PI/2]]){
             if(!land(dx,dy))continue;
             ctx.save();ctx.translate(fx+fw/2,fy+fh/2);ctx.rotate(ang);
             const W2=ang%Math.PI?fh:fw,H2=ang%Math.PI?fw:fh,sw=W2*.8,sh2=H2*.46,x0=-sw/2,y0=-H2/2;
