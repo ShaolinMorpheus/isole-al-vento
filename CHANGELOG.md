@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v220 (v0.22.0) — 12 dic 2026 · Ponti di Muse e telecamera sugli effetti di fine round
+- `bridgesDraw` / `bridgeRun`: ponti da `www/assets/ponti/*.webp` (testate 120 px + tratto centrale ripetuto; orizzontale ruotato), crepato se usura ≥ metà, `g.brk` per i ponti crollati, levatoio chiuso (metà alta) e alzato
+- `endAndShow`: dopo `endTurn` confronta le tue pedine (spostate, morte, ferite) e inquadra la zona 2,6 s con `camLook(…,force)` (anche con la nebbia); animazione `slow` dei fantasmi `envSea` (scivola e affonda)
+- Scritta «Il ponte cede!» una sola volta per ponte
+
 ## v219 (v0.21.9) — 12 dic 2026 · Nebbia nitida vicino a te, marea senza scritte, zoom standard, rinforzi dopo gli effetti
 - `FOGFX`: nucleo nitido sulle caselle viste; `mapRound`: niente `addFx` per casella con la marea, un solo `toast`; `camBack.z=1`; `rfCheck` aspetta `g.fx` e `camAuto`
 

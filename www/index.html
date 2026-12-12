@@ -1088,18 +1088,18 @@ function spKill(g){
 /* ---- Dinamiche di mappa (v0.21.4, regole del Laboratorio): ponti che cedono, marea che sale, ponte levatoio ---- */
 const dbOpen=(ph,round,ev)=>((Math.floor((round-1)/ev)+ph)%2)===1;
 const dbEv=g=>Math.max(1,((g.rules&&g.rules.draw)||{}).every||1);
-function dropIn(g,x,y,msg){const u=unitAt(g,x,y);if(u&&u.t!=='D'){u.hp=0;addFx(g,x,y,'In mare!','#9fd8ff',.3,1500)}addFx(g,x,y,msg,'#ffe08a',.05,1300)}
+function dropIn(g,x,y,msg){const u=unitAt(g,x,y);if(u&&u.t!=='D'){u.hp=0;u.envSea=1;addFx(g,x,y,'In mare!','#9fd8ff',.3,1500)}if(msg)addFx(g,x,y,msg,'#ffe08a',.05,1300)}
 function mapEnd(g){ // a fine round: i ponti troppo usati cedono
   const N=g.rules&&g.rules.crack;if(!N||!g.wear)return;
   let n=0;
   for(const k in g.wear){if(g.wear[k]<N||!g.bridge||!g.bridge[k])continue;const [x,y]=k.split(',').map(Number);
-    dropIn(g,x,y,'Il ponte cede!');g.map[y][x]='L';delete g.bridge[k];delete g.wear[k];n++}
+    {const sa=(X,Y)=>X>=0&&Y>=0&&X<W&&Y<H&&g.map[Y][X]==='L';(g.brk=g.brk||{})[k]=(sa(x-1,y)&&sa(x+1,y))||!(sa(x,y-1)&&sa(x,y+1))?'v':'h'}dropIn(g,x,y,(g.wear[(x-1)+','+y]>=N&&g.bridge[(x-1)+','+y]||g.wear[x+','+(y-1)]>=N&&g.bridge[x+','+(y-1)])?'':'Il ponte cede!');g.map[y][x]='L';delete g.bridge[k];delete g.wear[k];n++}
   g.crackN=n;if(n)spKill(g);
 }
 function mapRound(g){ // al cambio di round: la marea sale, i ponti levatoi si alzano o si abbassano
   let ch=0,tideN=0;
   if(g.tide)for(const k in g.tide){if(g.tide[k]!==g.round)continue;const [x,y]=k.split(',').map(Number);
-    delete g.tide[k];if(g.map[y][x]==='L')continue;{const u=unitAt(g,x,y);if(u&&u.t!=='D'){u.hp=0;addFx(g,x,y,'In mare!','#9fd8ff',.3,1500)}}g.map[y][x]='L';ch++;tideN++}
+    delete g.tide[k];if(g.map[y][x]==='L')continue;{const u=unitAt(g,x,y);if(u&&u.t!=='D'){u.hp=0;u.envSea=1;addFx(g,x,y,'In mare!','#9fd8ff',.3,1500)}}g.map[y][x]='L';ch++;tideN++}
   if(g.dbr){const ev=dbEv(g);
     for(const k in g.dbr){const open=dbOpen(g.dbr[k],g.round,ev);if(open===!!g.dopen[k])continue;
       g.dopen[k]=open;const [x,y]=k.split(',').map(Number);ch++;
@@ -1124,7 +1124,7 @@ function spEnd(g){
   if(g.sp){
     for(const u of g.units){const s=g.sp[u.x+','+u.y];if(!s)continue;
       if(s.k==='cur'&&DIRS[s.d]){const nx=u.x+DIRS[s.d][0],ny=u.y+DIRS[s.d][1];
-        if(u.t!=='D'&&isSea(g,nx,ny)){u.x=nx;u.y=ny;u.hp=0;addFx(g,nx,ny,'In mare!','#9fd8ff',.3,1500)}
+        if(u.t!=='D'&&isSea(g,nx,ny)){u.x=nx;u.y=ny;u.hp=0;u.envSea=1;addFx(g,nx,ny,'In mare!','#9fd8ff',.3,1500)}
         else if(nx>=0&&ny>=0&&nx<W&&ny<H&&stepCost(g,nx,ny,u)<Infinity&&!unitAt(g,nx,ny)){u.x=nx;u.y=ny;addFx(g,nx,ny,'Corrente','#9fd8ff')}}
       else if(s.k==='lava'&&u.t!=='D'&&u.t!=='Q'){u.hp-=1;addFx(g,u.x,u.y,'−1','#ff8a78')}}
   }
@@ -1398,7 +1398,7 @@ function windPlan(g){
 }
 function windPush(g){
   const plan=windPlan(g);
-  for(const [u,nx,ny,sea] of plan){u.x=nx;u.y=ny;if(sea){u.hp=0;addFx(g,nx,ny,'In mare!','#9fd8ff',.3,1500)}}
+  for(const [u,nx,ny,sea] of plan){u.x=nx;u.y=ny;if(sea){u.hp=0;u.envSea=1;addFx(g,nx,ny,'In mare!','#9fd8ff',.3,1500)}}
   g.windN=plan.length;g.windSea=plan.filter(q=>q[3]).length;
   if(g.windSea)spKill(g); // chi e' finito in mare esce di scena (con l'animazione) e conta come perso o sconfitto
 }
@@ -1723,6 +1723,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:220,d:'12 dic 2026',t:'Ponti di Muse e telecamera sugli effetti di fine round',n:['I cinque ponti di Muse sono nel gioco: integro, crepato (quando è molto usato), levatoio abbassato e alzato, rotto dopo il crollo; i ponti lunghi ripetono il tratto centrale','Fine round: se vento, corrente, marea o un ponte che cede toccano una tua pedina, la telecamera la inquadra per qualche secondo così leggi cosa succede (campagna e sfide)','La pedina spinta in mare scivola fino all\u2019acqua e affonda con uno schizzo']},
 {v:219,d:'12 dic 2026',t:'Nebbia nitida vicino a te, marea senza scritte, zoom standard, rinforzi dopo gli effetti',n:['Nebbia: attorno alle tue pedine si vede chiaro come senza nebbia','Marea: niente scritta su ogni casella (rallentava il gioco), compare un solo avviso «Sale la marea!»','La telecamera del turno nemico torna sempre allo zoom standard, anche se avevi ingrandito','La scheda dei rinforzi compare solo dopo la fine degli effetti e della telecamera']},
 {v:218,d:'12 dic 2026',t:'Nebbia più morbida, telecamera ferma con la nebbia',n:['Con la nebbia la telecamera non segue più il turno del computer: non si capisce dove sono i nemici','La nebbia ha il bordo sfumato, non più a quadretti']},
 {v:217,d:'12 dic 2026',t:'Tredici nuove mappe nel Laboratorio',n:['Laboratorio da 7 a 20 campi, con obiettivi diversi: scorta (Il pescatore e il faro), trasporto (Ladri di cristalli), boss (Il troll del ponte, Il gigante e il vulcano, Rapide dell\u2019orso, Il Re della marea), resistere (Marea di goblin, Il drago dell\u2019arcipelago), furtivit\u00e0 (Notte di nebbia), tesoro (Caccia al tesoro), stazioni (L\u2019atollo, La ghiacciaia, Vortici gemelli)','Nemici nuovi nei campi: goblin, lupi, orso, troll, golem','Il banner dell\u2019obiettivo nella caccia al tesoro ora dice \u00abTrova i forzieri nascosti\u00bb']},
@@ -3085,8 +3086,8 @@ function camZoom(nz,sx,sy){
 function camFit(){cam.z=1;camClamp();camLayout()}
 /* Telecamera del turno nemico (v0.19.7): segue da vicino le mosse del computer con uno zoom morbido, poi torna a com'era (di solito: tutto il campo) */
 let camAuto=null,camBack=null;
-function camLook(u,v,z){
-  try{if(g&&fogR(g)>0)return}catch(_){} // con la nebbia la telecamera non segue il computer: tradirebbe dove sono i nemici
+function camLook(u,v,z,force){
+  try{if(!force&&g&&fogR(g)>0)return}catch(_){} // con la nebbia la telecamera non segue il computer: tradirebbe dove sono i nemici
   if(!camBack){
     if(camAuto&&camAuto.end)camBack={z:1,u:camAuto.u,v:camAuto.v}; // il turno e' ripreso prima che la camera finisse di tornare: ricorda dove tornare
     else if(!camAuto)camBack={z:1,u:(lay.cw/2-lay.ox)/lay.cs-.5,v:(lay.ch/2-lay.oy)/(lay.cs*lay.ry)-.5};
@@ -4124,6 +4125,7 @@ function spawnAnim(e){
   if(e.k==='howl'){crSpawn(e);return}
   if(e.k==='die'){
     const u=e.u;if(u.hv===undefined)u.hv=0;
+    if(u.envSea&&!REDUCE&&!fast){ghosts.push({u,dead:null,age:0,slow:1});return}
     ghosts.push({u,dead:0,age:0});
     if(u.o===1&&started&&!REDUCE){comboN++;comboT=2.4;if(comboN>=2){const nm=comboN===2?'Doppia!':comboN===3?'Tripla!':'Strage!';try{addFx(g,u.x,u.y,nm,comboN>=4?'#ff7a59':'#ffd24a',.15)}catch(_){}buzz(comboN>=3?[30,30,60]:25);if(comboN>=3)shake=Math.max(shake,1)}}
     if(!REDUCE){impact(gcx(u.vx),gcy(u.vy),colO(u.o)===0?'#f2b84b':'#6f9fe0',true,0,true);shake=Math.max(shake,.7)}
@@ -4190,6 +4192,12 @@ function stepAnims(dt){
   }
   for(let i=ghosts.length-1;i>=0;i--){
     const gh=ghosts[i],u=gh.u;gh.age+=dt;
+    if(gh.slow){ // pedina spinta in mare: scivola piano fino all'acqua, poi affonda
+      const dx=u.x-u.vx,dy=u.y-u.vy,dd=Math.hypot(dx,dy),stp=dt*1.1;
+      if(dd>.06){const m=Math.min(1,stp/dd);u.vx+=dx*m;u.vy+=dy*m}else{u.vx=u.x;u.vy=u.y}
+      if(gh.dead===null&&(dd<=.06||gh.age>1.6)){gh.dead=0;try{splash(gcx(u.x),gcy(u.y))}catch(_){}}
+      if(gh.dead!==null){gh.dead+=dt;u.hv+=(0-u.hv)*.1}
+      if((gh.dead!==null&&gh.dead>.9)||gh.age>5)ghosts.splice(i,1);continue}
     u.vx+=(u.x-u.vx)*(fast?1:.28);u.vy+=(u.y-u.vy)*(fast?1:.28);
     if(gh.dead!==null){gh.dead+=dt;u.hv+=(0-u.hv)*(fast?1:.3)}
     if((gh.dead!==null&&gh.dead>.5)||gh.age>4)ghosts.splice(i,1);
@@ -4406,17 +4414,51 @@ function terrDraw(g){
     for(let i=0;i<7;i++){ctx.fillStyle='rgba('+(150+i*6)+',120,76,.6)';ctx.beginPath();ctx.arc(fx+fw*(.1+.8*hs(i)),fy+fh*(.1+.8*hs(i+11)),Math.max(1.5,fw*.035),0,7);ctx.fill()}
     ctx.strokeStyle='rgba(120,90,50,.35)';ctx.lineWidth=2;rr(fx+1,fy+1,fw-2,fh-2,6);ctx.stroke();
     ctx.restore()}
-  // ponti di legno: assi trasversali, parapetti sui lati dove c'e' il mare
-  for(const key in (g.bridge||{})){const [x,y]=key.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0);
-    const sea=(dx,dy)=>{const X=x+dx,Y=y+dy;return X>=0&&Y>=0&&X<W&&Y<H&&g.map[Y][X]==='L'},vert=!(sea(0,-1)&&sea(0,1));
-    ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
-    ctx.fillStyle='#9a6a36';ctx.fillRect(fx,fy,fw,fh);
-    ctx.strokeStyle='rgba(58,34,12,.62)';ctx.lineWidth=Math.max(1.5,fw*.03);
-    const n=4;for(let i=1;i<n;i++){ctx.beginPath();if(vert){ctx.moveTo(fx,fy+fh*i/n);ctx.lineTo(fx+fw,fy+fh*i/n)}else{ctx.moveTo(fx+fw*i/n,fy);ctx.lineTo(fx+fw*i/n,fy+fh)}ctx.stroke()}
-    ctx.fillStyle='rgba(255,226,170,.16)';if(vert){for(let i=0;i<n;i++)ctx.fillRect(fx,fy+fh*i/n+1,fw,fh/n*.22)}else{for(let i=0;i<n;i++)ctx.fillRect(fx+fw*i/n+1,fy,fw/n*.22,fh)}
-    const rl=Math.max(4,fw*.13);ctx.fillStyle='#5c3a1a';
-    if(sea(-1,0))ctx.fillRect(fx,fy,rl,fh);if(sea(1,0))ctx.fillRect(fx+fw-rl,fy,rl,fh);if(sea(0,-1))ctx.fillRect(fx,fy,fw,rl);if(sea(0,1))ctx.fillRect(fx,fy+fh-rl,fw,rl);
-    ctx.restore()}
+  bridgesDraw(g);
+}
+/* Ponti di Muse (v0.21.10): immagini 256x384 lunghe 2 caselle; per ponti piu' lunghi si ripete il tratto centrale tra due testate */
+const BRI={};
+function bridgeLoad(){if(BRI.ok)return;BRI.ok=1;for(const k of ['integro','crepato','levatoio_chiuso','levatoio_alzato','rotto']){const im=new Image();im.src='assets/ponti/ponte_'+k+'.webp';BRI[k]=im}}
+function bridgeRun(im,x,y,n,vert,mode){
+  const X0=cx(x),Y0=cy(y),tw=lay.cs,th=lay.fh,Li=n*192;
+  ctx.save();
+  if(vert){ctx.translate(X0,Y0);ctx.scale(tw/256,th/192)}
+  else{ctx.translate(X0,Y0+th);ctx.rotate(-Math.PI/2);ctx.scale(th/256,tw/192)}
+  if(mode==='leaf')ctx.drawImage(im,0,0,256,192,0,0,256,192);
+  else if(mode==='up')ctx.drawImage(im,0,0,256,384,0,-19,256,230);
+  else{
+    const C=Math.min(mode==='rotto'?96:120,Li/2);
+    ctx.drawImage(im,0,0,256,C,0,0,256,C);ctx.drawImage(im,0,384-C,256,C,0,Li-C,256,C);
+    const M=Li-2*C;
+    if(mode!=='rotto'&&M>0){const k=Math.ceil(M/144),h=M/k;for(let i=0;i<k;i++)ctx.drawImage(im,0,120,256,144,0,C+i*h,256,h+.6)}
+  }
+  ctx.restore();
+}
+function bridgesDraw(g){
+  bridgeLoad();
+  const isSeaT=(X,Y)=>X>=0&&Y>=0&&X<W&&Y<H&&g.map[Y][X]==='L';
+  const orient=(x,y)=>isSeaT(x-1,y)&&isSeaT(x+1,y)?true:(isSeaT(x,y-1)&&isSeaT(x,y+1)?false:true);
+  const runs=(set,fo)=>{const seen=new Set(),out=[];
+    for(const key in set){if(seen.has(key))continue;const [x,y]=key.split(',').map(Number),v=fo(key,x,y);
+      let sx=x,sy=y;const dx=v?0:1,dy=v?1:0;
+      while(set[(sx-dx)+','+(sy-dy)]&&fo(null,sx-dx,sy-dy)===v){sx-=dx;sy-=dy}
+      let n=0,cx0=sx,cy0=sy;const ks=[];
+      while(set[cx0+','+cy0]&&fo(cx0+','+cy0,cx0,cy0)===v){seen.add(cx0+','+cy0);ks.push(cx0+','+cy0);n++;cx0+=dx;cy0+=dy}
+      if(n)out.push({x:sx,y:sy,n,v,ks})}
+    return out};
+  const N=g.rules&&g.rules.crack,plain={};
+  for(const k in (g.bridge||{}))if(!(g.dbr&&g.dbr[k]!==undefined))plain[k]=1;
+  for(const r of runs(plain,(k,x,y)=>orient(x,y))){
+    const w=N&&g.wear?Math.max(...r.ks.map(k=>g.wear[k]||0)):0;
+    const im=BRI[N&&w>=Math.ceil(N/2)&&w>0?'crepato':'integro'];if(!im||!im.naturalWidth)continue;
+    bridgeRun(im,r.x,r.y,r.n,r.v,'run')}
+  const imB=BRI.rotto;
+  if(g.brk&&imB&&imB.naturalWidth){const set={};for(const k in g.brk){const [x,y]=k.split(',').map(Number);if(g.map[y]&&g.map[y][x]==='L'&&!(g.bridge&&g.bridge[k]))set[k]=1}
+    for(const r of runs(set,(k,x,y)=>k?g.brk[k]==='v':g.brk[x+','+y]==='v'))bridgeRun(imB,r.x,r.y,r.n,r.v,'rotto')}
+  if(g.dbr){const cl=BRI.levatoio_chiuso,up=BRI.levatoio_alzato;
+    for(const k in g.dbr){const [x,y]=k.split(',').map(Number),v=orient(x,y);
+      if(g.dopen&&g.dopen[k]){if(up&&up.naturalWidth)bridgeRun(up,x,y,1,v,'up')}
+      else if(cl&&cl.naturalWidth)bridgeRun(cl,x,y,1,v,'leaf')}}
 }
 function burntDraw(g){
   if(!g.dburn)return;drLoad();
@@ -4600,10 +4642,6 @@ function drawFrame(ts){
       const w=g.wear[k]||0;if(!w||(g.dbr&&g.dbr[k]!==undefined))continue;
       const [x,y]=k.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0),last=w>=N-1;
       ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
-      ctx.strokeStyle='rgba(38,20,6,.9)';ctx.lineWidth=Math.max(1.5,cs*.05);ctx.lineCap='round';ctx.lineJoin='round';
-      ctx.beginPath();ctx.moveTo(fx+fw*.18,fy+fh*.1);ctx.lineTo(fx+fw*.42,fy+fh*.42);ctx.lineTo(fx+fw*.32,fy+fh*.6);ctx.lineTo(fx+fw*.56,fy+fh*.92);
-      if(w>=2){ctx.moveTo(fx+fw*.84,fy+fh*.08);ctx.lineTo(fx+fw*.64,fy+fh*.38);ctx.lineTo(fx+fw*.74,fy+fh*.58);ctx.lineTo(fx+fw*.5,fy+fh*.86)}
-      ctx.stroke();
       if(last)warn(fx,fy,fw,fh,'rgba(235,70,50,A)');
       ctx.restore();
       if(last)bang(fx,fy,fw,fh,'#d6382b');
@@ -4680,8 +4718,8 @@ function drawFrame(ts){
     for(const u of ur[y]){drawUnit(u,!vis(u)||crHide(u));crCloud(u)}
     // unità cadute: restano finché il colpo non arriva, poi si rimpiccioliscono e svaniscono
     for(const gh of gr[y]){
-      const k=gh.dead===null?0:Math.min(1,gh.dead/.4);
-      drawUnit(gh.u,!vis(gh.u),1-k*.85,1-k);
+      const k=gh.dead===null?0:Math.min(1,gh.dead/(gh.slow?.8:.4));
+      drawUnit(gh.u,!vis(gh.u),gh.slow?1-k*.5:1-k*.85,1-k);
     }
   }
   // stazione meteo occupata: la pedina la copre, quindi sopra la pedina compare una stazione piccola e un anello del colore di chi la tiene
@@ -5049,7 +5087,7 @@ async function computerTurn(){
     if(el<mn/AIS&&!fast)await sleep(mn/AIS-el);
   } // mai un turno lampo: dura di più se ha più unità
   AIS=AIS0;camRelease();
-  if(g.over===null)endTurn(g);
+  if(g.over===null)await endAndShow();
   afterEnd();
 }
 // Dopo ogni fine turno: partita finita, ancora il computer (può muovere due volte di fila tra un round e l'altro) o tocca a te.
@@ -5091,10 +5129,26 @@ function afterEnd(){
   saveGame();
   toast(g.waveN?'Nuova ondata nemica!':g.dragonFired?'Il drago ha sputato fuoco! '+(g.dragonFired.hit?g.dragonFired.hit+(g.dragonFired.hit===1?' unità colpita':' unità colpite'):'Nessuno colpito'):g.dr&&g.dr.warn&&g.dr.warn.r===g.round?'Il drago sta per sputare fuoco: lascia le caselle segnate!'+(g.dr.warn.note?' '+g.dr.warn.note:''):g.erupted?'Il vulcano erutta! '+(g.eruptN?g.eruptN+(g.eruptN===1?' unità colpita':' unità colpite'):'Nessuno colpito'):g.thawN?'Il ghiaccio si scioglie':g.windN?(g.windSea?'Il vento spinge '+g.windSea+' in mare!':'Il vento sposta '+g.windN+' unità'):'Round '+g.round+' · '+wName(wNow(g)),1800);
 }
-function playerEnd(){
+// Fine round: se le dinamiche di mappa (vento, corrente, marea, ponti, lava...) toccano una tua pedina, la telecamera la mostra
+// e aspetta che si legga cosa succede, poi riprende il gioco.
+async function endAndShow(){
+  const before=g.units.filter(u=>u.o===0).map(u=>({u,x:u.x,y:u.y,hp:u.hp}));
+  endTurn(g);
+  if(fast||REDUCE||g.dragonFired)return;
+  const sp=[];
+  for(const b of before){if(!g.units.includes(b.u)||b.u.x!==b.x||b.u.y!==b.y||b.u.hp<b.hp)sp.push([b.u.x,b.u.y])}
+  if(!sp.length)return;
+  busy=true;refreshUI();
+  const mx=Math.max(...sp.map(q=>q[0]))-Math.min(...sp.map(q=>q[0])),my=Math.max(...sp.map(q=>q[1]))-Math.min(...sp.map(q=>q[1]));
+  const cxm=sp.reduce((a,q)=>a+q[0],0)/sp.length,cym=sp.reduce((a,q)=>a+q[1],0)/sp.length;
+  camLook(cxm,cym,Math.max(mx,my)>4?1:1.6,true);
+  await sleep(2600);
+  camRelease();await sleep(500);
+}
+async function playerEnd(){
   if(!canPlay())return;
   sel=null;inspect=null;tinfo=null;
-  endTurn(g);
+  await endAndShow();
   afterEnd();
 }
 function undoMove(){
