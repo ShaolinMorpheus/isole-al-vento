@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v233 (v0.23.3) — 12 dic 2026 · Mondo 1 con pedane
+- Nuovo `strumenti/campagna/livelli_manuali.py` (applicato per ultimo da `livelli.py`): livelli disegnati a mano che sostituiscono quelli generati. 1-2 «Il primo ponte» (nuovo, una pedana), 1-5 «Il cancello dell'orso» (Re Orso, due pedane), 1-6 «Il mercante e il faro» (scorta `follow`)
+- `bsSeeSp` anche in `startLevel` della campagna
+
 ## v232 (v0.23.2) — 12 dic 2026 · Bestiario: personaggi del Laboratorio
 - `BSS`/`bsSeeSp`: sezione «Personaggi del Laboratorio» (11 schede, sagoma finché non li incontri in un campo del Laboratorio); contano in `bsCount` (il totale del Bestiario passa da 27 a 38, quindi i premi collezione hanno un nuovo traguardo «completa»)
 

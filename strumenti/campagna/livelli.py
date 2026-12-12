@@ -333,6 +333,8 @@ if __name__ == '__main__':
     levels = applica_terreno(levels)
     from livelli_tara import applica_tara
     levels = applica_tara(levels)
+    from livelli_manuali import applica_manuali
+    levels = applica_manuali(levels)
     if not solo:
         with open(out, 'w', encoding='utf-8') as f:
             f.write('/* GENERATO da strumenti/campagna/livelli.py: non modificare a mano. */\n')

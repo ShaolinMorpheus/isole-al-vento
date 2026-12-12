@@ -501,7 +501,7 @@ const SOC=[null,{hp:2,atk:0,t:'+2 vita'},{hp:3,atk:1,t:'+3 vita e +1 attacco'}];
 function socLevel(id){const n=(S.fails&&S.fails[id])||0;return n>=5?2:n>=3?1:0}
 function startLevel(l,dArg,extra,soc){
   root.hidden=true;sheet.hidden=true;RW=0;
-  bsSee(l);skinApply();
+  bsSee(l);bsSeeSp(l);skinApply();
   const sl=soc?Math.max(socLevel(l.id),1):0;
   let d=dArg===undefined?S.diff:dArg; // la scelta della difficolta' puo' arrivare dopo (primo livello)
   const um=()=>{const m=upgMap(d);if(sl){const b=SOC[sl];for(const t of Object.keys(m)){m[t].hp+=b.hp;m[t].atk+=b.atk}}return m};
