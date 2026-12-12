@@ -127,7 +127,7 @@ body.gpui #bAb[disabled]{color:#eaf7fb!important}body.gpui #bAb.on[disabled]{col
 @media (prefers-reduced-motion:reduce){#bAb.rdy{animation:none}}
 .btn{border:0;border-radius:12px;padding:0 16px;min-height:40px;font-family:var(--disp);font-weight:600;font-size:15.5px;background:var(--gold);color:#2a1d02}
 .btn.alt{background:var(--sea2);color:var(--ink);border:1px solid var(--line)}
-.btn[disabled]{opacity:.45;cursor:default}
+.btn[disabled],.btn.off{opacity:.45;cursor:default}
 .btn.pulse{animation:pl 1.2s ease-in-out infinite}
 @keyframes pl{50%{box-shadow:0 0 0 6px rgba(242,184,75,.28)}}
 .stat .r small{display:block;font:600 11.5px var(--body);color:var(--mint)}
@@ -290,15 +290,16 @@ body.gpui #ovEnd .card{max-height:100%}
 body.gpui #ovEnd .card #campEnd:not([hidden]){overflow-y:auto;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:4px}
 @media (max-height:780px){body.gpui #ovEnd .card{padding:40px 38px 38px}.ceStars svg{width:50px;height:50px}.ceNote img{width:34px;height:40px}}
 body.gpui #logList,body.gpui #recList,body.gpui #rfList{overflow-y:auto;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-body.gpui .btn[disabled]{color:#6f868c!important}
+body.gpui .btn[disabled],body.gpui .btn.off{color:#6f868c!important}
 body.gpui .ov:not(#ovStart) .card::before{inset:0;border:60px solid transparent;border-image:url(assets/menu/menu_pannello_piccolo.webp) 180 fill/60px stretch}
 body.gpui .ov:not(#ovStart) .card h2,body.gpui .ov:not(#ovStart) .card p{text-shadow:0 1px 3px rgba(12,70,88,.6)}
 
 #goalBar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:6px 14px;border-radius:12px;background:rgba(10,52,66,.78);border:1px solid rgba(255,236,170,.55);box-sizing:border-box;font-size:13px;line-height:1.2}
 #goalBar[hidden]{display:none}
-#goalBar b{font-family:var(--disp);font-weight:600;font-size:18px;color:#ffe9a6}
-#goalBar span{color:#e8f6f8;white-space:nowrap;font-weight:700;font-size:16px}
+#goalBar b{font-family:var(--disp);font-weight:600;font-size:15.5px;color:#ffe9a6}
+#goalBar span{color:#e8f6f8;white-space:nowrap;font-weight:700;font-size:13.5px}
 #goalBar i{font-style:normal;margin-right:5px}
+#goalBar b{flex:1 1 52%;line-height:1.1;min-width:0}#goalBar span{flex:0 1 48%;white-space:normal;text-align:right;line-height:1.15;min-width:0}
 #bAid{position:relative;z-index:3;flex:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,236,170,.7);background:rgba(120,78,10,.86);display:flex;align-items:center;justify-content:center;padding:0;color:#ffe9a6}
 #bAid[hidden]{display:none}
 #lsBody,#infoBody{overflow-y:auto;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px}
@@ -435,7 +436,7 @@ body.tilt #cv{transform:perspective(900px) rotateX(28deg) scale(.88);transform-o
   body.gpui .stat{min-height:46px!important}
   #tools{min-height:36px}
   body.gpui #goalBar{min-height:34px;padding:0 4px;font-size:12px}
-  #goalBar b{font-size:14.5px}#goalBar span{font-size:14px}
+  #goalBar b{font-size:14px}#goalBar span{font-size:12.5px}
   #info{height:60px;font-size:12.5px;padding:3px 8px}
   #bAb{top:3px;bottom:3px;right:3px}#bAb b{font-size:calc(13px*var(--k,1))}#bAb small{font-size:calc(10px*var(--k,1))}
   #tools{height:36px}#toast{padding:2px 8px!important;font-size:12px!important;line-height:1.1}
@@ -1723,6 +1724,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:224,d:'12 dic 2026',t:'Annulla spiega perché, obiettivo compatto, cristallo davanti agli alberi',n:['Se Annulla è grigio, toccandolo compare il motivo (non è il tuo turno, la pedina ha già attaccato, non si è mossa, niente da annullare)','La barra dell’obiettivo è più compatta: titolo e dettaglio stanno affiancati senza andare a capo in colonna stretta','Il cristallo della scorta non finisce più dietro agli alberi','Tolta dal tutorial la frase «con la nebbia non funziona»'],},
 {v:223,d:'12 dic 2026',t:'Anello blu sulle stazioni nemiche',n:['L’anello sotto una pedina nemica sopra una stazione meteo era ancora viola: ora è blu come la squadra avversaria'],},
 {v:222,d:'12 dic 2026',t:'Annulla anche con la nebbia',n:['Con la nebbia ora si può annullare anche la mossa di una pedina, non solo il reclutamento'],},
 {v:221,d:'12 dic 2026',t:'Ponti disegnati migliori, ! delle guardie, mare più mosso',n:['Tornano i ponti disegnati nel gioco: il ponte che cede ora si crepa sempre di più, con assi storte, saltate e tremolio','Ponte levatoio: abbassato ha ferri, catene e bulloni, alzato mostra la rampa sollevata con le catene','Furtività: sopra le guardie compare «!» rosso se ti hanno scoperto e «?» giallo se sei a una casella','Annulla funziona anche con la nebbia dopo un reclutamento','Il mare ha onde chiare che scorrono e una corrente più viva'],},
@@ -2819,7 +2821,7 @@ function renderBtns(){
   {const tt=tameTarget(),bt=$('bTame');bt.hidden=!tt;bt.classList.toggle('pulse',!!tt&&!tameSeen());if(tt&&!tameSeen()&&!bt._hint){bt._hint=1;toast('Questa creatura è quasi sconfitta: tocca «Doma» per averla dalla tua parte',3600)}}
   {const be=$('bEnd'),mn=g.units.filter(x=>x.o===0),fin=pl&&started&&!busy&&g.over===null&&!tut&&mn.length>0&&mn.every(x=>actState(x)==='done');be.classList.toggle('rdy',!!fin)}
   {const br=$('bRec'),can=pl&&!tut&&!norec(g)&&['G','L','A','B','E','K','W','H','R'].filter(t=>!g.allow||g.allow.includes(t)).some(t=>!canRecruit(g,0,t));br.classList.toggle('rdy',!!can)}
-  $('bRec').hidden=norec(g);$('coins').hidden=norec(g);$('bEnd').disabled=!pl;$('bRec').disabled=!pl;$('bUndo').disabled=!(canUndo()||canUndoRec());
+  $('bRec').hidden=norec(g);$('coins').hidden=norec(g);$('bEnd').disabled=!pl;$('bRec').disabled=!pl;{const bu=$('bUndo'),ok=canUndo()||canUndoRec();bu.classList.toggle('off',!ok);bu.setAttribute('aria-disabled',ok?'false':'true')}
 }
 const CRI={a:new Image(),p:new Image()};CRI.a.src='assets/cristallo/a_terra.webp';CRI.p.src='assets/cristallo/portato.webp';
 const TAME_COST=3;
@@ -2848,7 +2850,7 @@ const TUT=[
   {t:'Con l’unità scelta tocca una casella chiara per muoverla. Gli alberi del bosco costano 2 passi.',inter:true,done:()=>g.units.some(u=>u.o===0&&u.px!==undefined)},
   {t:'Tocca il nemico col riquadro giallo-arancio che pulsa per attaccarlo. Sotto di lui: numero rosso = danno che fai, numero arancio = contrattacco che subisci.',tiles:()=>g.units.filter(u=>u.o===1&&sees(g,0,u)).map(u=>({x:u.x,y:u.y})),skip:()=>!g.units.some(u=>u.o===1&&sees(g,0,u))},
   {t:'Pizzica con due dita per ingrandire, trascina per spostarti.',dom:'zoomBox',skip:()=>true},
-  {t:'Annulla riporta l’unità dov’era, finché non attacca. Con la nebbia non funziona.',dom:'bUndo',dock:'top'},
+  {t:'Annulla riporta l’unità dov’era, finché non attacca.',dom:'bUndo',dock:'top'},
   {t:'In alto a sinistra: il meteo di questo round e, sotto, quello del round dopo («Poi»). Cambia le regole a ogni round.',dom:'wbox'},
   {t:'Tocca la «i» nel riquadro del meteo quando vuoi rileggere cosa fanno vento, pioggia, nebbia e gelo, il terreno e i simboli.',dom:'bWi'},
   {t:'Ogni 3 round arriva un rinforzo gratuito: scegli una di due unità, uguali per te e per il computer. Con le monete puoi anche reclutare con «Recluta»: il costo è scritto accanto a ogni unità.'},
@@ -2931,7 +2933,7 @@ function introSteps(full){
     cap(0,'ARCIERE: colpisce da 2 caselle di distanza (vita 6, attacco 4). Tocca l’Arciere.',{inter:1,tiles:()=>[pu('A')].filter(Boolean),done:()=>!!sel&&sel.t==='A'}),
     cap(0,'Il nemico col riquadro giallo-arancio che pulsa è a tiro: toccalo per attaccare. Da 2 caselle non può contrattaccare! Sotto di lui: numero rosso = danno che fai, arancio = contrattacco che subiresti.',{inter:1,tiles:()=>g.units.filter(u=>u.o===1).map(u=>({x:u.x,y:u.y})),done:hit}),
     cap(0,'ESPLORATORE: velocissimo (4 passi) ma fragile (vita 6, attacco 3). Ottimo per arrivare per primo alle stazioni. Tocca l’Esploratore e muovilo dove vuoi.',{inter:1,tiles:()=>[pu('E')].filter(Boolean),done:()=>{const u=pu('E');return !u||u.px!==undefined}}),
-    cap(0,'Hai cambiato idea? «Annulla» riporta l’unità dov’era, finché non attacca. Con la nebbia non funziona.',{dom:'bUndo',dock:'top'}),
+    cap(0,'Hai cambiato idea? «Annulla» riporta l’unità dov’era, finché non attacca.',{dom:'bUndo',dock:'top'}),
     cap(0,'In alto a sinistra: il meteo di questo round e, sotto, quello del round dopo («Poi»). Il vento spinge, la pioggia rallenta e indebolisce chi tira da lontano, la nebbia nasconde, il gelo apre i laghi.',{dom:'wbox'}),
     cap(0,'Tocca la «i» quando vuoi rileggere meteo, terreno e simboli: è la legenda sempre a portata di mano.',{dom:'bWi'}),
     cap(0,'Le monete si vedono qui: ne ricevi ogni round e più ne hai più unità puoi reclutare.',{dom:'coins'}),
@@ -4561,17 +4563,6 @@ function drawFrame(ts){
     const u=unitAt(g,st.x,st.y);if(!u)continue;
     ctx.strokeStyle=colO(u.o)===0?'#f2b84b':'#6f9fe0';ctx.lineWidth=2.5;rr(...faceR(st.x,st.y,2),7);ctx.stroke();
   }
-  // cristallo della scorta al contrario (grafica di Muse: a terra e portato)
-  if(g.goal&&g.goal.t==='carry'&&g.goal.cells&&started){
-    const it=g.item||(g.item={x:g.goal.cells[0][0],y:g.goal.cells[0][1],held:null}),cs=lay.cs,ph=.5+.5*Math.sin(tick*5);
-    const im=it.held?CRI.p:CRI.a;
-    if(im.complete&&im.naturalWidth){
-      ctx.save();ctx.globalAlpha=.82+.18*ph;
-      if(it.held){const k=cs*.95*(1+.04*ph)/256;ctx.drawImage(im,gcx(it.x)-128*k,gcy(it.y)-cs*.62-128*k,256*k,256*k)}
-      else{const k=cs*1.55*(1+.04*ph)/512;ctx.drawImage(im,gcx(it.x)-256*k,gcy(it.y)+cs*.4-468*k,512*k,512*k)}
-      ctx.restore();
-    }
-  }
   // meta del livello: casella dorata con bandierina
   if(g.goal&&g.goal.t==='reach'&&g.goal.cells&&started){
     const ph=.5+.5*Math.sin(tick*4),cs=lay.cs;
@@ -4750,6 +4741,17 @@ function drawFrame(ts){
     const hu=unitAt(g,st.x,st.y);if(!hu||!vis(hu))continue;
     const cs2=lay.cs,X=cx(st.x)+cs2*.5,top=cy(st.y),wt=wNow(g).t,sp=wt==='vento'?16:wt==='sereno'?3.2:5.5,col=hu.o===0?'242,184,75':'111,159,224';
     ctx.save();ctx.strokeStyle=`rgba(${col},.95)`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(X,top+lay.fh*.82,cs2*.42,cs2*.15,0,0,7);ctx.stroke();ctx.restore();
+  }
+  // cristallo della scorta al contrario (grafica di Muse: a terra e portato)
+  if(g.goal&&g.goal.t==='carry'&&g.goal.cells&&started){
+    const it=g.item||(g.item={x:g.goal.cells[0][0],y:g.goal.cells[0][1],held:null}),cs=lay.cs,ph=.5+.5*Math.sin(tick*5);
+    const im=it.held?CRI.p:CRI.a;
+    if(im.complete&&im.naturalWidth){
+      ctx.save();ctx.globalAlpha=.82+.18*ph;
+      if(it.held){const k=cs*.95*(1+.04*ph)/256;ctx.drawImage(im,gcx(it.x)-128*k,gcy(it.y)-cs*.62-128*k,256*k,256*k)}
+      else{const k=cs*1.55*(1+.04*ph)/512;ctx.drawImage(im,gcx(it.x)-256*k,gcy(it.y)+cs*.4-468*k,512*k,512*k)}
+      ctx.restore();
+    }
   }
   crOver();
   if(nebbia&&window.FOGFX&&true)window.FOGFX(ctx,lay,seen,tick,W,H);
@@ -5174,7 +5176,15 @@ async function playerEnd(){
   await endAndShow();
   afterEnd();
 }
+function undoWhy(){
+  if(!started||g.over!==null)return 'La partita è finita.';
+  if(g.turn!==0||busy)return 'Non è il tuo turno: aspetta che il nemico finisca.';
+  if(sel&&g.units.includes(sel)&&sel.o===0&&sel.done)return 'Questa pedina ha già attaccato o finito: non si può più annullare.';
+  if(sel&&g.units.includes(sel)&&sel.o===0&&!sel.moved)return 'Questa pedina non si è mossa: non c’è niente da annullare. Annulla riporta indietro l’ultima mossa o l’ultima recluta.';
+  return 'Niente da annullare: prima muovi una pedina (senza attaccare) o recluta.';
+}
 function undoMove(){
+  if(!(canUndo()||canUndoRec())){toast(undoWhy());return}
   if(canUndoRec()&&!(sel&&g.units.includes(sel)&&sel.moved&&!sel.done&&sel.px!==undefined)){
     const i=g.units.findIndex(u=>u.id===g.lastRec),u=g.units[i];g.coins[0]+=UT[u.t].cost;g.units.splice(i,1);g.lastRec=0;sel=null;toast('Recluta annullata');refreshUI();return;
   }

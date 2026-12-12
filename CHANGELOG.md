@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v224 (v0.22.4) — 12 dic 2026 · Annulla spiega perché, obiettivo compatto, cristallo davanti
+- `undoWhy()`: toast col motivo quando Annulla è spento (classe `off`, non più `disabled`)
+- `#goalBar`: flex 52/48, font ridotti, dettaglio a capo permesso
+- cristallo della scorta disegnato dopo oggetti/alberi
+
 ## v223 (v0.22.3) — 12 dic 2026 · Anello blu sulle stazioni nemiche
 - anello della stazione tenuta dal nemico da viola (154,134,238) a blu (111,159,224)
 
