@@ -912,7 +912,7 @@ function mkUnit(g,t,o,x,y,ex){
   const u={id:g.nid++,t,o,x,y,vx:x,vy:y,hp:0,moved:false,done:false,aid:false};
   const bh=(up?up.hp||0:0)+((ex&&ex.bh)||0),ba=(up?up.atk||0:0)+((ex&&ex.ba)||0);
   if(bh)u.bh=bh;if(ba)u.ba=ba;if(up&&up.lv)u.lv=up.lv;
-  if(ex){if(ex.boss)u.boss=1;if(ex.vip)u.vip=1;if(ex.name)u.nm=ex.name;if(ex.mode)u.mode=ex.mode;if(ex.anchor)u.anchor=ex.anchor;if(ex.wake)u.wake=ex.wake;if(ex.flee){u.flee=1;if(!u.nm)u.nm='Il Drago'}if(ex.vuln)u.vuln=1;if(ex.slow)u.slow=1;if(ex.still)u.still=1;if(ex.capt)u.capt=1}
+  if(ex){if(ex.boss)u.boss=1;if(ex.vip)u.vip=1;if(ex.name)u.nm=ex.name;if(ex.mode)u.mode=ex.mode;if(ex.anchor)u.anchor=ex.anchor;if(ex.wake)u.wake=ex.wake;if(ex.spr)u.spr=ex.spr;if(ex.flee){u.flee=1;if(!u.nm)u.nm='Il Drago'}if(ex.vuln)u.vuln=1;if(ex.slow)u.slow=1;if(ex.still)u.still=1;if(ex.capt)u.capt=1}
   u.hp=mhp(u);if(ex&&ex.hp)u.hp=Math.min(u.hp,ex.hp);
   return u;
 }
@@ -1750,6 +1750,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:227,d:'12 dic 2026',t:'Pedine speciali e pedane di Muse nel gioco',n:['Il Pescatore, il Troll del ponte, il Re Orso e le Sentinelle della nebbia hanno il loro disegno','Pedane, bracieri (spento e acceso animato) e foglia del ponte a pedana ora sono i disegni di Muse, con anello colorato per collegare pedana e bersaglio'],},
 {v:226,d:'12 dic 2026',t:'Scritte più lunghe e dentro lo schermo, nebbia senza quadrati, Gigante pulito',n:['Le scritte «Si abbassa», «Si alza» e «Pedana premuta» restano molto più a lungo','Tutte le scritte fluttuanti restano dentro lo schermo, non vengono più tagliate sul bordo','Nebbia: spariti i quadrati netti sulle caselle visibili (soprattutto sul mare)','Il Gigante di cenere non ha più lo sfondo bianco intorno ai piedi e tra le braccia'],},
 {v:225,d:'12 dic 2026',t:'Pedane nel Laboratorio',n:['Nuovo meccanismo: le pedane. Una pedina sopra attiva un effetto (ponte levatoio abbassato, fiamme accese o spente), colori diversi per collegare pedana e bersaglio','Tre nuovi campi di prova: La pedana del ponte, Il cancello di fuoco, Due pedane due ponti','Le fiamme bruciano 3 vita a fine round; un ponte a pedana resta giù finché ci cammina qualcuno'],},
 {v:224,d:'12 dic 2026',t:'Annulla spiega perché, obiettivo compatto, cristallo davanti agli alberi',n:['Se Annulla è grigio, toccandolo compare il motivo (non è il tuo turno, la pedina ha già attaccato, non si è mossa, niente da annullare)','La barra dell’obiettivo è più compatta: titolo e dettaglio stanno affiancati senza andare a capo in colonna stretta','Il cristallo della scorta non finisce più dietro agli alberi','Tolta dal tutorial la frase «con la nebbia non funziona»'],},
@@ -2625,12 +2626,13 @@ const GO={im:{},names:['pino_a','pino_b','pino_c','boschetto_a','boschetto_b','m
 function imgRetry(src,cb,n){n=n||0;const im=new Image();im.onload=()=>cb(im);im.onerror=()=>{if(n<4)setTimeout(()=>imgRetry(src,cb,n+1),1500*(n+1))};im.src=src+(n?'?r='+n:'')} // se una immagine non arriva (rete lenta, prima apertura) riprova da sola
 function goLoad(){for(const n of GO.names)imgRetry('assets/oggetti/'+n+'.webp',im=>{GO.im[n]=im})}
 const GU={im:{},X:{lanciere:1.14},H:{esploratore:264,guerriero:245,arciere:286,cavaliere:316,sciamano:294,lanciere:300,guaritore:280,balestriere:270,alfiere:320,orso:290,lupo:230,goblin:220,drago:330,troll:320,golem:300},W:{orso:1,lupo:1,goblin:1,drago:1,troll:1,golem:1},T:{E:'esploratore',G:'guerriero',A:'arciere',K:'cavaliere',W:'sciamano',L:'lanciere',H:'guaritore',B:'balestriere',R:'alfiere',O:'orso',U:'lupo',Z:'goblin',T:'troll',Q:'golem',D:'drago'}};
-const BOSSH={burrasca:320,nebbia:330,vulcano:336,gigante:400,fulmine:335,druido:335,gelo:334,tuoni:334,maree:336,titano:329,bora:332,venti:331};
-const BOSSN={'Capitano Burrasca':'burrasca','Signora della Nebbia':'nebbia','Re del Vulcano':'vulcano','Il Gigante di cenere':'gigante','Ammiraglio Fulmine':'fulmine','Druido Antico':'druido','Regina del Gelo':'gelo','Signore dei Tuoni':'tuoni','Re delle Maree':'maree','Titano di Magma':'titano','Generale Bora':'bora','Signore dei Venti':'venti'};
+const BOSSH={pescatore:342,troll_ponte:335,re_orso:399,sentinella:314,burrasca:320,nebbia:330,vulcano:336,gigante:400,fulmine:335,druido:335,gelo:334,tuoni:334,maree:336,titano:329,bora:332,venti:331};
+const spKey=u=>((u.boss||u.vip)&&BOSSN[u.nm])||(u.spr&&BOSSN[u.spr])||null;
+const BOSSN={'Il Pescatore':'pescatore','Il Troll del ponte':'troll_ponte','Il Re Orso':'re_orso','sentinella':'sentinella','Capitano Burrasca':'burrasca','Signora della Nebbia':'nebbia','Re del Vulcano':'vulcano','Il Gigante di cenere':'gigante','Ammiraglio Fulmine':'fulmine','Druido Antico':'druido','Regina del Gelo':'gelo','Signore dei Tuoni':'tuoni','Re delle Maree':'maree','Titano di Magma':'titano','Generale Bora':'bora','Signore dei Venti':'venti'};
 // v0.17.9: le pedine si caricano solo quando servono (prima si caricavano tutte: 84 immagini, ~26 MB in memoria)
 GU.req={};
 function guNeedN(n){if(GU.im[n]||GU.req[n])return;GU.req[n]=performance.now();imgRetry('assets/pedine/'+n+'.webp',im=>{GU.im[n]=im})}
-function guNames(u){const tn=GU.T[u.t];if(!tn)return[];const bs=u.boss&&BOSSN[u.nm],o=[];
+function guNames(u){const tn=GU.T[u.t];if(!tn)return[];const bs=spKey(u),o=[];
   for(const pz of['normale','stanca']){if(bs)o.push('boss_'+bs+'_'+pz);o.push(tn+'_'+(colO(u.o)===0?'oro':GU.W[tn]?'selvatico':'blu')+'_'+pz)}
   return o}
 function guNeedU(u){for(const n of guNames(u))guNeedN(n)}
@@ -4082,7 +4084,7 @@ function drawUnit(u,hidden,sc,al){
   }}
   if(guReady()){ // pedina disegnata da Muse (prova): l'ombra è già nel disegno
     guNeedU(u);
-    const tn=GU.T[u.t],pz=tired?'stanca':'normale',bs=u.boss&&BOSSN[u.nm],bim=bs&&GU.im['boss_'+bs+'_'+pz],im=bim||GU.im[tn+'_'+(colO(u.o)===0?'oro':GU.W[tn]?'selvatico':'blu')+'_'+pz];
+    const tn=GU.T[u.t],pz=tired?'stanca':'normale',bs=spKey(u),bim=bs&&GU.im['boss_'+bs+'_'+pz],im=bim||GU.im[tn+'_'+(colO(u.o)===0?'oro':GU.W[tn]?'selvatico':'blu')+'_'+pz];
     if(!im&&guPend(u)){ctx.globalAlpha=1;if(scaled)ctx.restore();return}
     if(im){
       const k=cs/256*1.06*PSC[PSZ]*(bim?1:GU.X[tn]||1),h=bim?BOSSH[bs]:GU.H[tn],walking=!!(u.path&&u.path.length)&&!REDUCE;
@@ -4259,7 +4261,7 @@ const CFI={};let CRL=false,CRT=0;const cfx=[],cloudSt=new Map(),stunAt=new Map()
 function crLoad(){if(CRL)return;CRL=true;for(const n of CRN){const i=new Image();i.src='assets/creature/'+n+'.webp';CFI[n]=i}}
 function crIm(n){const i=CFI[n];return i&&i.complete&&i.naturalWidth>0?i:null}
 function crAnc(x,y){return [gcx(x),gcy(y)+lay.cs*.34*.62+lay.cs*.2]} // punto d'ancoraggio della pedina (i piedi)
-function crHead(u){const bs=u.boss&&BOSSN[u.nm]&&GU.im['boss_'+BOSSN[u.nm]+'_normale']?BOSSN[u.nm]:null,k=lay.cs/256*1.06*PSC[PSZ]*(bs?1:GU.X[GU.T[u.t]]||1),h=bs?BOSSH[bs]-24:(guReady()&&GU.H[GU.T[u.t]]||230)-24;return h*k}
+function crHead(u){const bs=spKey(u)&&GU.im['boss_'+spKey(u)+'_normale']?spKey(u):null,k=lay.cs/256*1.06*PSC[PSZ]*(bs?1:GU.X[GU.T[u.t]]||1),h=bs?BOSSH[bs]-24:(guReady()&&GU.H[GU.T[u.t]]||230)-24;return h*k}
 function crAdd(o){crLoad();cfx.push(o)}
 function crSpawn(e){
   if(REDUCE)return;
@@ -4484,14 +4486,19 @@ function stealthMark(u){
   ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fill();ctx.stroke();
   ctx.fillStyle='#fff';ctx.font='800 '+Math.round(r*1.6)+'px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(red?'!':'?',X,Y+r*.08);ctx.restore();
 }
-const PADC=['#4aa8ff','#ff9a2e','#c58bff'];
+const PADC=['#4aa8ff','#ff9a2e','#c58bff'],PADI={};
+function padImgs(){if(PADI.l)return;PADI.l=1;for(const n of['pedana_ponte_su','pedana_ponte_giu','pedana_fuoco_su','pedana_fuoco_giu','braciere_spento','braciere_acceso_1','braciere_acceso_2','braciere_acceso_3','braciere_acceso_4','foglia_ponte_pedana'])imgRetry('assets/pedane/'+n+'.webp',im=>{PADI[n]=im})}
 function padsDraw(g){
   if(!g.pads||!started)return;
+  padImgs();
   const cs=lay.cs,t=REDUCE?0:tick;
   // bersagli: fuoco (griglia + fiamme se accese) e segno colorato sul ponte
   for(const p of g.pads){const col=PADC[p.i%3];
     for(const c of p.cells){const [fx,fy,fw,fh]=faceR(c[0],c[1],0),k=c[0]+','+c[1];
-      if(p.fx==='fire'){
+      const fon=!!(g.fire&&g.fire[k]),bf=fon?PADI['braciere_acceso_'+(1+Math.floor(t*7)%4)]:PADI.braciere_spento;
+      if(p.fx==='fire'&&bf){
+        if(fon){const h2=fw*bf.naturalHeight/bf.naturalWidth;ctx.drawImage(bf,fx,fy+fh-h2,fw,h2)}else ctx.drawImage(bf,fx,fy,fw,fh);
+      }else if(p.fx==='fire'){
         ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
         ctx.fillStyle=g.fire&&g.fire[k]?'rgba(60,16,6,.55)':'rgba(40,30,28,.42)';ctx.fillRect(fx,fy,fw,fh);
         ctx.strokeStyle='rgba(20,14,12,.85)';ctx.lineWidth=Math.max(1.5,cs*.04);
@@ -4509,6 +4516,8 @@ function padsDraw(g){
   // pedane
   for(const p of g.pads){const col=PADC[p.i%3],[fx,fy,fw,fh]=faceR(p.x,p.y,0),on=p.on,ins=on?.2:.14;
     const X=fx+fw*ins,Y=fy+fh*ins,w=fw*(1-2*ins),h=fh*(1-2*ins);
+    const pim=PADI['pedana_'+(p.fx==='fire'?'fuoco':'ponte')+'_'+(on?'giu':'su')];
+    if(pim){ctx.save();ctx.drawImage(pim,fx+fw*.03,fy+fh*.03,fw*.94,fh*.94);ctx.strokeStyle=col;ctx.lineWidth=Math.max(2.4,cs*.055);rr(fx+fw*.1,fy+fh*.1,fw*.8,fh*.8,7);ctx.globalAlpha=on?.95:.8;ctx.stroke();if(on){ctx.globalAlpha=.18+.12*Math.sin(t*5);ctx.fillStyle=col;ctx.fill()}ctx.restore();continue}
     ctx.save();
     if(!on){ctx.fillStyle='rgba(0,0,0,.28)';rr(X+2,Y+3,w,h,6);ctx.fill()}
     const gr=ctx.createLinearGradient(0,Y,0,Y+h);gr.addColorStop(0,on?'#6c6e78':'#c4c6ce');gr.addColorStop(1,on?'#52545e':'#8e9099');
@@ -4729,6 +4738,7 @@ function drawFrame(ts){
         if(!open){
           ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
           const vv=!(inM(x-1,y)&&g.map[y][x-1]==='L'&&inM(x+1,y)&&g.map[y][x+1]==='L')?false:true; // true: ponte verticale
+          if(g.dbr[k]===2&&PADI.foglia_ponte_pedana){ctx.save();ctx.translate(fx+fw/2,fy+fh/2);if(!vv)ctx.rotate(Math.PI/2);const a1=vv?fw:fh,b1=vv?fh:fw;ctx.drawImage(PADI.foglia_ponte_pedana,-a1/2,-b1/2,a1,b1);ctx.restore()}else{
           ctx.fillStyle='rgba(70,44,18,.38)';ctx.fillRect(fx,fy,fw,fh);
           const ir=(X,Y,w2,h2)=>{ctx.fillStyle='#34343c';ctx.fillRect(X,Y,w2,h2);ctx.fillStyle='rgba(190,190,205,.55)';ctx.fillRect(X,Y,w2,Math.max(1,h2*.18))};
           const bt=Math.max(4,cs*.12);
@@ -4736,7 +4746,7 @@ function drawFrame(ts){
           ctx.strokeStyle='#2a2a31';ctx.lineWidth=Math.max(2,cs*.06);ctx.setLineDash([cs*.1,cs*.06]);
           for(const o of [.07,.93]){ctx.beginPath();if(vv){ctx.moveTo(fx+fw*o,fy);ctx.lineTo(fx+fw*o,fy+fh)}else{ctx.moveTo(fx,fy+fh*o);ctx.lineTo(fx+fw,fy+fh*o)}ctx.stroke()}
           ctx.setLineDash([]);
-          for(const q of [[.2,.2],[.8,.2],[.2,.8],[.8,.8]]){ctx.fillStyle='#8a8a96';ctx.beginPath();ctx.arc(fx+fw*q[0],fy+fh*q[1],Math.max(1.8,cs*.04),0,7);ctx.fill()}
+          for(const q of [[.2,.2],[.8,.2],[.2,.8],[.8,.8]]){ctx.fillStyle='#8a8a96';ctx.beginPath();ctx.arc(fx+fw*q[0],fy+fh*q[1],Math.max(1.8,cs*.04),0,7);ctx.fill()}}
           if(nxt)warn(fx,fy,fw,fh,'rgba(245,170,40,A)');
           ctx.restore();
           if(nxt)bang(fx,fy,fw,fh,'#e08a14');

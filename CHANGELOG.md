@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v227 (v0.22.7) — 12 dic 2026 · Pedine speciali e pedane di Muse nel gioco
+- `spKey(u)`: sprite per nome (Pescatore, Troll del ponte, Re Orso) o per `spr` (sentinella); assets `pedine/boss_<slug>_*.webp`
+- pedane/bracieri/foglia da `assets/pedane/*.webp` (anello colorato in codice, fiamma 7 fps)
+
 ## v226 (v0.22.6) — 12 dic 2026 · Scritte più lunghe e dentro lo schermo, nebbia senza quadrati, Gigante pulito
 - fx: scritte clampate al bordo con misura del testo; pedane 2,6 s
 - FOGFX: nucleo nitido sfumato (blur R*.3) invece del quadrato netto

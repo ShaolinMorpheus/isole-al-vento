@@ -1581,7 +1581,7 @@ Object.assign(LABS,{
   map:["L.T.F2F...L","L.........L","LL..M.M..LL","LL.......LL","LLL=LLL=LLL","LLL=LLL=LLL","L.........L","L..F...F..L","L....M....L","LL.......LL","LLLL=LLLLLL","LLLL=LLLLLL","LL.......LL","L...F.F...L","LL...1...LL"],
   seed:1717,
   p:[["E",5,12],["E",6,12],["G",4,12],["A",7,12],["L",5,13]],
-  e:[["G",6,3,{"mode":"guard","anchor":[6,3]}],["A",8,1,{"mode":"guard","anchor":[8,1]}],["G",7,7,{"mode":"guard","anchor":[7,7]}],["L",7,9,{"mode":"guard","anchor":[7,9]}]],
+  e:[["G",6,3,{"spr":"sentinella","mode":"guard","anchor":[6,3]}],["A",8,1,{"spr":"sentinella","mode":"guard","anchor":[8,1]}],["G",7,7,{"spr":"sentinella","mode":"guard","anchor":[7,7]}],["L",7,9,{"spr":"sentinella","mode":"guard","anchor":[7,9]}]],
   rules:{"eNoRec":true,"eNoRf":true,"stealth":2,"fog":4,"crack":4},
   goal:{"t":"reach","cells":[[2,0]]},
   ai:{"mode":"guard","wake":1},
