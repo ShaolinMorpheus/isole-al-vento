@@ -4,6 +4,12 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v217 (v0.21.7) — 12 dic 2026 · Tredici nuove mappe nel Laboratorio
+- Laboratorio da 7 a 20 campi (`lab8`–`lab20` in `www/campagna.js`, blocco `Object.assign(LABS,{…})`): lab8 Il pescatore e il faro (scorta, crack 5, onde selvatiche), lab9 Ladri di cristalli (carry 2, ponti levatoi ogni 2 round), lab10 L'atollo (marea), lab11 Il troll del ponte (boss Troll), lab12 Marea di goblin (survive + marea), lab13 Il drago dell'arcipelago (survive, drago a striscia ogni 2 round, ponti che cedono), lab14 La ghiacciaia (stazioni su isolotti, meteo «gelo»), lab15 Vortici gemelli, lab16 Caccia al tesoro (3 forzieri nascosti + marea), lab17 Notte di nebbia (furtività, fog 4, stealth 2), lab18 Il gigante e il vulcano (boss Golem + eruzioni), lab19 Rapide dell'orso (boss Orso, correnti sui ponti), lab20 Il Re della marea (boss, marea + ponte levatoio)
+- `labDef(id)` ora legge da ogni campo: `coins`, `maxu`, `goal`, `ai`, `allow`, `waves`, `events`, `flood`, `dragon`, `erupt`, `mk`, `stars` (i vecchi sette campi non cambiano); `finishLab` vale per `lab\d*` (anche lab10–lab20)
+- Banner dell'obiettivo con forzieri nascosti: «Trova i N forzieri nascosti» (prima: «Porta il protetto su tutte le bandierine»)
+- Provati con partite automatiche (computer contro computer), bot di scorta/trasporto/tesoro e percorso furtivo controllato con ricerca a griglia
+
 ## v216 (v0.21.6) — 12 dic 2026 · Brani sempre quelli nuovi
 - Tutti i brani (`menu`, `mondo1-10`, `boss`) hanno `?m=3` nell'indirizzo (script in `<head>`, `bgmSet`, storia): la cache del telefono (HTTP e service worker) non può servire una copia vecchia di `menu.mp3`. Il vecchio file non esiste più nel gioco da v0.19.4 (era 2,3 MB)
 
