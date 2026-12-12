@@ -4,6 +4,12 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v221 (v0.22.1) — 12 dic 2026 · Ponti disegnati migliori, ! delle guardie, mare più mosso
+- Ripristinati i ponti disegnati nel codice (rimossi gli asset `ponti/`); crepe progressive (assi storte/saltate, tremolio all'ultimo colpo); levatoio abbassato/alzato più riconoscibile
+- `stealthMark`: «!» rosso / «?» giallo sulle guardie nei livelli furtivi
+- `undoMove`: con la nebbia il reclutamento si annulla comunque
+- `drawSea`: creste d'onda animate e corrente più veloce
+
 ## v220 (v0.22.0) — 12 dic 2026 · Ponti di Muse e telecamera sugli effetti di fine round
 - `bridgesDraw` / `bridgeRun`: ponti da `www/assets/ponti/*.webp` (testate 120 px + tratto centrale ripetuto; orizzontale ruotato), crepato se usura ≥ metà, `g.brk` per i ponti crollati, levatoio chiuso (metà alta) e alzato
 - `endAndShow`: dopo `endTurn` confronta le tue pedine (spostate, morte, ferite) e inquadra la zona 2,6 s con `camLook(…,force)` (anche con la nebbia); animazione `slow` dei fantasmi `envSea` (scivola e affonda)

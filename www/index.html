@@ -1723,6 +1723,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:221,d:'12 dic 2026',t:'Ponti disegnati migliori, ! delle guardie, mare più mosso',n:['Tornano i ponti disegnati nel gioco: il ponte che cede ora si crepa sempre di più, con assi storte, saltate e tremolio','Ponte levatoio: abbassato ha ferri, catene e bulloni, alzato mostra la rampa sollevata con le catene','Furtività: sopra le guardie compare «!» rosso se ti hanno scoperto e «?» giallo se sei a una casella','Annulla funziona anche con la nebbia dopo un reclutamento','Il mare ha onde chiare che scorrono e una corrente più viva'],},
 {v:220,d:'12 dic 2026',t:'Ponti di Muse e telecamera sugli effetti di fine round',n:['I cinque ponti di Muse sono nel gioco: integro, crepato (quando è molto usato), levatoio abbassato e alzato, rotto dopo il crollo; i ponti lunghi ripetono il tratto centrale','Fine round: se vento, corrente, marea o un ponte che cede toccano una tua pedina, la telecamera la inquadra per qualche secondo così leggi cosa succede (campagna e sfide)','La pedina spinta in mare scivola fino all\u2019acqua e affonda con uno schizzo']},
 {v:219,d:'12 dic 2026',t:'Nebbia nitida vicino a te, marea senza scritte, zoom standard, rinforzi dopo gli effetti',n:['Nebbia: attorno alle tue pedine si vede chiaro come senza nebbia','Marea: niente scritta su ogni casella (rallentava il gioco), compare un solo avviso «Sale la marea!»','La telecamera del turno nemico torna sempre allo zoom standard, anche se avevi ingrandito','La scheda dei rinforzi compare solo dopo la fine degli effetti e della telecamera']},
 {v:218,d:'12 dic 2026',t:'Nebbia più morbida, telecamera ferma con la nebbia',n:['Con la nebbia la telecamera non segue più il turno del computer: non si capisce dove sono i nemici','La nebbia ha il bordo sfumato, non più a quadretti']},
@@ -3187,7 +3188,7 @@ function drawSea(dt,w){
   const cw=lay.cw,ch=lay.ch,cs=lay.cs;
   if(SEA.d!==lay.dpr){SEA.d=lay.dpr;SEA.A=seaTile(SEA.d,7,46,16,40,.30,2,10,false);SEA.B=seaTile(SEA.d,31,22,30,62,.20,3.2,12,true)}
   // corrente delle onde: col vento vanno nella sua direzione e più veloci
-  let tx=6,ty=2.4;if(w.t==='vento'){const [dx,dy]=DIRS[w.dir];tx=dx*26;ty=dy*26}else if(w.t==='nebbia'){tx=2.5;ty=1}
+  let tx=14,ty=5;if(w.t==='vento'){const [dx,dy]=DIRS[w.dir];tx=dx*26;ty=dy*26}else if(w.t==='nebbia'){tx=2.5;ty=1}
   if(REDUCE){tx=0;ty=0}
   SEA.vx+=(tx-SEA.vx)*Math.min(1,dt*1.5);SEA.vy+=(ty-SEA.vy)*Math.min(1,dt*1.5);
   SEA.x+=SEA.vx*dt;SEA.y+=SEA.vy*dt;SEA.cl+=(SEA.vx*.5+3)*dt;
@@ -3197,6 +3198,18 @@ function drawSea(dt,w){
   ctx.fillStyle=g0;ctx.fillRect(-12,-12,cw+24,ch+24);
   seaPat(SEA.B,lay.ox*.7-SEA.x*.55,lay.oy*.7-SEA.y*.55+30,w.t==='vento'?1:.9);
   seaPat(SEA.A,lay.ox*.9+SEA.x,lay.oy*.9+SEA.y,1);
+  // creste d'onda: linee chiare che scorrono, si gonfiano e svaniscono
+  if(!REDUCE){
+    ctx.save();ctx.lineCap='round';ctx.lineWidth=Math.max(1.4,cs*.035);
+    for(let i=0;i<26;i++){
+      const per=5+(i%5),ph=(tick/per+i*.381)%1,k=Math.sin(ph*Math.PI);
+      const bx=((i*.6180339+.23)%1)*cw,by=((i*.7548777+.05)%1)*ch;
+      const X=((bx+SEA.x*.8+ph*cs*1.6)%(cw+cs*2)+cw+cs*2)%(cw+cs*2)-cs,Y=by+Math.sin(tick*1.3+i)*cs*.07,L=cs*(.28+.12*(i%3));
+      ctx.strokeStyle='rgba(235,252,255,'+(.42*k).toFixed(2)+')';
+      ctx.beginPath();ctx.moveTo(X-L,Y);ctx.quadraticCurveTo(X-L*.3,Y-cs*.09*k,X,Y);ctx.quadraticCurveTo(X+L*.3,Y+cs*.09*k,X+L,Y);ctx.stroke();
+    }
+    ctx.restore();
+  }
   // riflessi di sole sul mare (solo col sereno)
   if(w.t==='sereno'&&!REDUCE){
     ctx.save();ctx.lineCap='round';
@@ -4414,51 +4427,26 @@ function terrDraw(g){
     for(let i=0;i<7;i++){ctx.fillStyle='rgba('+(150+i*6)+',120,76,.6)';ctx.beginPath();ctx.arc(fx+fw*(.1+.8*hs(i)),fy+fh*(.1+.8*hs(i+11)),Math.max(1.5,fw*.035),0,7);ctx.fill()}
     ctx.strokeStyle='rgba(120,90,50,.35)';ctx.lineWidth=2;rr(fx+1,fy+1,fw-2,fh-2,6);ctx.stroke();
     ctx.restore()}
-  bridgesDraw(g);
+  // ponti di legno: assi trasversali, parapetti sui lati dove c'e' il mare
+  for(const key in (g.bridge||{})){const [x,y]=key.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0);
+    const sea=(dx,dy)=>{const X=x+dx,Y=y+dy;return X>=0&&Y>=0&&X<W&&Y<H&&g.map[Y][X]==='L'},vert=!(sea(0,-1)&&sea(0,1));
+    ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
+    ctx.fillStyle='#9a6a36';ctx.fillRect(fx,fy,fw,fh);
+    ctx.strokeStyle='rgba(58,34,12,.62)';ctx.lineWidth=Math.max(1.5,fw*.03);
+    const n=4;for(let i=1;i<n;i++){ctx.beginPath();if(vert){ctx.moveTo(fx,fy+fh*i/n);ctx.lineTo(fx+fw,fy+fh*i/n)}else{ctx.moveTo(fx+fw*i/n,fy);ctx.lineTo(fx+fw*i/n,fy+fh)}ctx.stroke()}
+    ctx.fillStyle='rgba(255,226,170,.16)';if(vert){for(let i=0;i<n;i++)ctx.fillRect(fx,fy+fh*i/n+1,fw,fh/n*.22)}else{for(let i=0;i<n;i++)ctx.fillRect(fx+fw*i/n+1,fy,fw/n*.22,fh)}
+    const rl=Math.max(4,fw*.13);ctx.fillStyle='#5c3a1a';
+    if(sea(-1,0))ctx.fillRect(fx,fy,rl,fh);if(sea(1,0))ctx.fillRect(fx+fw-rl,fy,rl,fh);if(sea(0,-1))ctx.fillRect(fx,fy,fw,rl);if(sea(0,1))ctx.fillRect(fx,fy+fh-rl,fw,rl);
+    ctx.restore()}
 }
-/* Ponti di Muse (v0.21.10): immagini 256x384 lunghe 2 caselle; per ponti piu' lunghi si ripete il tratto centrale tra due testate */
-const BRI={};
-function bridgeLoad(){if(BRI.ok)return;BRI.ok=1;for(const k of ['integro','crepato','levatoio_chiuso','levatoio_alzato','rotto']){const im=new Image();im.src='assets/ponti/ponte_'+k+'.webp';BRI[k]=im}}
-function bridgeRun(im,x,y,n,vert,mode){
-  const X0=cx(x),Y0=cy(y),tw=lay.cs,th=lay.fh,Li=n*192;
-  ctx.save();
-  if(vert){ctx.translate(X0,Y0);ctx.scale(tw/256,th/192)}
-  else{ctx.translate(X0,Y0+th);ctx.rotate(-Math.PI/2);ctx.scale(th/256,tw/192)}
-  if(mode==='leaf')ctx.drawImage(im,0,0,256,192,0,0,256,192);
-  else if(mode==='up')ctx.drawImage(im,0,0,256,384,0,-19,256,230);
-  else{
-    const C=Math.min(mode==='rotto'?96:120,Li/2);
-    ctx.drawImage(im,0,0,256,C,0,0,256,C);ctx.drawImage(im,0,384-C,256,C,0,Li-C,256,C);
-    const M=Li-2*C;
-    if(mode!=='rotto'&&M>0){const k=Math.ceil(M/144),h=M/k;for(let i=0;i<k;i++)ctx.drawImage(im,0,120,256,144,0,C+i*h,256,h+.6)}
-  }
-  ctx.restore();
-}
-function bridgesDraw(g){
-  bridgeLoad();
-  const isSeaT=(X,Y)=>X>=0&&Y>=0&&X<W&&Y<H&&g.map[Y][X]==='L';
-  const orient=(x,y)=>isSeaT(x-1,y)&&isSeaT(x+1,y)?true:(isSeaT(x,y-1)&&isSeaT(x,y+1)?false:true);
-  const runs=(set,fo)=>{const seen=new Set(),out=[];
-    for(const key in set){if(seen.has(key))continue;const [x,y]=key.split(',').map(Number),v=fo(key,x,y);
-      let sx=x,sy=y;const dx=v?0:1,dy=v?1:0;
-      while(set[(sx-dx)+','+(sy-dy)]&&fo(null,sx-dx,sy-dy)===v){sx-=dx;sy-=dy}
-      let n=0,cx0=sx,cy0=sy;const ks=[];
-      while(set[cx0+','+cy0]&&fo(cx0+','+cy0,cx0,cy0)===v){seen.add(cx0+','+cy0);ks.push(cx0+','+cy0);n++;cx0+=dx;cy0+=dy}
-      if(n)out.push({x:sx,y:sy,n,v,ks})}
-    return out};
-  const N=g.rules&&g.rules.crack,plain={};
-  for(const k in (g.bridge||{}))if(!(g.dbr&&g.dbr[k]!==undefined))plain[k]=1;
-  for(const r of runs(plain,(k,x,y)=>orient(x,y))){
-    const w=N&&g.wear?Math.max(...r.ks.map(k=>g.wear[k]||0)):0;
-    const im=BRI[N&&w>=Math.ceil(N/2)&&w>0?'crepato':'integro'];if(!im||!im.naturalWidth)continue;
-    bridgeRun(im,r.x,r.y,r.n,r.v,'run')}
-  const imB=BRI.rotto;
-  if(g.brk&&imB&&imB.naturalWidth){const set={};for(const k in g.brk){const [x,y]=k.split(',').map(Number);if(g.map[y]&&g.map[y][x]==='L'&&!(g.bridge&&g.bridge[k]))set[k]=1}
-    for(const r of runs(set,(k,x,y)=>k?g.brk[k]==='v':g.brk[x+','+y]==='v'))bridgeRun(imB,r.x,r.y,r.n,r.v,'rotto')}
-  if(g.dbr){const cl=BRI.levatoio_chiuso,up=BRI.levatoio_alzato;
-    for(const k in g.dbr){const [x,y]=k.split(',').map(Number),v=orient(x,y);
-      if(g.dopen&&g.dopen[k]){if(up&&up.naturalWidth)bridgeRun(up,x,y,1,v,'up')}
-      else if(cl&&cl.naturalWidth)bridgeRun(cl,x,y,1,v,'leaf')}}
+// Furtivita': sopra una guardia compare «!» rosso se ti ha visto (allarme), «?» giallo se sei a una casella dallo scatto
+function stealthMark(u){
+  const S=g.rules.stealth;let d=99;for(const m of g.units)if(m.o===0)d=Math.min(d,Math.abs(m.x-u.x)+Math.abs(m.y-u.y));
+  if(d>S+1)return;
+  const red=d<=S,cs=lay.cs,X=gcx(u.vx),Y=gcy(u.vy)-cs*.95-(REDUCE?0:Math.abs(Math.sin(tick*7))*cs*.06),r=cs*.2;
+  ctx.save();ctx.fillStyle=red?'#d6382b':'#e8a21a';ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(1.5,cs*.045);
+  ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='800 '+Math.round(r*1.6)+'px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(red?'!':'?',X,Y+r*.08);ctx.restore();
 }
 function burntDraw(g){
   if(!g.dburn)return;drLoad();
@@ -4640,8 +4628,25 @@ function drawFrame(ts){
     const N=g.rules&&g.rules.crack;
     if(N&&g.wear)for(const k in g.bridge||{}){
       const w=g.wear[k]||0;if(!w||(g.dbr&&g.dbr[k]!==undefined))continue;
-      const [x,y]=k.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0),last=w>=N-1;
-      ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
+      const [x,y]=k.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0),last=w>=N-1,p=Math.min(1,w/N);
+      const sea=(dx,dy)=>inM(x+dx,y+dy)&&g.map[y+dy][x+dx]==='L',vert=!(sea(0,-1)&&sea(0,1));
+      const hs=i=>(((x*73856093)^(y*19349663)^(i*83492791))>>>0)%1000/1000;
+      const nP=4,sh=last&&!REDUCE?Math.sin(tick*38)*Math.max(.8,cs*.02):0;
+      ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();ctx.translate(vert?sh:0,vert?0:sh);
+      for(let i=0;i<nP;i++){
+        const pl=vert?[fx,fy+fh*i/nP,fw,fh/nP]:[fx+fw*i/nP,fy,fw/nP,fh];
+        const r=hs(i);
+        if(p>=.66&&r<p-.25){ // asse saltata: si vede l'acqua
+          ctx.fillStyle='rgba(14,58,92,.92)';ctx.fillRect(pl[0],pl[1],pl[2],pl[3]);
+          ctx.fillStyle='#7a4f24';ctx.beginPath();if(vert){ctx.moveTo(pl[0],pl[1]);ctx.lineTo(pl[0]+pl[2]*.4,pl[1]+pl[3]*.3);ctx.lineTo(pl[0],pl[1]+pl[3]*.5)}else{ctx.moveTo(pl[0],pl[1]);ctx.lineTo(pl[0]+pl[2]*.3,pl[1]+pl[3]*.4);ctx.lineTo(pl[0]+pl[2]*.5,pl[1])}ctx.fill();
+        }else if(p>=.45&&r<p){ // asse storta e scurita
+          ctx.save();ctx.translate(pl[0]+pl[2]/2,pl[1]+pl[3]/2);ctx.rotate((r-.5)*.5*p);ctx.fillStyle='#7d5428';ctx.fillRect(-pl[2]/2,-pl[3]/2,pl[2],pl[3]);ctx.strokeStyle='rgba(30,16,4,.8)';ctx.lineWidth=1.2;ctx.strokeRect(-pl[2]/2,-pl[3]/2,pl[2],pl[3]);ctx.restore();
+        }
+      }
+      ctx.strokeStyle='rgba(30,16,4,.92)';ctx.lineWidth=Math.max(1.4,cs*.045);ctx.lineCap='round';ctx.lineJoin='round';
+      const nc=1+Math.floor(p*3);
+      for(let c=0;c<nc;c++){const o=.15+.7*hs(c+7);ctx.beginPath();
+        for(let j=0;j<=4;j++){const t=j/4,off=(j%2?.07:-.05)*(1+hs(c+j));const X=vert?fx+fw*(o+off):fx+fw*t,Y=vert?fy+fh*t:fy+fh*(o+off);j?ctx.lineTo(X,Y):ctx.moveTo(X,Y)}ctx.stroke()}
       if(last)warn(fx,fy,fw,fh,'rgba(235,70,50,A)');
       ctx.restore();
       if(last)bang(fx,fy,fw,fh,'#d6382b');
@@ -4661,20 +4666,36 @@ function drawFrame(ts){
         const [x,y]=k.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0),open=!!g.dopen[k],nxt=dbOpen(g.dbr[k],g.round+1,ev);
         if(!open){
           ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
-          ctx.strokeStyle='rgba(60,60,66,.8)';ctx.lineWidth=Math.max(1.5,cs*.045);
-          for(const q of [[.12,.12],[.88,.12],[.12,.88],[.88,.88]]){ctx.fillStyle='#4a4a52';ctx.beginPath();ctx.arc(fx+fw*q[0],fy+fh*q[1],Math.max(1.8,cs*.045),0,7);ctx.fill()}
+          const vv=!(inM(x-1,y)&&g.map[y][x-1]==='L'&&inM(x+1,y)&&g.map[y][x+1]==='L')?false:true; // true: ponte verticale
+          ctx.fillStyle='rgba(70,44,18,.38)';ctx.fillRect(fx,fy,fw,fh);
+          const ir=(X,Y,w2,h2)=>{ctx.fillStyle='#34343c';ctx.fillRect(X,Y,w2,h2);ctx.fillStyle='rgba(190,190,205,.55)';ctx.fillRect(X,Y,w2,Math.max(1,h2*.18))};
+          const bt=Math.max(4,cs*.12);
+          if(vv){ir(fx,fy+fh*.04,fw,bt);ir(fx,fy+fh*.96-bt,fw,bt)}else{ir(fx+fw*.04,fy,bt,fh);ir(fx+fw*.96-bt,fy,bt,fh)}
+          ctx.strokeStyle='#2a2a31';ctx.lineWidth=Math.max(2,cs*.06);ctx.setLineDash([cs*.1,cs*.06]);
+          for(const o of [.07,.93]){ctx.beginPath();if(vv){ctx.moveTo(fx+fw*o,fy);ctx.lineTo(fx+fw*o,fy+fh)}else{ctx.moveTo(fx,fy+fh*o);ctx.lineTo(fx+fw,fy+fh*o)}ctx.stroke()}
+          ctx.setLineDash([]);
+          for(const q of [[.2,.2],[.8,.2],[.2,.8],[.8,.8]]){ctx.fillStyle='#8a8a96';ctx.beginPath();ctx.arc(fx+fw*q[0],fy+fh*q[1],Math.max(1.8,cs*.04),0,7);ctx.fill()}
           if(nxt)warn(fx,fy,fw,fh,'rgba(245,170,40,A)');
           ctx.restore();
           if(nxt)bang(fx,fy,fw,fh,'#e08a14');
         }else{
           const land=(dx,dy)=>inM(x+dx,y+dy)&&g.map[y+dy][x+dx]!=='L';
           ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
-          ctx.fillStyle='#7a4f24';ctx.strokeStyle='#3d2610';ctx.lineWidth=Math.max(1.2,cs*.035);
-          const t=Math.max(4,fh*.16);
-          if(land(0,-1)){ctx.fillRect(fx+fw*.14,fy,fw*.72,t);ctx.strokeRect(fx+fw*.14,fy,fw*.72,t)}
-          if(land(0,1)){ctx.fillRect(fx+fw*.14,fy+fh-t,fw*.72,t);ctx.strokeRect(fx+fw*.14,fy+fh-t,fw*.72,t)}
-          if(land(-1,0)){ctx.fillRect(fx,fy+fh*.14,t,fh*.72);ctx.strokeRect(fx,fy+fh*.14,t,fh*.72)}
-          if(land(1,0)){ctx.fillRect(fx+fw-t,fy+fh*.14,t,fh*.72);ctx.strokeRect(fx+fw-t,fy+fh*.14,t,fh*.72)}
+          for(const [dx,dy,ang] of [[0,-1,0],[1,0,Math.PI/2],[0,1,Math.PI],[-1,0,-Math.PI/2]]){
+            if(!land(dx,dy))continue;
+            ctx.save();ctx.translate(fx+fw/2,fy+fh/2);ctx.rotate(ang);
+            const W2=ang%Math.PI?fh:fw,H2=ang%Math.PI?fw:fh,sw=W2*.8,sh2=H2*.46,x0=-sw/2,y0=-H2/2;
+            ctx.fillStyle='rgba(8,40,70,.45)';ctx.fillRect(x0+sw*.06,y0+sh2,sw*.92,H2*.1); // ombra sull'acqua
+            ctx.strokeStyle='rgba(40,40,48,.95)';ctx.lineWidth=Math.max(1.6,cs*.05);
+            ctx.beginPath();ctx.moveTo(x0+sw*.1,y0+sh2*.1);ctx.lineTo(-sw*.2,y0+H2*.95);ctx.moveTo(x0+sw*.9,y0+sh2*.1);ctx.lineTo(sw*.2,y0+H2*.95);ctx.stroke(); // catene tese
+            const g2=ctx.createLinearGradient(0,y0,0,y0+sh2);g2.addColorStop(0,'#b98650');g2.addColorStop(1,'#7a4f24');
+            ctx.fillStyle=g2;ctx.fillRect(x0,y0,sw,sh2);ctx.strokeStyle='#3d2610';ctx.lineWidth=Math.max(1.2,cs*.035);ctx.strokeRect(x0,y0,sw,sh2);
+            for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(x0,y0+sh2*i/4);ctx.lineTo(x0+sw,y0+sh2*i/4);ctx.stroke()}
+            ctx.fillStyle='#34343c';ctx.fillRect(x0,y0+sh2*.02,sw*.16,sh2*.22);ctx.fillRect(x0+sw*.84,y0+sh2*.02,sw*.16,sh2*.22);
+            ctx.restore();
+          }
+          ctx.restore();
+          ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
           if(!nxt)warn(fx,fy,fw,fh,'rgba(110,220,130,A)');
           ctx.restore();
         }
@@ -4715,7 +4736,7 @@ function drawFrame(ts){
       else if(x===BASE[1].x&&y===BASE[1].y&&!(g.rules&&g.rules.wild))baseFlag(1,tick);
     }
     }
-    for(const u of ur[y]){drawUnit(u,!vis(u)||crHide(u));crCloud(u)}
+    for(const u of ur[y]){drawUnit(u,!vis(u)||crHide(u));crCloud(u);if(g.rules&&g.rules.stealth&&u.o===1&&vis(u))stealthMark(u)}
     // unità cadute: restano finché il colpo non arriva, poi si rimpiccioliscono e svaniscono
     for(const gh of gr[y]){
       const k=gh.dead===null?0:Math.min(1,gh.dead/(gh.slow?.8:.4));
@@ -5152,7 +5173,7 @@ async function playerEnd(){
   afterEnd();
 }
 function undoMove(){
-  if(canUndoRec()&&!(sel&&g.units.includes(sel)&&sel.moved&&!sel.done&&sel.px!==undefined)){
+  if(canUndoRec()&&!(sel&&g.units.includes(sel)&&sel.moved&&!sel.done&&sel.px!==undefined&&wNow(g).t!=='nebbia')){
     const i=g.units.findIndex(u=>u.id===g.lastRec),u=g.units[i];g.coins[0]+=UT[u.t].cost;g.units.splice(i,1);g.lastRec=0;sel=null;toast('Recluta annullata');refreshUI();return;
   }
   if(!(canPlay()&&!!sel&&g.units.includes(sel)&&sel.o===0&&sel.moved&&!sel.done&&sel.px!==undefined&&wNow(g).t!=='nebbia'))return;
