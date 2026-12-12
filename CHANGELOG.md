@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v225 (v0.22.5) — 12 dic 2026 · Pedane nel Laboratorio
+- `g.pads` (def.pads: at, fx 'bridge'|'fire', inv, cells), `padUpdate`/`padEnd`/`padsDraw`; carattere mappa `q` = foglia di ponte a pedana (dbr=2); fuoco 3 danni a fine round
+- lab21 La pedana del ponte, lab22 Il cancello di fuoco (fuoco inverso), lab23 Due pedane due ponti
+
 ## v224 (v0.22.4) — 12 dic 2026 · Annulla spiega perché, obiettivo compatto, cristallo davanti
 - `undoWhy()`: toast col motivo quando Annulla è spento (classe `off`, non più `disabled`)
 - `#goalBar`: flex 52/48, font ridotti, dettaglio a capo permesso
