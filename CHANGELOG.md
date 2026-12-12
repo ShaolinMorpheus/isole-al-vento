@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v240 (v0.24.0) — 12 dic 2026 · Campagna: pedane, ponti e fuoco nei mondi 2–5
+- `strumenti/campagna/livelli_lab.py` + `labs_dump.json`: i campi lab22–30 diventano livelli (2-3, 2-5, 2-7, 3-2, 3-7, 4-3, 4-4, 5-2); nuovo 2-6 «Il vento sul lago» (`rules.sea`)
+
 ## v239 (v0.23.9) — 12 dic 2026 · Il ponte si abbassa verso di noi
 - `padHinge`: la cerniera del ponte a pedana è sulla riva dalla parte della base nemica (`g.board.base[1]`); foglia alzata e animazione crescono verso la nostra riva
 

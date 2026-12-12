@@ -42,6 +42,9 @@ MANUALI = {
   pads=[{"at":[8,9],"fx":"bridge","cells":[[5,4]]}]),
 }
 
+from livelli_lab import LAB_LIVELLI
+MANUALI.update(LAB_LIVELLI)
+
 def applica_manuali(levels):
     out = []
     for lv in levels:

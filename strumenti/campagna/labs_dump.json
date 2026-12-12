@@ -1,0 +1,1627 @@
+{
+"lab22": {
+"id": "lab22",
+"world": 0,
+"n": 0,
+"name": "Il cancello di fuoco",
+"desc": "Il passaggio verso la meta brucia: tre caselle di fiamme che si spengono solo mentre qualcuno preme la pedana arancione.",
+"tip": "Le fiamme bruciano 3 vita a chi è sopra a fine round. Una pedina sulla pedana le spegne: le altre passano. Esploratore e Cavaliere (4 passi) possono saltare il fuoco di corsa. Se spegni le fiamme, lupi e goblin possono scendere.",
+"map": [
+"LL...T...LL",
+"L.F.....F.L",
+"L....2....L",
+"LL.......LL",
+"LLLLL.LLLLL",
+"LLLLL.LLLLL",
+"LLLLL.LLLLL",
+"LL.......LL",
+"L...F.F...L",
+"L.........L",
+"L..F...F..L",
+"L.........L",
+"LL.......LL",
+"L.........L",
+"LLL..1..LLL"
+],
+"seed": 9922,
+"p": [
+[
+"G",
+5,
+13
+],
+[
+"G",
+4,
+12
+],
+[
+"A",
+6,
+13
+],
+[
+"K",
+5,
+12
+],
+[
+"E",
+4,
+13
+]
+],
+"e": [
+[
+"U",
+4,
+2,
+{
+"spr": "lupo_alfa",
+"mode": "guard",
+"anchor": [
+4,
+2
+]
+}
+],
+[
+"U",
+6,
+2,
+{
+"mode": "guard",
+"anchor": [
+6,
+2
+]
+}
+],
+[
+"Z",
+3,
+1,
+{
+"mode": "guard",
+"anchor": [
+3,
+1
+]
+}
+],
+[
+"Z",
+7,
+1,
+{
+"mode": "guard",
+"anchor": [
+7,
+1
+]
+}
+]
+],
+"coins": [
+5,
+0
+],
+"rounds": 20,
+"maxu": 8,
+"goal": {
+"t": "reach"
+},
+"rules": {
+"sea": 1,
+"eNoRec": true,
+"eNoRf": true
+},
+"sp": null,
+"ai": {
+"mode": "guard",
+"wake": 3
+},
+"lvl": "normale",
+"weather": {
+"seq": [
+"sereno",
+"sereno",
+"pioggia",
+"sereno",
+"vento:E",
+"sereno",
+"nebbia",
+"sereno",
+"sereno",
+"vento:O",
+"sereno",
+"pioggia"
+],
+"pool": [
+"sereno",
+"pioggia",
+"nebbia",
+"vento"
+]
+},
+"allow": [
+"G",
+"A",
+"E",
+"K",
+"W",
+"L",
+"H"
+],
+"diff": 1,
+"pads": [
+{
+"at": [
+2,
+7
+],
+"fx": "fire",
+"inv": true,
+"cells": [
+[
+5,
+4
+],
+[
+5,
+5
+],
+[
+5,
+6
+]
+]
+}
+]
+},
+"lab23": {
+"id": "lab23",
+"world": 0,
+"n": 0,
+"name": "Due pedane, due ponti",
+"desc": "Ogni ponte levatoio ha la sua pedana, una per lato. Il Troll del ponte sta al sicuro oltre il canale.",
+"tip": "Pedana a sinistra = ponte a sinistra, pedana a destra = ponte a destra. Servono due pedine ferme sulle pedane per far passare le altre: scegli quale ponte aprire e quando.",
+"map": [
+"LL.......LL",
+"L...F.F...L",
+"L....2....L",
+"L.........L",
+"LL.......LL",
+"LLLqLLLqLLL",
+"LL.......LL",
+"L...F.F...L",
+"L.........L",
+"L.........L",
+"L..F...F..L",
+"L.........L",
+"LL.......LL",
+"L.........L",
+"LLL..1..LLL"
+],
+"seed": 9923,
+"p": [
+[
+"G",
+5,
+13
+],
+[
+"G",
+4,
+12
+],
+[
+"A",
+6,
+13
+],
+[
+"K",
+5,
+12
+],
+[
+"L",
+6,
+12
+]
+],
+"e": [
+[
+"T",
+5,
+3,
+{
+"boss": true,
+"name": "Il Troll del ponte",
+"bh": 0,
+"ba": 0,
+"mode": "guard",
+"anchor": [
+5,
+3
+],
+"wake": 3
+}
+],
+[
+"Z",
+3,
+3,
+{
+"mode": "guard",
+"anchor": [
+3,
+3
+]
+}
+],
+[
+"Z",
+7,
+3,
+{
+"mode": "guard",
+"anchor": [
+7,
+3
+]
+}
+],
+[
+"U",
+4,
+2,
+{
+"mode": "guard",
+"anchor": [
+4,
+2
+]
+}
+],
+[
+"U",
+6,
+2,
+{
+"mode": "guard",
+"anchor": [
+6,
+2
+]
+}
+]
+],
+"coins": [
+7,
+0
+],
+"rounds": 24,
+"maxu": 8,
+"goal": {
+"t": "boss"
+},
+"rules": {
+"sea": 1,
+"eNoRec": true,
+"eNoRf": true
+},
+"sp": null,
+"ai": {
+"mode": "guard",
+"wake": 4
+},
+"lvl": "normale",
+"weather": {
+"seq": [
+"sereno",
+"sereno",
+"pioggia",
+"sereno",
+"vento:E",
+"sereno",
+"nebbia",
+"sereno",
+"sereno",
+"vento:O",
+"sereno",
+"pioggia"
+],
+"pool": [
+"sereno",
+"pioggia",
+"nebbia",
+"vento"
+]
+},
+"allow": [
+"G",
+"A",
+"E",
+"K",
+"W",
+"L",
+"H",
+"B"
+],
+"diff": 1,
+"pads": [
+{
+"at": [
+1,
+9
+],
+"fx": "bridge",
+"cells": [
+[
+3,
+5
+]
+]
+},
+{
+"at": [
+9,
+9
+],
+"fx": "bridge",
+"cells": [
+[
+7,
+5
+]
+]
+}
+]
+},
+"lab24": {
+"id": "lab24",
+"world": 0,
+"n": 0,
+"name": "Il mercante e le due porte",
+"desc": "Scorta il Mercante fino al faro: prima un ponte che si abbassa solo con la pedana azzurra, poi un cancello di fuoco che si spegne solo con la pedana arancio.",
+"tip": "Servono due pedine ferme: una sulla pedana azzurra (ponte) in basso, una sulla pedana arancio (fiamme) oltre il fuoco, vicino ai ladri. Solo Cavaliere ed Esploratore (4 passi) possono attraversare le 3 caselle di fuoco in un turno e arrivarci. Il Mercante ha 3 passi: se si ferma nelle fiamme si brucia.",
+"map": [
+"LL...T...LL",
+"L.F.....F.L",
+"L....2....L",
+"LL.......LL",
+"LLLLL.LLLLL",
+"LLLLL.LLLLL",
+"LLLLL.LLLLL",
+"LL.......LL",
+"L...F.F...L",
+"L.........L",
+"LL.......LL",
+"LLLLLqLLLLL",
+"LL.......LL",
+"L...F.F...L",
+"LLL..1..LLL"
+],
+"seed": 9924,
+"p": [
+[
+"H",
+4,
+13,
+{
+"vip": true,
+"name": "Il Mercante",
+"bh": 3
+}
+],
+[
+"G",
+5,
+13
+],
+[
+"A",
+3,
+13
+],
+[
+"K",
+5,
+12
+],
+[
+"E",
+6,
+13
+]
+],
+"e": [
+[
+"E",
+4,
+1,
+{
+"spr": "ladro",
+"mode": "guard",
+"anchor": [
+4,
+1
+],
+"wake": 2
+}
+],
+[
+"E",
+6,
+1,
+{
+"spr": "ladro",
+"mode": "guard",
+"anchor": [
+6,
+1
+],
+"wake": 2
+}
+],
+[
+"U",
+8,
+1,
+{
+"mode": "guard",
+"anchor": [
+8,
+1
+],
+"wake": 2
+}
+]
+],
+"coins": [
+5,
+0
+],
+"rounds": 22,
+"maxu": 8,
+"goal": {
+"t": "reach",
+"vip": true
+},
+"rules": {
+"sea": 1,
+"eNoRec": true,
+"eNoRf": true
+},
+"sp": null,
+"ai": {
+"mode": "guard",
+"wake": 2
+},
+"lvl": "normale",
+"weather": {
+"seq": [
+"sereno",
+"sereno",
+"pioggia",
+"sereno",
+"vento:E",
+"sereno",
+"nebbia",
+"sereno",
+"sereno",
+"vento:O",
+"sereno",
+"pioggia",
+"sereno",
+"sereno"
+],
+"pool": [
+"sereno",
+"pioggia",
+"nebbia",
+"vento"
+]
+},
+"allow": [
+"G",
+"A",
+"E",
+"K",
+"W",
+"L",
+"H"
+],
+"diff": 1,
+"pads": [
+{
+"at": [
+2,
+13
+],
+"fx": "bridge",
+"cells": [
+[
+5,
+11
+]
+]
+},
+{
+"at": [
+3,
+3
+],
+"fx": "fire",
+"inv": true,
+"cells": [
+[
+5,
+4
+],
+[
+5,
+5
+],
+[
+5,
+6
+]
+]
+}
+]
+},
+"lab25": {
+"id": "lab25",
+"world": 0,
+"n": 0,
+"name": "Il ponte dei lupi",
+"desc": "Il Lupo Alfa e il suo branco stanno oltre il canale. I ponti si abbassano solo se due pedane sono premute insieme: la tua e quella del guardiano.",
+"tip": "Una pedina sulla tua pedana non basta: il guardiano sull’altra riva sale sulla sua pedana solo quando qualcuno si avvicina ai ponti. Quando si abbassano, passate voi, ma anche i lupi. Chi sta sulla pedana rimane fermo: scegli un tank.",
+"map": [
+"LL.......LL",
+"L...F.F...L",
+"L....2....L",
+"L.........L",
+"LL.......LL",
+"LLLqLLLqLLL",
+"LL.......LL",
+"L...F.F...L",
+"L.........L",
+"L.........L",
+"L..F...F..L",
+"L.........L",
+"LL.......LL",
+"L.........L",
+"LLL..1..LLL"
+],
+"seed": 9925,
+"p": [
+[
+"G",
+5,
+13
+],
+[
+"G",
+4,
+12
+],
+[
+"A",
+6,
+13
+],
+[
+"K",
+5,
+12
+],
+[
+"W",
+3,
+13
+]
+],
+"e": [
+[
+"U",
+5,
+3,
+{
+"boss": true,
+"name": "Il Lupo Alfa",
+"spr": "lupo_alfa",
+"bh": 6,
+"ba": 1,
+"mode": "guard",
+"anchor": [
+5,
+3
+],
+"wake": 3
+}
+],
+[
+"G",
+4,
+2,
+{
+"spr": "sentinella",
+"pad": 1,
+"padWhen": "near",
+"anchor": [
+4,
+2
+],
+"mode": "guard"
+}
+],
+[
+"U",
+3,
+3,
+{
+"mode": "guard",
+"anchor": [
+3,
+3
+],
+"wake": 3
+}
+],
+[
+"U",
+7,
+3,
+{
+"mode": "guard",
+"anchor": [
+7,
+3
+],
+"wake": 3
+}
+],
+[
+"Z",
+2,
+2,
+{
+"mode": "guard",
+"anchor": [
+2,
+2
+]
+}
+]
+],
+"coins": [
+7,
+0
+],
+"rounds": 24,
+"maxu": 8,
+"goal": {
+"t": "boss"
+},
+"rules": {
+"sea": 1,
+"eNoRec": true,
+"eNoRf": true
+},
+"sp": null,
+"ai": {
+"mode": "guard",
+"wake": 4
+},
+"lvl": "normale",
+"weather": {
+"seq": [
+"sereno",
+"sereno",
+"pioggia",
+"sereno",
+"vento:E",
+"sereno",
+"nebbia",
+"sereno",
+"sereno",
+"vento:O",
+"sereno",
+"pioggia",
+"sereno",
+"sereno"
+],
+"pool": [
+"sereno",
+"pioggia",
+"nebbia",
+"vento"
+]
+},
+"allow": [
+"G",
+"A",
+"E",
+"K",
+"W",
+"L",
+"H",
+"B"
+],
+"diff": 1,
+"pads": [
+{
+"at": [
+5,
+9
+],
+"fx": "bridge",
+"cells": [
+[
+3,
+5
+],
+[
+7,
+5
+]
+]
+},
+{
+"at": [
+5,
+1
+],
+"fx": "bridge",
+"cells": [
+[
+3,
+5
+],
+[
+7,
+5
+]
+]
+}
+]
+},
+"lab26": {
+"id": "lab26",
+"world": 0,
+"n": 0,
+"name": "Il duello delle pedane",
+"desc": "Un’isola con due stazioni, due canali, due pedane: una tua, una del nemico. Chi tiene la sua pedana apre il suo ponte.",
+"tip": "I ponti in basso si abbassano solo se tieni la tua pedana azzurra; quelli in alto li tiene abbassati il Guardiano nemico sulla sua. Se lo elimini, i ponti nemici si alzano. Tieni entrambe le stazioni per 3 round.",
+"map": [
+"LLL.....LLL",
+"L....2....L",
+"L...F.F...L",
+"L.........L",
+"LLLqLLLqLLL",
+"LL.......LL",
+"L...F.F...L",
+"L..S...S..L",
+"L...F.F...L",
+"LL.......LL",
+"LLLqLLLqLLL",
+"L.........L",
+"L...F.F...L",
+"L....1....L",
+"LLL.....LLL"
+],
+"seed": 9926,
+"p": [
+[
+"G",
+5,
+12
+],
+[
+"A",
+4,
+13
+],
+[
+"A",
+6,
+13
+],
+[
+"K",
+3,
+12
+],
+[
+"E",
+7,
+12
+]
+],
+"e": [
+[
+"L",
+8,
+2,
+{
+"spr": "sentinella",
+"pad": 1,
+"padWhen": "always",
+"anchor": [
+8,
+2
+],
+"mode": "guard"
+}
+],
+[
+"G",
+5,
+2
+],
+[
+"A",
+4,
+1
+],
+[
+"A",
+6,
+1
+],
+[
+"K",
+3,
+2
+],
+[
+"E",
+7,
+2,
+{
+"spr": "ladro"
+}
+],
+[
+"G",
+4,
+3
+],
+[
+"A",
+6,
+3
+]
+],
+"coins": [
+5,
+0
+],
+"rounds": 28,
+"maxu": 8,
+"goal": {
+"t": "stations",
+"hold": 3
+},
+"rules": {
+"sea": 1,
+"eNoRec": true,
+"eNoRf": true
+},
+"sp": null,
+"ai": {
+"mode": "stations"
+},
+"lvl": "normale",
+"weather": {
+"seq": [
+"sereno",
+"sereno",
+"pioggia",
+"sereno",
+"vento:E",
+"sereno",
+"nebbia",
+"sereno",
+"sereno",
+"vento:O",
+"sereno",
+"pioggia",
+"sereno",
+"sereno"
+],
+"pool": [
+"sereno",
+"pioggia",
+"nebbia",
+"vento"
+]
+},
+"allow": [
+"G",
+"A",
+"E",
+"K",
+"W",
+"L",
+"H"
+],
+"diff": 1,
+"pads": [
+{
+"at": [
+2,
+12
+],
+"fx": "bridge",
+"cells": [
+[
+3,
+10
+],
+[
+7,
+10
+]
+]
+},
+{
+"at": [
+8,
+2
+],
+"fx": "bridge",
+"cells": [
+[
+3,
+4
+],
+[
+7,
+4
+]
+]
+}
+]
+},
+"lab28": {
+"id": "lab28",
+"world": 0,
+"n": 0,
+"name": "Il faro e le due fiamme",
+"desc": "Porta il Pescatore al faro attraverso due cancelli di fuoco, uno dopo l’altro. Ogni cancello si spegne solo mentre una pedina preme la sua pedana.",
+"tip": "La pedana azzurra spegne il primo cancello, quella arancio il secondo, ma è sull’isola oltre il primo: quindi una pedina resta ferma sulla prima, un’altra sulla seconda. Il Pescatore ha 3 passi e non attraversa 3 caselle di fuoco in un turno. Lupi e goblin scendono appena le fiamme si spengono.",
+"map": [
+"LL...T...LL",
+"L.F.....F.L",
+"LL...2...LL",
+"LLLLL.LLLLL",
+"LLLLL.LLLLL",
+"LLLLL.LLLLL",
+"LL.......LL",
+"L...F.F...L",
+"LLLLL.LLLLL",
+"LLLLL.LLLLL",
+"LLLLL.LLLLL",
+"L.........L",
+"L...F.F...L",
+"L.........L",
+"LLL..1..LLL"
+],
+"seed": 9928,
+"p": [
+[
+"H",
+4,
+13,
+{
+"vip": true,
+"name": "Il Pescatore",
+"bh": 3
+}
+],
+[
+"G",
+5,
+13
+],
+[
+"A",
+6,
+13
+],
+[
+"K",
+5,
+12
+],
+[
+"E",
+3,
+12
+]
+],
+"e": [
+[
+"U",
+4,
+1,
+{
+"mode": "guard",
+"anchor": [
+4,
+1
+],
+"wake": 3
+}
+],
+[
+"U",
+6,
+1,
+{
+"mode": "guard",
+"anchor": [
+6,
+1
+],
+"wake": 3
+}
+],
+[
+"Z",
+3,
+2,
+{
+"mode": "guard",
+"anchor": [
+3,
+2
+],
+"wake": 3
+}
+],
+[
+"Z",
+7,
+2,
+{
+"mode": "guard",
+"anchor": [
+7,
+2
+],
+"wake": 3
+}
+],
+[
+"U",
+4,
+6,
+{
+"spr": "cinghiale",
+"mode": "guard",
+"anchor": [
+4,
+6
+],
+"wake": 3
+}
+]
+],
+"coins": [
+6,
+0
+],
+"rounds": 24,
+"maxu": 8,
+"goal": {
+"t": "reach",
+"vip": true
+},
+"rules": {
+"sea": 1,
+"eNoRec": true,
+"eNoRf": true,
+"wild": true
+},
+"sp": null,
+"ai": {
+"mode": "guard",
+"wake": 3
+},
+"lvl": "normale",
+"weather": {
+"seq": [
+"sereno",
+"sereno",
+"pioggia",
+"sereno",
+"vento:E",
+"sereno",
+"nebbia",
+"sereno",
+"sereno",
+"vento:O",
+"sereno",
+"pioggia",
+"sereno",
+"sereno"
+],
+"pool": [
+"sereno",
+"pioggia",
+"nebbia",
+"vento"
+]
+},
+"allow": [
+"G",
+"A",
+"E",
+"K",
+"W",
+"L",
+"H"
+],
+"diff": 1,
+"pads": [
+{
+"at": [
+2,
+12
+],
+"fx": "fire",
+"inv": true,
+"cells": [
+[
+5,
+8
+],
+[
+5,
+9
+],
+[
+5,
+10
+]
+]
+},
+{
+"at": [
+3,
+6
+],
+"fx": "fire",
+"inv": true,
+"cells": [
+[
+5,
+3
+],
+[
+5,
+4
+],
+[
+5,
+5
+]
+]
+}
+]
+},
+"lab29": {
+"id": "lab29",
+"world": 0,
+"n": 0,
+"name": "La nebbia dei ponti incrociati",
+"desc": "Nella nebbia, due cristalli oltre il canale. I due ponti sono collegati in croce: quello di sinistra si abbassa con la pedana di destra, e viceversa.",
+"tip": "Guarda i colori sulle pedane e sui ponti: la pedana azzurra apre il ponte azzurro, quella arancio il ponte arancio, anche se sono dalla parte opposta. Nella nebbia non vedi le sentinelle e lo Spirito finché non ti avvicini. Porta i due cristalli alla base.",
+"map": [
+"LL.......LL",
+"L...F.F...L",
+"L.T..2..T.L",
+"L.........L",
+"LL.......LL",
+"LLqLLLLLqLL",
+"LL.......LL",
+"L...F.F...L",
+"L.........L",
+"L.........L",
+"L..F...F..L",
+"L.........L",
+"LL.......LL",
+"L.........L",
+"LLL..1..LLL"
+],
+"seed": 9929,
+"p": [
+[
+"G",
+5,
+13
+],
+[
+"A",
+4,
+13
+],
+[
+"A",
+6,
+13
+],
+[
+"K",
+5,
+12
+],
+[
+"E",
+4,
+12
+]
+],
+"e": [
+[
+"G",
+4,
+3,
+{
+"spr": "sentinella",
+"mode": "guard",
+"anchor": [
+4,
+3
+],
+"wake": 2
+}
+],
+[
+"G",
+6,
+3,
+{
+"spr": "sentinella",
+"mode": "guard",
+"anchor": [
+6,
+3
+],
+"wake": 2
+}
+],
+[
+"W",
+5,
+3,
+{
+"spr": "spirito_nebbia",
+"mode": "guard",
+"anchor": [
+5,
+3
+],
+"wake": 2
+}
+],
+[
+"E",
+3,
+1,
+{
+"spr": "ladro",
+"mode": "guard",
+"anchor": [
+3,
+1
+],
+"wake": 2
+}
+]
+],
+"coins": [
+5,
+0
+],
+"rounds": 34,
+"maxu": 8,
+"goal": {
+"t": "carry",
+"n": 2
+},
+"rules": {
+"sea": 1,
+"eNoRec": true,
+"eNoRf": true,
+"fog": 4
+},
+"sp": null,
+"ai": {
+"mode": "guard",
+"wake": 3
+},
+"lvl": "normale",
+"weather": {
+"seq": [
+"nebbia",
+"nebbia",
+"sereno",
+"nebbia",
+"pioggia",
+"nebbia",
+"sereno",
+"nebbia"
+],
+"pool": [
+"sereno",
+"pioggia",
+"nebbia",
+"vento"
+]
+},
+"allow": [
+"G",
+"A",
+"E",
+"K",
+"W",
+"L",
+"H"
+],
+"diff": 1,
+"pads": [
+{
+"at": [
+9,
+9
+],
+"fx": "bridge",
+"cells": [
+[
+2,
+5
+]
+]
+},
+{
+"at": [
+1,
+9
+],
+"fx": "bridge",
+"cells": [
+[
+8,
+5
+]
+]
+}
+]
+},
+"lab30": {
+"id": "lab30",
+"world": 0,
+"n": 0,
+"name": "La carovana del mercante",
+"desc": "Il Mercante non lo muovi tu: ti segue da solo, un passo dietro la tua pedina più avanzata. Apri la strada fino al faro: un cancello di fuoco e un ponte, ognuno con la sua pedana.",
+"tip": "Il Mercante resta sempre vicino a te ma non si lancia tra i nemici: fai tu piazza pulita davanti. Una pedina deve restare sulla pedana arancio (spegne le fiamme) finché lui passa; la pedana azzurra, sull’isola oltre le fiamme, abbassa il ponte.",
+"map": [
+"LL...T...LL",
+"L.F.....F.L",
+"L....2....L",
+"LL.......LL",
+"LLLLLqLLLLL",
+"LL.......LL",
+"L...F.F...L",
+"L.........L",
+"LL.......LL",
+"LLLLL.LLLLL",
+"LLLLL.LLLLL",
+"LLLLL.LLLLL",
+"L.........L",
+"L...F.F...L",
+"LLL..1..LLL"
+],
+"seed": 9930,
+"p": [
+[
+"H",
+4,
+13,
+{
+"vip": true,
+"follow": true,
+"name": "Il Mercante",
+"bh": 3
+}
+],
+[
+"G",
+5,
+13
+],
+[
+"A",
+6,
+13
+],
+[
+"K",
+5,
+12
+],
+[
+"E",
+3,
+12
+]
+],
+"e": [
+[
+"U",
+3,
+7,
+{
+"mode": "guard",
+"anchor": [
+3,
+7
+],
+"wake": 3
+}
+],
+[
+"U",
+7,
+7,
+{
+"mode": "guard",
+"anchor": [
+7,
+7
+],
+"wake": 3
+}
+],
+[
+"Z",
+4,
+2,
+{
+"mode": "guard",
+"anchor": [
+4,
+2
+],
+"wake": 3
+}
+],
+[
+"Z",
+6,
+2,
+{
+"mode": "guard",
+"anchor": [
+6,
+2
+],
+"wake": 3
+}
+],
+[
+"E",
+5,
+1,
+{
+"spr": "ladro",
+"mode": "guard",
+"anchor": [
+5,
+1
+],
+"wake": 3
+}
+]
+],
+"coins": [
+5,
+0
+],
+"rounds": 26,
+"maxu": 8,
+"goal": {
+"t": "reach",
+"vip": true
+},
+"rules": {
+"sea": 1,
+"eNoRec": true,
+"eNoRf": true
+},
+"sp": null,
+"ai": {
+"mode": "guard",
+"wake": 3
+},
+"lvl": "normale",
+"weather": {
+"seq": [
+"sereno",
+"sereno",
+"pioggia",
+"sereno",
+"vento:E",
+"sereno",
+"nebbia",
+"sereno",
+"sereno",
+"vento:O",
+"sereno",
+"pioggia",
+"sereno",
+"sereno"
+],
+"pool": [
+"sereno",
+"pioggia",
+"nebbia",
+"vento"
+]
+},
+"allow": [
+"G",
+"A",
+"E",
+"K",
+"W",
+"L",
+"H"
+],
+"diff": 1,
+"pads": [
+{
+"at": [
+2,
+12
+],
+"fx": "fire",
+"inv": true,
+"cells": [
+[
+5,
+9
+],
+[
+5,
+10
+],
+[
+5,
+11
+]
+]
+},
+{
+"at": [
+9,
+7
+],
+"fx": "bridge",
+"cells": [
+[
+5,
+4
+]
+]
+}
+]
+}
+}
