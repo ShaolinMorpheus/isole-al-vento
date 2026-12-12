@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v229 (v0.22.9) — 12 dic 2026 · Altri 7 personaggi di Muse
+- `BOSSN`/`BOSSH`: ladro, mercante, cinghiale, lupo_alfa, granchio, serpente_mare, spirito_nebbia (campo `spr` sulle unità dei livelli); usati in lab9, lab17, lab18, lab20, lab22
+
 ## v228 (v0.22.8) — 12 dic 2026 · Cambio di round più lento e chiaro
 - `roundBeat`: cartello «Round N» con le righe di cosa cambia; `g.vw` mantiene il meteo precedente nel disegno (ghiaccio) per ~1,4 s prima di passare al nuovo, poi pausa di lettura
 
