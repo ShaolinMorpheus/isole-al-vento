@@ -1723,6 +1723,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:222,d:'12 dic 2026',t:'Annulla anche con la nebbia',n:['Con la nebbia ora si può annullare anche la mossa di una pedina, non solo il reclutamento'],},
 {v:221,d:'12 dic 2026',t:'Ponti disegnati migliori, ! delle guardie, mare più mosso',n:['Tornano i ponti disegnati nel gioco: il ponte che cede ora si crepa sempre di più, con assi storte, saltate e tremolio','Ponte levatoio: abbassato ha ferri, catene e bulloni, alzato mostra la rampa sollevata con le catene','Furtività: sopra le guardie compare «!» rosso se ti hanno scoperto e «?» giallo se sei a una casella','Annulla funziona anche con la nebbia dopo un reclutamento','Il mare ha onde chiare che scorrono e una corrente più viva'],},
 {v:220,d:'12 dic 2026',t:'Ponti di Muse e telecamera sugli effetti di fine round',n:['I cinque ponti di Muse sono nel gioco: integro, crepato (quando è molto usato), levatoio abbassato e alzato, rotto dopo il crollo; i ponti lunghi ripetono il tratto centrale','Fine round: se vento, corrente, marea o un ponte che cede toccano una tua pedina, la telecamera la inquadra per qualche secondo così leggi cosa succede (campagna e sfide)','La pedina spinta in mare scivola fino all\u2019acqua e affonda con uno schizzo']},
 {v:219,d:'12 dic 2026',t:'Nebbia nitida vicino a te, marea senza scritte, zoom standard, rinforzi dopo gli effetti',n:['Nebbia: attorno alle tue pedine si vede chiaro come senza nebbia','Marea: niente scritta su ogni casella (rallentava il gioco), compare un solo avviso «Sale la marea!»','La telecamera del turno nemico torna sempre allo zoom standard, anche se avevi ingrandito','La scheda dei rinforzi compare solo dopo la fine degli effetti e della telecamera']},
@@ -2766,7 +2767,7 @@ function renderInfo0(){
 }
 function canUndoRec(){return canPlay()&&g.lastRec&&g.units.some(u=>u.id===g.lastRec)}
 function canUndo(){
-  return canUndoRec()||canPlay()&&!!sel&&g.units.includes(sel)&&sel.o===0&&sel.moved&&!sel.done&&sel.px!==undefined&&wNow(g).t!=='nebbia';
+  return canUndoRec()||canPlay()&&!!sel&&g.units.includes(sel)&&sel.o===0&&sel.moved&&!sel.done&&sel.px!==undefined;
 }
 /* Adatta i testi al riquadro anche se il telefono ha i caratteri ingranditi: prima riduce un po' il carattere, poi usa la versione corta, poi solo il titolo */
 function fitsIn(el){
@@ -5173,10 +5174,10 @@ async function playerEnd(){
   afterEnd();
 }
 function undoMove(){
-  if(canUndoRec()&&!(sel&&g.units.includes(sel)&&sel.moved&&!sel.done&&sel.px!==undefined&&wNow(g).t!=='nebbia')){
+  if(canUndoRec()&&!(sel&&g.units.includes(sel)&&sel.moved&&!sel.done&&sel.px!==undefined)){
     const i=g.units.findIndex(u=>u.id===g.lastRec),u=g.units[i];g.coins[0]+=UT[u.t].cost;g.units.splice(i,1);g.lastRec=0;sel=null;toast('Recluta annullata');refreshUI();return;
   }
-  if(!(canPlay()&&!!sel&&g.units.includes(sel)&&sel.o===0&&sel.moved&&!sel.done&&sel.px!==undefined&&wNow(g).t!=='nebbia'))return;
+  if(!(canPlay()&&!!sel&&g.units.includes(sel)&&sel.o===0&&sel.moved&&!sel.done&&sel.px!==undefined))return;
   sel.x=sel.px;sel.y=sel.py;sel.path=null;sel.moved=false;sel.px=undefined;sel.py=undefined;
   refreshUI();
 }

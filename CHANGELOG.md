@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v222 (v0.22.2) — 12 dic 2026 · Annulla anche con la nebbia
+- `canUndo`/`undoMove`: tolto il blocco della nebbia per l'annullo della mossa
+
 ## v221 (v0.22.1) — 12 dic 2026 · Ponti disegnati migliori, ! delle guardie, mare più mosso
 - Ripristinati i ponti disegnati nel codice (rimossi gli asset `ponti/`); crepe progressive (assi storte/saltate, tremolio all'ultimo colpo); levatoio abbassato/alzato più riconoscibile
 - `stealthMark`: «!» rosso / «?» giallo sulle guardie nei livelli furtivi
