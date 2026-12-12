@@ -1722,6 +1722,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:218,d:'12 dic 2026',t:'Nebbia più morbida, telecamera ferma con la nebbia',n:['Con la nebbia la telecamera non segue più il turno del computer: non si capisce dove sono i nemici','La nebbia ha il bordo sfumato, non più a quadretti']},
 {v:217,d:'12 dic 2026',t:'Tredici nuove mappe nel Laboratorio',n:['Laboratorio da 7 a 20 campi, con obiettivi diversi: scorta (Il pescatore e il faro), trasporto (Ladri di cristalli), boss (Il troll del ponte, Il gigante e il vulcano, Rapide dell\u2019orso, Il Re della marea), resistere (Marea di goblin, Il drago dell\u2019arcipelago), furtivit\u00e0 (Notte di nebbia), tesoro (Caccia al tesoro), stazioni (L\u2019atollo, La ghiacciaia, Vortici gemelli)','Nemici nuovi nei campi: goblin, lupi, orso, troll, golem','Il banner dell\u2019obiettivo nella caccia al tesoro ora dice \u00abTrova i forzieri nascosti\u00bb']},
 {v:216,d:'12 dic 2026',t:'Brani sempre quelli nuovi',n:['Il telefono non può più riusare copie vecchie dei brani: ogni brano ha un nuovo indirizzo e viene scaricato di nuovo']},
 {v:215,d:'12 dic 2026',t:'Audio sistemato, correnti più morbide, due stazioni',n:['Musica: con «Musica: spenta» non parte più nemmeno la musica del caricamento (prima tornava dopo la pagina Privacy)','Musica e suoni si fermano davvero quando l\'app va in background e nulla può farli ripartire finché non torni; dopo 10 minuti fuori il gioco si ricarica (la partita è salvata)','Correnti: le frecce scivolano piano e si dissolvono, senza scatti','Le 4 mappe nuove del Laboratorio hanno due stazioni invece di tre']},
@@ -3082,6 +3083,7 @@ function camFit(){cam.z=1;camClamp();camLayout()}
 /* Telecamera del turno nemico (v0.19.7): segue da vicino le mosse del computer con uno zoom morbido, poi torna a com'era (di solito: tutto il campo) */
 let camAuto=null,camBack=null;
 function camLook(u,v,z){
+  try{if(g&&fogR(g)>0)return}catch(_){} // con la nebbia la telecamera non segue il computer: tradirebbe dove sono i nemici
   if(!camBack){
     if(camAuto&&camAuto.end)camBack={z:camAuto.z,u:camAuto.u,v:camAuto.v}; // il turno e' ripreso prima che la camera finisse di tornare: ricorda dove tornare
     else if(!camAuto)camBack={z:cam.z,u:(lay.cw/2-lay.ox)/lay.cs-.5,v:(lay.ch/2-lay.oy)/(lay.cs*lay.ry)-.5};
@@ -5502,14 +5504,13 @@ function nameTag(u,x,hy,hw){
   window.FOGFX=function(ctx,lay,seen,tick,W,H){
     if(!img.complete||!img.naturalWidth)return false;
     var d=lay.dpr||1,cw=ctx.canvas.width,ch=ctx.canvas.height,S=.5; // v0.19.7: la nebbia e' morbida, si disegna a meta' risoluzione e ~12 volte al secondo
-    var X=lay.ox*d,Y=lay.oy*d,MW=lay.cs*W*d,MH=lay.fh*H*d,R=8;
+    var X=lay.ox*d,Y=lay.oy*d,MW=lay.cs*W*d,MH=lay.fh*H*d,R=24;
     var hh=seen.size;seen.forEach(function(k){var i=k.indexOf(',');hh=(hh^(((+k.slice(0,i)+1)*73856093)^((+k.slice(i+1)+1)*19349663)))>>>0});
     var key=W+'x'+H+':'+hh;
     if(key!==mkKey){mkKey=key;mk.width=W*R;mk.height=H*R;mkt.clearRect(0,0,mk.width,mk.height);
-      mkt.filter='blur('+(R*.4)+'px)';mkt.fillStyle='#fff';
-      seen.forEach(function(k){var p=k.split(',');var x=+p[0],y=+p[1];if(x<0||y<0||x>=W||y>=H)return;mkt.fillRect(x*R,y*R,R,R)});
-      mkt.filter='none';
-      seen.forEach(function(k){var p=k.split(',');var x=+p[0],y=+p[1];if(x<0||y<0||x>=W||y>=H)return;mkt.fillRect(x*R-2,y*R-2,R+4,R+4)})}
+      mkt.filter='blur('+(R*.55)+'px)';mkt.fillStyle='#fff';
+      seen.forEach(function(k){var p=k.split(',');var x=+p[0],y=+p[1];if(x<0||y<0||x>=W||y>=H)return;mkt.fillRect(x*R,y*R,R,R);mkt.fillRect(x*R+R*.15,y*R+R*.15,R*.7,R*.7)});
+      mkt.filter='none'}
     var m=lay.cs*d*.6,rx=Math.max(0,Math.floor(X-m)),ry=Math.max(0,Math.floor(Y-m)),rw=Math.min(cw,Math.ceil(X+MW+m))-rx,rh=Math.min(ch,Math.ceil(Y+MH+m))-ry; // solo il campo (con un po' di margine), non tutto lo schermo
     if(rw<=0||rh<=0)return true;
     var geo=[rx,ry,rw,rh,Math.round(X),Math.round(Y),Math.round(MW),Math.round(MH)].join(',');
