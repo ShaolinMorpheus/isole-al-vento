@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v237 (v0.23.7) — 12 dic 2026 · Ponte appoggiato alle rive
+- `padBridge`: usa il rettangolo pieno della casella (non la faccia ridotta), allungato del 12% su entrambe le rive; niente clip arrotondata
+
 ## v236 (v0.23.6) — 12 dic 2026 · Ponte a pedana ridisegnato
 - `padBridge` unico per alzato/abbassato/animazione (sostituisce `padDeck` e `padLeafUp`): occupa tutta la casella, clip rettangolare, nessun tratteggio né catene
 

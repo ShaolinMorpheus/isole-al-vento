@@ -1811,6 +1811,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:237,d:'12 dic 2026',t:'Ponte appoggiato alle rive',n:['Il ponte a pedana copre tutta la casella e si appoggia su entrambe le rive: niente più bordi d’acqua intorno'],},
 {v:236,d:'12 dic 2026',t:'Ponte a pedana ridisegnato',n:['Il ponte a pedana ora occupa tutta la casella, da bordo a bordo, senza spazi vuoti','Alzato: una sola striscia di legno contro la riva (via i tratteggi bianchi e le catene)','Si abbassa con un unico movimento che parte dalla riva, senza pezzi che compaiono uno dopo l’altro'],},
 {v:235,d:'12 dic 2026',t:'Acqua sotto il ponte uguale al lago, acqua più veloce',n:['Sotto il ponte a pedana ora c’è la stessa acqua del lago: la riva è continua e si vede scorrere uguale a quella intorno','Acqua di laghi e fiumi molto più mossa: riflessi che scorrono circa 3 volte più veloci e più fluidi'],},
 {v:234,d:'12 dic 2026',t:'Ponti a pedana più chiari e mare più mosso',n:['Il ponte che si abbassa ora lascia l’acqua che scorre sotto: ponte di assi con travi, ombra e schiuma sull’acqua, e si abbassa con un’animazione','Quando è alzato si vede la foglia ritta contro la riva e il contorno tratteggiato di dove scenderà','Mare più vivo: correnti più veloci, più onde che si gonfiano e il fondale che ondeggia'],},
@@ -4527,7 +4528,10 @@ function dragonDraw(px,py,ang,L,flap,al,breath){ // grafica di Muse: drago 512x5
 // p=0 foglia alzata (striscia sottile contro la riva), p=1 ponte abbassato su tutta la casella; durante l'abbassamento cresce piano dalla riva. L'acqua sotto è quella del lago.
 function padBridge(g,x,y,fx,fy,fw,fh,vv,hs,p){
   const cs=lay.cs,ea=1-Math.pow(1-p,3),f=.2+.8*ea; // frazione della traversata coperta
-  const LX=vv?fw:fw*f,LY=vv?fh*f:fh,X0=vv?fx:(hs>0?fx+fw-LX:fx),Y0=vv?(hs>0?fy+fh-LY:fy):fy;
+  // rettangolo pieno della casella (non la faccia ridotta) allungato di un po' su entrambe le rive: il ponte appoggia sulla terra, niente acqua ai bordi
+  const ph0=cy(1)-cy(0),e=(vv?ph0:cs)*.12;fx=cx(x);fy=cy(y);fw=cs;fh=ph0;
+  if(vv){fy-=e;fh+=2*e}else{fx-=e;fw+=2*e}
+  const LX=vv?fw:(f<1?e+fw*f*.84:fw),LY=vv?(f<1?e+fh*f*.84:fh):fh,X0=vv?fx:(hs>0?fx+fw-LX:fx),Y0=vv?(hs>0?fy+fh-LY:fy):fy;
   const rl=Math.max(3.5,cs*.085),n=5;
   // ombra morbida solo sul lato libero (sull'acqua)
   if(f<1){const gx=vv?0:(hs>0?X0:X0+LX),gy=vv?(hs>0?Y0:Y0+LY):0,dxs=vv?0:(hs>0?-1:1),dys=vv?(hs>0?-1:1):0,sz=cs*.16;
@@ -4833,7 +4837,7 @@ function drawFrame(ts){
       for(const k in g.dbr){
         const [x,y]=k.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0),open=!!g.dopen[k],nxt=g.dbr[k]===2?null:dbOpen(g.dbr[k],g.round+1,ev);
         if(!open){
-          ctx.save();if(g.dbr[k]===2){ctx.beginPath();ctx.rect(fx,fy,fw,fh);ctx.clip()}else{rr(fx,fy,fw,fh,5);ctx.clip()}
+          ctx.save();if(g.dbr[k]!==2){rr(fx,fy,fw,fh,5);ctx.clip()}
           const vv=!(inM(x-1,y)&&g.map[y][x-1]==='L'&&inM(x+1,y)&&g.map[y][x+1]==='L')?false:true; // true: ponte verticale
           if(g.dbr[k]===2){const lnd=(dx,dy)=>inM(x+dx,y+dy)&&g.map[y+dy][x+dx]!=='L'&&g.map[y+dy][x+dx]!=='P',hs=vv?(lnd(0,1)?1:-1):(lnd(-1,0)?-1:1),t0=g.dAnim&&g.dAnim[k];padBridge(g,x,y,fx,fy,fw,fh,vv,hs,(t0!==undefined&&!REDUCE&&!fast)?Math.min(1,(tick-t0)/.9):1)}else{
           ctx.fillStyle='rgba(70,44,18,.38)';ctx.fillRect(fx,fy,fw,fh);
@@ -4849,7 +4853,7 @@ function drawFrame(ts){
           if(nxt)bang(fx,fy,fw,fh,'#e08a14');
         }else{
           const land=(dx,dy)=>inM(x+dx,y+dy)&&g.map[y+dy][x+dx]!=='L';
-          ctx.save();if(g.dbr[k]===2){ctx.beginPath();ctx.rect(fx,fy,fw,fh);ctx.clip()}else{rr(fx,fy,fw,fh,5);ctx.clip()}
+          ctx.save();if(g.dbr[k]!==2){rr(fx,fy,fw,fh,5);ctx.clip()}
           if(g.dbr[k]===2){const vv2=!(land(-1,0)||land(1,0));padBridge(g,x,y,fx,fy,fw,fh,vv2,vv2?(land(0,1)?1:-1):(land(-1,0)?-1:1),0)}
           else for(const [dx,dy,ang] of [[0,-1,0],[1,0,Math.PI/2],[0,1,Math.PI],[-1,0,-Math.PI/2]]){
             if(!land(dx,dy))continue;
