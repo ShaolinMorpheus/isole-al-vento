@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v243 — v0.24.3 (12 dic 2026)
+- Laboratorio: tolto lab27 «Il cancello a due chiavi» (già in campagna come 1-5).
+
 ## v242 — v0.24.2 (12 dic 2026)
 - Laboratorio: tolti i campi già finiti in campagna (lab22–26, lab28–30); restano lab1–21 e lab27 + 4 nuovi.
 - Nuovo motore: regola `noUndo` (+ `noUndoTitle`, `noUndoWhy`, `noUndoShort`): Annulla bloccato, avviso grande a inizio livello (`#ovWarn`), toast «Ehi capo…» se si tocca Annulla. Campo lab31 «La marcia forzata».
