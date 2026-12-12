@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v226 (v0.22.6) — 12 dic 2026 · Scritte più lunghe e dentro lo schermo, nebbia senza quadrati, Gigante pulito
+- fx: scritte clampate al bordo con misura del testo; pedane 2,6 s
+- FOGFX: nucleo nitido sfumato (blur R*.3) invece del quadrato netto
+- boss_gigante_normale/stanca: rimosso lo sfondo bianco (a terra ombra scura semitrasparente)
+
 ## v225 (v0.22.5) — 12 dic 2026 · Pedane nel Laboratorio
 - `g.pads` (def.pads: at, fx 'bridge'|'fire', inv, cells), `padUpdate`/`padEnd`/`padsDraw`; carattere mappa `q` = foglia di ponte a pedana (dbr=2); fuoco 3 danni a fine round
 - lab21 La pedana del ponte, lab22 Il cancello di fuoco (fuoco inverso), lab23 Due pedane due ponti
