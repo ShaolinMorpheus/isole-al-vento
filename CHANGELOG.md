@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v246 — v0.24.6 (13 dic 2026)
+- Imprese: nuova scheda «Personaggi» (`renderPersonaggi`, alleati); il conteggio del Bestiario non include più gli alleati.
+
 ## v245 — v0.24.5 (13 dic 2026)
 - Bestiario: `BSSG` assegna i personaggi speciali a una sezione: Personaggi (solo alleati), Creature selvatiche, Truppe nemiche.
 

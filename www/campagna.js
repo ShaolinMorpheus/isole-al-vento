@@ -884,7 +884,7 @@ const lvHas=(l,t)=>[].concat(l.e||[],...(l.waves||[]).map(w=>w.u||[])).some(u=>u
 const bsSeenT=t=>!!(S.bs&&S.bs[t])||LV.some(l=>done(l.id)&&lvHas(l,t));
 const bsSeenB=n=>{const b=BSB[n];return !!(S.bs&&S.bs['b:'+b[0]])||done(b[1])};
 const bsFirst=t=>LV.find(l=>lvHas(l,t));
-function bsCount(){return [Object.keys(BSL).filter(bsSeenT).length+Object.keys(BSB).filter(bsSeenB).length+Object.keys(BSS).filter(bsSeenS).length,Object.keys(BSL).length+Object.keys(BSB).length+Object.keys(BSS).length]}
+function bsCount(){return [Object.keys(BSL).filter(bsSeenT).length+Object.keys(BSB).filter(bsSeenB).length+Object.keys(BSS).filter(k=>bsSpG(k)!=='Alleato').filter(bsSeenS).length,Object.keys(BSL).length+Object.keys(BSB).length+Object.keys(BSS).filter(k=>bsSpG(k)!=='Alleato').length]}
 function bsPic(src,seen,cls){if(!seen)src=src.replace(/(boss_[a-z]+)_normale\.webp$/,(m,a)=>Object.values(BSB).some(b=>'boss_'+b[0]===a)?a+'_sil.webp':m);return `<img class="${cls||'bsImg'}${seen?'':' dark'}" src="${src}" alt="" loading="lazy">`}
 function bsOpen(kind,key){
   const card=el('div','card menu shCard');let h='';
@@ -931,19 +931,25 @@ function colRewards(b,kind,n,m){
   }
   b.appendChild(p);
 }
+function bsSec(b,tt,items){
+  const p=el('div','cmP bsSec','<h3>'+tt+'</h3>');const g=el('div','bsGrid');
+  for(const it of items){const c=el('button','bsCard'+(it.seen?'':' lock'));c.type='button';
+    c.innerHTML=bsPic(it.src,it.seen)+`<span>${it.seen?it.n:'???'}</span>${it.badge&&it.seen?'<i class="bsOk">✓</i>':''}`;c.onclick=()=>bsOpen(it.k,it.key);g.appendChild(c)}
+  p.appendChild(g);b.appendChild(p);
+}
+function renderPersonaggi(b){
+  const al=Object.keys(BSS).filter(k=>bsSpG(k)==='Alleato'),n=al.filter(bsSeenS).length;
+  b.appendChild(el('div','cmP',`<h3>Personaggi</h3><p>Gli alleati che incontri e scorti lungo il cammino: ${n} di ${al.length}. Tocca una scheda per scoprire di più.</p><div class="acBar"><i style="width:${Math.round(n/al.length*100)}%"></i></div>`));
+  bsSec(b,'Alleati',al.map(bsSpS));
+}
 function renderBestiary(b){
   const [n,m]=bsCount();
-  b.appendChild(el('div','cmP',`<h3>Bestiario</h3><p>Creature e boss che hai incontrato nelle tue avventure: ${n} di ${m}. Tocca una scheda per scoprire di più.</p><div class="acBar"><i style="width:${Math.round(n/m*100)}%"></i></div>`));
+  b.appendChild(el('div','cmP',`<h3>Bestiario</h3><p>Creature, truppe nemiche e boss che hai incontrato nelle tue avventure: ${n} di ${m}. Tocca una scheda per scoprire di più.</p><div class="acBar"><i style="width:${Math.round(n/m*100)}%"></i></div>`));
   colRewards(b,'b',n,m);
-  const sec=(tt,items)=>{
-    const p=el('div','cmP bsSec','<h3>'+tt+'</h3>');const g=el('div','bsGrid');
-    for(const it of items){const c=el('button','bsCard'+(it.seen?'':' lock'));c.type='button';
-      c.innerHTML=bsPic(it.src,it.seen)+`<span>${it.seen?it.n:'???'}</span>${it.badge&&it.seen?'<i class="bsOk">✓</i>':''}`;c.onclick=()=>bsOpen(it.k,it.key);g.appendChild(c)}
-    p.appendChild(g);b.appendChild(p)};
+  const sec=(tt,items)=>bsSec(b,tt,items);
   const grp=f=>Object.keys(BSL).filter(t=>BSL[t][1]===f).map(t=>({k:'t',key:t,n:UT[t].n,seen:bsSeenT(t),src:'assets/pedine/'+BSL[t][0]+'_'+(BSW[t]?'selvatico':'blu')+'_normale.webp'}));
   const sg=g=>Object.keys(BSS).filter(k=>bsSpG(k)===g).map(bsSpS);
   sec('Creature selvatiche',grp('Selvatici').concat(sg('Creatura')));sec('Truppe nemiche',grp('Truppe nemiche').concat(sg('Truppe nemiche')));
-  sec('Personaggi',sg('Alleato'));
   sec('Boss',Object.keys(BSB).map(nm=>({k:'b',key:nm,n:nm,seen:bsSeenB(nm),badge:done(BSB[nm][1]),src:'assets/pedine/boss_'+BSB[nm][0]+'_normale.webp'})));
 }
 const TITLES=[ // dal più semplice al più prestigioso: [id, nome, come si ottiene, condizione]
@@ -991,11 +997,11 @@ function renderTitles(b){
 }
 function renderGoals(b){
   const seg=el('div','gsSeg');seg.setAttribute('role','tablist');
-  for(const [k,t] of [['imprese','Imprese'],['titoli','Titoli'],['bestiario','Bestiario']]){
-    const bt=el('button','gsB'+(gsub===k?' on':''),t+((k==='imprese'?achReady():k==='titoli'?colReady('t'):colReady('b'))?'<i class="gsN">'+(k==='imprese'?achReady():k==='titoli'?colReady('t'):colReady('b'))+'</i>':''));bt.type='button';bt.setAttribute('role','tab');bt.setAttribute('aria-selected',String(gsub===k));
+  for(const [k,t] of [['imprese','Imprese'],['titoli','Titoli'],['bestiario','Bestiario'],['personaggi','Personaggi']]){
+    const bt=el('button','gsB'+(gsub===k?' on':''),t+((k==='imprese'?achReady():k==='titoli'?colReady('t'):k==='bestiario'?colReady('b'):0)?'<i class="gsN">'+(k==='imprese'?achReady():k==='titoli'?colReady('t'):colReady('b'))+'</i>':''));bt.type='button';bt.setAttribute('role','tab');bt.setAttribute('aria-selected',String(gsub===k));
     bt.onclick=()=>{gsub=k;renderAll();$('cmBody').scrollTop=0};seg.appendChild(bt)}
   b.appendChild(seg);
-  ({imprese:renderImprese,titoli:renderTitles,bestiario:renderBestiary})[gsub](b);
+  ({imprese:renderImprese,titoli:renderTitles,bestiario:renderBestiary,personaggi:renderPersonaggi})[gsub](b);
 }
 
 /* ------------------------------------------------ Sfida del giorno: stesso giorno = stesso campo per tutti. Premio una volta al giorno. */

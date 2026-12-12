@@ -291,7 +291,7 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 
 /* bestiario e titoli */
 .gsSeg{display:flex;gap:6px;margin:0 6px 10px;padding:6px;border-radius:20px;background:linear-gradient(#2a8fd0,#1769ad);border:3px solid #ffd45a;box-shadow:0 3px 0 rgba(0,0,0,.25)}
-.gsB{flex:1;min-height:46px;border:2px solid rgba(255,255,255,.55);border-radius:14px;background:linear-gradient(#3fb3ee,#1f86c8);color:#fff;font:700 17px var(--disp);text-shadow:0 2px 0 rgba(0,40,80,.5);cursor:pointer}
+.gsB{flex:1;min-height:46px;border:2px solid rgba(255,255,255,.55);border-radius:14px;background:linear-gradient(#3fb3ee,#1f86c8);color:#fff;font:700 14.5px var(--disp);padding:0 2px;min-width:0;text-shadow:0 2px 0 rgba(0,40,80,.5);cursor:pointer}
 .gsB.on{background:linear-gradient(#ffe27a,#f4b83c);border-color:#fff3b0;color:#4a2c14;text-shadow:none;box-shadow:0 3px 0 #b57a1c}
 .bsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .bsCard{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 5px;border:2px solid rgba(255,255,255,.25);border-radius:14px;background:rgba(10,52,66,.5);color:#fff;font:600 12px var(--body);cursor:pointer}
