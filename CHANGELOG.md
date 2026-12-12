@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v235 (v0.23.5) — 12 dic 2026 · Acqua sotto il ponte uguale al lago
+- `drawOrganic`: le celle `dbr===2` (ponte a pedana) sono sempre acqua nella maschera; `padDeck` disegna solo il ponte (niente più acqua propria)
+- Acqua organica: riflessi ×2,8 più veloci, aggiornati ogni 75 ms; onde del lago di ripiego più rapide
+
 ## v234 (v0.23.4) — 12 dic 2026 · Ponti a pedana chiari, mare più mosso
 - `padDeck`: ponte abbassato con acqua animata sotto (`seaBack` riusato), assi/travi/ombra/schiuma e animazione di discesa (`g.dAnim`); `padLeafUp`: foglia alzata ritta sulla riva + contorno tratteggiato
 - `drawSea`/`seaBack`: correnti ×1,8, 44 creste più grandi e veloci, strati che ondeggiano

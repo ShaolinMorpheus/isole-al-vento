@@ -1811,6 +1811,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:235,d:'12 dic 2026',t:'Acqua sotto il ponte uguale al lago, acqua più veloce',n:['Sotto il ponte a pedana ora c’è la stessa acqua del lago: la riva è continua e si vede scorrere uguale a quella intorno','Acqua di laghi e fiumi molto più mossa: riflessi che scorrono circa 3 volte più veloci e più fluidi'],},
 {v:234,d:'12 dic 2026',t:'Ponti a pedana più chiari e mare più mosso',n:['Il ponte che si abbassa ora lascia l’acqua che scorre sotto: ponte di assi con travi, ombra e schiuma sull’acqua, e si abbassa con un’animazione','Quando è alzato si vede la foglia ritta contro la riva e il contorno tratteggiato di dove scenderà','Mare più vivo: correnti più veloci, più onde che si gonfiano e il fondale che ondeggia'],},
 {v:233,d:'12 dic 2026',t:'Mondo 1: primi livelli con pedane e ponti',n:['Nuovo 1-2 «Il primo ponte»: un canale, un ponte alzato e una pedana che lo abbassa','1-5 diventa «Il cancello dell’orso» (Re Orso, due pedane insieme) e 1-6 «Il mercante e il faro» (il Mercante ti segue da solo)','Il Bestiario sblocca i personaggi speciali anche giocando la campagna'],},
 {v:232,d:'12 dic 2026',t:'Bestiario: i personaggi del Laboratorio',n:['Nuova sezione «Personaggi del Laboratorio» con 11 schede: Pescatore, Mercante, Ladro, Sentinella, Cinghiale, Lupo Alfa, Troll del ponte, Re Orso, Granchio, Serpente di mare e Spirito della nebbia','Si scoprono giocando i campi del Laboratorio (sagoma finché non li incontri) e contano nel totale del Bestiario'],},
@@ -3768,7 +3769,7 @@ function orgBuild(cells,cs,ph,dpr,gelo){
 }
 function drawOrganic(gelo,tk){
   const cs=lay.cs,ph=cy(1)-cy(0),dpr=lay.dpr,cells=[];
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(tileAt(g,x,y)==='L')cells.push([x,y]);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(tileAt(g,x,y)==='L'||(g.dbr&&g.dbr[x+','+y]===2))cells.push([x,y]); // il ponte a pedana ha sempre l'acqua sotto: stessa acqua del resto
   if(!cells.length)return;
   // risoluzione di costruzione fissa a scatti: zoomando non si ricostruisce ogni volta
   const cpMax=Math.floor(Math.sqrt(3e6/(W*H*ph/cs))),cp=Math.max(24,Math.min(96,cpMax,Math.ceil(cs*dpr/16)*16)),cph=cp*ph/cs;
@@ -3782,9 +3783,9 @@ function drawOrganic(gelo,tk){
   const im=ORGT[gelo?'ghiaccio_riflessi':'acqua_riflessi'];if(!im)return;
   const rw=Math.ceil(ORG.w/2),rh=Math.ceil(ORG.h/2);
   if(!ORGRF||ORGRF.width!==rw){ORGRF=document.createElement('canvas');ORGRF.width=rw;ORGRF.height=rh;ORGT0=-9}
-  if(tk-ORGT0>.12){ORGT0=tk;
+  if(tk-ORGT0>.075){ORGT0=tk;
     const q=ORGRF.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,rw,rh);
-    [[1,.8,.55,-.4],[1.7,-.5,.35,.3]].forEach(([k,sx,al,sy])=>{const pt=q.createPattern(im,'repeat'),off=gelo?0:tk*cp*.06*.5;pt.setTransform(new DOMMatrix().translate(off*sx,off*sy).scale(ORG.sc*k*.5));q.globalAlpha=al;q.fillStyle=pt;q.fillRect(0,0,rw,rh)});
+    [[1,.8,.55,-.4],[1.7,-.5,.35,.3]].forEach(([k,sx,al,sy])=>{const pt=q.createPattern(im,'repeat'),off=gelo?0:tk*cp*.17*.5;pt.setTransform(new DOMMatrix().translate(off*sx,off*sy).scale(ORG.sc*k*.5));q.globalAlpha=al;q.fillStyle=pt;q.fillRect(0,0,rw,rh)});
     q.globalAlpha=1;q.globalCompositeOperation='destination-in';q.drawImage(ORG.M,0,0,rw,rh)}
   ctx.drawImage(ORGRF,cx(0),cy(0),dw,dh);
 }
@@ -3806,7 +3807,7 @@ function drawWaterBodies(gelo,nebbia,seen,tk){
     const h=((x*73856093)^(y*19349663))>>>0,mx=X+cs/2,my=Y+ph/2;
     ctx.save();ctx.beginPath();ctx.rect(X+cs*.22,Y+ph*.22,cs*.56,ph*.56);ctx.clip();
     for(let i=0;i<3;i++){
-      const hi=((h>>>(i*5))&31)/31,p=((tk*.32+hi)%1),a=Math.sin(Math.PI*p)*.2;
+      const hi=((h>>>(i*5))&31)/31,p=((tk*.6+hi)%1),a=Math.sin(Math.PI*p)*.2;
       const ox=(((h>>>(i*3+1))&15)/15-.5)*cs*.4,oy=(((h>>>(i*4+2))&15)/15-.5)*ph*.3;
       ctx.strokeStyle='rgba(255,255,255,'+a.toFixed(3)+')';ctx.lineWidth=Math.max(1,cs*.018);
       ctx.beginPath();ctx.ellipse(mx+ox,my+oy,cs*(.04+.11*p),ph*(.016+.05*p),0,0,6.283);ctx.stroke()}
@@ -4526,18 +4527,7 @@ function padDeck(g,x,y,fx,fy,fw,fh,vv){
   const key=x+','+y,t0=g.dAnim&&g.dAnim[key];let a=1;
   if(t0!==undefined&&!REDUCE&&!fast)a=Math.min(1,(tick-t0)/.8);
   const ea=1-Math.pow(1-a,3);
-  seaBack(g.vw||wNow(g));
-  const ph=REDUCE?0:tick;
-  ctx.save();ctx.lineCap='round';
-  for(let i=0;i<7;i++){ // linee d'acqua che scorrono lungo il canale (sotto il ponte)
-    const o=(i+.5)/7,f=((ph*.55+i*.29)%1),al=(.22+.4*Math.sin(f*Math.PI)).toFixed(2),L=.28;
-    ctx.strokeStyle='rgba(235,252,255,'+al+')';ctx.lineWidth=Math.max(1.3,lay.cs*.04);
-    ctx.beginPath();
-    if(vv){const X0=fx-fw*.3+f*fw*1.6,Y0=fy+fh*o;ctx.moveTo(X0,Y0);ctx.quadraticCurveTo(X0+fw*L*.5,Y0-fh*.04,X0+fw*L,Y0)}
-    else{const Y0=fy-fh*.3+f*fh*1.6,X0=fx+fw*o;ctx.moveTo(X0,Y0);ctx.quadraticCurveTo(X0-fw*.04,Y0+fh*L*.5,X0,Y0+fh*L)}
-    ctx.stroke();
-  }
-  ctx.restore();
+  const ph=REDUCE?0:tick; // l'acqua sotto è quella del lago (disegnata prima): qui solo il ponte
   const dw=.62,cs=lay.cs;
   // asse del ponte: copre l'intera lunghezza della traversata, ma solo una parte della larghezza
   const dx=vv?fx+fw*(1-dw)/2:fx,dy=vv?fy:fy+fh*(1-dw)/2,DW=vv?fw*dw:fw,DH=vv?fh:fh*dw;
