@@ -869,6 +869,9 @@ const BSS={
   serpente_mare:['Serpente di mare','Vive dove l’acqua è più scura. Lo vedi solo quando è troppo vicino.'],
   spirito_nebbia:['Spirito della nebbia','Non ha un volto: ha una nebbia. Chi lo insegue, si perde.']
 };
+const BSSG={pescatore:'Alleato',mercante:'Alleato',ladro:'Truppe nemiche',sentinella:'Truppe nemiche'}; // gruppo dei personaggi speciali: solo gli alleati stanno in «Personaggi», gli altri nelle creature o nelle truppe nemiche
+const bsSpS=k=>({k:'s',key:k,n:BSS[k][0],seen:bsSeenS(k),src:'assets/pedine/boss_'+k+'_normale.webp'});
+const bsSpG=k=>BSSG[k]||'Creatura';
 const BSSN={'Il Pescatore':'pescatore','Il Mercante':'mercante','Il Troll del ponte':'troll_ponte','Il Re Orso':'re_orso','Il Lupo Alfa':'lupo_alfa'};
 const bsSlug=u=>(u&&u[3]&&(BSSN[u[3].name]||(BSS[u[3].spr]&&u[3].spr)))||null;
 function bsSeeSp(l){try{S.bs=S.bs||{};for(const u of [].concat(l.p||[],l.e||[],...(l.waves||[]).map(w=>w.u||[]))){const s=bsSlug(u);if(s)S.bs['s:'+s]=1}save()}catch(e){}}
@@ -893,7 +896,7 @@ function bsOpen(kind,key){
         `<p class="shDesc">Non l’hai ancora incontrato.${W?' Continua la campagna: ti aspetta nel Mondo '+W.id+'.':''}</p>`)+`</div>`;
   }else if(kind==='s'){
     const [nm,lore]=BSS[key],seen=bsSeenS(key),lb=bsLab(key);
-    h=`<div class="shHead"><div class="shTt"><h2>${seen?nm:'???'}</h2><small>Personaggio</small></div><button type="button" class="shClose" id="shX" aria-label="Chiudi">×</button></div><div class="sc shBody">`+
+    h=`<div class="shHead"><div class="shTt"><h2>${seen?nm:'???'}</h2><small>${({'Alleato':'Personaggio alleato','Creatura':'Creatura selvatica','Truppe nemiche':'Truppa nemica'})[bsSpG(key)]}</small></div><button type="button" class="shClose" id="shX" aria-label="Chiudi">×</button></div><div class="sc shBody">`+
       `<div class="bsBig">${bsPic('assets/pedine/boss_'+key+'_normale.webp',seen,'bsImgBig')}</div>`+
       (seen?`<p class="bsLore">${lore}</p>`+(lb?`<p class="shNote">Lo trovi nel Laboratorio: ${lb.name}.</p>`:''):`<p class="shDesc">Non l’hai ancora incontrato. Lo trovi nella campagna.</p>`)+`</div>`;
   }else{
@@ -938,8 +941,9 @@ function renderBestiary(b){
       c.innerHTML=bsPic(it.src,it.seen)+`<span>${it.seen?it.n:'???'}</span>${it.badge&&it.seen?'<i class="bsOk">✓</i>':''}`;c.onclick=()=>bsOpen(it.k,it.key);g.appendChild(c)}
     p.appendChild(g);b.appendChild(p)};
   const grp=f=>Object.keys(BSL).filter(t=>BSL[t][1]===f).map(t=>({k:'t',key:t,n:UT[t].n,seen:bsSeenT(t),src:'assets/pedine/'+BSL[t][0]+'_'+(BSW[t]?'selvatico':'blu')+'_normale.webp'}));
-  sec('Creature selvatiche',grp('Selvatici'));sec('Truppe nemiche',grp('Truppe nemiche'));
-  sec('Personaggi',Object.keys(BSS).map(k=>({k:'s',key:k,n:BSS[k][0],seen:bsSeenS(k),src:'assets/pedine/boss_'+k+'_normale.webp'})));
+  const sg=g=>Object.keys(BSS).filter(k=>bsSpG(k)===g).map(bsSpS);
+  sec('Creature selvatiche',grp('Selvatici').concat(sg('Creatura')));sec('Truppe nemiche',grp('Truppe nemiche').concat(sg('Truppe nemiche')));
+  sec('Personaggi',sg('Alleato'));
   sec('Boss',Object.keys(BSB).map(nm=>({k:'b',key:nm,n:nm,seen:bsSeenB(nm),badge:done(BSB[nm][1]),src:'assets/pedine/boss_'+BSB[nm][0]+'_normale.webp'})));
 }
 const TITLES=[ // dal più semplice al più prestigioso: [id, nome, come si ottiene, condizione]
