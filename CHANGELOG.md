@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v230 (v0.23.0) — 12 dic 2026 · Sei campi con pedane + il computer usa le pedane
+- `aiChoose`: ruolo «pedana» (`ex.pad` = indice pedana, `ex.padWhen` = `always`|`near`): l'unità va sulla pedana, ci resta (colpisce solo chi è a tiro) e, se un nemico la occupa, lo caccia; chi ha il ruolo non «salta» mai il turno (`aiStep`, `L.skip`)
+- Laboratorio lab24–lab29: Il mercante e le due porte (scorta, ponte + fuoco), Il ponte dei lupi (due pedane insieme, il guardiano nemico sale solo se ti avvicini), Il duello delle pedane (stazioni, pedana tua e pedana nemica), Il cancello a due chiavi (Re Orso), Il faro e le due fiamme (Pescatore, due cancelli di fuoco in sequenza), La nebbia dei ponti incrociati (nebbia, cristalli, ponti in croce)
+- Nomi sprite: Il Mercante, Il Lupo Alfa
+
 ## v229 (v0.22.9) — 12 dic 2026 · Altri 7 personaggi di Muse
 - `BOSSN`/`BOSSH`: ladro, mercante, cinghiale, lupo_alfa, granchio, serpente_mare, spirito_nebbia (campo `spr` sulle unità dei livelli); usati in lab9, lab17, lab18, lab20, lab22
 
