@@ -4,6 +4,13 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v242 — v0.24.2 (12 dic 2026)
+- Laboratorio: tolti i campi già finiti in campagna (lab22–26, lab28–30); restano lab1–21 e lab27 + 4 nuovi.
+- Nuovo motore: regola `noUndo` (+ `noUndoTitle`, `noUndoWhy`, `noUndoShort`): Annulla bloccato, avviso grande a inizio livello (`#ovWarn`), toast «Ehi capo…» se si tocca Annulla. Campo lab31 «La marcia forzata».
+- Nuova truppa nemica Orco (tipo `C`, vita 8, att 4, 2 passi, +3 vita quando abbatte), sprite provvisorio ricavato dal goblin (`assets/pedine/orco_*`), voce nel Bestiario. Campo lab32.
+- Scelta delle truppe: campo con `pick:{cap,max,types,slots}` → schermata di scelta (lab33).
+- Gelo/disgelo animati nell'acqua organica (`frzCheck`/`frzNow` in `drawOrganic`): il nuovo stato appare dalla riva verso il centro in ~2 s. Campo lab34.
+
 ## v241 — v0.24.2 (12 dic 2026)
 - Campagna: otto nuovi livelli con pedane, ponti e fiumi di fuoco nei mondi 6–10 (6-2, 6-5, 7-3, 8-5, 9-2, 9-3, 10-3, 10-7).
 

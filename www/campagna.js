@@ -835,6 +835,7 @@ const BSL={ // tipo: [slug, famiglia, frase]
   O:['orso','Selvatici','Quando è ferito non scappa: si arrabbia.'],
   U:['lupo','Selvatici','Da solo è un’ombra. In branco è un problema.'],
   Z:['goblin','Selvatici','Piccoli, rumorosi, tanti. Non contarli: spazzali via.'],
+  C:['orco','Selvatici','Più grosso di un goblin, più furbo di un orso. Dopo ogni vittoria si rimette in piedi.'],
   T:['troll','Selvatici','Le ferite si richiudono da sole. Chi lo colpisce deve fare in fretta.'],
   Q:['golem','Selvatici','Roccia che cammina. Il fuoco non lo scalda, il vento non lo sposta.'],
   D:['drago','Selvatici','Vola sopra ogni ostacolo e scalda l’aria prima del soffio. Non farti trovare sulla striscia.'],
@@ -848,7 +849,7 @@ const BSL={ // tipo: [slug, famiglia, frase]
   B:['balestriere','Truppe nemiche','Un colpo, da lontano e preciso. Si muove poco perché non ne ha bisogno.'],
   R:['alfiere','Truppe nemiche','Non combatte per sé: porta la bandiera e il coraggio degli altri.']
 };
-const BSW={O:1,U:1,Z:1,T:1,Q:1,D:1};
+const BSW={O:1,U:1,Z:1,C:1,T:1,Q:1,D:1};
 const BSB={ // nome boss: [slug, livello, frase propria (se manca si usa quella del mondo)]
   'Capitano Burrasca':['burrasca','1-8'],'Signora della Nebbia':['nebbia','2-8'],'Il Gigante di cenere':['gigante','3-6','«Io sono la cenere che resta quando tutto brucia. Non si torna indietro.»'],
   'Re del Vulcano':['vulcano','3-8'],'Ammiraglio Fulmine':['fulmine','4-7'],'Druido Antico':['druido','5-8'],'Regina del Gelo':['gelo','6-9'],
@@ -1686,96 +1687,6 @@ Object.assign(LABS,{
   pads:[{"at": [5, 10], "fx": "bridge", "cells": [[3, 6], [7, 6]]}],
   seq:["sereno", "sereno", "pioggia", "sereno", "vento:E", "sereno", "nebbia", "sereno", "sereno", "vento:O", "sereno", "pioggia"],
   allow:["G", "A", "E", "K", "W", "L", "H"]},
- lab22:{id:"lab22",
-  name:"Il cancello di fuoco",
-  desc:"Il passaggio verso la meta brucia: tre caselle di fiamme che si spengono solo mentre qualcuno preme la pedana arancione.",
-  tip:"Le fiamme bruciano 3 vita a chi è sopra a fine round. Una pedina sulla pedana le spegne: le altre passano. Esploratore e Cavaliere (4 passi) possono saltare il fuoco di corsa. Se spegni le fiamme, lupi e goblin possono scendere.",
-  blurb:"Spegni le fiamme dalla pedana e raggiungi la meta.",
-  map:["LL...T...LL", "L.F.....F.L", "L....2....L", "LL.......LL", "LLLLL.LLLLL", "LLLLL.LLLLL", "LLLLL.LLLLL", "LL.......LL", "L...F.F...L", "L.........L", "L..F...F..L", "L.........L", "LL.......LL", "L.........L", "LLL..1..LLL"],
-  seed:9922,
-  p:[["G", 5, 13], ["G", 4, 12], ["A", 6, 13], ["K", 5, 12], ["E", 4, 13]],
-  e:[["U", 4, 2, {"spr": "lupo_alfa", "mode": "guard", "anchor": [4, 2]}], ["U", 6, 2, {"mode": "guard", "anchor": [6, 2]}], ["Z", 3, 1, {"mode": "guard", "anchor": [3, 1]}], ["Z", 7, 1, {"mode": "guard", "anchor": [7, 1]}]],
-  rules:{"eNoRec":true,"eNoRf":true},
-  goal:{"t": "reach"},
-  ai:{"mode": "guard", "wake": 3},
-  coins:[5, 0],
-  rounds:20,
-  maxu:8,
-  pads:[{"at": [2, 7], "fx": "fire", "inv": true, "cells": [[5, 4], [5, 5], [5, 6]]}],
-  seq:["sereno", "sereno", "pioggia", "sereno", "vento:E", "sereno", "nebbia", "sereno", "sereno", "vento:O", "sereno", "pioggia"],
-  allow:["G", "A", "E", "K", "W", "L", "H"]},
- lab23:{id:"lab23",
-  name:"Due pedane, due ponti",
-  desc:"Ogni ponte levatoio ha la sua pedana, una per lato. Il Troll del ponte sta al sicuro oltre il canale.",
-  tip:"Pedana a sinistra = ponte a sinistra, pedana a destra = ponte a destra. Servono due pedine ferme sulle pedane per far passare le altre: scegli quale ponte aprire e quando.",
-  blurb:"Due pedane, due ponti: chi le tiene?",
-  map:["LL.......LL", "L...F.F...L", "L....2....L", "L.........L", "LL.......LL", "LLLqLLLqLLL", "LL.......LL", "L...F.F...L", "L.........L", "L.........L", "L..F...F..L", "L.........L", "LL.......LL", "L.........L", "LLL..1..LLL"],
-  seed:9923,
-  p:[["G", 5, 13], ["G", 4, 12], ["A", 6, 13], ["K", 5, 12], ["L", 6, 12]],
-  e:[["T", 5, 3, {"boss": true, "name": "Il Troll del ponte", "bh": 0, "ba": 0, "mode": "guard", "anchor": [5, 3], "wake": 3}], ["Z", 3, 3, {"mode": "guard", "anchor": [3, 3]}], ["Z", 7, 3, {"mode": "guard", "anchor": [7, 3]}], ["U", 4, 2, {"mode": "guard", "anchor": [4, 2]}], ["U", 6, 2, {"mode": "guard", "anchor": [6, 2]}]],
-  rules:{"eNoRec":true,"eNoRf":true},
-  goal:{"t": "boss"},
-  ai:{"mode": "guard", "wake": 4},
-  coins:[7, 0],
-  rounds:24,
-  maxu:8,
-  pads:[{"at": [1, 9], "fx": "bridge", "cells": [[3, 5]]}, {"at": [9, 9], "fx": "bridge", "cells": [[7, 5]]}],
-  seq:["sereno", "sereno", "pioggia", "sereno", "vento:E", "sereno", "nebbia", "sereno", "sereno", "vento:O", "sereno", "pioggia"],
-  allow:["G", "A", "E", "K", "W", "L", "H", "B"]},
- lab24:{id:"lab24",
-  name:"Il mercante e le due porte",
-  desc:"Scorta il Mercante fino al faro: prima un ponte che si abbassa solo con la pedana azzurra, poi un cancello di fuoco che si spegne solo con la pedana arancio.",
-  tip:"Servono due pedine ferme: una sulla pedana azzurra (ponte) in basso, una sulla pedana arancio (fiamme) oltre il fuoco, vicino ai ladri. Solo Cavaliere ed Esploratore (4 passi) possono attraversare le 3 caselle di fuoco in un turno e arrivarci. Il Mercante ha 3 passi: se si ferma nelle fiamme si brucia.",
-  blurb:"Pedana per il ponte, pedana per il fuoco: porta il Mercante al faro.",
-  map:["LL...T...LL", "L.F.....F.L", "L....2....L", "LL.......LL", "LLLLL.LLLLL", "LLLLL.LLLLL", "LLLLL.LLLLL", "LL.......LL", "L...F.F...L", "L.........L", "LL.......LL", "LLLLLqLLLLL", "LL.......LL", "L...F.F...L", "LLL..1..LLL"],
-  seed:9924,
-  p:[["H", 4, 13, {"vip": true, "name": "Il Mercante", "bh": 3}], ["G", 5, 13], ["A", 3, 13], ["K", 5, 12], ["E", 6, 13]],
-  e:[["E", 4, 1, {"spr": "ladro", "mode": "guard", "anchor": [4, 1], "wake": 2}], ["E", 6, 1, {"spr": "ladro", "mode": "guard", "anchor": [6, 1], "wake": 2}], ["U", 8, 1, {"mode": "guard", "anchor": [8, 1], "wake": 2}]],
-  rules:{"eNoRec": true, "eNoRf": true},
-  goal:{"t": "reach", "vip": true},
-  ai:{"mode": "guard", "wake": 2},
-  coins:[5, 0],
-  rounds:22,
-  maxu:8,
-  pads:[{"at": [2, 13], "fx": "bridge", "cells": [[5, 11]]}, {"at": [3, 3], "fx": "fire", "inv": true, "cells": [[5, 4], [5, 5], [5, 6]]}],
-  seq:["sereno", "sereno", "pioggia", "sereno", "vento:E", "sereno", "nebbia", "sereno", "sereno", "vento:O", "sereno", "pioggia", "sereno", "sereno"],
-  allow:["G", "A", "E", "K", "W", "L", "H"]},
- lab25:{id:"lab25",
-  name:"Il ponte dei lupi",
-  desc:"Il Lupo Alfa e il suo branco stanno oltre il canale. I ponti si abbassano solo se due pedane sono premute insieme: la tua e quella del guardiano.",
-  tip:"Una pedina sulla tua pedana non basta: il guardiano sull’altra riva sale sulla sua pedana solo quando qualcuno si avvicina ai ponti. Quando si abbassano, passate voi, ma anche i lupi. Chi sta sulla pedana rimane fermo: scegli un tank.",
-  blurb:"Due pedane per i ponti: attacca il Lupo Alfa quando si aprono.",
-  map:["LL.......LL", "L...F.F...L", "L....2....L", "L.........L", "LL.......LL", "LLLqLLLqLLL", "LL.......LL", "L...F.F...L", "L.........L", "L.........L", "L..F...F..L", "L.........L", "LL.......LL", "L.........L", "LLL..1..LLL"],
-  seed:9925,
-  p:[["G", 5, 13], ["G", 4, 12], ["A", 6, 13], ["K", 5, 12], ["W", 3, 13]],
-  e:[["U", 5, 3, {"boss": true, "name": "Il Lupo Alfa", "spr": "lupo_alfa", "bh": 6, "ba": 1, "mode": "guard", "anchor": [5, 3], "wake": 3}], ["G", 4, 2, {"spr": "sentinella", "pad": 1, "padWhen": "near", "anchor": [4, 2], "mode": "guard"}], ["U", 3, 3, {"mode": "guard", "anchor": [3, 3], "wake": 3}], ["U", 7, 3, {"mode": "guard", "anchor": [7, 3], "wake": 3}], ["Z", 2, 2, {"mode": "guard", "anchor": [2, 2]}]],
-  rules:{"eNoRec": true, "eNoRf": true},
-  goal:{"t": "boss"},
-  ai:{"mode": "guard", "wake": 4},
-  coins:[7, 0],
-  rounds:24,
-  maxu:8,
-  pads:[{"at": [5, 9], "fx": "bridge", "cells": [[3, 5], [7, 5]]}, {"at": [5, 1], "fx": "bridge", "cells": [[3, 5], [7, 5]]}],
-  seq:["sereno", "sereno", "pioggia", "sereno", "vento:E", "sereno", "nebbia", "sereno", "sereno", "vento:O", "sereno", "pioggia", "sereno", "sereno"],
-  allow:["G", "A", "E", "K", "W", "L", "H", "B"]},
- lab26:{id:"lab26",
-  name:"Il duello delle pedane",
-  desc:"Un’isola con due stazioni, due canali, due pedane: una tua, una del nemico. Chi tiene la sua pedana apre il suo ponte.",
-  tip:"I ponti in basso si abbassano solo se tieni la tua pedana azzurra; quelli in alto li tiene abbassati il Guardiano nemico sulla sua. Se lo elimini, i ponti nemici si alzano. Tieni entrambe le stazioni per 3 round.",
-  blurb:"Duello di pedane: apri il tuo ponte, chiudi quello nemico.",
-  map:["LLL.....LLL", "L....2....L", "L...F.F...L", "L.........L", "LLLqLLLqLLL", "LL.......LL", "L...F.F...L", "L..S...S..L", "L...F.F...L", "LL.......LL", "LLLqLLLqLLL", "L.........L", "L...F.F...L", "L....1....L", "LLL.....LLL"],
-  seed:9926,
-  p:[["G", 5, 12], ["A", 4, 13], ["A", 6, 13], ["K", 3, 12], ["E", 7, 12]],
-  e:[["L", 8, 2, {"spr": "sentinella", "pad": 1, "padWhen": "always", "anchor": [8, 2], "mode": "guard"}], ["G", 5, 2], ["A", 4, 1], ["A", 6, 1], ["K", 3, 2], ["E", 7, 2, {"spr": "ladro"}], ["G", 4, 3], ["A", 6, 3]],
-  rules:{"eNoRec": true, "eNoRf": true},
-  goal:{"t": "stations", "hold": 3},
-  ai:{"mode": "stations"},
-  coins:[5, 0],
-  rounds:28,
-  maxu:8,
-  pads:[{"at": [2, 12], "fx": "bridge", "cells": [[3, 10], [7, 10]]}, {"at": [8, 2], "fx": "bridge", "cells": [[3, 4], [7, 4]]}],
-  seq:["sereno", "sereno", "pioggia", "sereno", "vento:E", "sereno", "nebbia", "sereno", "sereno", "vento:O", "sereno", "pioggia", "sereno", "sereno"],
-  allow:["G", "A", "E", "K", "W", "L", "H"]},
  lab27:{id:"lab27",
   name:"Il cancello a due chiavi",
   desc:"Il Re Orso aspetta oltre un unico ponte levatoio. Si abbassa solo se due pedane lontane sono premute insieme.",
@@ -1794,60 +1705,76 @@ Object.assign(LABS,{
   pads:[{"at": [1, 9], "fx": "bridge", "cells": [[5, 5]]}, {"at": [9, 9], "fx": "bridge", "cells": [[5, 5]]}],
   seq:["sereno", "sereno", "pioggia", "sereno", "vento:E", "sereno", "nebbia", "sereno", "sereno", "vento:O", "sereno", "pioggia", "sereno", "sereno"],
   allow:["G", "A", "E", "K", "W", "L", "H", "B"]},
- lab28:{id:"lab28",
-  name:"Il faro e le due fiamme",
-  desc:"Porta il Pescatore al faro attraverso due cancelli di fuoco, uno dopo l’altro. Ogni cancello si spegne solo mentre una pedina preme la sua pedana.",
-  tip:"La pedana azzurra spegne il primo cancello, quella arancio il secondo, ma è sull’isola oltre il primo: quindi una pedina resta ferma sulla prima, un’altra sulla seconda. Il Pescatore ha 3 passi e non attraversa 3 caselle di fuoco in un turno. Lupi e goblin scendono appena le fiamme si spengono.",
-  blurb:"Due cancelli di fuoco, due pedane: porta il Pescatore al faro.",
-  map:["LL...T...LL", "L.F.....F.L", "LL...2...LL", "LLLLL.LLLLL", "LLLLL.LLLLL", "LLLLL.LLLLL", "LL.......LL", "L...F.F...L", "LLLLL.LLLLL", "LLLLL.LLLLL", "LLLLL.LLLLL", "L.........L", "L...F.F...L", "L.........L", "LLL..1..LLL"],
-  seed:9928,
-  p:[["H", 4, 13, {"vip": true, "name": "Il Pescatore", "bh": 3}], ["G", 5, 13], ["A", 6, 13], ["K", 5, 12], ["E", 3, 12]],
-  e:[["U", 4, 1, {"mode": "guard", "anchor": [4, 1], "wake": 3}], ["U", 6, 1, {"mode": "guard", "anchor": [6, 1], "wake": 3}], ["Z", 3, 2, {"mode": "guard", "anchor": [3, 2], "wake": 3}], ["Z", 7, 2, {"mode": "guard", "anchor": [7, 2], "wake": 3}], ["U", 4, 6, {"spr": "cinghiale", "mode": "guard", "anchor": [4, 6], "wake": 3}]],
-  rules:{"eNoRec": true, "eNoRf": true, "wild": true},
-  goal:{"t": "reach", "vip": true},
-  ai:{"mode": "guard", "wake": 3},
-  coins:[6, 0],
-  rounds:24,
+ lab31:{id:"lab31",
+  name:"La marcia forzata",
+  desc:"Il Generale ha ordinato la marcia forzata: due stazioni da tenere e nessuna possibilità di ripensarci.",
+  tip:"In questo campo il tasto Annulla è bloccato: una pedina che si muove resta dov’è. Guarda bene il percorso prima di toccare la casella. I lupi scattano appena ti avvicini.",
+  blurb:"Senza Annulla: ogni mossa è definitiva. Tieni le due stazioni.",
+  map:["L...F2F...L","L.........L","LL..F.F..LL","LL.S...S.LL","L....M....L","L.........L","LL.......LL","LL.......LL","LL.......LL","L.........L","L....M....L","L...F.F...L","LL.......LL","L.........L","L...F1F...L"],
+  seed:3131,
+  p:[["G",4,13],["G",6,13],["A",5,12],["K",5,13],["E",3,12]],
+  e:[["U",3,6,{"mode":"guard","anchor":[3,6],"wake":3}],["U",7,6,{"mode":"guard","anchor":[7,6],"wake":3}],["Z",2,3,{"mode":"guard","anchor":[2,3],"wake":3}],["Z",8,3,{"mode":"guard","anchor":[8,3],"wake":3}],["A",5,2,{"mode":"guard","anchor":[5,2],"wake":3}]],
+  rules:{"eNoRec":true,"eNoRf":true,"noUndo":true,"noUndoTitle":"Marcia forzata!","noUndoShort":"La truppa è troppo stanca.","noUndoWhy":"Il Generale ha ordinato di non fermarsi mai: la truppa è così stanca che non può tornare sui suoi passi. Quello che muovi, resta mosso. Pensa bene prima di camminare!"},
+  goal:{"t":"stations","hold":2},
+  ai:{"mode":"guard","wake":3},
+  coins:[5,0],
+  rounds:20,
   maxu:8,
-  pads:[{"at": [2, 12], "fx": "fire", "inv": true, "cells": [[5, 8], [5, 9], [5, 10]]}, {"at": [3, 6], "fx": "fire", "inv": true, "cells": [[5, 3], [5, 4], [5, 5]]}],
-  seq:["sereno", "sereno", "pioggia", "sereno", "vento:E", "sereno", "nebbia", "sereno", "sereno", "vento:O", "sereno", "pioggia", "sereno", "sereno"],
-  allow:["G", "A", "E", "K", "W", "L", "H"]},
- lab29:{id:"lab29",
-  name:"La nebbia dei ponti incrociati",
-  desc:"Nella nebbia, due cristalli oltre il canale. I due ponti sono collegati in croce: quello di sinistra si abbassa con la pedana di destra, e viceversa.",
-  tip:"Guarda i colori sulle pedane e sui ponti: la pedana azzurra apre il ponte azzurro, quella arancio il ponte arancio, anche se sono dalla parte opposta. Nella nebbia non vedi le sentinelle e lo Spirito finché non ti avvicini. Porta i due cristalli alla base.",
-  blurb:"Ponti incrociati nella nebbia: porta i due cristalli alla base.",
-  map:["LL.......LL", "L...F.F...L", "L.T..2..T.L", "L.........L", "LL.......LL", "LLqLLLLLqLL", "LL.......LL", "L...F.F...L", "L.........L", "L.........L", "L..F...F..L", "L.........L", "LL.......LL", "L.........L", "LLL..1..LLL"],
-  seed:9929,
-  p:[["G", 5, 13], ["A", 4, 13], ["A", 6, 13], ["K", 5, 12], ["E", 4, 12]],
-  e:[["G", 4, 3, {"spr": "sentinella", "mode": "guard", "anchor": [4, 3], "wake": 2}], ["G", 6, 3, {"spr": "sentinella", "mode": "guard", "anchor": [6, 3], "wake": 2}], ["W", 5, 3, {"spr": "spirito_nebbia", "mode": "guard", "anchor": [5, 3], "wake": 2}], ["E", 3, 1, {"spr": "ladro", "mode": "guard", "anchor": [3, 1], "wake": 2}]],
-  rules:{"eNoRec": true, "eNoRf": true, "fog": 4},
-  goal:{"t": "carry", "n": 2},
-  ai:{"mode": "guard", "wake": 3},
-  coins:[5, 0],
-  rounds:34,
+  seq:["sereno","sereno","pioggia","sereno","vento:E","sereno","nebbia","sereno","sereno","vento:O","sereno","pioggia","sereno","sereno"],
+  allow:["G","A","E","K","W","L"]},
+ lab32:{id:"lab32",
+  name:"L'accampamento degli orchi",
+  desc:"Il nuovo nemico: gli orchi. Più grossi dei goblin, colpiscono forte e si curano quando abbattono qualcuno.",
+  tip:"L’Orco ha 8 vita e attacco 4. Ogni volta che abbatte una tua pedina recupera 3 vita: non lasciargli vincere i duelli. Colpiscilo da lontano con l’Arciere, poi chiudi in due.",
+  blurb:"Prova il nuovo Orco: due orchi, due goblin e un lupo.",
+  map:["LL...2...LL","L..F...F..L","L.........L","L...MMM...L","L.........L","L..F...F..L","LL.......LL","L.........L","L..F...F..L","L.........L","L...F.F...L","LL.......LL","L.........L","L....1....L","LL.......LL"],
+  seed:3232,
+  p:[["G",4,12],["G",6,12],["A",5,12],["K",5,11],["W",3,12]],
+  e:[["C",4,2,{"mode":"guard","anchor":[4,2],"wake":3}],["C",6,2,{"mode":"guard","anchor":[6,2],"wake":3}],["Z",2,2,{"mode":"guard","anchor":[2,2],"wake":3}],["Z",8,2,{"mode":"guard","anchor":[8,2],"wake":3}],["U",5,4,{"mode":"guard","anchor":[5,4],"wake":3}]],
+  rules:{"eNoRec":true,"eNoRf":true,"wild":true},
+  goal:{"t":"elim"},
+  ai:{"mode":"guard","wake":3},
+  coins:[6,0],
+  rounds:20,
   maxu:8,
-  pads:[{"at": [9, 9], "fx": "bridge", "cells": [[2, 5]]}, {"at": [1, 9], "fx": "bridge", "cells": [[8, 5]]}],
-  seq:["nebbia", "nebbia", "sereno", "nebbia", "pioggia", "nebbia", "sereno", "nebbia"],
-  allow:["G", "A", "E", "K", "W", "L", "H"]},
- lab30:{id:"lab30",
-  name:"La carovana del mercante",
-  desc:"Il Mercante non lo muovi tu: ti segue da solo, un passo dietro la tua pedina più avanzata. Apri la strada fino al faro: un cancello di fuoco e un ponte, ognuno con la sua pedana.",
-  tip:"Il Mercante resta sempre vicino a te ma non si lancia tra i nemici: fai tu piazza pulita davanti. Una pedina deve restare sulla pedana arancio (spegne le fiamme) finché lui passa; la pedana azzurra, sull’isola oltre le fiamme, abbassa il ponte.",
-  blurb:"Il Mercante ti segue da solo: apri la strada fino al faro.",
-  map:["LL...T...LL", "L.F.....F.L", "L....2....L", "LL.......LL", "LLLLLqLLLLL", "LL.......LL", "L...F.F...L", "L.........L", "LL.......LL", "LLLLL.LLLLL", "LLLLL.LLLLL", "LLLLL.LLLLL", "L.........L", "L...F.F...L", "LLL..1..LLL"],
-  seed:9930,
-  p:[["H", 4, 13, {"vip": true, "follow": true, "name": "Il Mercante", "bh": 3}], ["G", 5, 13], ["A", 6, 13], ["K", 5, 12], ["E", 3, 12]],
-  e:[["U", 3, 7, {"mode": "guard", "anchor": [3, 7], "wake": 3}], ["U", 7, 7, {"mode": "guard", "anchor": [7, 7], "wake": 3}], ["Z", 4, 2, {"mode": "guard", "anchor": [4, 2], "wake": 3}], ["Z", 6, 2, {"mode": "guard", "anchor": [6, 2], "wake": 3}], ["E", 5, 1, {"spr": "ladro", "mode": "guard", "anchor": [5, 1], "wake": 3}]],
-  rules:{"eNoRec": true, "eNoRf": true},
-  goal:{"t": "reach", "vip": true},
-  ai:{"mode": "guard", "wake": 3},
-  coins:[5, 0],
-  rounds:26,
+  seq:["sereno","sereno","pioggia","sereno","vento:E","sereno","nebbia","sereno","sereno","vento:O","sereno","pioggia","sereno","sereno"],
+  allow:["G","A","E","K","W","L"]},
+ lab33:{id:"lab33",
+  name:"Scegli le tue truppe",
+  desc:"Prima della battaglia scegli tu l’esercito, entro un tetto di punti.",
+  tip:"Hai 16 punti da spendere e al massimo 6 pedine. Ogni classe costa quanto costerebbe reclutarla. Contro gli orchi servono colpi da lontano; contro i lupi, pedine resistenti.",
+  blurb:"Scegli tu le pedine (16 punti, massimo 6) e affronta orchi, lupi e goblin.",
+  map:["LL...2...LL","L..F...F..L","L.........L","L...MMM...L","L.........L","L..F...F..L","LL.......LL","L.........L","L..F...F..L","L.........L","L...F.F...L","LL.......LL","L.........L","L....1....L","LL.......LL"],
+  seed:3333,
+  pick:{cap:16,max:6,types:["G","A","E","K","W","L","H","B"],slots:[[4,12],[6,12],[5,12],[3,12],[7,12],[5,11]],def:["G","A","A","L"]},
+  p:[["G",4,12]],
+  e:[["C",4,2,{"mode":"guard","anchor":[4,2],"wake":3}],["C",6,2,{"mode":"guard","anchor":[6,2],"wake":3}],["U",3,3,{"mode":"guard","anchor":[3,3],"wake":3}],["U",7,3,{"mode":"guard","anchor":[7,3],"wake":3}],["Z",5,2,{"mode":"guard","anchor":[5,2],"wake":3}]],
+  rules:{"eNoRec":true,"eNoRf":true,"wild":true},
+  goal:{"t":"elim"},
+  ai:{"mode":"guard","wake":3},
+  coins:[0,0],
+  rounds:22,
+  maxu:6,
+  seq:["sereno","sereno","pioggia","sereno","vento:E","sereno","nebbia","sereno","sereno","vento:O","sereno","pioggia","sereno","sereno"],
+  allow:["G","A","E","K","W","L","H","B"]},
+ lab34:{id:"lab34",
+  name:"Il lago che gela",
+  desc:"Un grande lago divide i due eserciti. Quando gela si attraversa; quando si scioglie, chi è sul ghiaccio torna a riva.",
+  tip:"Guarda il meteo: il gelo dura tre round, poi il lago si scioglie. Attraversa in fretta con gli Esploratori e i Cavalieri, e non farti trovare sul ghiaccio quando il gelo finisce.",
+  blurb:"Gelo e disgelo animati: attraversa il lago ghiacciato prima che si sciolga.",
+  map:["LL...2...LL","L..F...F..L","L.........L","LL.S...S.LL","LLLLLLLLLLL","LLLLLLLLLLL","LLLLLLLLLLL","LLLLLLLLLLL","LL.S...S.LL","L.........L","L...F.F...L","L.........L","LL.......LL","L.........L","L....1....L"],
+  seed:3434,
+  p:[["G",4,13],["A",5,13],["K",6,13],["E",3,12],["W",7,12]],
+  e:[["G",4,2,{"mode":"guard","anchor":[4,2],"wake":3}],["G",6,2,{"mode":"guard","anchor":[6,2],"wake":3}],["A",5,1,{"mode":"guard","anchor":[5,1],"wake":3}],["A",3,3,{"mode":"guard","anchor":[3,3],"wake":3}]],
+  rules:{"eNoRec":true,"eNoRf":true},
+  goal:{"t":"elim"},
+  ai:{"mode":"guard","wake":4},
+  coins:[5,0],
+  rounds:22,
   maxu:8,
-  pads:[{"at": [2, 12], "fx": "fire", "inv": true, "cells": [[5, 9], [5, 10], [5, 11]]}, {"at": [9, 7], "fx": "bridge", "cells": [[5, 4]]}],
-  seq:["sereno", "sereno", "pioggia", "sereno", "vento:E", "sereno", "nebbia", "sereno", "sereno", "vento:O", "sereno", "pioggia", "sereno", "sereno"],
-  allow:["G", "A", "E", "K", "W", "L", "H"]}
+  seq:["sereno","gelo","gelo","gelo","sereno","pioggia","gelo","gelo","gelo","sereno","sereno","gelo","gelo","gelo","sereno","pioggia"],
+  allow:["G","A","E","K","W","L"]}
+
 });
 function labDef(id){
   const L=LABS[id||'lab']||LABS.lab;
@@ -1858,7 +1785,47 @@ function labDef(id){
   return d;
 }
 let labCur='lab';
-function startLab(id){labCur=id||'lab';root.hidden=true;bsSeeSp(LABS[labCur]||{});IAV.startLevel(labDef(labCur),{upg:upgMap(1),allow:null})}
+const PICKD={G:['Guerriero',3,'10 vita · att. 4 · 2 passi'],A:['Arciere',3,'6 vita · att. 4 · tira da 2'],E:['Esploratore',2,'6 vita · att. 3 · 4 passi'],K:['Cavaliere',5,'8 vita · att. 5 · 4 passi'],W:['Sciamano',4,'6 vita · att. 2 · spinge da 2'],L:['Lanciere',3,'9 vita · att. 3 · contrattacca'],H:['Guaritore',4,'6 vita · cura gli amici'],B:['Balestriere',5,'5 vita · att. 5 · tira da 3']};
+let labPickLast={};
+function labPick(id){
+  const L=LABS[id],P=L.pick,old=document.getElementById('labPick');if(old)old.remove();
+  const cnt={};for(const t of P.types)cnt[t]=0;
+  const sv=labPickLast[id];if(sv)for(const t in sv)if(t in cnt)cnt[t]=sv[t];else;
+  if(!sv)for(const t of P.def||[])cnt[t]++;
+  const ov=el('div','');ov.id='labPick';ov.style.cssText='position:fixed;inset:0;z-index:9990;background:rgba(5,14,24,.94);display:flex;align-items:center;justify-content:center;padding:12px';
+  const card=el('div','');card.style.cssText='width:100%;max-width:390px;max-height:100%;overflow:auto;color:#fff;background:#12283a;border:2px solid #ffd24a;border-radius:18px;padding:14px 14px 16px;font-family:system-ui,sans-serif';
+  ov.appendChild(card);
+  const used=()=>P.types.reduce((a,t)=>a+cnt[t]*PICKD[t][1],0),num=()=>P.types.reduce((a,t)=>a+cnt[t],0);
+  function draw(){
+    card.innerHTML='';
+    card.appendChild(el('div','',`<b style="font-size:21px;color:#ffd24a">${L.name}</b>`));
+    card.appendChild(el('div','',`<span style="display:block;margin:6px 0 10px;font-size:14.5px;line-height:1.35;color:#d9e8f2">${L.desc}</span>`));
+    card.appendChild(el('div','',`<div style="display:flex;justify-content:space-between;font:800 16px system-ui;margin-bottom:8px"><span>Punti ${used()} / ${P.cap}</span><span>Pedine ${num()} / ${P.max}</span></div>`));
+    for(const t of P.types){
+      const [nm,c,st]=PICKD[t],r=el('div','');r.style.cssText='display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.12)';
+      r.innerHTML=`<div style="flex:1;min-width:0"><b style="font-size:15.5px">${nm}</b> <span style="color:#ffd24a;font-size:13px">· ${c} punti</span><div style="font-size:12.5px;color:#b9cfdd">${st}</div></div>`;
+      const mk=(tx,fn,dis)=>{const b=el('button','cmBtn alt',tx);b.type='button';b.style.cssText='min-width:42px;height:42px;padding:0;font-size:22px;'+(dis?'opacity:.35':'');b.onclick=()=>{if(!dis){fn();draw()}};return b};
+      r.appendChild(mk('−',()=>{cnt[t]--},cnt[t]<=0));
+      const n=el('div','',String(cnt[t]));n.style.cssText='min-width:20px;text-align:center;font:800 19px system-ui';r.appendChild(n);
+      r.appendChild(mk('+',()=>{cnt[t]++},num()>=P.max||used()+c>P.cap));
+      card.appendChild(r);
+    }
+    const bar=el('div','');bar.style.cssText='display:flex;gap:8px;margin-top:12px';
+    const no=el('button','cmBtn alt','Indietro');no.type='button';no.style.flex='1';no.onclick=()=>ov.remove();
+    const go=el('button','cmBtn','Inizia');go.type='button';go.style.flex='1.4';if(num()<1)go.style.opacity='.4';
+    go.onclick=()=>{if(num()<1)return;labPickLast[id]=Object.assign({},cnt);const ps=[];for(const t of P.types)for(let i=0;i<cnt[t];i++)ps.push(t);
+      const pl=ps.map((t,i)=>[t,P.slots[i][0],P.slots[i][1]]);ov.remove();startLab(id,pl)};
+    bar.appendChild(no);bar.appendChild(go);card.appendChild(bar);
+  }
+  draw();document.body.appendChild(ov);
+}
+function startLab(id,pick){
+  labCur=id||'lab';const L=LABS[labCur]||{};
+  if(L.pick&&!pick){labPick(labCur);return}
+  root.hidden=true;bsSeeSp(L);try{bsSee(L)}catch(e){}
+  const d=labDef(labCur);if(pick)d.p=pick;
+  IAV.startLevel(d,{upg:upgMap(1),allow:null})
+}
 function renderLab(b){
   const c=el('div','cmP');
   c.innerHTML='<h3>Laboratorio</h3><p>Campi di prova con regole nuove. Niente premi: serve a capire se il gioco diventa più bello.</p>';
@@ -2195,6 +2162,6 @@ IAV.onMenu=()=>{root.hidden=true;refreshHome()};
 function adGate(fn){if(ADS.due())ADS.interstitial(fn);else fn()}
 IAV.ADS=ADS;
 skinApply();
-window.IAVCamp={S:()=>S,reset:()=>{S=defState();save();renderAll()},open:openCamp,levels:LV,worlds:WORLDS,startLevel,dailyDef,evalStars,unlocked,done,give:o=>{Object.assign(S,o);save();renderAll()},finish:IAV.onFinish,labDef};
+window.IAVCamp={S:()=>S,reset:()=>{S=defState();save();renderAll()},open:openCamp,levels:LV,worlds:WORLDS,startLevel,dailyDef,evalStars,unlocked,done,give:o=>{Object.assign(S,o);save();renderAll()},finish:IAV.onFinish,labDef,startLab};
 ADS.refresh();refreshHome();
 })();
