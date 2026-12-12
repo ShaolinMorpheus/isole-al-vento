@@ -8,7 +8,7 @@ _DUMP = json.load(open(os.path.join(os.path.dirname(__file__), 'labs_dump.json')
 
 def S(t, v, txt): return {'t': t, 'v': v, 'txt': txt}
 
-def da_lab(lab, stars, vip=None, drop=(), sea=False, **over):
+def da_lab(lab, stars, vip=None, drop=(), sea=False, full=False, **over):
     d = json.loads(json.dumps(_DUMP[lab]))
     if vip:  # (nome vecchio, nome nuovo): cambia il personaggio da scortare ovunque compaia
         s = json.dumps(d, ensure_ascii=False).replace(vip[0], vip[1])
@@ -17,6 +17,11 @@ def da_lab(lab, stars, vip=None, drop=(), sea=False, **over):
     if drop: e['e'] = [u for i, u in enumerate(e['e']) if i not in drop]  # meno nemici (indici di d['e'])
     e['rules'] = {k: v for k, v in d['rules'].items() if sea or k != 'sea'}  # sea = il vento spinge in acqua
     if 'maxu' in d: e['maxu'] = d['maxu']
+    if full:  # campo del Laboratorio portato per intero: ondate, drago, correnti..., meteo a sequenza, truppe ammesse del livello sostituito
+        for k in ('waves', 'flood', 'dragon', 'sp', 'mk', 'events'):
+            if d.get(k): e[k] = d[k]
+        if d.get('weather', {}).get('seq'): e['weather'] = {'seq': d['weather']['seq']}
+        e.pop('allow', None)
     e['stars'] = stars
     e.update(over)
     return e
@@ -159,3 +164,47 @@ LAB_LIVELLI.update({
   pads=[{"at": [2, 10], "fx": "bridge", "cells": [[3, 7], [6, 7], [9, 7]]}, {"at": [10, 10], "fx": "bridge", "cells": [[3, 7], [6, 7], [9, 7]]}, {"at": [3, 6], "fx": "fire", "inv": True, "cells": [[6, 3], [6, 4]]}],
   allow=ALLOW, stars=[S('rounds', 28, 'Vinci entro 28 round'), S('lost', 2, 'Perdi al massimo 2 unità')]),
 })
+
+# ---- Campi del Laboratorio (lab1-lab21) al posto di livelli monotoni ----
+LAB_LIVELLI.update({
+ # Mondo 3 - Terre di Fuoco
+ '3-1': da_lab('lab3', [S('rounds', 17, 'Vinci entro 17 round'), S('lost', 1, 'Perdi al massimo 1 unità')], full=True, drop=(3, 4), rounds=22, sea=True),
+ '3-4': da_lab('lab13', [S('lost', 3, 'Perdi al massimo 3 unità'), S('kills', 11, 'Sconfiggi almeno 11 nemici')], full=True, sea=True),
+ # Mondo 4 - Golfo delle Tempeste
+ '4-1': da_lab('lab1', [S('rounds', 14, 'Vinci entro 14 round'), S('lost', 1, 'Perdi al massimo 1 unità')], full=True, sea=True, drop=(3, 4), rounds=20),
+ '4-2': da_lab('lab8', [S('rounds', 16, 'Vinci entro 16 round'), S('vipsafe', 0, 'Il Pescatore non subisce mai danni')], full=True, sea=True),
+ '4-5': da_lab('lab10', [S('rounds', 16, 'Vinci entro 16 round'), S('lost', 2, 'Perdi al massimo 2 unità')], full=True, sea=True, drop=(4,)),
+ '4-6': da_lab('lab12', [S('lost', 3, 'Perdi al massimo 3 unità'), S('kills', 14, 'Sconfiggi almeno 14 nemici')], full=True, sea=True),
+ # Mondo 5 - Foresta dei Sussurri
+ '5-3': da_lab('lab17', [S('rounds', 20, 'Vinci entro 20 round'), S('lost', 1, 'Perdi al massimo 1 unità')], full=True, sea=True),
+ '5-5': da_lab('lab19', [S('rounds', 19, 'Vinci entro 19 round'), S('lost', 2, 'Perdi al massimo 2 unità')], full=True),
+ '5-7': da_lab('lab11', [S('rounds', 17, 'Vinci entro 17 round'), S('lost', 2, 'Perdi al massimo 2 unità')], full=True),
+ # Mondo 6 - Altopiani del Gelo
+ '6-4': da_lab('lab14', [S('rounds', 18, 'Vinci entro 18 round'), S('lost', 2, 'Perdi al massimo 2 unità')], full=True, sea=True),
+ '6-6': da_lab('lab21', [S('rounds', 20, 'Vinci entro 20 round'), S('lost', 2, 'Perdi al massimo 2 unità')], full=True, drop=(4,)),
+ '6-7': da_lab('lab16', [S('rounds', 17, 'Vinci entro 17 round'), S('lost', 1, 'Perdi al massimo 1 unità')], full=True),
+ # Mondo 7 - Valle dei Tuoni
+ '7-2': da_lab('lab4', [S('rounds', 15, 'Vinci entro 15 round'), S('lost', 1, 'Perdi al massimo 1 unità')], full=True, sea=True, drop=(4,)),
+ '7-5': da_lab('lab5', [S('rounds', 14, 'Vinci entro 14 round'), S('lost', 2, 'Perdi al massimo 2 unità')], full=True, sea=True),
+ # Mondo 8 - Arcipelago Spezzato
+ '8-2': da_lab('lab6', [S('rounds', 15, 'Vinci entro 15 round'), S('lost', 2, 'Perdi al massimo 2 unità')], full=True, sea=True),
+ '8-3': da_lab('lab9', [S('rounds', 28, 'Vinci entro 28 round'), S('lost', 2, 'Perdi al massimo 2 unità')], full=True, sea=True),
+ '8-6': da_lab('lab2', [S('rounds', 15, 'Vinci entro 15 round'), S('lost', 2, 'Perdi al massimo 2 unità')], full=True, sea=True),
+ '8-7': da_lab('lab20', [S('rounds', 20, 'Vinci entro 20 round'), S('lost', 2, 'Perdi al massimo 2 unità')], full=True, sea=True),
+ # Mondo 9 - Cratere Antico
+ '9-6': da_lab('lab18', [S('rounds', 19, 'Vinci entro 19 round'), S('lost', 2, 'Perdi al massimo 2 unità')], full=True),
+ # Mondo 10 - Occhio del Ciclone
+ '10-1': da_lab('lab15', [S('rounds', 17, 'Vinci entro 17 round'), S('lost', 2, 'Perdi al massimo 2 unità')], full=True, drop=(4,)),
+ '10-9': da_lab('lab7', [S('rounds', 16, 'Vinci entro 16 round'), S('lost', 2, 'Perdi al massimo 2 unità')], full=True, sea=True),
+})
+# boss già presenti altrove: stesso disegno, nome nuovo
+def _rename_boss(key, old, new, spr):
+    e = LAB_LIVELLI[key]['e']
+    for u in e:
+        if len(u) > 3 and u[3].get('name') == old:
+            u[3]['name'] = new; u[3]['spr'] = spr
+for _u in LAB_LIVELLI['4-2']['p']:  # il Pescatore segue la pedina più avanzata, come gli altri personaggi da scortare
+    if len(_u) > 3 and _u[3].get('vip'): _u[3]['follow'] = True
+_rename_boss('5-5', 'Il Re Orso', 'Il Capobranco', 'Il Re Orso')
+_rename_boss('8-7', 'Re delle Maree', 'Il Principe delle Maree', 'Re delle Maree')
+_rename_boss('9-6', 'Il Gigante di cenere', 'Il Gigante dei tizzoni', 'Il Gigante di cenere')

@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v244 — v0.24.4 (13 dic 2026)
+- Campagna: i campi lab1–lab21 del Laboratorio diventano livelli (`livelli_lab.py`, `da_lab(..., full=True)`: porta anche ondate, drago, correnti, meteo a sequenza) al posto di 3-1, 3-4, 4-1, 4-2, 4-5, 4-6, 5-3, 5-5, 5-7, 6-4, 6-6, 6-7, 7-2, 7-5, 8-2, 8-3, 8-6, 8-7, 9-6, 10-1, 10-9. Ricompense e difficoltà restano quelle del livello sostituito; boss ripetuti con nome nuovo e stesso disegno (Capobranco, Principe delle Maree, Gigante dei tizzoni).
+- `applica_manuali`: ondate/drago/correnti/eventi del livello sostituito si tolgono se il nuovo non li porta; il meteo del campo usa il pool del mondo (senza gelo dove c'è acqua da attraversare).
+- Laboratorio: restano lab31–lab34 (da provare). Bestiario: «Personaggi».
+
 ## v243 — v0.24.3 (12 dic 2026)
 - Laboratorio: tolto lab27 «Il cancello a due chiavi» (già in campagna come 1-5).
 

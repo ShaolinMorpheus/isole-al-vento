@@ -54,7 +54,14 @@ def applica_manuali(levels):
         n = dict(lv)
         for k, v in m.items(): n[k] = v
         n['reward'] = lv.get('reward', {})
-        n.pop('mk', None); n.pop('sp', None); n.pop('events', None); n.pop('aiOv', None)
+        for k in ('mk', 'sp', 'events', 'waves', 'flood', 'dragon'):  # extra del livello sostituito: restano solo se li porta il nuovo
+            if k not in m: n.pop(k, None)
+        n.pop('aiOv', None)
+        w = m.get('weather')
+        if w is not None and 'pool' not in w:  # meteo: sequenza del campo + pool del mondo (senza gelo dove c'è acqua da attraversare)
+            pool = list((lv.get('weather') or {}).get('pool') or ['sereno', 'vento', 'pioggia'])
+            if n.get('rules', {}).get('sea') or n.get('pads'): pool = [x for x in pool if x != 'gelo'] or ['sereno', 'vento', 'pioggia']
+            n['weather'] = dict(w, pool=pool)
         if 'aBoost' not in m: n.pop('aBoost', None)
         out.append(n)
     return out
