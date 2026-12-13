@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v256 — v0.25.6 (13 dic 2026)
+- Tasto indietro Android (`www/indietro.js`): chiude le finestre, apre la pausa nei livelli, torna al menu; dalla home due pressioni per uscire.
+- Gioco più leggero: governatore dei fotogrammi (30 fps a campo fermo, 60 con azione, nessun disegno sotto menu/campagna); tolta la risoluzione adattiva (`DPRCAP=2.5` fisso).
+- Pulizia: ~613 righe di grafica non usata (vista 3/4, zone, mare vecchio, varianti LOOK, pulsanti nascosti) e cartelle immagini morte (v34, terreno-zone, terreno-v2/zone, terreno-unico). Il Costruttore di ponti tolto dal Laboratorio (è il 7-3). `package.json` allineato.
+
 ## v255 — v0.25.5 (13 dic 2026)
 - Il Costruttore di ponti (lab35) portato in campagna come livello 7-3 (sostituisce «Il ponte crollato»): `da_lab('lab35', ...)` in `livelli_lab.py`, con `viewRows`/`sectors` copiati nel livello. Prova automatica (200 partite, `Isole.simEscort`): Facile ~86%, Medio ~77%, Alta ~39%.
 - `campagna-diff.js`: in Facile, per le mappe a settori, un nemico in meno (il più vicino alla partenza).

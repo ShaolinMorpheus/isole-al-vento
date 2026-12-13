@@ -1456,29 +1456,6 @@ Object.assign(LABS,{
   rounds:22,
   maxu:8,
   seq:["sereno","gelo","gelo","gelo","sereno","pioggia","gelo","gelo","gelo","sereno","sereno","gelo","gelo","gelo","sereno","pioggia"],
-  allow:["G","A","E","K","W","L"]},
- lab35:{id:"lab35",
-  name:"Il Costruttore di ponti",
-  desc:"Una lunga strada di isole, e i ponti sono tutti spezzati. Il Costruttore sa ripararli, ma deve arrivare fin lì e restare fermo mentre lavora.",
-  tip:"Porta il Costruttore sulla pedana vicino al ponte rotto: il ponte resta giù per sempre. Oltre il mare c'è altra mappa, e la scopri solo avanzando. Avanza con le truppe davanti e lui dietro.",
-  blurb:"Scorta il Costruttore di ponti: ogni ponte riparato apre altra mappa, oltre quello che vedi.",
-  map:["LLL..T..LLL", "LL.......LL", "L..F.2...FL", "L...M.M...L", "LL.F...F.LL", "LLLL...LLLL", "LLLLLqLLLLL", "LLLLLqLLLLL", "LLLL...LLLL", "LLL.....LLL", "LL..F....LL", "L..LL.....L", "L.......M.L", "LL..F...F.L", "LLL......LL", "LLLLLqLLLLL", "LLLLLqLLLLL", "LLLL...LLLL", "LLL.F.F.LLL", "LL.......LL", "L..MM....FL", "LL.M.....LL", "LLL.......L", "L....F....L", "L.F..1...LL", "LL.......LL"],
-  seed:3535,
-  p:[["H",4,23,{"vip":true,"name":"Il Costruttore di ponti","bh":3,"padSeq":true,"pad":0}],["G",6,24],["A",3,23],["K",7,24],["E",5,25]],
-  e:[["Z",3,12,{"mode":"guard","anchor":[3,12],"wake":3}],["U",7,13,{"mode":"guard","anchor":[7,13],"wake":3}],
-     ["Z",3,9,{"mode":"guard","anchor":[3,9],"wake":3}],
-     ["Z",4,3,{"mode":"guard","anchor":[4,3],"wake":3}],["Z",6,3,{"mode":"guard","anchor":[6,3],"wake":3}],["U",5,1,{"mode":"guard","anchor":[5,1],"wake":3}]],
-  rules:{"eNoRec":true,"eNoRf":true,"wild":true},
-  goal:{"t":"reach","vip":true},
-  ai:{"mode":"guard","wake":3},
-  coins:[5,0],
-  rounds:34,
-  maxu:7,
-  viewRows:15,
-  seq:["sereno","sereno","vento:E","sereno","pioggia","sereno","sereno","vento:O","sereno","nebbia","sereno","sereno"],
-  pads:[{"at":[4,17],"fx":"bridge","keep":true,"vip":true,"cells":[[5,15],[5,16]]},{"at":[4,8],"fx":"bridge","keep":true,"vip":true,"cells":[[5,6],[5,7]]}],
-  sectors:[{"cells":[0,6,10,10],"pad":0,"txt":"Il primo ponte è su: oltre il mare c'è altra terra!"},{"cells":[0,0,10,5],"pad":1,"txt":"Secondo ponte riparato: ecco l'ultima isola!"}],
-  stars:[{"t":"rounds","v":26,"txt":"Vinci entro 26 round"},{"t":"vipsafe","v":0,"txt":"Il Costruttore non subisce mai danni"},{"t":"lost","v":2,"txt":"Perdi al massimo 2 unità"}],
   allow:["G","A","E","K","W","L"]}
 });
 function labDef(id){
@@ -1814,44 +1791,7 @@ if($('bNotif'))$('bNotif').onclick=toggleNotif;
 if($('bStats'))$('bStats').onclick=()=>{const ss=window.IAVStats;if(!ss)return;ss.setOn(ss.state()!=='on');refreshHome()};
 function cheatLabel(){const b=$('bCheat');if(b)b.textContent=S.cheat?'Tutti i livelli sbloccati (tocca per bloccare)':'Sblocca livelli (password)';
   let v=$('bAnimView');if(S.cheat&&!v&&b){v=document.createElement('button');v.id='bAnimView';v.type='button';v.className='btn alt';v.style.minHeight='44px';v.textContent='Visualizzatore animazioni mondi';v.onclick=()=>window.StoryView&&window.StoryView();b.insertAdjacentElement('afterend',v)}
-  let w=$('bV34');if(S.cheat&&!w&&b){w=document.createElement('button');w.id='bV34';w.type='button';w.className='btn alt';w.style.minHeight='44px';w.textContent='Vista 3/4 (prova di Muse)';w.onclick=()=>View34();b.insertAdjacentElement('afterend',w)}
-  let t=$('bV34t');if(S.cheat&&!t&&b){t=document.createElement('button');t.id='bV34t';t.type='button';t.className='btn alt';t.style.minHeight='44px';t.onclick=()=>{window.V34Toggle&&window.V34Toggle();cheatLabel()};b.insertAdjacentElement('afterend',t)}
-  if(t)t.textContent='Campo in vista 3/4 – livelli 1-1, 1-2, 1-3 (prova): '+(window.V34State&&window.V34State()?'acceso':'spento');
-  if(!S.cheat&&t)t.remove();
-  if(!S.cheat&&w)w.remove();
   if(!S.cheat&&v)v.remove()}
-/* Prova nuova grafica: i livelli 1-1, 1-2, 1-3 in vista 3/4 (immagini di Muse, solo da guardare) */
-function View34(){
-  if($('v34'))return;
-  const D='assets/v34/',v=document.createElement('div');v.id='v34';
-  v.style.cssText='position:fixed;inset:0;z-index:99999;background:#1b2a1f;display:flex;flex-direction:column';
-  const box=document.createElement('div');box.style.cssText='flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;text-align:center';
-  const bar=document.createElement('div');bar.style.cssText='padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0b1620;display:flex;flex-wrap:wrap;gap:6px;align-items:center';
-  const lab=document.createElement('div');lab.style.cssText='color:#ffd36a;font:700 13px system-ui;min-width:100%';
-  const btns={};let cur='1_1',big=false;
-  const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='min-width:44px;min-height:44px;border-radius:10px;border:2px solid #3a566b;background:#14303f;color:#fff;font:700 14px system-ui;padding:0 10px';b.onclick=f;return b};
-  const NAMES={'1_1':'1-1 Primi passi','1_2':'1-2 Vento di prua','1_3':'1-3 Lance e scudi',ped:'Pedine 3/4',pez:'Pezzi'};
-  function go(k){
-    cur=k;Object.keys(btns).forEach(q=>{btns[q].style.background=q===k?'#b8860b':'#14303f'});
-    lab.textContent='Vista 3/4 · PROVA · '+NAMES[k]+(k[0]==='1'?' (pizzica per ingrandire)':'');
-    box.innerHTML='';box.scrollTop=0;
-    if(k==='ped'){
-      box.style.background='#6f9a45 url('+D+'terreno_erba.webp)';box.style.backgroundSize='128px 96px';
-      const g=document.createElement('div');g.style.cssText='display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:flex-end;padding:16px 8px';
-      ['guerriero_oro','guerriero_blu','arciere_oro','arciere_blu','esploratore_oro','esploratore_blu','lanciere_blu'].forEach(n=>{const i=new Image();i.src=D+'pedina_'+n+'.webp';i.style.cssText='height:'+(n.startsWith('lanciere')?'210':'160')+'px;width:auto';g.appendChild(i)});
-      box.appendChild(g);return;
-    }
-    box.style.background='#6f9a45';
-    const i=new Image();i.src=D+(k==='pez'?'foglio_pezzi':'livello_'+k)+'.webp';
-    i.style.cssText='display:block;margin:0 auto;width:'+(big?'200%':'100%')+';max-width:'+(big?'none':'900px')+';height:auto';
-    box.appendChild(i);
-  }
-  Object.keys(NAMES).forEach(k=>{btns[k]=mk(k==='ped'?'Pedine':k==='pez'?'Pezzi':k.replace('_','-'),()=>go(k));bar.appendChild(btns[k])});
-  bar.appendChild(mk('Zoom',()=>{big=!big;go(cur)}));
-  bar.appendChild(mk('Chiudi',()=>v.remove()));
-  bar.insertBefore(lab,bar.firstChild);v.appendChild(box);v.appendChild(bar);document.body.appendChild(v);go('1_1');
-}
-window.View34=View34;
 if($('bCheat')){
   $('bCheat').onclick=()=>{
     if(S.cheat){S.cheat=0;save();cheatLabel();renderAll();refreshHome();return}
