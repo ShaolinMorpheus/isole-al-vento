@@ -1,6 +1,6 @@
 {
   "name": "isole-al-vento",
-  "version": "0.25.7",
+  "version": "0.25.8",
   "private": true,
   "description": "Isole al Vento - strategia a turni a tema meteo",
   "dependencies": {

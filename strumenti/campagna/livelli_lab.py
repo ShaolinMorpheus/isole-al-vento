@@ -203,3 +203,28 @@ _rename_boss('9-6', 'Il Gigante di cenere', 'Il Gigante dei tizzoni', 'Il Gigant
 # Strada lunga a settori: ogni ponte riparato scopre altra mappa (sectors). Vento che spinge in acqua come nel Laboratorio.
 LAB_LIVELLI['7-3'] = da_lab('lab35', [S('rounds', 25, 'Vinci entro 25 round'), S('vipsafe', 0, 'Il Costruttore di ponti non subisce mai danni')], sea=True,
                      weather={'seq': _DUMP['lab35']['weather']['seq'], 'pool': ['sereno', 'pioggia', 'nebbia', 'vento']})
+
+# Mondo 5 (v0.25.8): da 4 boss a 1 (resta solo il Druido Antico, 5-8). Stesse mappe del Laboratorio, obiettivo diverso:
+# 5-2 elimina il branco, 5-5 tieni le stazioni sulle rapide, 5-7 raggiungi la riva oltre il ponte del troll. I vecchi boss restano come capi forti ma non sono più «il boss».
+def _cambia(key, goal, righe=None, desc=None, tip=None, blurb=None):
+    L = LAB_LIVELLI[key]
+    L['goal'] = goal
+    for u in L['e']:
+        if len(u) > 3 and u[3].get('boss'):
+            u[3].pop('boss', None)
+    if righe:
+        m = [list(r) for r in L['map']]
+        for (x, y, ch) in righe: m[y][x] = ch
+        L['map'] = [''.join(r) for r in m]
+    if desc: L['desc'] = desc
+    if tip: L['tip'] = tip
+    if blurb: L['blurb'] = blurb
+
+_cambia('5-2', dict(t='elim'), desc='Il Lupo Alfa e il suo branco stanno oltre il canale. I ponti si abbassano solo se due pedane sono premute insieme: la tua e quella del guardiano. Elimina tutto il branco.',
+        blurb='Elimina il branco oltre il canale.')
+_cambia('5-5', dict(t='stations', hold=2), righe=[(5, 8, 'S'), (5, 1, 'S')],
+        desc='Tre isole unite da passerelle sulle rapide: la corrente butta in acqua chi si ferma sul tratto sbagliato. Tieni le due stazioni, in mezzo e in cima, dove il Capobranco ti aspetta.',
+        blurb='Tieni le due stazioni sulle rapide.')
+_cambia('5-7', dict(t='reach'), righe=[(4, 1, 'T'), (5, 1, 'T'), (6, 1, 'T')],
+        desc='Un troll sbarra l’unico ponte lungo. C’è anche un guado nel fango, ma passa un uomo alla volta. Basta che uno dei tuoi arrivi alla riva in cima.',
+        blurb='Passa il ponte del troll e raggiungi la riva in cima.')

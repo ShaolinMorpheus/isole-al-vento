@@ -23,6 +23,7 @@ JS = """([id,d,prof,strength,N,mode])=>{
   def.p=(def.p||[]).map(u=>{const ex=Object.assign({},u[3]||{});
     if(gt==='elim'||gt==='boss')ex.mode='hunt';
     else if(gt==='survive'){if(mode==='fermo'||mode==='immobile'){ex.mode='guard';ex.anchor=[u[1],u[2]];ex.wake=3}else ex.mode='hunt'}
+    else if(gt==='stations'&&(def.ai||{}).mode==='guard')ex.mode='stations';
     else if(gt==='reach'&&cells.length){ex.mode='guard';ex.anchor=cells[0];ex.wake=1}
     return [u[0],u[1],u[2],ex]});
   const kmax=CAMP_BAL.UPW.filter(x=>x<=l.world).length;const k=prof==='base'?0:prof==='mid'?Math.floor(kmax/2):kmax;

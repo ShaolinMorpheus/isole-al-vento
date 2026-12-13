@@ -9,6 +9,8 @@ const MULT=[0.6,1,1.5];            // moltiplicatore delle perle di ricompensa
 // Avversario: Medio = un po' distratto (salta spesso il turno); Alta = preciso. Tarati con strumenti/bilanciamento.
 const AI_M={noise:2.5,skip:0.4,rec:0.5},AI_MS={noise:1.8,skip:0.1,rec:0.6},AI_A={noise:0.8,skip:0.05,rec:1};
 const PBONUS=[{hp:1,atk:0},{hp:0,atk:0},{hp:0,atk:0}]; // bonus a tutte le tue unità
+// Mappe del Laboratorio dove Alta non aggiunge guarnigione e rinforzi (il campo e' gia' pieno di insidie: rapide, correnti, ponti).
+const NOGARR=['5-5'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 function apply(def,d){
   const o=clone(def);d=(d===0||d===1||d===2)?d:1;o.diff=d;
@@ -28,7 +30,7 @@ function apply(def,d){
     // Alta: il nemico chiama rinforzi (solo Stazioni e Sterminio: non nei Resisti, nei boss e nelle missioni di scorta)
     const gt=(o.goal&&o.goal.t)||'stations';
     // Niente guarnigione e rinforzi nei primi due mondi e nei livelli con bestie selvatiche (es. 1-5): li' Alta resta «preciso + piu' vita» e basta.
-    if(['stations','elim'].includes(gt)&&(o.e||[]).length>=2&&!(o.waves||[]).length&&(o.rounds||24)>=14&&!(o.rules&&o.rules.wild)&&(o.world||1)>=3){
+    if(['stations','elim'].includes(gt)&&(o.e||[]).length>=2&&!(o.waves||[]).length&&(o.rounds||24)>=14&&!(o.rules&&o.rules.wild)&&(o.world||1)>=3&&!NOGARR.includes(o.id)){
       const pool=(o.e||[]).filter(u=>!(u[3]&&(u[3].boss||u[3].vip)));
       if(pool.length>=2){
         // una guarnigione in piu' fin dall'inizio (round 1) e due arrivi di rinforzi a un quarto e a meta' partita

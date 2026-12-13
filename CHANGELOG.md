@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v258 — v0.25.8 (13 dic 2026)
+- Mondo 5 da 4 boss a 1: `livelli_lab.py` `_cambia()` — 5-2 elim, 5-5 stazioni (due `S` sulle isole), 5-7 raggiungi (tre `T` in cima); i vecchi boss restano capi forti senza il flag `boss`. 5-5: niente guarnigione in Alta (`NOGARR` in `campagna-diff.js`), `ALTA_BOOST['5-5']` -3. Prova (80 partite): 5-5 Facile 76 / Medio 54 / Alta 0 (con tutti i potenziamenti 70); 5-7 Facile 85 / Medio 67 / Alta 25; 5-2 (pedane) non misurabile dal computer.
+- `prova.py`: con IA «guardia» il giocatore automatico va comunque alle stazioni. `package.json` 0.25.8.
+
 ## v257 — v0.25.7 (13 dic 2026)
 - Bilanciamento boss: prova con 100–150 partite per difficoltà su 4-7, 6-5, 9-2, 1-8. Solo 4-7 (e 10-5) avevano Alta più facile di Medio: l'avversario preciso fa uscire il boss e muore prima del tempo. In `campagna-diff.js` (`BOSSD`): boss ×1,6 vita e +2 attacco in Alta, ×0,85 vita in Medio, −1 attacco in Facile, solo per questi due livelli. 6-5, 9-2 e 1-8 sono già in ordine (differenze solo di rumore). `package.json` 0.25.7.
 
