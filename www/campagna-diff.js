@@ -46,6 +46,12 @@ function apply(def,d){
       if(o.rounds)o.rounds=Math.max(10,o.rounds-4);
     }
   }
+  // Boss «allo scoperto»: in 4-7 e 10-5 l'avversario preciso (Alta) fa uscire il boss, che muore prima del tempo, e Alta risultava piu' facile di Medio.
+  // Li' il boss in Alta ha piu' vita e attacco; in Medio un po' meno vita; in Facile -1 attacco. Gli altri boss restano com'erano.
+  const BOSSD={'4-7':[1.6,2],'10-5':[1.6,2]}[o.id];
+  if(BOSSD&&o.goal&&o.goal.t==='boss'){
+    for(const u of o.e||[]){const ex=u[3];if(ex&&ex.boss){if(d===2){ex.bh=Math.round((ex.bh||0)*BOSSD[0]);ex.ba=(ex.ba||0)+BOSSD[1]}else if(d===0)ex.ba=(ex.ba||0)-1;else ex.bh=Math.round((ex.bh||0)*0.85)}}
+  }
   if(d===1&&o.coins)o.coins[0]+=2;
   if(d===0){
     if(o.coins)o.coins[0]+=3;
