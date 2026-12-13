@@ -921,7 +921,7 @@ function mkUnit(g,t,o,x,y,ex){
   const u={id:g.nid++,t,o,x,y,vx:x,vy:y,hp:0,moved:false,done:false,aid:false};
   const bh=(up?up.hp||0:0)+((ex&&ex.bh)||0),ba=(up?up.atk||0:0)+((ex&&ex.ba)||0);
   if(bh)u.bh=bh;if(ba)u.ba=ba;if(up&&up.lv)u.lv=up.lv;
-  if(ex){if(ex.boss)u.boss=1;if(ex.vip)u.vip=1;if(ex.name)u.nm=ex.name;if(ex.mode)u.mode=ex.mode;if(ex.anchor)u.anchor=ex.anchor;if(ex.wake)u.wake=ex.wake;if(ex.spr)u.spr=ex.spr;if(ex.follow){u.follow=1;u.moved=true;u.done=true}if(ex.pad!==undefined){u.pad=ex.pad;u.padWhen=ex.padWhen||'always'}if(ex.flee){u.flee=1;if(!u.nm)u.nm='Il Drago'}if(ex.vuln)u.vuln=1;if(ex.slow)u.slow=1;if(ex.still)u.still=1;if(ex.capt)u.capt=1}
+  if(ex){if(ex.boss)u.boss=1;if(ex.vip)u.vip=1;if(ex.name)u.nm=ex.name;if(ex.mode)u.mode=ex.mode;if(ex.anchor)u.anchor=ex.anchor;if(ex.wake)u.wake=ex.wake;if(ex.spr)u.spr=ex.spr;if(ex.follow){u.follow=1;u.moved=true;u.done=true}if(ex.padSeq)u.padSeq=1;if(ex.pad!==undefined){u.pad=ex.pad;u.padWhen=ex.padWhen||'always'}if(ex.flee){u.flee=1;if(!u.nm)u.nm='Il Drago'}if(ex.vuln)u.vuln=1;if(ex.slow)u.slow=1;if(ex.still)u.still=1;if(ex.capt)u.capt=1}
   u.hp=mhp(u);if(ex&&ex.hp)u.hp=Math.min(u.hp,ex.hp);
   return u;
 }
@@ -963,7 +963,8 @@ function newLevel(def,opt){
   if(Object.keys(tide).length){const R=(def.rules&&def.rules.tide)||{},fr=R.from||4,ev=R.every||3;g.tide={};for(const k in tide)g.tide[k]=fr+(tide[k]-1)*ev}
   if(Object.keys(dbrm).length){g.dbr=dbrm;g.dopen={};const ev=Math.max(1,((def.rules&&def.rules.draw)||{}).every||1);for(const k in dbrm){const open=dbrm[k]===2?true:dbOpen(dbrm[k],1,ev);g.dopen[k]=open;const [x,y]=k.split(',').map(Number);if(open)map[y][x]='L';else{g.bridge=g.bridge||{};g.bridge[k]=1}}}
   if(def.rules&&def.rules.crack)g.wear={};
-  if(def.pads&&def.pads.length){g.pads=def.pads.map((p,i)=>({i,inv:!!p.inv,x:p.at[0],y:p.at[1],fx:p.fx,cells:p.cells.map(c=>c.slice()),on:false}));g.fire={}}
+  if(def.pads&&def.pads.length){g.pads=def.pads.map((p,i)=>({i,inv:!!p.inv,x:p.at[0],y:p.at[1],fx:p.fx,cells:p.cells.map(c=>c.slice()),on:false,vip:!!p.vip,keep:!!p.keep,stuck:false}));g.fire={}}
+  if(def.sectors&&def.sectors.length){g.sec=def.sectors.map((q,i)=>({id:i,c:q.cells.slice(),pad:q.pad,reach:q.reach,txt:q.txt||'',open:false}));g.vm={};for(const q of g.sec)for(let yy=q.c[1];yy<=q.c[3];yy++)for(let xx=q.c[0];xx<=q.c[2];xx++)g.vm[yy*100+xx]=q.id+1}
   if(g.pads)padUpdate(g,1);
   if(g.dr)g.dr.dmg={facile:1,normale:2,difficile:3}[lv]||2; // la gittata è sempre quella, cambia il danno
   return g;
@@ -999,6 +1000,7 @@ function atkOf(g,u){let v=UT[u.t].atk+(u.ba||0)+(u.tb||0);
   if(u.t==='O'&&u.hp*2<=mhp(u))v+=2;
   if(u.t==='U')v+=g.units.filter(a=>a!==u&&a.o===u.o&&a.t==='U'&&md(a,u)<=1).length;if(wNow(g).t==='pioggia'&&UT[u.t].rg>1)v=Math.max(1,v-1);return v}
 function stepCost(g,x,y,u){
+  if(g.vm&&g.vm[y*100+x])return Infinity; // settore ancora coperto dalla bruma
   const t=tileAt(g,x,y);
   if(u&&u.t==='D')return t==='V'?Infinity:1;
   if(t==='M'||t==='V')return Infinity;
@@ -1028,6 +1030,7 @@ function reach(g,u){
 }
 function fogR(g){const r=g.rules&&g.rules.fog;if(r)return r;return wNow(g).t==='nebbia'?2:0}
 function sees(g,o,e){
+  if(o===0&&g.vm&&g.vm[e.y*100+e.x])return false;
   const R=fogR(g);if(!R)return true;
   if(o===0&&g.round===1&&!(g.rules&&g.rules.fog))return true;
   return g.units.some(u=>u.o===o&&md(u,e)<=R);
@@ -1107,14 +1110,23 @@ function dropIn(g,x,y,msg){const u=unitAt(g,x,y);if(u&&u.t!=='D'){u.hp=0;u.envSe
 const FIRE_DMG=3;
 function padUpdate(g,quiet){
   if(!g.pads)return;
-  const pr=p=>!!unitAt(g,p.x,p.y);
+  const pr=p=>{const u=unitAt(g,p.x,p.y);return !!u&&(!p.vip||!!u.vip)}; // pedana «vip»: la preme solo la pedina da scortare
   const bc={},fc={};
-  for(const p of g.pads){const on=pr(p);if(on&&!p.on&&!quiet&&g.units.length)addFx(g,p.x,p.y,p.fx==='fire'?(p.inv?'Fiamme spente':'Fiamme!'):'Pedana premuta','#ffe08a',.05,2600);p.on=on;
+  for(const p of g.pads){const on=p.stuck||pr(p);if(on&&!p.on&&!quiet&&g.units.length)addFx(g,p.x,p.y,p.fx==='fire'?(p.inv?'Fiamme spente':'Fiamme!'):(p.keep?'Ponte riparato!':'Pedana premuta'),'#ffe08a',.05,2600);if(on&&p.keep)p.stuck=true;p.on=on;
     for(const c of p.cells){const k=c[0]+','+c[1];if(p.fx==='fire')fc[k]=fc[k]||(p.inv?!on:on);else bc[k]=(bc[k]===undefined?true:bc[k])&&on}}
   for(const k in bc){if(!g.dbr||g.dbr[k]!==2)continue;const [x,y]=k.split(',').map(Number),open=!!g.dopen[k];
     if(bc[k]&&open){g.dAnim=g.dAnim||{};g.dAnim[k]=tick;g.dopen[k]=false;g.map[y][x]='P';g.bridge=g.bridge||{};g.bridge[k]=1;addFx(g,x,y,'Si abbassa','#ffe08a',.05,2600)}
     else if(!bc[k]&&!open&&!unitAt(g,x,y)){g.dopen[k]=true;g.map[y][x]='L';if(g.bridge)delete g.bridge[k];addFx(g,x,y,'Si alza','#ffe08a',.05,2600)}}
   for(const k in fc){if(!!g.fire[k]===!!fc[k])continue;if(fc[k])g.fire[k]=1;else delete g.fire[k]}
+  if(g.sec)for(const q of g.sec){if(q.open)continue;const pd=q.pad!==undefined&&g.pads&&g.pads[q.pad];
+    if((pd&&(pd.stuck||pd.on))||(q.reach&&g.units.some(u=>u.o===0&&u.x===q.reach[0]&&u.y===q.reach[1])))secOpen(g,q,quiet)}
+}
+/* Settori (v0.24.7): parti di mappa coperte dalla bruma, ferme e non attraversabili, che si aprono quando una pedana viene premuta (o una casella raggiunta). */
+function secOpen(g,q,quiet){
+  q.open=true;for(let yy=q.c[1];yy<=q.c[3];yy++)for(let xx=q.c[0];xx<=q.c[2];xx++)delete g.vm[yy*100+xx];
+  if(quiet)return;g.secAnim=g.secAnim||{};g.secAnim[q.id]=tick;
+  addFx(g,Math.round((q.c[0]+q.c[2])/2),Math.round((q.c[1]+q.c[3])/2),'Nuova zona!','#ffe08a',.05,3000);
+  try{toast(q.txt||'Si apre una nuova zona!',2600)}catch(e){}
 }
 function padEnd(g){ // a fine round le fiamme accese bruciano chi è rimasto sopra
   if(!g.pads||!g.fire)return;let n=0;
@@ -1604,7 +1616,7 @@ function distMap(g,target){
       const nx=x+dx,ny=y+dy;
       if(nx<0||ny<0||nx>=W||ny>=H)continue;
       const t=g.map[ny][nx];
-      if(t==='M'||t==='V'||t==='L')continue;
+      if(t==='M'||t==='V'||t==='L'||(g.vm&&g.vm[ny*100+nx]))continue;
       const nc=d[y][x]+c0;
       if(nc<d[ny][nx]){d[ny][nx]=nc;q.push([nx,ny])}
     }
@@ -1621,6 +1633,7 @@ function aiChoose(g,u,noise){
   if(mode==='stations'&&!STATIONS.length)mode='hunt';
   // ruolo «pedana» (v0.22.10): l'unità va sulla pedana indicata e ci resta (sempre, oppure solo quando un tuo nemico è vicino ai bersagli della pedana)
   let padT=null,huntTo=null,padStay=false;
+  if(u.padSeq&&g.pads&&g.pads[u.pad]&&g.pads[u.pad].stuck&&g.pads[u.pad+1])u.pad++; // costruttore (solo bot): finita una pedana passa alla prossima
   if(u.pad!==undefined&&g.pads&&g.pads[u.pad]){
     const pd=g.pads[u.pad],occ=unitAt(g,pd.x,pd.y);
     const need=u.padWhen==='near'?foes.some(e=>pd.cells.some(c=>md(e,{x:c[0],y:c[1]})<=3)):true;
@@ -1725,7 +1738,7 @@ function autoPads(g,o){
   const key=g.round+'-'+o;if(g.apR===key)return;g.apR=key;
   const mine=g.units.filter(u=>u.o===o&&!u.vip&&!u.follow);
   g.pads.forEach((pd,i)=>{
-    if(!(pd.fx==='bridge'||(pd.fx==='fire'&&pd.inv)))return;
+    if(pd.vip||!(pd.fx==='bridge'||(pd.fx==='fire'&&pd.inv)))return; // le pedane «vip» le preme solo la pedina da scortare
     if(mine.some(u=>u.pad===i))return;
     const occ=unitAt(g,pd.x,pd.y);if(occ&&occ.o!==o)return;
     const dm=distMap(g,{x:pd.x,y:pd.y});
@@ -1739,7 +1752,7 @@ function aiStep(g,o,lv){
   const L=(typeof lv==='object'&&lv!==null)?lv:{noise:lv};
   const noise=L.noise;
   if(L.autoPad)autoPads(g,o);
-  const mine=g.units.filter(u=>u.o===o&&!u.aid&&!u.follow)
+  const mine=g.units.filter(u=>u.o===o&&!u.aid&&!u.follow&&!(g.vm&&g.vm[u.y*100+u.x]))
     .sort((a,b)=>md(a,BASE[1-o])-md(b,BASE[1-o]));
   if(mine.length){
     const u=mine[0];u.aid=true;
@@ -1821,6 +1834,7 @@ let PSZ=LS.get('isole-psz')===null?1:Math.max(0,Math.min(2,(+LS.get('isole-psz')
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:247,d:'13 dic 2026',t:'Settori che si aprono e tre nuovi alleati',n:['Nuova regola dei settori: parti della mappa coperte dalla bruma, ferme e non attraversabili, che si aprono piano quando una pedana viene premuta.','Le pedane possono essere «vip» (le preme solo la pedina da scortare) e «keep» (il ponte resta abbassato).','Nuovo livello del Laboratorio «Il Costruttore di ponti»: scorti il Costruttore su tre ponti rotti, ognuno apre la zona dopo.','Nella scheda «Personaggi» arrivano il Guardiano del faro (4-4), il Vulcanologo (9-3) e il Costruttore di ponti. I disegni sono provvisori finché Muse non li rifà.'],},
 {v:246,d:'13 dic 2026',t:'Personaggi: nuova scheda fuori dal Bestiario',n:['In Imprese c\u2019è una scheda «Personaggi» con gli alleati (Pescatore, Mercante), separata dal Bestiario, che resta per creature, truppe nemiche e boss.'],},
 {v:245,d:'13 dic 2026',t:'Bestiario: ogni personaggio nella sua sezione',n:['«Personaggi» ora contiene solo gli alleati (Pescatore, Mercante); lupo alfa, cinghiale, granchio, serpente di mare, troll, re orso e spirito della nebbia stanno tra le creature selvatiche; ladro e sentinella tra le truppe nemiche.'],},
 {v:244,d:'13 dic 2026',t:'Campagna: 21 nuove mappe dal Laboratorio',n:['Le mappe del Laboratorio entrano in campagna al posto di livelli più piatti, con stelle, ricompense e bestiario: 3-1 Isola del Ciclope, 3-4 Il drago dell\u2019arcipelago, 4-1 Isole e ponti, 4-2 Il pescatore e il faro, 4-5 L\u2019atollo, 4-6 Marea di goblin, 5-3 Notte di nebbia, 5-5 Rapide dell\u2019orso, 5-7 Il troll del ponte, 6-4 La ghiacciaia, 6-6 La pedana del ponte, 6-7 Caccia al tesoro, 7-2 Ponti traballanti, 7-5 Correnti, 8-2 Marea montante, 8-3 Ladri di cristalli, 8-6 Scilla e Cariddi, 8-7 Il Re della marea, 9-6 Il gigante e il vulcano, 10-1 Vortici gemelli, 10-9 Ponte levatoio.','Nel Laboratorio restano solo i campi ancora da provare.'],},
@@ -2716,9 +2730,9 @@ const GO={im:{},names:['pino_a','pino_b','pino_c','boschetto_a','boschetto_b','m
 function imgRetry(src,cb,n){n=n||0;const im=new Image();im.onload=()=>cb(im);im.onerror=()=>{if(n<4)setTimeout(()=>imgRetry(src,cb,n+1),1500*(n+1))};im.src=src+(n?'?r='+n:'')} // se una immagine non arriva (rete lenta, prima apertura) riprova da sola
 function goLoad(){for(const n of GO.names)imgRetry('assets/oggetti/'+n+'.webp',im=>{GO.im[n]=im})}
 const GU={im:{},X:{lanciere:1.14},H:{esploratore:264,guerriero:245,arciere:286,cavaliere:316,sciamano:294,lanciere:300,guaritore:280,balestriere:270,alfiere:320,orso:290,lupo:230,goblin:220,orco:260,drago:330,troll:320,golem:300},W:{orso:1,lupo:1,goblin:1,orco:1,drago:1,troll:1,golem:1},T:{E:'esploratore',G:'guerriero',A:'arciere',K:'cavaliere',W:'sciamano',L:'lanciere',H:'guaritore',B:'balestriere',R:'alfiere',O:'orso',U:'lupo',Z:'goblin',C:'orco',T:'troll',Q:'golem',D:'drago'}};
-const BOSSH={pescatore:248,troll_ponte:335,re_orso:316,sentinella:251,ladro:233,mercante:244,cinghiale:193,lupo_alfa:221,granchio:162,serpente_mare:227,spirito_nebbia:292,burrasca:320,nebbia:330,vulcano:336,gigante:400,fulmine:335,druido:335,gelo:334,tuoni:334,maree:336,titano:329,bora:332,venti:331};
+const BOSSH={costruttore:244,guardiano_faro:248,vulcanologo:244,pescatore:248,troll_ponte:335,re_orso:316,sentinella:251,ladro:233,mercante:244,cinghiale:193,lupo_alfa:221,granchio:162,serpente_mare:227,spirito_nebbia:292,burrasca:320,nebbia:330,vulcano:336,gigante:400,fulmine:335,druido:335,gelo:334,tuoni:334,maree:336,titano:329,bora:332,venti:331};
 const spKey=u=>((u.boss||u.vip)&&BOSSN[u.nm])||(u.spr&&BOSSN[u.spr])||null;
-const BOSSN={'Il Pescatore':'pescatore','Il Mercante':'mercante','Il Lupo Alfa':'lupo_alfa','Il Troll del ponte':'troll_ponte','Il Re Orso':'re_orso','sentinella':'sentinella','ladro':'ladro','mercante':'mercante','cinghiale':'cinghiale','lupo_alfa':'lupo_alfa','granchio':'granchio','serpente_mare':'serpente_mare','spirito_nebbia':'spirito_nebbia','Capitano Burrasca':'burrasca','Signora della Nebbia':'nebbia','Re del Vulcano':'vulcano','Il Gigante di cenere':'gigante','Ammiraglio Fulmine':'fulmine','Druido Antico':'druido','Regina del Gelo':'gelo','Signore dei Tuoni':'tuoni','Re delle Maree':'maree','Titano di Magma':'titano','Generale Bora':'bora','Signore dei Venti':'venti'};
+const BOSSN={'Il Pescatore':'pescatore','Il Mercante':'mercante','Il Guardiano del faro':'guardiano_faro','Il Costruttore di ponti':'costruttore','Il Vulcanologo':'vulcanologo','Il Lupo Alfa':'lupo_alfa','Il Troll del ponte':'troll_ponte','Il Re Orso':'re_orso','sentinella':'sentinella','ladro':'ladro','mercante':'mercante','cinghiale':'cinghiale','lupo_alfa':'lupo_alfa','granchio':'granchio','serpente_mare':'serpente_mare','spirito_nebbia':'spirito_nebbia','Capitano Burrasca':'burrasca','Signora della Nebbia':'nebbia','Re del Vulcano':'vulcano','Il Gigante di cenere':'gigante','Ammiraglio Fulmine':'fulmine','Druido Antico':'druido','Regina del Gelo':'gelo','Signore dei Tuoni':'tuoni','Re delle Maree':'maree','Titano di Magma':'titano','Generale Bora':'bora','Signore dei Venti':'venti'};
 // v0.17.9: le pedine si caricano solo quando servono (prima si caricavano tutte: 84 immagini, ~26 MB in memoria)
 GU.req={};
 function guNeedN(n){if(GU.im[n]||GU.req[n])return;GU.req[n]=performance.now();imgRetry('assets/pedine/'+n+'.webp',im=>{GU.im[n]=im})}
@@ -4650,6 +4664,31 @@ function stealthMark(u){
 }
 const PADC=['#4aa8ff','#ff9a2e','#c58bff'],PADI={};
 function padImgs(){if(PADI.l)return;PADI.l=1;for(const n of['pedana_ponte_su','pedana_ponte_giu','pedana_fuoco_su','pedana_fuoco_giu','braciere_spento','braciere_acceso_1','braciere_acceso_2','braciere_acceso_3','braciere_acceso_4','foglia_ponte_pedana'])imgRetry('assets/pedane/'+n+'.webp',im=>{PADI[n]=im})}
+/* Bruma dei settori coperti (v0.24.7): disegnata sopra tutto il resto, la grafica della mappa non cambia. Quando il settore si apre si dirada piano. */
+function veilDraw(g){
+  const cs=lay.cs;
+  for(const q of g.sec){
+    let a=1;
+    if(q.open){const t0=g.secAnim&&g.secAnim[q.id];if(t0===undefined||REDUCE||fast)continue;const p=(tick-t0)/2.6;if(p>=1)continue;a=1-p*p}
+    const A=faceR(q.c[0],q.c[1],0),B=faceR(q.c[2],q.c[3],0),X=A[0],Y=A[1],w=B[0]+B[2]-A[0],h=B[1]+B[3]-A[1],up=q.open?(1-a)*cs*.9:0;
+    ctx.save();ctx.globalAlpha=a;
+    const gr=ctx.createLinearGradient(X,Y,X,Y+h);gr.addColorStop(0,'#c3d1d9');gr.addColorStop(.5,'#d8e3e9');gr.addColorStop(1,'#c0cfd7');
+    ctx.fillStyle=gr;rr(X,Y,w,h,cs*.14);ctx.fill();
+    ctx.save();rr(X,Y,w,h,cs*.14);ctx.clip();
+    const nn=Math.ceil(w/(cs*.85)),mm=Math.ceil(h/(cs*.85));
+    for(let j=0;j<=mm;j++)for(let i=0;i<=nn;i++){
+      const ph=tick*.22+i*1.7+j*2.3,px=X+i*cs*.85+Math.sin(ph)*cs*.3,py=Y+j*cs*.85+Math.cos(ph*.8)*cs*.2-up,r=cs*(.8+.22*Math.sin(ph*1.3+j)),gg=ctx.createRadialGradient(px,py,0,px,py,r);
+      gg.addColorStop(0,'rgba(255,255,255,.6)');gg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=gg;ctx.fillRect(px-r,py-r,r*2,r*2);
+    }
+    ctx.restore();
+    // bordo sfumato: qualche nuvola sporge appena sulle caselle vicine
+    const ed=(px,py)=>{const r=cs*.5,gg=ctx.createRadialGradient(px,py,0,px,py,r);gg.addColorStop(0,'rgba(214,226,233,.55)');gg.addColorStop(1,'rgba(214,226,233,0)');ctx.fillStyle=gg;ctx.fillRect(px-r,py-r,r*2,r*2)};
+    for(let i=0;i<=nn;i++){const px=X+Math.min(i*cs*.7,w);ed(px,Y);ed(px,Y+h)}
+    for(let j=0;j<=mm;j++){const py=Y+Math.min(j*cs*.7,h);ed(X,py);ed(X+w,py)}
+    if(!q.open){ctx.globalAlpha=.32+.1*Math.sin(tick*1.4);ctx.fillStyle='#6f8794';ctx.font='700 '+Math.round(cs*1.1)+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',X+w/2,Y+h/2)}
+    ctx.restore();
+  }
+}
 function padsDraw(g){
   if(!g.pads||!started)return;
   padImgs();
@@ -4962,7 +5001,7 @@ function drawFrame(ts){
     if(V34A)v34Objs(y,vis);else{
     for(let x=0;x<W;x++){
       const t=tileAt(g,x,y);
-      if(t==='F'||t==='M'||t==='V'||t==='S'){
+      if((t==='F'||t==='M'||t==='V'||t==='S')&&!(g.vm&&g.vm[y*100+x])){
         // se dietro c'è una pedina visibile, l'albero/roccia davanti diventa trasparente: la pedina resta DIETRO, ma si vede
         const cover=t!=='S'&&g.units.some(u=>{if(!vis(u)||u.path)return false;const ux=Math.round(u.vx),uy=Math.round(u.vy);return ux===x&&(uy===y-1||(t==='M'&&uy===y-2))});
         ctx.globalAlpha=(nebbia&&!seen.has(x+','+y))?.4:(cover?.7:1);
@@ -4997,6 +5036,7 @@ function drawFrame(ts){
     }
   }
   crOver();
+  if(g.sec)veilDraw(g);
   if(nebbia&&window.FOGFX&&true)window.FOGFX(ctx,lay,seen,tick,W,H);
   // pericolo eruzione: sopra alberi, montagne e unità, così il segno si vede sempre
   if(started&&g.over===null&&g.hot&&g.hot.length){ // cenere ancora calda

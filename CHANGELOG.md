@@ -4,6 +4,12 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v247 — v0.24.7 (13 dic 2026)
+- Settori: `def.sectors` (`cells:[x0,y0,x1,y1]`, `pad` o `reach`) coprono parte della mappa con la bruma (`veilDraw`); `g.vm` blocca le caselle, i nemici sotto non agiscono né si vedono; si aprono con `secOpen`. Pedane `vip` (solo la pedina da scortare) e `keep` (ponte che resta giù).
+- Laboratorio: nuovo livello «Il Costruttore di ponti» (lab35).
+- Personaggi: nuovi alleati Guardiano del faro, Vulcanologo e Costruttore di ponti (schede, frasi, disegni provvisori, `BSS`/`BSSN`/`BSSG`/`BOSSN`/`BOSSH`).
+- 4-4 «Il guardiano e le due porte» (era il Messaggero) e 9-3 «Fuga dal cratere» (era la Guida): cambiato il personaggio da scortare.
+
 ## v246 — v0.24.6 (13 dic 2026)
 - Imprese: nuova scheda «Personaggi» (`renderPersonaggi`, alleati); il conteggio del Bestiario non include più gli alleati.
 

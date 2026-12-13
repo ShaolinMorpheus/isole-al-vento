@@ -859,6 +859,9 @@ const BSB={ // nome boss: [slug, livello, frase propria (se manca si usa quella 
 const BSS={
   pescatore:['Il Pescatore','Conosce ogni corrente e ogni secca. Se lo porti al faro, ti ricorderà il tuo nome per sempre.'],
   mercante:['Il Mercante','Ha visto più porti che tramonti. Non combatte: conta chi lo difende.'],
+  guardiano_faro:['Il Guardiano del faro','Vive solo da anni e parla con la lampada. Lei, a volte, risponde.'],
+  costruttore:['Il Costruttore di ponti','Porta con sé assi, corde e un martello vecchio quanto lui. Dove passa, un ponte rotto torna in piedi.'],
+  vulcanologo:['Il Vulcanologo','Misura il cratere con quaderno e termometro. Il fumo lo chiama per nome.'],
   ladro:['Ladro','Sparisce dove la luce non arriva. Se lo senti, è già troppo tardi.'],
   sentinella:['Sentinella','Non dorme mai. Se ti vede, suona l’allarme e tutta l’isola lo sa.'],
   cinghiale:['Cinghiale','Corre dritto, senza chiedersi cosa c’è in mezzo.'],
@@ -869,10 +872,10 @@ const BSS={
   serpente_mare:['Serpente di mare','Vive dove l’acqua è più scura. Lo vedi solo quando è troppo vicino.'],
   spirito_nebbia:['Spirito della nebbia','Non ha un volto: ha una nebbia. Chi lo insegue, si perde.']
 };
-const BSSG={pescatore:'Alleato',mercante:'Alleato',ladro:'Truppe nemiche',sentinella:'Truppe nemiche'}; // gruppo dei personaggi speciali: solo gli alleati stanno in «Personaggi», gli altri nelle creature o nelle truppe nemiche
+const BSSG={pescatore:'Alleato',mercante:'Alleato',guardiano_faro:'Alleato',costruttore:'Alleato',vulcanologo:'Alleato',ladro:'Truppe nemiche',sentinella:'Truppe nemiche'}; // gruppo dei personaggi speciali: solo gli alleati stanno in «Personaggi», gli altri nelle creature o nelle truppe nemiche
 const bsSpS=k=>({k:'s',key:k,n:BSS[k][0],seen:bsSeenS(k),src:'assets/pedine/boss_'+k+'_normale.webp'});
 const bsSpG=k=>BSSG[k]||'Creatura';
-const BSSN={'Il Pescatore':'pescatore','Il Mercante':'mercante','Il Troll del ponte':'troll_ponte','Il Re Orso':'re_orso','Il Lupo Alfa':'lupo_alfa'};
+const BSSN={'Il Pescatore':'pescatore','Il Mercante':'mercante','Il Guardiano del faro':'guardiano_faro','Il Costruttore di ponti':'costruttore','Il Vulcanologo':'vulcanologo','Il Troll del ponte':'troll_ponte','Il Re Orso':'re_orso','Il Lupo Alfa':'lupo_alfa'};
 const bsSlug=u=>(u&&u[3]&&(BSSN[u[3].name]||(BSS[u[3].spr]&&u[3].spr)))||null;
 function bsSeeSp(l){try{S.bs=S.bs||{};for(const u of [].concat(l.p||[],l.e||[],...(l.waves||[]).map(w=>w.u||[]))){const s=bsSlug(u);if(s)S.bs['s:'+s]=1}save()}catch(e){}}
 const bsSeenS=k=>!!(S.bs&&S.bs['s:'+k]);
@@ -1453,6 +1456,28 @@ Object.assign(LABS,{
   rounds:22,
   maxu:8,
   seq:["sereno","gelo","gelo","gelo","sereno","pioggia","gelo","gelo","gelo","sereno","sereno","gelo","gelo","gelo","sereno","pioggia"],
+  allow:["G","A","E","K","W","L"]},
+ lab35:{id:"lab35",
+  name:"Il Costruttore di ponti",
+  desc:"Tre ponti spezzati sbarrano la strada verso il porto. Il Costruttore sa ripararli, ma deve arrivare fin lì e restare fermo mentre lavora.",
+  tip:"Porta il Costruttore sulla pedana vicino al ponte rotto: il ponte resta giù per sempre e si apre la zona oltre la bruma. Dietro ogni ponte ti aspettano creature selvatiche: avanza con le truppe davanti e lui dietro.",
+  blurb:"Scorta il Costruttore di ponti: ogni ponte riparato apre una nuova zona di mappa.",
+  map:["LL...T...LL","L.F.....F.L","LL...2...LL","LLLLLqLLLLL","LL.......LL","L...F.F...L","L.........L","LLLLLqLLLLL","LL.......LL","L...F.F...L","L.........L","LLLLLqLLLLL","LL.......LL","L...F.F...L","L.........L","LL...1...LL"],
+  seed:3535,
+  p:[["H",5,14,{"vip":true,"name":"Il Costruttore di ponti","bh":3,"padSeq":true,"pad":0}],["G",4,14],["A",6,14],["K",3,13],["E",7,14]],
+  e:[["Z",2,9,{"mode":"guard","anchor":[2,9],"wake":3}],["U",8,9,{"mode":"guard","anchor":[8,9],"wake":3}],
+     ["U",2,5,{"mode":"guard","anchor":[2,5],"wake":3}],["Z",8,5,{"mode":"guard","anchor":[8,5],"wake":3}],
+     ["Z",4,2,{"mode":"guard","anchor":[4,2],"wake":3}],["Z",6,2,{"mode":"guard","anchor":[6,2],"wake":3}],["U",5,1,{"mode":"guard","anchor":[5,1],"wake":3}]],
+  rules:{"eNoRec":true,"eNoRf":true,"wild":true},
+  goal:{"t":"reach","vip":true},
+  ai:{"mode":"guard","wake":3},
+  coins:[5,0],
+  rounds:32,
+  maxu:7,
+  seq:["sereno","sereno","vento:E","sereno","pioggia","sereno","sereno","vento:O","sereno","nebbia","sereno","sereno"],
+  pads:[{"at":[3,12],"fx":"bridge","keep":true,"vip":true,"cells":[[5,11]]},{"at":[3,8],"fx":"bridge","keep":true,"vip":true,"cells":[[5,7]]},{"at":[3,4],"fx":"bridge","keep":true,"vip":true,"cells":[[5,3]]}],
+  sectors:[{"cells":[0,7,10,10],"pad":0,"txt":"Il primo ponte è su: si apre la zona oltre la bruma!"},{"cells":[0,0,10,6],"pad":1,"txt":"Secondo ponte riparato: si apre l’ultima zona!"}],
+  stars:[{"t":"rounds","v":22,"txt":"Vinci entro 22 round"},{"t":"vipsafe","v":0,"txt":"Il Costruttore non subisce mai danni"},{"t":"lost","v":2,"txt":"Perdi al massimo 2 unità"}],
   allow:["G","A","E","K","W","L"]}
 
 });
@@ -1461,7 +1486,7 @@ function labDef(id){
   const d={id:L.id,world:0,n:0,name:L.name,desc:L.desc,tip:L.tip,map:L.map,seed:L.seed,p:L.p,e:L.e,
     coins:L.coins||[3,3],rounds:L.rounds||18,maxu:L.maxu||6,goal:L.goal||{t:'stations',hold:3},rules:Object.assign({sea:1},L.rules||{}),sp:L.sp||null,ai:L.ai||{mode:'stations'},lvl:'normale',
     weather:{seq:L.seq,pool:['sereno','pioggia','nebbia','vento']},allow:L.allow||['G','A','E','K','W','L'],diff:1};
-  for(const k of ['waves','events','flood','dragon','erupt','mk','stars','pads'])if(L[k]!==undefined)d[k]=L[k];
+  for(const k of ['waves','events','flood','dragon','erupt','mk','stars','pads','sectors'])if(L[k]!==undefined)d[k]=L[k];
   return d;
 }
 let labCur='lab';

@@ -40,8 +40,8 @@ LAB_LIVELLI = {
  '3-7': da_lab('lab28', [S('rounds', 18, 'Vinci entro 18 round'), S('vipsafe', 0, 'Il Mercante non subisce mai danni')]),
  # Mondo 4 - Golfo delle Tempeste
  '4-3': da_lab('lab26', [S('rounds', 25, 'Vinci entro 25 round'), S('lost', 2, 'Perdi al massimo 2 unità')], sea=True),
- '4-4': da_lab('lab24', [S('rounds', 17, 'Vinci entro 17 round'), S('vipsafe', 0, 'Il Messaggero non subisce mai danni')],
-               vip=('Mercante', 'Messaggero'), name='Il messaggero e le due porte', sea=True),
+ '4-4': da_lab('lab24', [S('rounds', 17, 'Vinci entro 17 round'), S('vipsafe', 0, 'Il Guardiano del faro non subisce mai danni')],
+               vip=('Mercante', 'Guardiano del faro'), name='Il guardiano e le due porte', sea=True),
  # Mondo 5 - Foresta dei Sussurri
  '5-2': da_lab('lab25', [S('rounds', 22, 'Vinci entro 22 round'), S('lost', 2, 'Perdi al massimo 2 unità')], rounds=28),
 }
@@ -131,15 +131,15 @@ LAB_LIVELLI.update({
   allow=ALLOW, stars=[S('rounds', 22, 'Vinci entro 22 round'), S('lost', 2, 'Perdi al massimo 2 unità')]),
  '9-3': dict(
   name='Fuga dal cratere',
-  desc='La Guida deve uscire dal cratere. Un ponte alzato e, oltre, un fiume di lava: ogni passaggio ha la sua pedana, e i lupi di roccia ti aspettano sull’isola di mezzo.',
-  tip='La Guida ti segue da sola. La pedana azzurra, sulla tua riva, abbassa il ponte. La pedana arancio, sull’isola di mezzo, spegne la lava: lascia lì una pedina finché la Guida passa, e non farla fermare sul fuoco.',
+  desc='Il Vulcanologo deve uscire dal cratere. Un ponte alzato e, oltre, un fiume di lava: ogni passaggio ha la sua pedana, e i lupi di roccia ti aspettano sull’isola di mezzo.',
+  tip='Il Vulcanologo ti segue da solo. La pedana azzurra, sulla tua riva, abbassa il ponte. La pedana arancio, sull’isola di mezzo, spegne la lava: lascia lì una pedina finché il Vulcanologo passa, e non farla fermare sul fuoco.',
   map=["LL...T...LL", "L.F.....F.L", "LL...2...LL", "LLLLL.LLLLL", "LLLLL.LLLLL", "LLLLL.LLLLL", "LL.......LL", "L...F.F...L", "L.........L", "LL.......LL", "LLLLqLLLLLL", "LL.......LL", "L...F.F...L", "L.........L", "LLL..1..LLL"],
-  seed=903, p=[["H", 4, 13, {"vip": True, "follow": True, "name": "La Guida", "bh": 3}], ["G", 5, 13], ["A", 6, 13], ["K", 5, 12], ["E", 3, 12]],
+  seed=903, p=[["H", 4, 13, {"vip": True, "follow": True, "name": "Il Vulcanologo", "bh": 3}], ["G", 5, 13], ["A", 6, 13], ["K", 5, 12], ["E", 3, 12]],
   e=[g('Z', 4, 2), g('Z', 6, 2), g('U', 3, 1), g('E', 5, 1, spr='ladro'), g('U', 3, 8), g('U', 7, 8)],
   coins=[5, 0], rounds=30, maxu=8, goal={"t": "reach", "vip": True}, rules=RW, ai={"mode": "guard", "wake": 3},
   weather={"pool": ["sereno", "vento", "pioggia"]},
   pads=[{"at": [8, 12], "fx": "bridge", "cells": [[4, 10]]}, {"at": [2, 7], "fx": "fire", "inv": True, "cells": [[5, 3], [5, 4], [5, 5]]}],
-  allow=ALLOW, stars=[S('rounds', 22, 'Vinci entro 22 round'), S('vipsafe', 0, 'La Guida non subisce mai danni')]),
+  allow=ALLOW, stars=[S('rounds', 22, 'Vinci entro 22 round'), S('vipsafe', 0, 'Il Vulcanologo non subisce mai danni')]),
  # Mondo 10 - Occhio del Ciclone
  '10-3': dict(
   name='La staffetta del ciclone',
