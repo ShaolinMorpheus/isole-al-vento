@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v251 — v0.25.1 (13 dic 2026)
+- Musica: `assets/musica/partita.mp3` («Eroi del Medioevo», 96 kbps) come sottofondo di tutte le partite a volume .17 (boss: tema proprio). Le tracce `mondoN.mp3` restano per la mappa dei mondi.
+
 ## v250 — v0.25.0 (13 dic 2026)
 - Prestazioni: terreno disegnato in una cache (zoom e pan fluidi), animazioni CSS senza filtri, minimappa nascosta quando non serve, risoluzione adattiva (`perfWatch`). Opzioni grafiche di prova bloccate ai valori attuali e nascoste (codice conservato, da eliminare dopo conferma).
 - Computer: contatore «mosse N su M», velocità più lenta di base e opzione «Velocità del computer» (lenta/standard/veloce).

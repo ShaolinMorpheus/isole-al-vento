@@ -1852,6 +1852,7 @@ let PSZ=1; // v0.25.0: dimensione pedine fissa (grandi)
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:251,d:'13 dic 2026',t:'Musica di sottofondo in partita',n:['In partita suona «Eroi del Medioevo» a volume basso, di sottofondo (i boss mantengono il loro tema). Si spegne dal pulsante della musica.'],},
 {v:250,d:'13 dic 2026',t:'Gioco più leggero, mappe lunghe e abilità dal mondo 2',n:['Più fluido: lo zoom e lo spostamento non vanno più a scatti (terreno in cache, animazioni più leggere, risoluzione che si adatta al telefono). Le texture restano quelle di prima.','Tolte le opzioni grafiche di prova dalle Impostazioni e dal gioco.','Il computer ora gioca più piano e mostra «mosse N su M»; nuova opzione «Velocità del computer» (lenta, standard, veloce).','Le abilità speciali si sbloccano dal mondo 2, con una spiegazione la prima volta.','Il livello 1-1 ha un laghetto da aggirare.','Mappe che si scoprono avanzando: il Costruttore di ponti ora è una mappa lunga con isole più belle; niente più velo bianco con il punto di domanda.'],},
 {v:248,d:'13 dic 2026',t:'Disegni definitivi dei tre nuovi alleati',n:['Il Guardiano del faro, il Vulcanologo e il Costruttore di ponti hanno i disegni di Muse, normali e stanchi, al posto di quelli provvisori.'],},
 {v:247,d:'13 dic 2026',t:'Settori che si aprono e tre nuovi alleati',n:['Nuova regola dei settori: parti della mappa coperte dalla bruma, ferme e non attraversabili, che si aprono piano quando una pedana viene premuta.','Le pedane possono essere «vip» (le preme solo la pedina da scortare) e «keep» (il ponte resta abbassato).','Nuovo livello del Laboratorio «Il Costruttore di ponti»: scorti il Costruttore su tre ponti rotti, ognuno apre la zona dopo.','Nella scheda «Personaggi» arrivano il Guardiano del faro (4-4), il Vulcanologo (9-3) e il Costruttore di ponti. I disegni sono provvisori finché Muse non li rifà.'],},
@@ -2669,10 +2670,9 @@ function bgmSet(key,vol){ // key: 'mondo3', 'boss' o null (torna il sottofondo s
 }
 function dropEarly(){if(window.__bgm0){try{window.__bgm0.pause()}catch(e){}window.__bgm0=null}}
 function menuBgm(){const o=document.getElementById('ovStart');if(o&&!o.hidden&&MUS)bgmSet('menu',.45);else dropEarly()} // musica del menu mentre si naviga
-function bgmFor(gg){
-  if(!gg||!gg.camp){bgmSet(null);return}
-  const w=parseInt(gg.camp.id,10);if(!(w>=1&&w<=10)){bgmSet(null);return}
-  const boss=gg.goal&&gg.goal.t==='boss';bgmSet(boss?'boss':'mondo'+w,boss?.5:.38);
+function bgmFor(gg){ // in partita: «Eroi del Medioevo» leggera di sottofondo (v0.25.1); solo i boss hanno il loro tema
+  if(!gg){bgmSet(null);return}
+  const boss=!!(gg.camp&&gg.goal&&gg.goal.t==='boss');bgmSet(boss?'boss':'partita',boss?.5:.17);
 }
 function musStart(){
   if(bgmEl&&MUS)return;
