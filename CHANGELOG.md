@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v253 — v0.25.3 (13 dic 2026)
+- `campagna-diff.js`: per i livelli «raggiungi» a settori (per ora solo lab35) Facile = nemici −1 attacco/−1 vita, Alta = +2 vita/+1 attacco/risveglio +2/−4 round. Gli altri livelli «raggiungi» restano invariati.
+- Prova di bilanciamento: nuovo `Isole.simEscort` (giocatore attento: truppe avanti, il Costruttore lavora solo quando è sicuro). lab35, 24 prove: Facile ~88%, Medio ~67–75%, Alta ~42%.
+
 ## v252 — v0.25.2 (13 dic 2026)
 - Orco: disegni definitivi di Muse (`muse/2026-12-13-orco/`) al posto del provvisorio.
 - Difficoltà: tolta la riga «Insane» bloccata dalla scelta (il codice `NAMES[3]` resta).

@@ -1852,6 +1852,7 @@ let PSZ=1; // v0.25.0: dimensione pedine fissa (grandi)
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:253,d:'13 dic 2026',t:'Difficoltà del Costruttore ben distinte',n:['Nelle mappe lunghe le tre difficoltà ora sono davvero diverse: in Facile i nemici hanno meno attacco e vita, in Alta più vita e attacco, si svegliano da più lontano e hai 4 round in meno.'],},
 {v:252,d:'13 dic 2026',t:'Orco definitivo, niente Insane, Costruttore più alla portata',n:['L\u2019Orco ha i disegni definitivi di Muse (selvatico e oro, normale e stanco).','Tolta dalle scelte la difficoltà Insane (tornerà più avanti).','Il Costruttore di ponti ha un lupo in meno sulla seconda isola: in Facile si vince di più, in Medio meno, in Alta ancora meno.'],},
 {v:251,d:'13 dic 2026',t:'Musica di sottofondo in partita',n:['In partita suona «Eroi del Medioevo» a volume basso, di sottofondo (i boss mantengono il loro tema). Si spegne dal pulsante della musica.'],},
 {v:250,d:'13 dic 2026',t:'Gioco più leggero, mappe lunghe e abilità dal mondo 2',n:['Più fluido: lo zoom e lo spostamento non vanno più a scatti (terreno in cache, animazioni più leggere, risoluzione che si adatta al telefono). Le texture restano quelle di prima.','Tolte le opzioni grafiche di prova dalle Impostazioni e dal gioco.','Il computer ora gioca più piano e mostra «mosse N su M»; nuova opzione «Velocità del computer» (lenta, standard, veloce).','Le abilità speciali si sbloccano dal mondo 2, con una spiegazione la prima volta.','Il livello 1-1 ha un laghetto da aggirare.','Mappe che si scoprono avanzando: il Costruttore di ponti ora è una mappa lunga con isole più belle; niente più velo bianco con il punto di domanda.'],},
@@ -6296,6 +6297,31 @@ window.Isole={dbg:{sur:()=>{surprise(g)},attack:(a,d)=>doAttack(g,a,d),mk:(t,o,x
       if(G.over===null)endTurn(G);
     }
     return {over:G.over,round:G.round,mine:G.units.filter(u=>u.o===0).length,foes:G.units.filter(u=>u.o===1).length,lost:(G.st&&G.st.lost)||0};
+  },
+  simEscort:(def,opt,pl,maxSteps,trace)=>{ // prova di bilanciamento «giocatore attento» per le mappe a ponti: le truppe vanno avanti e puliscono, il Costruttore lavora solo quando è sicuro
+    const G=newLevel(def,opt);spawnWaves(G);G.waveN=0;let n=0;const out=[];
+    const PL=Object.assign({},AI_LEVELS.normale,pl||{}),EL=Object.assign({},AI_LEVELS[G.lvl]||AI_LEVELS.normale,G.aiOv||{});
+    let T=null;(def.map||[]).forEach((r,y)=>{const x=String(r).indexOf('T');if(x>=0)T={x,y}});
+    const prep=()=>{
+      const b=G.units.find(u=>u.o===0&&u.vip),esc=G.units.filter(u=>u.o===0&&!u.vip),foes=G.units.filter(u=>u.o===1);
+      if(!b)return;
+      const pads=G.pads||[],k=pads.findIndex(p=>!p.on&&!p.stuck);
+      for(const u of esc){u.mode='guard';u.wake=6;u.anchor=k<0?(T?[T.x,T.y+1]:null):[pads[k].x+1,pads[k].y]}
+      if(k<0){b.pad=undefined;b.mode='guard';b.wake=-1;b.anchor=T?[T.x,T.y]:null;return}
+      b.padSave=b.padSave===undefined?b.pad:b.padSave;
+      const pd=pads[k],nearFoe=foes.some(e=>md(e,pd)<=4),escNear=esc.filter(u=>md(u,pd)<=3).length;
+      const occupied=unitAt(G,pd.x,pd.y);
+      if(!nearFoe&&escNear>=Math.min(2,esc.length)){b.pad=k;b.padSave=k;b.padSeq=0;b.mode=undefined}
+      else{b.pad=undefined;b.mode='guard';b.wake=-1;b.anchor=[pd.x,Math.min(G.map.length-1,pd.y+3)]}
+    };
+    while(G.over===null&&n++<(maxSteps||400)){
+      const o=G.turn,LV=o===0?PL:EL;
+      if(o===0)prep();
+      for(let guard=0;guard<40&&G.over===null;guard++){if(!aiStep(G,o,LV))break}
+      if(o===1&&trace)out.push('R'+G.round+' pads'+(G.pads||[]).map(p=>p.on?1:0).join('')+' | '+G.units.map(u=>(u.o?'e':'p')+u.t+u.x+','+u.y+':'+u.hp+(u.vip?'V':'')).join(' '));
+      if(G.over===null)endTurn(G);
+    }
+    return trace?out.concat(['over='+G.over+' '+G.why]):{over:G.over,round:G.round,mine:G.units.filter(u=>u.o===0).length,foes:G.units.filter(u=>u.o===1).length,lost:(G.st&&G.st.lost)||0,vipHurt:G.st&&G.st.vipHurt};
   },
   simTrace:(def,opt,pl,R)=>{ // come simLevel, ma racconta ogni round (prove di bilanciamento)
     const G=newLevel(def,opt);spawnWaves(G);G.waveN=0;let n=0;const out=[];
