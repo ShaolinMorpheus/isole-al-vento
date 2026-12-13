@@ -478,7 +478,7 @@ function diffDialog(first,done,back){
   const close=()=>{sheet.hidden=true;back&&back()};
   const list=()=>{
     card.innerHTML=`<div class="shHead"><div class="shTt"><h2>${first?'Scegli la difficoltà':'Cambia difficoltà'}</h2><small>${first?'Vale per tutta la campagna. Potrai cambiarla dal menu.':'Vale per tutta la campagna'}</small></div>${first?'':'<button type="button" class="shClose" id="dfX" aria-label="Chiudi">×</button>'}</div>
-    <div class="sc shBody dfList">${[0,1,2].map(i=>`<button type="button" class="dfOpt" data-d="${i}" aria-pressed="${!first&&i===S.diff}"><b>${DN[i]}</b><span>${DIFF_TXT[i]}</span><small>Perle ×${DF.mult[i]}</small></button>`).join('')}<div class="dfOpt lock">${lockI}<b>Insane</b><span>Arriverà più avanti</span></div>${!first&&left>0?`<div class="shNote">Puoi cambiare liberamente ancora per ${left>=60?Math.round(left/60)+' h':left+' min'}.</div>`:''}</div>`;
+    <div class="sc shBody dfList">${[0,1,2].map(i=>`<button type="button" class="dfOpt" data-d="${i}" aria-pressed="${!first&&i===S.diff}"><b>${DN[i]}</b><span>${DIFF_TXT[i]}</span><small>Perle ×${DF.mult[i]}</small></button>`).join('')}${!first&&left>0?`<div class="shNote">Puoi cambiare liberamente ancora per ${left>=60?Math.round(left/60)+' h':left+' min'}.</div>`:''}</div>`;
     const x=card.querySelector('#dfX');if(x)x.onclick=close;
     card.querySelectorAll('.dfOpt[data-d]').forEach(b=>{b.onclick=()=>{
       const d=+b.dataset.d;
@@ -1466,7 +1466,7 @@ Object.assign(LABS,{
   seed:3535,
   p:[["H",4,23,{"vip":true,"name":"Il Costruttore di ponti","bh":3,"padSeq":true,"pad":0}],["G",6,24],["A",3,23],["K",7,24],["E",5,25]],
   e:[["Z",3,12,{"mode":"guard","anchor":[3,12],"wake":3}],["U",7,13,{"mode":"guard","anchor":[7,13],"wake":3}],
-     ["Z",3,9,{"mode":"guard","anchor":[3,9],"wake":3}],["U",7,10,{"mode":"guard","anchor":[7,10],"wake":3}],
+     ["Z",3,9,{"mode":"guard","anchor":[3,9],"wake":3}],
      ["Z",4,3,{"mode":"guard","anchor":[4,3],"wake":3}],["Z",6,3,{"mode":"guard","anchor":[6,3],"wake":3}],["U",5,1,{"mode":"guard","anchor":[5,1],"wake":3}]],
   rules:{"eNoRec":true,"eNoRf":true,"wild":true},
   goal:{"t":"reach","vip":true},

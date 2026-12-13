@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v252 — v0.25.2 (13 dic 2026)
+- Orco: disegni definitivi di Muse (`muse/2026-12-13-orco/`) al posto del provvisorio.
+- Difficoltà: tolta la riga «Insane» bloccata dalla scelta (il codice `NAMES[3]` resta).
+- lab35: un lupo in meno (U 7,10). Simulazione con bot attento, 10 prove: Facile 50%, Medio 30%, Alta 10%.
+
 ## v251 — v0.25.1 (13 dic 2026)
 - Musica: `assets/musica/partita.mp3` («Eroi del Medioevo», 96 kbps) come sottofondo di tutte le partite a volume .17 (boss: tema proprio). Le tracce `mondoN.mp3` restano per la mappa dei mondi.
 
