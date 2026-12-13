@@ -1,0 +1,12 @@
+orco_selvatico_normale.webp
+orco_selvatico_normale.webp.b64
+orco_selvatico_stanca.webp
+orco_selvatico_stanca.webp.b64
+orco_oro_normale.webp
+orco_oro_normale.webp.b64
+orco_oro_stanca.webp
+orco_oro_stanca.webp.b64
+foglio_controllo.png
+foglio_controllo.png.b64
+LEGGIMI.md
+elenco.txt
