@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v254 — v0.25.4 (13 dic 2026)
+- Prestazioni (livelli con molta acqua, in particolare nel gelo): meteo (neve, pioggia, nebbia, vento) su una tela a parte a risoluzione ridotta (`wxBegin/wxEnd`); superficie dell'acqua organica inclusa nella cache del terreno (`orgPrep`, `orgCanBake`, `TCBAKE`; non durante gelo/disgelo animati); riflessi a 1/3 di risoluzione e ridisegnati ogni 0,13 s, nel ghiaccio una volta sola. Misure con CPU rallentata 4×: livello 1-5 a riposo 116 → 71 ms/fotogramma, in gelo 130 → 100 ms (prima del bake).
+
 ## v253 — v0.25.3 (13 dic 2026)
 - `campagna-diff.js`: per i livelli «raggiungi» a settori (per ora solo lab35) Facile = nemici −1 attacco/−1 vita, Alta = +2 vita/+1 attacco/risveglio +2/−4 round. Gli altri livelli «raggiungi» restano invariati.
 - Prova di bilanciamento: nuovo `Isole.simEscort` (giocatore attento: truppe avanti, il Costruttore lavora solo quando è sicuro). lab35, 24 prove: Facile ~88%, Medio ~67–75%, Alta ~42%.

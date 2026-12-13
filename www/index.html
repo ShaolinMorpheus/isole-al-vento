@@ -1852,6 +1852,7 @@ let PSZ=1; // v0.25.0: dimensione pedine fissa (grandi)
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:254,d:'13 dic 2026',t:'Più fluido con acqua e gelo',n:['Livelli con molta acqua e gelo molto più fluidi: la neve, la pioggia, la nebbia e il vento ora stanno su un livello a parte più leggero, e la superficie dell\u2019acqua è già nel terreno invece di essere ridisegnata a ogni fotogramma.','I riflessi dell\u2019acqua si aggiornano meno spesso e nel ghiaccio restano fermi: niente più scatti periodici.'],},
 {v:253,d:'13 dic 2026',t:'Difficoltà del Costruttore ben distinte',n:['Nelle mappe lunghe le tre difficoltà ora sono davvero diverse: in Facile i nemici hanno meno attacco e vita, in Alta più vita e attacco, si svegliano da più lontano e hai 4 round in meno.'],},
 {v:252,d:'13 dic 2026',t:'Orco definitivo, niente Insane, Costruttore più alla portata',n:['L\u2019Orco ha i disegni definitivi di Muse (selvatico e oro, normale e stanco).','Tolta dalle scelte la difficoltà Insane (tornerà più avanti).','Il Costruttore di ponti ha un lupo in meno sulla seconda isola: in Facile si vince di più, in Medio meno, in Alta ancora meno.'],},
 {v:251,d:'13 dic 2026',t:'Musica di sottofondo in partita',n:['In partita suona «Eroi del Medioevo» a volume basso, di sottofondo (i boss mantengono il loro tema). Si spegne dal pulsante della musica.'],},
@@ -3861,15 +3862,29 @@ function frzNow(cells){
   }
   return{cells:FRZ.cells,q:c=>{const v=Math.max(0,Math.min(1,(el-c.dl)/.9));return v*v*(3-2*v)}};
 }
-function drawOrganic(gelo,tk){
+// Prepara l'acqua organica (celle e fogli): usata dal disegno e dalla cache del terreno
+function orgPrep(gelo){
   const cs=lay.cs,ph=cy(1)-cy(0),dpr=lay.dpr,cells=[];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(tileAt(g,x,y)==='L'||(g.dbr&&g.dbr[x+','+y]===2))cells.push([x,y]); // il ponte a pedana ha sempre l'acqua sotto: stessa acqua del resto
-  if(!cells.length)return;
+  if(!cells.length)return null;
   // risoluzione di costruzione fissa a scatti: zoomando non si ricostruisce ogni volta
   const cpMax=Math.floor(Math.sqrt(3e6/(W*H*ph/cs))),cp=Math.max(24,Math.min(96,cpMax,Math.ceil(cs*dpr/16)*16)),cph=cp*ph/cs;
   const key=[cp,W,H,tileSig(),gelo?1:0].join('|');
   if(!ORG||ORGK!==key){ORG=orgBuild(cells,cp,cph,1,gelo);ORGK=key;ORGRF=null;ORGT0=-9}
-  if(!ORG)return;
+  if(!ORG)return null;
+  return {cells,cp,cph};
+}
+let TCBAKE=0; // 1 = la cache del terreno contiene gia' la superficie dell'acqua (v0.25.4: un disegno a schermo intero in meno per fotogramma)
+function orgCanBake(gelo,nebbia){
+  if(!window.ORGON||!window.ORGANICO||(gelo&&!window.ORGANICO_G)||!GP.on||(nebbia&&!window.FOGFX)||REDUCE)return false;
+  if(FRZ&&FRZ.t0>-1e8&&(performance.now()-FRZ.t0)/1000<3.4)return false; // gelo/disgelo in corso: l'acqua si anima, niente cache
+  try{orgLoad()}catch(_){}
+  return !!orgPrep(gelo);
+}
+function drawOrganic(gelo,tk){
+  const cs=lay.cs,ph=cy(1)-cy(0),dpr=lay.dpr;
+  const P=orgPrep(gelo);if(!P)return;
+  const {cells,cp,cph}=P;
   const dw=W*cs,dh=H*ph;
   // gelo e disgelo graduali: sotto c'e' l'acqua dello stato precedente, sopra il nuovo stato appare dalla riva verso il centro
   const fz=frzNow(cells);
@@ -3892,15 +3907,16 @@ function drawOrganic(gelo,tk){
       return;
     }
   }
-  ctx.drawImage(ORG.S,cx(0),cy(0),dw,dh);
+  if(!TCBAKE)ctx.drawImage(ORG.S,cx(0),cy(0),dw,dh);
   if(REDUCE)return;
   // riflessi che scorrono piano: ridisegnati a bassa risoluzione, 8 volte al secondo
   const im=ORGT[gelo?'ghiaccio_riflessi':'acqua_riflessi'];if(!im)return;
-  const rw=Math.ceil(ORG.w/2),rh=Math.ceil(ORG.h/2);
-  if(!ORGRF||ORGRF.width!==rw){ORGRF=document.createElement('canvas');ORGRF.width=rw;ORGRF.height=rh;ORGT0=-9}
-  if(tk-ORGT0>.075){ORGT0=tk;
+  const rw=Math.ceil(ORG.w/3),rh=Math.ceil(ORG.h/3); // (v0.25.4) riflessi piu' piccoli (sono sfocati comunque) e ridisegnati meno spesso: era il picco che faceva andare a scatti i livelli con molta acqua
+  if(!ORGRF||ORGRF.width!==rw){ORGRF=document.createElement('canvas');ORGRF.width=rw;ORGRF.height=rh;ORGT0=-9;ORGRF.st=0}
+  if(tk-ORGT0>.13&&!(gelo&&ORGRF.st)){ORGT0=tk;ORGRF.st=gelo?1:0; // nel ghiaccio i riflessi non si muovono: si disegnano una volta sola
+
     const q=ORGRF.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,rw,rh);
-    [[1,.8,.55,-.4],[1.7,-.5,.35,.3]].forEach(([k,sx,al,sy])=>{const pt=q.createPattern(im,'repeat'),off=gelo?0:tk*cp*.17*.5;pt.setTransform(new DOMMatrix().translate(off*sx,off*sy).scale(ORG.sc*k*.5));q.globalAlpha=al;q.fillStyle=pt;q.fillRect(0,0,rw,rh)});
+    [[1,.8,.55,-.4],[1.7,-.5,.35,.3]].forEach(([k,sx,al,sy])=>{const pt=q.createPattern(im,'repeat'),off=gelo?0:tk*cp*.17/3;pt.setTransform(new DOMMatrix().translate(off*sx,off*sy).scale(ORG.sc*k/3));q.globalAlpha=al;q.fillStyle=pt;q.fillRect(0,0,rw,rh)});
     q.globalAlpha=1;q.globalCompositeOperation='destination-in';q.drawImage(ORG.M,0,0,rw,rh)}
   ctx.drawImage(ORGRF,cx(0),cy(0),dw,dh);
 }
@@ -3979,11 +3995,13 @@ function groundBlocks(gelo,nebbia,seen,tick){
   const lakes=!window.ORGANICO&&g.map.some(r=>r.indexOf('L')>=0); // laghi di riserva animati con il tempo: niente cache
   const area=W*cs*dpr*H*ph*dpr,vm=g.vm?Object.keys(g.vm).length:0;
   if(lakes||!gpReady()||area>6.5e6){
+    TCBAKE=0;
     const vx0=Math.max(0,Math.floor(-lay.ox/cs)-1),vx1=Math.min(W-1,Math.ceil((lay.cw-lay.ox)/cs)+1),vy0=Math.max(0,Math.floor(-lay.oy/ph)-1),vy1=Math.min(H-1,Math.ceil((lay.ch-lay.oy)/ph)+1);
     for(let y=vy0;y<=vy1;y++)for(let x=vx0;x<=vx1;x++)drawBlock(x,y,tileAt(g,x,y),gelo,tick,nebbia&&!seen.has(x+','+y));
     return;
   }
-  const base=[W,H,gelo?1:0,tileSig(),nebbia?Array.from(seen).sort().join(';'):'',Object.keys(GP.mips).length,Object.keys(GT.im).length,Object.keys(GO.im).length,vm,lay.v34?1:0].join('|');
+  const bake=orgCanBake(gelo,nebbia);
+  const base=[W,H,gelo?1:0,tileSig(),nebbia?Array.from(seen).sort().join(';'):'',Object.keys(GP.mips).length,Object.keys(GT.im).length,Object.keys(GO.im).length,vm,lay.v34?1:0,bake?1:0].join('|');
   const key=base+'|'+Math.round(cs*dpr);
   if(TCV&&TCBASE===base&&TCK!==key&&now-TCZ<170){ // zoom in corso: usa il foglio che c'è
     ctx.drawImage(TCV,0,0,TCV.width,TCV.height,cx(0),cy(0),W*cs,H*ph);return;
@@ -3992,8 +4010,9 @@ function groundBlocks(gelo,nebbia,seen,tick){
     TCV=TCV||document.createElement('canvas');TCV.width=Math.ceil(W*cs*dpr);TCV.height=Math.ceil(H*ph*dpr);
     const c=TCV.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,TCV.width,TCV.height);c.setTransform(dpr,0,0,dpr,-cx(0)*dpr,-cy(0)*dpr);
     const keep=ctx;ctx=c;
-    try{for(let y=0;y<H;y++)for(let x=0;x<W;x++)drawBlock(x,y,tileAt(g,x,y),gelo,tick,nebbia&&!seen.has(x+','+y))}finally{ctx=keep}
-    TCK=key;TCBASE=base;TCCS=cs;
+    try{for(let y=0;y<H;y++)for(let x=0;x<W;x++)drawBlock(x,y,tileAt(g,x,y),gelo,tick,nebbia&&!seen.has(x+','+y));
+      if(bake&&ORG)ctx.drawImage(ORG.S,cx(0),cy(0),W*cs,H*ph)}finally{ctx=keep}
+    TCK=key;TCBASE=base;TCCS=cs;TCBAKE=bake&&ORG?1:0;
   }
   ctx.drawImage(TCV,0,0,TCV.width,TCV.height,cx(0),cy(0),W*cs,H*ph);
 }
@@ -4869,7 +4888,21 @@ function intents(){
   for(const it of list){it.u.x=it.ox;it.u.y=it.oy}
   INT={g,sig,list};return list;
 }
+/* Meteo su un livello a parte (v0.25.4): neve, pioggia, nebbia e vento erano disegnati a schermo intero sul campo ad ogni fotogramma (nel gelo il gioco rallentava molto).
+   Ora stanno su una tela propria, piu' leggera (risoluzione ridotta, ingrandita dal telefono), sopra il campo. */
+let WXC=null,WXX=null;
+function wxBegin(on){
+  if(!WXC){WXC=document.createElement('canvas');WXC.setAttribute('aria-hidden','true');WXC.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3;display:none';$('stage').appendChild(WXC);WXX=WXC.getContext('2d')}
+  if(!on){if(WXC.style.display!=='none')WXC.style.display='none';return null}
+  const d=Math.min(lay.dpr||1,1.25),nw=Math.round(lay.cw*d),nh=Math.round(lay.ch*d);
+  if(WXC.width!==nw||WXC.height!==nh){WXC.width=nw;WXC.height=nh}
+  if(WXC.style.display==='none')WXC.style.display='block';
+  WXX.setTransform(1,0,0,1,0,0);WXX.clearRect(0,0,nw,nh);WXX.setTransform(d,0,0,d,0,0);
+  const keep=ctx;ctx=WXX;return keep;
+}
+function wxEnd(keep){if(keep)ctx=keep}
 function drawFrame(ts){
+  ctx=ctxMain; // (il meteo e la cache del terreno cambiano ctx per un attimo: si riparte sempre dal campo)
   const dt=Math.min(50,ts-last||16);last=ts;tick+=dt/1000;
   camStep(dt);camLayout();
   if(v34Prev!==lay.v34){v34Prev=lay.v34;size();camLayout()}
@@ -5247,7 +5280,8 @@ function drawFrame(ts){
   drawProjectiles();
   volcanoFx(dt/1000);
   drawVfx(dt/1000);
-  // meteo
+  // meteo (su una tela a parte)
+  const wxK=wxBegin(w.t!=='sereno'&&(!REDUCE||w.t==='nebbia'));
   if(geReady()&&(!REDUCE||w.t==='nebbia')){
     const dts=dt/1000,cw=lay.cw;
     if(w.t==='pioggia'){
@@ -5309,6 +5343,7 @@ function drawFrame(ts){
     }
     ctx.lineCap='butt';
   }
+  wxEnd(wxK);
   if(flash>0){ctx.fillStyle='rgba(255,110,60,'+(flash*.35).toFixed(3)+')';ctx.fillRect(0,0,lay.cw,lay.ch);flash=Math.max(0,flash-dt/700)}
   // segnale sulle stazioni ancora senza una tua pedina (livelli «stazioni» dei primi due mondi)
   if(!REDUCE&&started&&g.over===null&&g.camp&&parseInt(g.camp.id,10)<=2&&(!g.goal||g.goal.t==='stations')&&!tut){
