@@ -7,6 +7,9 @@ def S(t, v, txt): return {'t': t, 'v': v, 'txt': txt}
 ALLOW = ["G", "A", "E", "L", "W"]
 
 MANUALI = {
+ '1-1': dict(  # v0.25.0: il primo campo ha un laghetto da aggirare (stesso resto)
+  desc='Il tuo primo campo, piccolo e tranquillo, con un laghetto da aggirare. Due stazioni meteo, poche unità e cielo sereno.',
+  map=["M..2..F",".....FF","......F",".S.....","..LL...","..L..S.","F......","FF.....","F..1..M"]),
  '1-2': dict(
   name='Il primo ponte',
   desc='Un canale taglia l’isola in due e il ponte è alzato. Il nemico presidia l’altra riva: apri la strada e tieni le due stazioni.',

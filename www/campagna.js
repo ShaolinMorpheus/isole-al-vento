@@ -1459,34 +1459,34 @@ Object.assign(LABS,{
   allow:["G","A","E","K","W","L"]},
  lab35:{id:"lab35",
   name:"Il Costruttore di ponti",
-  desc:"Tre ponti spezzati sbarrano la strada verso il porto. Il Costruttore sa ripararli, ma deve arrivare fin lì e restare fermo mentre lavora.",
-  tip:"Porta il Costruttore sulla pedana vicino al ponte rotto: il ponte resta giù per sempre e si apre la zona oltre la bruma. Dietro ogni ponte ti aspettano creature selvatiche: avanza con le truppe davanti e lui dietro.",
-  blurb:"Scorta il Costruttore di ponti: ogni ponte riparato apre una nuova zona di mappa.",
-  map:["LL...T...LL","L.F.....F.L","LL...2...LL","LLLLLqLLLLL","LL.......LL","L...F.F...L","L.........L","LLLLLqLLLLL","LL.......LL","L...F.F...L","L.........L","LLLLLqLLLLL","LL.......LL","L...F.F...L","L.........L","LL...1...LL"],
+  desc:"Una lunga strada di isole, e i ponti sono tutti spezzati. Il Costruttore sa ripararli, ma deve arrivare fin lì e restare fermo mentre lavora.",
+  tip:"Porta il Costruttore sulla pedana vicino al ponte rotto: il ponte resta giù per sempre. Oltre il mare c'è altra mappa, e la scopri solo avanzando. Avanza con le truppe davanti e lui dietro.",
+  blurb:"Scorta il Costruttore di ponti: ogni ponte riparato apre altra mappa, oltre quello che vedi.",
+  map:["LLL..T..LLL", "LL.......LL", "L..F.2...FL", "L...M.M...L", "LL.F...F.LL", "LLLL...LLLL", "LLLLLqLLLLL", "LLLLLqLLLLL", "LLLL...LLLL", "LLL.....LLL", "LL..F....LL", "L..LL.....L", "L.......M.L", "LL..F...F.L", "LLL......LL", "LLLLLqLLLLL", "LLLLLqLLLLL", "LLLL...LLLL", "LLL.F.F.LLL", "LL.......LL", "L..MM....FL", "LL.M.....LL", "LLL.......L", "L....F....L", "L.F..1...LL", "LL.......LL"],
   seed:3535,
-  p:[["H",5,14,{"vip":true,"name":"Il Costruttore di ponti","bh":3,"padSeq":true,"pad":0}],["G",4,14],["A",6,14],["K",3,13],["E",7,14]],
-  e:[["Z",2,9,{"mode":"guard","anchor":[2,9],"wake":3}],["U",8,9,{"mode":"guard","anchor":[8,9],"wake":3}],
-     ["U",2,5,{"mode":"guard","anchor":[2,5],"wake":3}],["Z",8,5,{"mode":"guard","anchor":[8,5],"wake":3}],
-     ["Z",4,2,{"mode":"guard","anchor":[4,2],"wake":3}],["Z",6,2,{"mode":"guard","anchor":[6,2],"wake":3}],["U",5,1,{"mode":"guard","anchor":[5,1],"wake":3}]],
+  p:[["H",4,23,{"vip":true,"name":"Il Costruttore di ponti","bh":3,"padSeq":true,"pad":0}],["G",6,24],["A",3,23],["K",7,24],["E",5,25]],
+  e:[["Z",3,12,{"mode":"guard","anchor":[3,12],"wake":3}],["U",7,13,{"mode":"guard","anchor":[7,13],"wake":3}],
+     ["Z",3,9,{"mode":"guard","anchor":[3,9],"wake":3}],["U",7,10,{"mode":"guard","anchor":[7,10],"wake":3}],
+     ["Z",4,3,{"mode":"guard","anchor":[4,3],"wake":3}],["Z",6,3,{"mode":"guard","anchor":[6,3],"wake":3}],["U",5,1,{"mode":"guard","anchor":[5,1],"wake":3}]],
   rules:{"eNoRec":true,"eNoRf":true,"wild":true},
   goal:{"t":"reach","vip":true},
   ai:{"mode":"guard","wake":3},
   coins:[5,0],
-  rounds:32,
+  rounds:34,
   maxu:7,
+  viewRows:15,
   seq:["sereno","sereno","vento:E","sereno","pioggia","sereno","sereno","vento:O","sereno","nebbia","sereno","sereno"],
-  pads:[{"at":[3,12],"fx":"bridge","keep":true,"vip":true,"cells":[[5,11]]},{"at":[3,8],"fx":"bridge","keep":true,"vip":true,"cells":[[5,7]]},{"at":[3,4],"fx":"bridge","keep":true,"vip":true,"cells":[[5,3]]}],
-  sectors:[{"cells":[0,7,10,10],"pad":0,"txt":"Il primo ponte è su: si apre la zona oltre la bruma!"},{"cells":[0,0,10,6],"pad":1,"txt":"Secondo ponte riparato: si apre l’ultima zona!"}],
-  stars:[{"t":"rounds","v":22,"txt":"Vinci entro 22 round"},{"t":"vipsafe","v":0,"txt":"Il Costruttore non subisce mai danni"},{"t":"lost","v":2,"txt":"Perdi al massimo 2 unità"}],
+  pads:[{"at":[4,17],"fx":"bridge","keep":true,"vip":true,"cells":[[5,15],[5,16]]},{"at":[4,8],"fx":"bridge","keep":true,"vip":true,"cells":[[5,6],[5,7]]}],
+  sectors:[{"cells":[0,6,10,10],"pad":0,"txt":"Il primo ponte è su: oltre il mare c'è altra terra!"},{"cells":[0,0,10,5],"pad":1,"txt":"Secondo ponte riparato: ecco l'ultima isola!"}],
+  stars:[{"t":"rounds","v":26,"txt":"Vinci entro 26 round"},{"t":"vipsafe","v":0,"txt":"Il Costruttore non subisce mai danni"},{"t":"lost","v":2,"txt":"Perdi al massimo 2 unità"}],
   allow:["G","A","E","K","W","L"]}
-
 });
 function labDef(id){
   const L=LABS[id]||LABS[Object.keys(LABS)[0]];
   const d={id:L.id,world:0,n:0,name:L.name,desc:L.desc,tip:L.tip,map:L.map,seed:L.seed,p:L.p,e:L.e,
     coins:L.coins||[3,3],rounds:L.rounds||18,maxu:L.maxu||6,goal:L.goal||{t:'stations',hold:3},rules:Object.assign({sea:1},L.rules||{}),sp:L.sp||null,ai:L.ai||{mode:'stations'},lvl:'normale',
     weather:{seq:L.seq,pool:['sereno','pioggia','nebbia','vento']},allow:L.allow||['G','A','E','K','W','L'],diff:1};
-  for(const k of ['waves','events','flood','dragon','erupt','mk','stars','pads','sectors'])if(L[k]!==undefined)d[k]=L[k];
+  for(const k of ['waves','events','flood','dragon','erupt','mk','stars','pads','sectors','viewRows'])if(L[k]!==undefined)d[k]=L[k];
   return d;
 }
 let labCur='lab';

@@ -4,6 +4,12 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v250 — v0.25.0 (13 dic 2026)
+- Prestazioni: terreno disegnato in una cache (zoom e pan fluidi), animazioni CSS senza filtri, minimappa nascosta quando non serve, risoluzione adattiva (`perfWatch`). Opzioni grafiche di prova bloccate ai valori attuali e nascoste (codice conservato, da eliminare dopo conferma).
+- Computer: contatore «mosse N su M», velocità più lenta di base e opzione «Velocità del computer» (lenta/standard/veloce).
+- Abilità speciali dal mondo 2 (`abOk`) con spiegazione al primo uso.
+- Livello 1-1 con laghetto. Mappe a settori: `def.viewRows`, il settore coperto è mare aperto (niente velo con «?»), dissolvenza e spostamento della camera all'apertura. Costruttore di ponti (lab35) riscritto: mappa lunga 11×26, isole più naturali.
+
 ## v248 — v0.24.8 (13 dic 2026)
 - Alleati: disegni definitivi di Muse (normali e stanchi) per Guardiano del faro, Vulcanologo e Costruttore di ponti; `BOSSH` a 250.
 
