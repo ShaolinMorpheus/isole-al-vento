@@ -37,10 +37,10 @@ function apply(def,d){
       }
     }}
   // Missioni «raggiungi» a settori (mappe lunghe, solo lab35 per ora: gli altri livelli «raggiungi» restano come tarati): nessuna stazione né rinforzi, quindi la difficoltà passa dalla forza dei nemici.
-  // Facile: nemici più deboli (-1 attacco); Alta: più vita (+2), +1 attacco, si svegliano da più lontano e c'è meno tempo.
+  // Facile: nemici più deboli (-1 attacco) e uno in meno; Alta: più vita (+2), +1 attacco, si svegliano da più lontano e c'è meno tempo.
   if(o.goal&&o.goal.t==='reach'&&o.sectors){
     const tw=(u,fn)=>{if(!(u[3]&&(u[3].boss||u[3].vip)))fn(u[3]=u[3]||{})};
-    if(d===0)for(const u of o.e||[])tw(u,ex=>{ex.ba=(ex.ba||0)-1});
+    if(d===0){for(const u of o.e||[])tw(u,ex=>{ex.ba=(ex.ba||0)-1});if((o.e||[]).length>4)o.e=o.e.filter((u,i)=>i!==0)} // Facile: un nemico in meno, il più vicino alla partenza
     if(d===2){
       for(const u of o.e||[])tw(u,ex=>{ex.bh=(ex.bh||0)+2;ex.ba=(ex.ba||0)+1;if(ex.wake)ex.wake+=2});
       if(o.rounds)o.rounds=Math.max(10,o.rounds-4);

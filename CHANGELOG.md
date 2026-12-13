@@ -4,6 +4,10 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v255 — v0.25.5 (13 dic 2026)
+- Il Costruttore di ponti (lab35) portato in campagna come livello 7-3 (sostituisce «Il ponte crollato»): `da_lab('lab35', ...)` in `livelli_lab.py`, con `viewRows`/`sectors` copiati nel livello. Prova automatica (200 partite, `Isole.simEscort`): Facile ~86%, Medio ~77%, Alta ~39%.
+- `campagna-diff.js`: in Facile, per le mappe a settori, un nemico in meno (il più vicino alla partenza).
+
 ## v254 — v0.25.4 (13 dic 2026)
 - Prestazioni (livelli con molta acqua, in particolare nel gelo): meteo (neve, pioggia, nebbia, vento) su una tela a parte a risoluzione ridotta (`wxBegin/wxEnd`); superficie dell'acqua organica inclusa nella cache del terreno (`orgPrep`, `orgCanBake`, `TCBAKE`; non durante gelo/disgelo animati); riflessi a 1/3 di risoluzione e ridisegnati ogni 0,13 s, nel ghiaccio una volta sola. Misure con CPU rallentata 4×: livello 1-5 a riposo 116 → 71 ms/fotogramma, in gelo 130 → 100 ms (prima del bake).
 

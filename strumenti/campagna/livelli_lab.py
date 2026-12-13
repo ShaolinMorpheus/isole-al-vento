@@ -13,7 +13,7 @@ def da_lab(lab, stars, vip=None, drop=(), sea=False, full=False, **over):
     if vip:  # (nome vecchio, nome nuovo): cambia il personaggio da scortare ovunque compaia
         s = json.dumps(d, ensure_ascii=False).replace(vip[0], vip[1])
         d = json.loads(s)
-    e = {k: d[k] for k in ('name', 'desc', 'tip', 'map', 'seed', 'p', 'e', 'coins', 'rounds', 'goal', 'ai', 'allow', 'pads') if k in d}
+    e = {k: d[k] for k in ('name', 'desc', 'tip', 'map', 'seed', 'p', 'e', 'coins', 'rounds', 'goal', 'ai', 'allow', 'pads', 'viewRows', 'sectors') if k in d}
     if drop: e['e'] = [u for i, u in enumerate(e['e']) if i not in drop]  # meno nemici (indici di d['e'])
     e['rules'] = {k: v for k, v in d['rules'].items() if sea or k != 'sea'}  # sea = il vento spinge in acqua
     if 'maxu' in d: e['maxu'] = d['maxu']
@@ -97,16 +97,6 @@ LAB_LIVELLI.update({
   pads=[{"at": [1, 10], "fx": "bridge", "cells": [[2, 6]]}, {"at": [5, 10], "fx": "bridge", "cells": [[5, 6]]}, {"at": [9, 10], "fx": "bridge", "cells": [[8, 6]]}],
   allow=ALLOW, stars=[S('rounds', 19, 'Vinci entro 19 round'), S('vipsafe', 0, 'Il Mulattiere non subisce mai danni')]),
  # Mondo 7 - Valle dei Tuoni
- '7-3': dict(
-  name='Il ponte crollato',
-  desc='La piena ha portato via i ponti. Un argano, su questa riva, ne rimette in piedi due: ma i cecchini del Signore dei Tuoni tengono d’occhio l’argano.',
-  tip='Una sola pedana abbassa entrambi i ponti, ma chi la preme resta fermo sotto il tiro degli arcieri: sceglila un tank e proteggilo. Quando i ponti si abbassano, i nemici passano anche loro.',
-  map=["LL...T...LL", "L.F.....F.L", "L....2....L", "LL.......LL", "L...F.F...L", "L.........L", "LL.......LL", "LLLqLLLqLLL", "LL.......LL", "L...F.F...L", "L.........L", "L..F...F..L", "LL.......LL", "L.........L", "LLL..1..LLL"],
-  seed=703, p=[["G", 5, 13], ["G", 4, 12], ["A", 6, 13], ["K", 5, 12], ["E", 4, 13]],
-  e=[g('A', 3, 4, wake=2), g('A', 7, 4, wake=2), g('G', 4, 3, wake=2), g('G', 6, 3, wake=2)],
-  coins=[6, 0], rounds=34, maxu=8, goal={"t": "reach"}, rules=R_, ai={"mode": "guard", "wake": 2},
-  pads=[{"at": [5, 9], "fx": "bridge", "cells": [[3, 7], [7, 7]]}],
-  allow=ALLOW, stars=[S('rounds', 18, 'Vinci entro 18 round'), S('lost', 1, 'Perdi al massimo 1 unità')]),
  # Mondo 8 - Arcipelago Spezzato
  '8-5': dict(
   name='Le tre isole',
@@ -208,3 +198,8 @@ for _u in LAB_LIVELLI['4-2']['p']:  # il Pescatore segue la pedina più avanzata
 _rename_boss('5-5', 'Il Re Orso', 'Il Capobranco', 'Il Re Orso')
 _rename_boss('8-7', 'Re delle Maree', 'Il Principe delle Maree', 'Re delle Maree')
 _rename_boss('9-6', 'Il Gigante di cenere', 'Il Gigante dei tizzoni', 'Il Gigante di cenere')
+
+# Mondo 7 - Valle dei Tuoni (v0.25.5): il Costruttore di ponti prende il posto del vecchio «Il ponte crollato».
+# Strada lunga a settori: ogni ponte riparato scopre altra mappa (sectors). Vento che spinge in acqua come nel Laboratorio.
+LAB_LIVELLI['7-3'] = da_lab('lab35', [S('rounds', 25, 'Vinci entro 25 round'), S('vipsafe', 0, 'Il Costruttore di ponti non subisce mai danni')], sea=True,
+                     weather={'seq': _DUMP['lab35']['weather']['seq'], 'pool': ['sereno', 'pioggia', 'nebbia', 'vento']})
