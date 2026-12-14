@@ -62,7 +62,10 @@ const DN=DF.names,dOf=rec=>rec&&rec.done?(rec.d===undefined?1:rec.d):-1;
 let noteT=0;
 function note(msg,ms){
   let n=$('cmNote');if(!n){n=el('div');n.id='cmNote';n.setAttribute('role','status');document.body.appendChild(n)}
-  n.textContent=msg;n.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>n.classList.remove('on'),ms||1800);
+  n.textContent=msg;n.classList.add('on');clearTimeout(noteT);
+  /* i messaggi da leggere (piu' di una breve conferma) restano almeno 10 secondi; un tocco li chiude */
+  const dur=String(msg).length>=28?Math.max(ms||0,10000):(ms||1800);
+  n.onclick=()=>{clearTimeout(noteT);n.classList.remove('on')};noteT=setTimeout(()=>n.classList.remove('on'),dur);
 }
 /* ------------------------------------------------ icone */
 const star=on=>`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="${on?'#ffd24a':'#35596b'}" stroke="${on?'#a8741f':'#9fb6c0'}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;

@@ -1602,7 +1602,7 @@ function endTurn(g){
 // Livelli del computer: più rumore = scelte meno precise.
 // noise: imprecisione delle scelte. skip: probabilità che un'unità salti l'azione. bonus: monete extra a round.
 const AI_LEVELS={
-  facile:{n:'Facile',noise:2.6,skip:0.45,bonus:0,norec:true},
+  facile:{n:'Facile',noise:2.6,skip:0.45,bonus:0,norec:true,always:true},
   normale:{n:'Normale',noise:2.2,skip:0.35,bonus:0,rec:.5},
   difficile:{n:'Difficile',noise:0.1,skip:0,bonus:0.25}
 };
@@ -1762,7 +1762,7 @@ function aiStep(g,o,lv){
     const act={unit:u,moved:false,attacked:null};
     if(u.flee&&u.hp*2<=mhp(u)){g.units=g.units.filter(v=>v!==u);g.st=g.st||{lost:0,kills:0,erupt:0,burn:0};g.st.kills++;g.st.fled=1;addFx(g,u.x,u.y,'Fugge!','#ffe08a');checkElim(g);return act}
     let ch=(L.skip&&u.pad===undefined&&Math.random()<L.skip)?null:aiChoose(g,u,noise); // chi ha un ruolo di pedana non «salta» mai il turno
-    if(!ch||(!ch.stay&&!ch.tgt&&ch.x===u.x&&ch.y===u.y)){ // niente di utile (o salto voluto): fa una mossa piccola e tranquilla, senza attaccare né avanzare, così sembra che giochi
+    if(!ch||(!ch.stay&&!ch.tgt&&ch.x===u.x&&ch.y===u.y)||(L.always&&ch.stay&&!ch.tgt)){ // niente di utile (o salto voluto): fa una mossa piccola e tranquilla, senza attaccare né avanzare, così sembra che giochi
       const foes=g.units.filter(e=>e.o!==o),near=p=>foes.length?Math.min(...foes.map(e=>md(p,e))):99,n0=near(u);
       const cand=[];
       for(const [k] of reach(g,u)){
@@ -1781,6 +1781,18 @@ function aiStep(g,o,lv){
           if(near({x,y})<n0)continue;
           cand.push({x,y,tgt:null});
         }
+      }
+      if(L.always&&!cand.length){ // Facile: tutte le pedine si muovono sempre (anche quelle di guardia); se il nemico e' vicino si allontanano, senza attaccare
+        for(const [k] of reach(g,u)){
+          const [x,y]=k.split(',').map(Number),d=md({x,y},u);
+          if(d<1||d>3)continue;
+          if(STATIONS.some(q=>q.x===x&&q.y===y))continue;
+          if(g.units.some(v=>v.x===x&&v.y===y))continue;
+          cand.push({x,y,tgt:null});
+        }
+      }
+      if(L.always&&cand.length&&n0<=5){ // nemico vicino: tra le mosse sceglie una di quelle che lo allontanano di piu'
+        cand.sort((a,b)=>near(b)-near(a));cand.length=Math.min(cand.length,3);
       }
       ch=cand.length?cand[Math.floor(Math.random()*cand.length)]:null;
       if(!ch){act.idle=true;addFx(g,u.x,u.y,'…','#ffffff')} // resta fermo ma si vede che «pensa»
@@ -1835,6 +1847,7 @@ let PSZ=1; // v0.25.0: dimensione pedine fissa (grandi)
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:259,d:'14 dic 2026',t:'Messaggi più lunghi, Facile più vivo, ghiaccio morbido',n:['I messaggi da leggere (premi, regali, avvisi) restano almeno 10 secondi; con un tocco li chiudi.','Facile: il computer muove sempre tutte le pedine (anche quelle di guardia). Se sei vicino si allontanano, senza attaccare.','Gelo e disgelo: dissolvenza morbida di circa 2 secondi, senza lo scatto di prima.'],},
 {v:258,d:'13 dic 2026',t:'Mondo 5: un solo boss',n:['Nel mondo 5 il boss resta solo il Druido Antico (5-8). Il ponte dei lupi (5-2) ora è «elimina il branco», le Rapide dell\'orso (5-5) «tieni le stazioni» e il troll del ponte (5-7) «raggiungi la riva oltre il ponte».'],},
 {v:257,d:'13 dic 2026',t:'Boss 4-7 e 10-5 più giusti',n:['Ammiraglio Fulmine (4-7) e il boss del 10-5: in Alta ora sono davvero più duri che in Medio (prima l\'avversario preciso li faceva uscire allo scoperto e morivano presto). In Medio un po\' meno vita, in Facile meno attacco.'],},
 {v:256,d:'13 dic 2026',t:'Tasto indietro e gioco più leggero',n:['Il tasto indietro di Android ora funziona: chiude le finestre, apre la pausa nei livelli, torna al menu; dalla home serve premerlo due volte per uscire.','Gioco più leggero: nei menu e a campo fermo disegna meno, così scalda meno il telefono. Aspetto identico.','Tolta la risoluzione adattiva (il gioco resta sempre nitido) e ripulite opzioni e immagini grafiche non più usate.'],},
@@ -3175,7 +3188,7 @@ function tutFinish(){const d=tut&&tut.done;tutEnd();if(d)setTimeout(d,60)}
 function tutNext(){if(!tut)return;if(tut.i>=tut.S.length-1){tutFinish();return}tut.i++;while(tut.i<tut.S.length-1&&tut.S[tut.i].skip&&tut.S[tut.i].skip())tut.i++;tutRender()}
 function tutCheck(){if(tut&&tut.S[tut.i].done&&tut.S[tut.i].done())tutNext()}
 let toastT=0;
-function toast(t,ms=1400){ms=Math.max(ms,4500);const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),fast?10:ms)}
+function toast(t,ms=1400){ms=Math.max(ms,String(t).length>=34?10000:4500);const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),fast?10:ms)}
 
 function legend(){
   $('wl').innerHTML=Object.keys(WE).map(k=>`<div><b>${WE[k].n}</b>${WE[k].d}</div>`).join('');
@@ -3396,21 +3409,21 @@ function orgBuild(cells,cs,ph,dpr,gelo){
   }
   return {S,M,w,h,sc};
 }
-let ORGALT=null,FRZ=null;
+const ORGC=new Map(); // acque gia' costruite, per chiave (stato gelo/non gelo, dimensioni, terreno): al massimo 4
+function orgGet(key,cells,cp,cph,gelo){
+  let v=ORGC.get(key);
+  if(!v){v=orgBuild(cells,cp,cph,1,gelo);if(ORGC.size>=4)ORGC.delete(ORGC.keys().next().value);ORGC.set(key,v)}
+  return v;
+}
+let FRZ=null;const FRZ_D=1.8; // gelo/disgelo: dissolvenza morbida di 1,8 secondi tra le due acque
 // transizione gelo/disgelo: FRZ.t0 = istante del cambio (ms), FRZ.d = distanza di ogni casella d'acqua dalla riva
 function frzCheck(gelo){
   if(!FRZ||FRZ.g!==g){FRZ={g,last:gelo,t0:-1e9,cells:null};return}
   if(FRZ.last!==gelo){FRZ.last=gelo;if(started&&!REDUCE&&g.over===null){FRZ.t0=performance.now();FRZ.cells=null}}
 }
-function frzNow(cells){
-  if(!FRZ||REDUCE)return null;const el=(performance.now()-FRZ.t0)/1000;if(el<0||el>3.2)return null;
-  if(!FRZ.cells){
-    const key=new Set(cells.map(c=>c[0]+','+c[1])),dist=new Map(),qu=[];
-    for(const[x,y]of cells){if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const nx=x+dx,ny=y+dy;return nx>=0&&ny>=0&&nx<W&&ny<H&&!key.has(nx+','+ny)})){dist.set(x+','+y,0);qu.push([x,y])}}
-    for(let i=0;i<qu.length;i++){const[x,y]=qu[i],d=dist.get(x+','+y);for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=(x+dx)+','+(y+dy);if(key.has(k)&&!dist.has(k)){dist.set(k,d+1);qu.push([x+dx,y+dy])}}}
-    FRZ.cells=cells.map(([x,y])=>{const h=((x*73856093)^(y*19349663))>>>0;return{x,y,h,dl:(dist.has(x+','+y)?dist.get(x+','+y):2)*.28+(h%100)/100*.35}});
-  }
-  return{cells:FRZ.cells,q:c=>{const v=Math.max(0,Math.min(1,(el-c.dl)/.9));return v*v*(3-2*v)}};
+function frzNow(){
+  if(!FRZ||REDUCE)return null;const el=(performance.now()-FRZ.t0)/1000;if(el<0||el>FRZ_D)return null;
+  const v=Math.max(0,Math.min(1,el/FRZ_D));return v*v*(3-2*v); // 0..1 morbido
 }
 // Prepara l'acqua organica (celle e fogli): usata dal disegno e dalla cache del terreno
 function orgPrep(gelo){
@@ -3420,14 +3433,15 @@ function orgPrep(gelo){
   // risoluzione di costruzione fissa a scatti: zoomando non si ricostruisce ogni volta
   const cpMax=Math.floor(Math.sqrt(3e6/(W*H*ph/cs))),cp=Math.max(24,Math.min(96,cpMax,Math.ceil(cs*dpr/16)*16)),cph=cp*ph/cs;
   const key=[cp,W,H,tileSig(),gelo?1:0].join('|');
-  if(!ORG||ORGK!==key){ORG=orgBuild(cells,cp,cph,1,gelo);ORGK=key;ORGRF=null;ORGT0=-9}
+  if(!ORG||ORGK!==key){ORG=orgGet(key,cells,cp,cph,gelo);ORGK=key;ORGRF=null;ORGT0=-9} // gelo<->disgelo: se l'acqua dell'altro stato e' gia' pronta (orgGet) basta scambiarla, senza ricostruire (era lo scatto)
   if(!ORG)return null;
   return {cells,cp,cph};
 }
 let TCBAKE=0; // 1 = la cache del terreno contiene gia' la superficie dell'acqua (v0.25.4: un disegno a schermo intero in meno per fotogramma)
 function orgCanBake(gelo,nebbia){
   if(!window.ORGON||!window.ORGANICO||(gelo&&!window.ORGANICO_G)||!GP.on||(nebbia&&!window.FOGFX)||REDUCE)return false;
-  if(FRZ&&FRZ.t0>-1e8&&(performance.now()-FRZ.t0)/1000<3.4)return false; // gelo/disgelo in corso: l'acqua si anima, niente cache
+  if(g.wx&&g.wx.some(x=>x.t==='gelo'))return false; // livelli col gelo: l'acqua si disegna ogni fotogramma sopra la cache, cosi' gelo/disgelo non ricostruisce tutto il terreno (era lo scatto)
+  if(FRZ&&FRZ.t0>-1e8&&(performance.now()-FRZ.t0)/1000<FRZ_D+.2)return false; // gelo/disgelo in corso: l'acqua si anima, niente cache
   try{orgLoad()}catch(_){}
   return !!orgPrep(gelo);
 }
@@ -3437,23 +3451,14 @@ function drawOrganic(gelo,tk){
   const {cells,cp,cph}=P;
   const dw=W*cs,dh=H*ph;
   // gelo e disgelo graduali: sotto c'e' l'acqua dello stato precedente, sopra il nuovo stato appare dalla riva verso il centro
-  const fz=frzNow(cells);
-  if(!fz&&!REDUCE&&!window.ORGPRE&&g.wx.some(x=>x.t==='gelo')){window.ORGPRE=1;const gg=g;setTimeout(()=>{window.ORGPRE=0;try{if(g!==gg)return;const ka=[cp,W,H,tileSig(),gelo?0:1].join('|');if(!ORGALT||ORGALT.k!==ka)ORGALT={k:ka,v:orgBuild(cells,cp,cph,1,!gelo)}}catch(e){}},400)}
-  if(fz){
-    const ka=[cp,W,H,tileSig(),gelo?0:1].join('|');
-    if(!ORGALT||ORGALT.k!==ka)ORGALT={k:ka,v:orgBuild(cells,cp,cph,1,!gelo)};
-    if(ORGALT.v){
-      ctx.drawImage(ORGALT.v.S,cx(0),cy(0),dw,dh);
-      ctx.save();ctx.beginPath();
-      for(const c of fz.cells){const q=fz.q(c);if(q>0){const X=cx(c.x)+cs/2,Y=cy(c.y)+ph/2,r=q*cs*.95;ctx.moveTo(X+r,Y);ctx.arc(X,Y,r,0,6.283)}}
-      ctx.clip();ctx.drawImage(ORG.S,cx(0),cy(0),dw,dh);ctx.restore();
-      // bordo del fronte: anello chiaro e qualche scintilla
-      ctx.save();ctx.lineWidth=Math.max(1.2,cs*.035);
-      for(const c of fz.cells){const q=fz.q(c);if(q<=0||q>=1)continue;
-        const X=cx(c.x)+cs/2,Y=cy(c.y)+ph/2,r=q*cs*.95,a=(1-q)*.6;
-        ctx.strokeStyle=gelo?'rgba(238,250,255,'+a.toFixed(3)+')':'rgba(180,225,255,'+a.toFixed(3)+')';ctx.beginPath();ctx.arc(X,Y,r,0,6.283);ctx.stroke();
-        if(c.h%3===0){const an=(c.h%628)/100,sx=X+Math.cos(an)*r,sy=Y+Math.sin(an)*r,s=cs*.07*(1-q*.5);ctx.strokeStyle='rgba(255,255,255,'+(a*1.3).toFixed(3)+')';ctx.beginPath();ctx.moveTo(sx-s,sy);ctx.lineTo(sx+s,sy);ctx.moveTo(sx,sy-s);ctx.lineTo(sx,sy+s);ctx.stroke()}}
-      ctx.restore();
+  const fz=frzNow();
+  const kAlt=[cp,W,H,tileSig(),gelo?0:1].join('|'); // chiave dell'acqua dell'altro stato
+  if(fz===null&&!REDUCE&&!window.ORGPRE&&!ORGC.has(kAlt)&&g.wx.some(x=>x.t==='gelo')){window.ORGPRE=1;const gg=g;setTimeout(()=>{window.ORGPRE=0;try{if(g!==gg)return;orgGet(kAlt,cells,cp,cph,!gelo)}catch(e){}},1200)} // prepara in anticipo l'acqua dell'altro stato, a campo fermo
+  if(fz!==null){
+    const alt=orgGet(kAlt,cells,cp,cph,!gelo);
+    if(alt){
+      ctx.drawImage(alt.S,cx(0),cy(0),dw,dh); // acqua di prima
+      ctx.globalAlpha=fz;ctx.drawImage(ORG.S,cx(0),cy(0),dw,dh);ctx.globalAlpha=1; // acqua nuova che appare piano
       return;
     }
   }
@@ -3532,7 +3537,7 @@ function groundBlocks(gelo,nebbia,seen,tick){
     return;
   }
   const bake=orgCanBake(gelo,nebbia);
-  const base=[W,H,gelo?1:0,tileSig(),nebbia?Array.from(seen).sort().join(';'):'',Object.keys(GP.mips).length,Object.keys(GO.im).length,vm,lay.v34?1:0,bake?1:0].join('|');
+  const base=[W,H,(window.ORGANICO&&window.ORGANICO_G)?0:(gelo?1:0),tileSig(),nebbia?Array.from(seen).sort().join(';'):'',Object.keys(GP.mips).length,Object.keys(GO.im).length,vm,lay.v34?1:0,bake?1:0].join('|');
   const key=base+'|'+Math.round(cs*dpr);
   if(TCV&&TCBASE===base&&TCK!==key&&now-TCZ<170){ // zoom in corso: usa il foglio che c'è
     ctx.drawImage(TCV,0,0,TCV.width,TCV.height,cx(0),cy(0),W*cs,H*ph);return;

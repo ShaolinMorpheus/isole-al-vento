@@ -198,7 +198,7 @@ body.gpui #ovStart .btn[hidden]{display:none!important}
 
 /* messaggio breve sopra le schermate della campagna */
 #cmNote{position:fixed;left:50%;top:76px;transform:translate(-50%,-8px);z-index:70;max-width:86vw;padding:9px 16px;border-radius:14px;background:rgba(8,20,28,.94);border:2px solid rgba(255,240,190,.6);color:#fff;font:600 14.5px/1.25 var(--disp);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-#cmNote.on{opacity:1;transform:translate(-50%,0)}
+#cmNote.on{pointer-events:auto;opacity:1;transform:translate(-50%,0)}
 .shD.lock:active{animation:shk .25s}
 @keyframes shk{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 

@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v259 — v0.25.9 (14 dic 2026)
+- `note()` (campagna) e `toast()`: testi lunghi ≥28/34 caratteri restano almeno 10 s; la nota si chiude con un tocco.
+- IA Facile (`always:true` in `AI_LEVELS.facile`): ogni pedina del computer si muove comunque (anche `stay` delle guardie), allontanandosi dal nemico vicino, senza attaccare.
+- Gelo: `ORGC` tiene le acque già costruite per chiave (preparate a campo fermo), niente `orgBuild` al cambio; in livelli col gelo l'acqua non è cotta nella cache del terreno e la chiave della cache non dipende dal gelo → niente ricostruzione del terreno. Dissolvenza di 1,8 s (`FRZ_D`). Misura a CPU 4×: picco fotogramma 1100 ms → 100 ms.
+
 ## v258 — v0.25.8 (13 dic 2026)
 - Mondo 5 da 4 boss a 1: `livelli_lab.py` `_cambia()` — 5-2 elim, 5-5 stazioni (due `S` sulle isole), 5-7 raggiungi (tre `T` in cima); i vecchi boss restano capi forti senza il flag `boss`. 5-5: niente guarnigione in Alta (`NOGARR` in `campagna-diff.js`), `ALTA_BOOST['5-5']` -3. Prova (80 partite): 5-5 Facile 76 / Medio 54 / Alta 0 (con tutti i potenziamenti 70); 5-7 Facile 85 / Medio 67 / Alta 25; 5-2 (pedane) non misurabile dal computer.
 - `prova.py`: con IA «guardia» il giocatore automatico va comunque alle stazioni. `package.json` 0.25.8.
