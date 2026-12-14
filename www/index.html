@@ -1156,7 +1156,7 @@ function mapRound(g){ // al cambio di round: la marea sale, i ponti levatoi si a
       const dup=g.dbr[k]===3&&g.dbr[x+','+(y-1)]===3;if(open){dropIn(g,x,y,dup?'':(g.dbr[k]===3?'Il ponte crolla!':'Si alza!'));g.map[y][x]='L';if(g.bridge)delete g.bridge[k]}
       else{g.map[y][x]='P';g.bridge=g.bridge||{};g.bridge[k]=1;if(!dup)addFx(g,x,y,g.dbr[k]===3?'Ponte ricostruito':'Si abbassa','#ffe08a',.05,1000)}}}
   if(tideN){try{toast('Sale la marea!')}catch(_){}}
-  {const n=wfRound(g);if(n){ch+=n;try{if(g.wf&&Object.keys(g.wf).length)toast('Il fuoco si allarga! La pioggia lo spegne.')}catch(_){}}}
+  {const n=wfRound(g);if(n){ch+=n;try{if(g.wf&&Object.keys(g.wf).length)toast('Il fuoco si allarga! La pioggia ne spegne solo metà.')}catch(_){}}}
   padUpdate(g,1);
   g.mapN=ch;if(ch)spKill(g);
 }
@@ -1853,6 +1853,7 @@ let PSZ=1; // v0.25.0: dimensione pedine fissa (grandi)
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:262,d:'14 dic 2026',t:'Incendio più duraturo',n:['La pioggia ora spegne solo metà delle caselle in fiamme: l\'incendio rallenta ma non sparisce subito.','Nel campo «L\'incendio nel bosco» la prima pioggia arriva più tardi (round 8).'],},
 {v:261,d:'14 dic 2026',t:'Vento che crolla i ponti e incendi (Laboratorio)',n:['Nuova meccanica: col vento forte i ponti di legno crollano e chi è sopra cade in acqua; col bel tempo si ricostruiscono. Un round prima il ponte si segna in arancione.','Nuova meccanica: incendio nel bosco. Il fuoco passa da un albero all\'altro, il vento lo spinge anche sul prato, la pioggia lo spegne. Chi sta su una casella in fiamme perde vita; resta cenere.','Due campi di prova nel Laboratorio: «Il vento che crolla i ponti» e «L\'incendio nel bosco».'],},
 {v:260,d:'14 dic 2026',t:'Quattro nuovi livelli in campagna',n:['3-5 «La marcia forzata»: senza Annulla, ogni mossa è definitiva.','4-5 «Scegli le tue truppe»: prima della battaglia scegli l\'esercito (16 punti, massimo 6 pedine).','5-1 «L\'accampamento degli orchi»: arriva il nuovo nemico, l\'Orco.','6-1 «Il lago che gela»: gelo e disgelo animati, attraversa il lago prima che si sciolga.','Questi campi non sono più nel Laboratorio.'],},
 {v:259,d:'14 dic 2026',t:'Messaggi più lunghi, Facile più vivo, ghiaccio morbido',n:['I messaggi da leggere (premi, regali, avvisi) restano almeno 10 secondi; con un tocco li chiudi.','Facile: il computer muove sempre tutte le pedine (anche quelle di guardia). Se sei vicino si allontanano, senza attaccare.','Gelo e disgelo: dissolvenza morbida di circa 2 secondi, senza lo scatto di prima.'],},
@@ -4290,7 +4291,10 @@ function wfRound(g){ // al cambio di round
   const R=g.rules&&g.rules.wildfire;if(!R||!g.wf)return 0;
   const w=wNow(g)||{};let ch=0;
   if(w.t==='pioggia'){
-    const ks=Object.keys(g.wf);if(ks.length){for(const k of ks){const [x,y]=k.split(',').map(Number);addFx(g,x,y,'Spento!','#9fd8ff',.1,1400)}g.wf={};ch++}
+    /* la pioggia spegne metà delle caselle in fiamme (a scacchiera); le altre non si allargano, ma si consumano */
+    for(const k of Object.keys(g.wf)){const [x,y]=k.split(',').map(Number);
+      if((x+y)%2===0){delete g.wf[k];addFx(g,x,y,'Spento!','#9fd8ff',.1,1400);ch++}
+      else{g.wf[k]--;if(g.wf[k]<=0){delete g.wf[k];g.burnt[k]=1;if(g.map[y][x]==='F')g.map[y][x]='P'}ch++}}
     return ch}
   const nx=wfNext(g,g.round);
   for(const k in g.wf){g.wf[k]--;if(g.wf[k]<=0){delete g.wf[k];g.burnt[k]=1;const [x,y]=k.split(',').map(Number);if(g.map[y][x]==='F')g.map[y][x]='P';ch++}}

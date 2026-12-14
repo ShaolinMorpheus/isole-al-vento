@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v262 — v0.26.2 (14 dic 2026)
+- Incendio: la pioggia spegne solo metà delle caselle in fiamme (a scacchiera), le altre non si allargano ma si consumano. Campo «L'incendio nel bosco»: prima pioggia al round 8, seconda al 17.
+
 ## v261 — v0.26.1 (14 dic 2026)
 - Nuova meccanica: ponti al vento (crollano col vento forte, si ricostruiscono col bel tempo).
 - Nuova meccanica: incendio nel bosco (si propaga, il vento lo spinge, la pioggia lo spegne, lascia cenere).

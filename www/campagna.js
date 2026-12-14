@@ -1412,9 +1412,9 @@ Object.assign(LABS,{
   allow:["G","A","E","K","W","L"]},
  lab37:{id:"lab37",
   name:"L'incendio nel bosco",
-  desc:"Al secondo round il fuoco scoppia nel bosco in mezzo al campo e si allarga da un albero all'altro. Il vento lo spinge anche sul prato, la pioggia lo spegne.",
+  desc:"Al secondo round il fuoco scoppia nel bosco in mezzo al campo e si allarga da un albero all'altro. Il vento lo spinge anche sul prato, la pioggia ne spegne solo metà.",
   tip:"Le caselle con il bordo arancione sono quelle che prenderanno fuoco al prossimo round. Chi è su una casella in fiamme a fine round perde 2 vita. Puoi aggirare il bosco, aspettare che bruci (lascia cenere, che si attraversa) o sperare nella pioggia.",
-  blurb:"Il fuoco si allarga nel bosco, il vento lo spinge, la pioggia lo spegne. Tieni le due stazioni.",
+  blurb:"Il fuoco si allarga nel bosco, il vento lo spinge, la pioggia ne spegne metà. Tieni le due stazioni.",
   map:["LL...2...LL","L.........L","L..F...F..L","LL.S...S.LL","L.........L","L.FFFFFFF.L","L.FFFFFFF.L","L.FFFFFFF.L","L.........L","LL.......LL","L..F...F..L","L.........L","LL..F.F..LL","L.........L","L....1....L"],
   seed:3737,
   p:[["G",4,13],["G",6,13],["A",5,13],["E",3,12],["K",7,12]],
@@ -1425,7 +1425,7 @@ Object.assign(LABS,{
   coins:[5,0],
   rounds:22,
   maxu:8,
-  seq:["sereno","sereno","vento:E","sereno","sereno","pioggia","sereno","sereno","vento:O","sereno","sereno","sereno","pioggia","sereno","sereno","vento:E","sereno","sereno","sereno","sereno","sereno","sereno"],
+  seq:["sereno","sereno","vento:E","sereno","sereno","sereno","vento:O","pioggia","sereno","sereno","sereno","sereno","vento:E","sereno","sereno","sereno","pioggia","sereno","sereno","sereno","sereno","sereno"],
   allow:["G","A","E","K","W","L"]}
 });
 function labDef(id){
