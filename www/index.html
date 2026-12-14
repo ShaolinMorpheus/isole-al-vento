@@ -1853,6 +1853,7 @@ let PSZ=1; // v0.25.0: dimensione pedine fissa (grandi)
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:263,d:'14 dic 2026',t:'Incendio più visibile',n:['Le fiamme si vedono sopra gli alberi, con un bagliore sulla casella.','Le scritte «Fuoco!», «Incendio!» e «Spento!» restano più a lungo.'],},
 {v:262,d:'14 dic 2026',t:'Incendio più duraturo',n:['La pioggia ora spegne solo metà delle caselle in fiamme: l\'incendio rallenta ma non sparisce subito.','Nel campo «L\'incendio nel bosco» la prima pioggia arriva più tardi (round 8).'],},
 {v:261,d:'14 dic 2026',t:'Vento che crolla i ponti e incendi (Laboratorio)',n:['Nuova meccanica: col vento forte i ponti di legno crollano e chi è sopra cade in acqua; col bel tempo si ricostruiscono. Un round prima il ponte si segna in arancione.','Nuova meccanica: incendio nel bosco. Il fuoco passa da un albero all\'altro, il vento lo spinge anche sul prato, la pioggia lo spegne. Chi sta su una casella in fiamme perde vita; resta cenere.','Due campi di prova nel Laboratorio: «Il vento che crolla i ponti» e «L\'incendio nel bosco».'],},
 {v:260,d:'14 dic 2026',t:'Quattro nuovi livelli in campagna',n:['3-5 «La marcia forzata»: senza Annulla, ogni mossa è definitiva.','4-5 «Scegli le tue truppe»: prima della battaglia scegli l\'esercito (16 punti, massimo 6 pedine).','5-1 «L\'accampamento degli orchi»: arriva il nuovo nemico, l\'Orco.','6-1 «Il lago che gela»: gelo e disgelo animati, attraversa il lago prima che si sciolga.','Questi campi non sono più nel Laboratorio.'],},
@@ -4293,14 +4294,14 @@ function wfRound(g){ // al cambio di round
   if(w.t==='pioggia'){
     /* la pioggia spegne metà delle caselle in fiamme (a scacchiera); le altre non si allargano, ma si consumano */
     for(const k of Object.keys(g.wf)){const [x,y]=k.split(',').map(Number);
-      if((x+y)%2===0){delete g.wf[k];addFx(g,x,y,'Spento!','#9fd8ff',.1,1400);ch++}
+      if((x+y)%2===0){delete g.wf[k];addFx(g,x,y,'Spento!','#9fd8ff',.1,2800);ch++}
       else{g.wf[k]--;if(g.wf[k]<=0){delete g.wf[k];g.burnt[k]=1;if(g.map[y][x]==='F')g.map[y][x]='P'}ch++}}
     return ch}
   const nx=wfNext(g,g.round);
   for(const k in g.wf){g.wf[k]--;if(g.wf[k]<=0){delete g.wf[k];g.burnt[k]=1;const [x,y]=k.split(',').map(Number);if(g.map[y][x]==='F')g.map[y][x]='P';ch++}}
   const lf=R.life||3;
-  if(g.round===(R.from||2))for(const c of R.start||[]){const k=c[0]+','+c[1];if(!g.burnt[k]&&!g.wf[k]){g.wf[k]=lf;addFx(g,c[0],c[1],'Incendio!','#ff9a4a',.05,1800);ch++}}
-  for(const k of nx){if(g.burnt[k]||g.wf[k])continue;g.wf[k]=lf;const [x,y]=k.split(',').map(Number);addFx(g,x,y,'Fuoco!','#ff9a4a',.05,1200);ch++}
+  if(g.round===(R.from||2))for(const c of R.start||[]){const k=c[0]+','+c[1];if(!g.burnt[k]&&!g.wf[k]){g.wf[k]=lf;addFx(g,c[0],c[1],'Incendio!','#ff9a4a',.05,3800);ch++}}
+  for(const k of nx){if(g.burnt[k]||g.wf[k])continue;g.wf[k]=lf;const [x,y]=k.split(',').map(Number);addFx(g,x,y,'Fuoco!','#ff9a4a',.05,3000);ch++}
   return ch;
 }
 function wfEnd(g){ // a fine round chi e' sul fuoco brucia
@@ -4319,10 +4320,15 @@ function wfDraw(g){
   for(const k of wfNext(g,g.round+1)){const [x,y]=k.split(',').map(Number);if(g.vm&&g.vm[y*100+x])continue;const [fx,fy,fw,fh]=faceR(x,y,0);
     ctx.save();ctx.strokeStyle='rgba(255,140,40,'+(.55+.3*Math.sin(t*5)).toFixed(2)+')';ctx.lineWidth=Math.max(2,cs*.05);ctx.setLineDash([cs*.12,cs*.08]);rr(fx+fw*.06,fy+fh*.06,fw*.88,fh*.88,6);ctx.stroke();ctx.restore()}
   for(const k in g.wf){const [x,y]=k.split(',').map(Number);if(g.vm&&g.vm[y*100+x])continue;const [fx,fy,fw,fh]=faceR(x,y,0);
-    ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();ctx.fillStyle='rgba(255,90,20,.2)';ctx.fillRect(fx,fy,fw,fh);ctx.restore();
+    ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();ctx.fillStyle='rgba(255,80,10,.38)';ctx.fillRect(fx,fy,fw,fh);ctx.restore()}
+}
+function wfFlames(g){ // fiamme sopra alberi e terreno, così si vedono anche nel bosco fitto
+  if(!g.wf||!started)return;padImgs();const t=REDUCE?0:tick;
+  for(const k in g.wf){const [x,y]=k.split(',').map(Number);if(g.vm&&g.vm[y*100+x])continue;const [fx,fy,fw,fh]=faceR(x,y,0);
     const h=((x*73856093)^(y*19349663))>>>0;
-    for(let i=0;i<2;i++){const bf=PADI['braciere_acceso_'+(1+Math.floor(t*7+i*2+(h&3))%4)];if(!bf)continue;
-      const w2=fw*(i?.6:.85),h2=w2*bf.naturalHeight/bf.naturalWidth;ctx.drawImage(bf,fx+fw*(i?.38:.08),fy+fh-h2-fh*(i?.0:.04),w2,h2)}}
+    ctx.save();const gr=ctx.createRadialGradient(fx+fw/2,fy+fh*.7,fw*.05,fx+fw/2,fy+fh*.7,fw*.75);gr.addColorStop(0,'rgba(255,170,50,.55)');gr.addColorStop(1,'rgba(255,90,20,0)');ctx.fillStyle=gr;ctx.fillRect(fx-fw*.3,fy-fh*.3,fw*1.6,fh*1.6);ctx.restore();
+    for(let i=0;i<3;i++){const bf=PADI['braciere_acceso_'+(1+Math.floor(t*7+i*2+(h&3))%4)];if(!bf)continue;
+      const w2=fw*[.95,.7,.7][i],h2=w2*bf.naturalHeight/bf.naturalWidth,ox=[.02,-.12,.42][i];ctx.drawImage(bf,fx+fw*ox,fy+fh*(i?.55:.95)-h2,w2,h2)}}
 }
 function padsDraw(g){
   if(!g.pads||!started)return;
@@ -4615,6 +4621,7 @@ function drawFrame(ts){
       drawUnit(gh.u,!vis(gh.u),gh.slow?1-k*.5:1-k*.85,1-k);
     }
   }
+  wfFlames(g);
   // stazione meteo occupata: la pedina la copre, quindi sopra la pedina compare una stazione piccola e un anello del colore di chi la tiene
   for(const st of STATIONS){
     const hu=unitAt(g,st.x,st.y);if(!hu||!vis(hu))continue;
