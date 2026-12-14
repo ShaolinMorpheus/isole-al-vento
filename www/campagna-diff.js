@@ -10,7 +10,7 @@ const MULT=[0.6,1,1.5];            // moltiplicatore delle perle di ricompensa
 const AI_M={noise:2.5,skip:0.4,rec:0.5},AI_MS={noise:1.8,skip:0.1,rec:0.6},AI_A={noise:0.8,skip:0.05,rec:1};
 const PBONUS=[{hp:1,atk:0},{hp:0,atk:0},{hp:0,atk:0}]; // bonus a tutte le tue unità
 // Mappe del Laboratorio dove Alta non aggiunge guarnigione e rinforzi (il campo e' gia' pieno di insidie: rapide, correnti, ponti).
-const NOGARR=['5-5'];
+const NOGARR=['5-5','3-5','4-5','5-1','6-1'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 function apply(def,d){
   const o=clone(def);d=(d===0||d===1||d===2)?d:1;o.diff=d;

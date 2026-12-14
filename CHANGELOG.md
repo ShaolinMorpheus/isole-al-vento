@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v260 — v0.26.0 (14 dic 2026)
+- Quattro campi del Laboratorio in campagna al posto di livelli piatti, stessi numeri (progressi salvi): 3-5 La marcia forzata (`noUndo`), 4-5 Scegli le tue truppe (`pick`, 16 punti/6 pedine), 5-1 L'accampamento degli orchi, 6-1 Il lago che gela. Definiti in `livelli_lab.py` (copia in `labs_dump.json`), esclusi dalla guarnigione Alta (`NOGARR`).
+- `campagna.js`: `pickUI()` condivisa tra Laboratorio e campagna (livelli con `pick`). Campi tolti dal Laboratorio (`LABS` vuoto, sezione nascosta).
+- Prova: 3-5 Facile 70 / Medio 32 / Alta 0 (con potenziamenti 97/95/50); 4-5 73/48/3 (100/100/77); 5-1 98/95/20; 6-1 il bot non sa attraversare il lago a tempo (da provare a mano).
+
 ## v259 — v0.25.9 (14 dic 2026)
 - `note()` (campagna) e `toast()`: testi lunghi ≥28/34 caratteri restano almeno 10 s; la nota si chiude con un tocco.
 - IA Facile (`always:true` in `AI_LEVELS.facile`): ogni pedina del computer si muove comunque (anche `stay` delle guardie), allontanandosi dal nemico vicino, senza attaccare.

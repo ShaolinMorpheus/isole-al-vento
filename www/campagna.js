@@ -508,7 +508,8 @@ function startLevel(l,dArg,extra,soc){
   const sl=soc?Math.max(socLevel(l.id),1):0;
   let d=dArg===undefined?S.diff:dArg; // la scelta della difficolta' puo' arrivare dopo (primo livello)
   const um=()=>{const m=upgMap(d);if(sl){const b=SOC[sl];for(const t of Object.keys(m)){m[t].hp+=b.hp;m[t].atk+=b.atk}}return m};
-  const go=()=>{if(dArg===undefined)d=S.diff;ST('level_start',{level:l.id,diff:d,soc:sl});IAV.startLevel(foeScale(DF.apply(l,d),l.world),{upg:um(),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});setTimeout(()=>gdStart(l),1400);if(sl)setTimeout(()=>IAV.toast('Soccorso attivo: le tue unità partono con '+SOC[sl].t,3600),900)};
+  const go=()=>{if(l.pick)pickUI(l,'c'+l.id,goReal,()=>{root.hidden=false});else goReal()};
+  const goReal=pl=>{if(dArg===undefined)d=S.diff;ST('level_start',{level:l.id,diff:d,soc:sl});const def0=foeScale(DF.apply(l,d),l.world);if(pl)def0.p=pl;IAV.startLevel(def0,{upg:um(),allow:l.allow||null,pets:(S.pets||[]).slice(0,2),extra:extra||null});setTimeout(()=>gdStart(l),1400);if(sl)setTimeout(()=>IAV.toast('Soccorso attivo: le tue unità partono con '+SOC[sl].t,3600),900)};
   S.tu=S.tu||{};
   if(l.id==='1-1'&&!S.tu.intro&&IAV.practiceIntro){ // primo livello: prima il campo di prova guidato su tutte le truppe
     S.tu.intro=1;['G','A','E'].forEach(t=>S.tu[t]=1);save();
@@ -1391,75 +1392,6 @@ function finishSec(g,win,box){
 /* ---- Laboratorio (v0.21.1): campi di prova con regole nuove, senza premi e senza statistiche ---- */
 const LABS={};
 Object.assign(LABS,{
- lab31:{id:"lab31",
-  name:"La marcia forzata",
-  desc:"Il Generale ha ordinato la marcia forzata: due stazioni da tenere e nessuna possibilità di ripensarci.",
-  tip:"In questo campo il tasto Annulla è bloccato: una pedina che si muove resta dov’è. Guarda bene il percorso prima di toccare la casella. I lupi scattano appena ti avvicini.",
-  blurb:"Senza Annulla: ogni mossa è definitiva. Tieni le due stazioni.",
-  map:["L...F2F...L","L.........L","LL..F.F..LL","LL.S...S.LL","L....M....L","L.........L","LL.......LL","LL.......LL","LL.......LL","L.........L","L....M....L","L...F.F...L","LL.......LL","L.........L","L...F1F...L"],
-  seed:3131,
-  p:[["G",4,13],["G",6,13],["A",5,12],["K",5,13],["E",3,12]],
-  e:[["U",3,6,{"mode":"guard","anchor":[3,6],"wake":3}],["U",7,6,{"mode":"guard","anchor":[7,6],"wake":3}],["Z",2,3,{"mode":"guard","anchor":[2,3],"wake":3}],["Z",8,3,{"mode":"guard","anchor":[8,3],"wake":3}],["A",5,2,{"mode":"guard","anchor":[5,2],"wake":3}]],
-  rules:{"eNoRec":true,"eNoRf":true,"noUndo":true,"noUndoTitle":"Marcia forzata!","noUndoShort":"La truppa è troppo stanca.","noUndoWhy":"Il Generale ha ordinato di non fermarsi mai: la truppa è così stanca che non può tornare sui suoi passi. Quello che muovi, resta mosso. Pensa bene prima di camminare!"},
-  goal:{"t":"stations","hold":2},
-  ai:{"mode":"guard","wake":3},
-  coins:[5,0],
-  rounds:20,
-  maxu:8,
-  seq:["sereno","sereno","pioggia","sereno","vento:E","sereno","nebbia","sereno","sereno","vento:O","sereno","pioggia","sereno","sereno"],
-  allow:["G","A","E","K","W","L"]},
- lab32:{id:"lab32",
-  name:"L'accampamento degli orchi",
-  desc:"Il nuovo nemico: gli orchi. Più grossi dei goblin, colpiscono forte e si curano quando abbattono qualcuno.",
-  tip:"L’Orco ha 8 vita e attacco 4. Ogni volta che abbatte una tua pedina recupera 3 vita: non lasciargli vincere i duelli. Colpiscilo da lontano con l’Arciere, poi chiudi in due.",
-  blurb:"Prova il nuovo Orco: due orchi, due goblin e un lupo.",
-  map:["LL...2...LL","L..F...F..L","L.........L","L...MMM...L","L.........L","L..F...F..L","LL.......LL","L.........L","L..F...F..L","L.........L","L...F.F...L","LL.......LL","L.........L","L....1....L","LL.......LL"],
-  seed:3232,
-  p:[["G",4,12],["G",6,12],["A",5,12],["K",5,11],["W",3,12]],
-  e:[["C",4,2,{"mode":"guard","anchor":[4,2],"wake":3}],["C",6,2,{"mode":"guard","anchor":[6,2],"wake":3}],["Z",2,2,{"mode":"guard","anchor":[2,2],"wake":3}],["Z",8,2,{"mode":"guard","anchor":[8,2],"wake":3}],["U",5,4,{"mode":"guard","anchor":[5,4],"wake":3}]],
-  rules:{"eNoRec":true,"eNoRf":true,"wild":true},
-  goal:{"t":"elim"},
-  ai:{"mode":"guard","wake":3},
-  coins:[6,0],
-  rounds:20,
-  maxu:8,
-  seq:["sereno","sereno","pioggia","sereno","vento:E","sereno","nebbia","sereno","sereno","vento:O","sereno","pioggia","sereno","sereno"],
-  allow:["G","A","E","K","W","L"]},
- lab33:{id:"lab33",
-  name:"Scegli le tue truppe",
-  desc:"Prima della battaglia scegli tu l’esercito, entro un tetto di punti.",
-  tip:"Hai 16 punti da spendere e al massimo 6 pedine. Ogni classe costa quanto costerebbe reclutarla. Contro gli orchi servono colpi da lontano; contro i lupi, pedine resistenti.",
-  blurb:"Scegli tu le pedine (16 punti, massimo 6) e affronta orchi, lupi e goblin.",
-  map:["LL...2...LL","L..F...F..L","L.........L","L...MMM...L","L.........L","L..F...F..L","LL.......LL","L.........L","L..F...F..L","L.........L","L...F.F...L","LL.......LL","L.........L","L....1....L","LL.......LL"],
-  seed:3333,
-  pick:{cap:16,max:6,types:["G","A","E","K","W","L","H","B"],slots:[[4,12],[6,12],[5,12],[3,12],[7,12],[5,11]],def:["G","A","A","L"]},
-  p:[["G",4,12]],
-  e:[["C",4,2,{"mode":"guard","anchor":[4,2],"wake":3}],["C",6,2,{"mode":"guard","anchor":[6,2],"wake":3}],["U",3,3,{"mode":"guard","anchor":[3,3],"wake":3}],["U",7,3,{"mode":"guard","anchor":[7,3],"wake":3}],["Z",5,2,{"mode":"guard","anchor":[5,2],"wake":3}]],
-  rules:{"eNoRec":true,"eNoRf":true,"wild":true},
-  goal:{"t":"elim"},
-  ai:{"mode":"guard","wake":3},
-  coins:[0,0],
-  rounds:22,
-  maxu:6,
-  seq:["sereno","sereno","pioggia","sereno","vento:E","sereno","nebbia","sereno","sereno","vento:O","sereno","pioggia","sereno","sereno"],
-  allow:["G","A","E","K","W","L","H","B"]},
- lab34:{id:"lab34",
-  name:"Il lago che gela",
-  desc:"Un grande lago divide i due eserciti. Quando gela si attraversa; quando si scioglie, chi è sul ghiaccio torna a riva.",
-  tip:"Guarda il meteo: il gelo dura tre round, poi il lago si scioglie. Attraversa in fretta con gli Esploratori e i Cavalieri, e non farti trovare sul ghiaccio quando il gelo finisce.",
-  blurb:"Gelo e disgelo animati: attraversa il lago ghiacciato prima che si sciolga.",
-  map:["LL...2...LL","L..F...F..L","L.........L","LL.S...S.LL","LLLLLLLLLLL","LLLLLLLLLLL","LLLLLLLLLLL","LLLLLLLLLLL","LL.S...S.LL","L.........L","L...F.F...L","L.........L","LL.......LL","L.........L","L....1....L"],
-  seed:3434,
-  p:[["G",4,13],["A",5,13],["K",6,13],["E",3,12],["W",7,12]],
-  e:[["G",4,2,{"mode":"guard","anchor":[4,2],"wake":3}],["G",6,2,{"mode":"guard","anchor":[6,2],"wake":3}],["A",5,1,{"mode":"guard","anchor":[5,1],"wake":3}],["A",3,3,{"mode":"guard","anchor":[3,3],"wake":3}]],
-  rules:{"eNoRec":true,"eNoRf":true},
-  goal:{"t":"elim"},
-  ai:{"mode":"guard","wake":4},
-  coins:[5,0],
-  rounds:22,
-  maxu:8,
-  seq:["sereno","gelo","gelo","gelo","sereno","pioggia","gelo","gelo","gelo","sereno","sereno","gelo","gelo","gelo","sereno","pioggia"],
-  allow:["G","A","E","K","W","L"]}
 });
 function labDef(id){
   const L=LABS[id]||LABS[Object.keys(LABS)[0]];
@@ -1472,8 +1404,10 @@ function labDef(id){
 let labCur='lab';
 const PICKD={G:['Guerriero',3,'10 vita · att. 4 · 2 passi'],A:['Arciere',3,'6 vita · att. 4 · tira da 2'],E:['Esploratore',2,'6 vita · att. 3 · 4 passi'],K:['Cavaliere',5,'8 vita · att. 5 · 4 passi'],W:['Sciamano',4,'6 vita · att. 2 · spinge da 2'],L:['Lanciere',3,'9 vita · att. 3 · contrattacca'],H:['Guaritore',4,'6 vita · cura gli amici'],B:['Balestriere',5,'5 vita · att. 5 · tira da 3']};
 let labPickLast={};
-function labPick(id){
-  const L=LABS[id],P=L.pick,old=document.getElementById('labPick');if(old)old.remove();
+function labPick(id){pickUI(LABS[id],id,pl=>startLab(id,pl))}
+/* scelta delle truppe prima della battaglia (Laboratorio e livelli di campagna con `pick`): L = {name,desc,pick}, onGo(pedine), onBack() opzionale */
+function pickUI(L,id,onGo,onBack){
+  const P=L.pick,old=document.getElementById('labPick');if(old)old.remove();
   const cnt={};for(const t of P.types)cnt[t]=0;
   const sv=labPickLast[id];if(sv)for(const t in sv)if(t in cnt)cnt[t]=sv[t];else;
   if(!sv)for(const t of P.def||[])cnt[t]++;
@@ -1496,10 +1430,10 @@ function labPick(id){
       card.appendChild(r);
     }
     const bar=el('div','');bar.style.cssText='display:flex;gap:8px;margin-top:12px';
-    const no=el('button','cmBtn alt','Indietro');no.type='button';no.style.flex='1';no.onclick=()=>ov.remove();
+    const no=el('button','cmBtn alt','Indietro');no.type='button';no.style.flex='1';no.onclick=()=>{ov.remove();onBack&&onBack()};
     const go=el('button','cmBtn','Inizia');go.type='button';go.style.flex='1.4';if(num()<1)go.style.opacity='.4';
     go.onclick=()=>{if(num()<1)return;labPickLast[id]=Object.assign({},cnt);const ps=[];for(const t of P.types)for(let i=0;i<cnt[t];i++)ps.push(t);
-      const pl=ps.map((t,i)=>[t,P.slots[i][0],P.slots[i][1]]);ov.remove();startLab(id,pl)};
+      const pl=ps.map((t,i)=>[t,P.slots[i][0],P.slots[i][1]]);ov.remove();onGo(pl)};
     bar.appendChild(no);bar.appendChild(go);card.appendChild(bar);
   }
   draw();document.body.appendChild(ov);
@@ -1512,6 +1446,7 @@ function startLab(id,pick){
   IAV.startLevel(d,{upg:upgMap(1),allow:null})
 }
 function renderLab(b){
+  if(!Object.keys(LABS).length)return; // niente campi di prova: la sezione non si mostra
   const c=el('div','cmP');
   c.innerHTML='<h3>Laboratorio</h3><p>Campi di prova con regole nuove. Niente premi: serve a capire se il gioco diventa più bello.</p>';
   for(const id in LABS){

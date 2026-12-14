@@ -228,3 +228,12 @@ _cambia('5-5', dict(t='stations', hold=2), righe=[(5, 8, 'S'), (5, 1, 'S')],
 _cambia('5-7', dict(t='reach'), righe=[(4, 1, 'T'), (5, 1, 'T'), (6, 1, 'T')],
         desc='Un troll sbarra l’unico ponte lungo. C’è anche un guado nel fango, ma passa un uomo alla volta. Basta che uno dei tuoi arrivi alla riva in cima.',
         blurb='Passa il ponte del troll e raggiungi la riva in cima.')
+
+# v0.26.0: quattro campi del Laboratorio entrano in campagna al posto di livelli piatti (stessi numeri: i progressi restano).
+#  3-5 La marcia forzata (senza Annulla) · 4-5 Scegli le tue truppe (16 punti) · 5-1 L'accampamento degli orchi (nuovo nemico: l'Orco) · 6-1 Il lago che gela (gelo e disgelo animati)
+_SEQ = lambda k: {'seq': _DUMP[k]['weather']['seq'], 'pool': ['sereno', 'pioggia', 'nebbia', 'vento']}
+LAB_LIVELLI['3-5'] = da_lab('lab31', [S('rounds', 18, 'Vinci entro 18 round'), S('lost', 2, 'Perdi al massimo 2 unità')], sea=True, weather=_SEQ('lab31'), aBoost=0, lvl='normale')
+LAB_LIVELLI['5-1'] = da_lab('lab32', [S('rounds', 16, 'Vinci entro 16 round'), S('lost', 2, 'Perdi al massimo 2 unità')], sea=True, weather=_SEQ('lab32'), aBoost=0)
+LAB_LIVELLI['4-5'] = da_lab('lab33', [S('rounds', 18, 'Vinci entro 18 round'), S('lost', 3, 'Perdi al massimo 3 unità')], sea=True, weather=_SEQ('lab33'), aBoost=0, p=[['G', 4, 12], ['A', 5, 12], ['A', 6, 12], ['L', 3, 12]],
+    pick={'cap': 16, 'max': 6, 'types': ['G', 'A', 'E', 'K', 'W', 'L', 'H', 'B'], 'slots': [[4, 12], [6, 12], [5, 12], [3, 12], [7, 12], [5, 11]], 'def': ['G', 'A', 'A', 'L']})
+LAB_LIVELLI['6-1'] = da_lab('lab34', [S('rounds', 18, 'Vinci entro 18 round'), S('nothaw', 0, 'Nessuna unità sul ghiaccio quando il gelo finisce')], sea=True, weather=_SEQ('lab34'), aBoost=0)
