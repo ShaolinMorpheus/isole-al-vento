@@ -417,6 +417,7 @@ function drawMini(cv,l){
     c.fillStyle=(x+y)%2?'#9bd06a':'#a6d874';
     if(ch==='L')c.fillStyle='#55b3d8';else if(ch==='M')c.fillStyle='#8f9099';else if(ch==='V')c.fillStyle='#4a3b38';
     c.fillRect(X,Y,cs,cs);
+    if(ch==='w'||ch==='='||ch==='d'||ch==='e'||ch==='q'){c.fillStyle='#b98650';c.fillRect(X+cs*.15,Y,cs*.7,cs)}
     if(ch==='F'){c.fillStyle='#3f8f4d';c.beginPath();c.arc(X+cs/2,Y+cs/2,cs*.36,0,7);c.fill()}
     if(ch==='M'){c.fillStyle='#cfd1d8';c.beginPath();c.moveTo(X+cs*.15,Y+cs*.85);c.lineTo(X+cs*.5,Y+cs*.15);c.lineTo(X+cs*.85,Y+cs*.85);c.fill()}
     if(ch==='V'){c.fillStyle='#ff7a3d';c.beginPath();c.arc(X+cs/2,Y+cs/2,cs*.3,0,7);c.fill()}
@@ -1392,6 +1393,40 @@ function finishSec(g,win,box){
 /* ---- Laboratorio (v0.21.1): campi di prova con regole nuove, senza premi e senza statistiche ---- */
 const LABS={};
 Object.assign(LABS,{
+ lab36:{id:"lab36",
+  name:"Il vento che crolla i ponti",
+  desc:"Due isole divise da un canale e tre ponti di legno. Quando soffia il vento forte i ponti crollano: chi è sopra cade in acqua. Col bel tempo si ricostruiscono.",
+  tip:"Guarda il «Poi» del meteo: un round prima del vento i ponti si segnano in arancione. Passa mentre c'è bel tempo e non farti trovare sul ponte quando arriva il vento. Sull'altra riva puoi aspettare il bel tempo per tornare.",
+  blurb:"Col vento forte i ponti crollano, col bel tempo tornano. Tieni le due stazioni oltre il canale.",
+  map:["LL...2...LL","L..F...F..L","L.........L","LL.S...S.LL","L.........L","LLwLLwLLwLL","LLwLLwLLwLL","L.........L","L...F.F...L","L.........L","LL.......LL","L..F...F..L","L.........L","L.........L","L....1....L"],
+  seed:3636,
+  p:[["G",4,13],["G",6,13],["A",5,13],["E",3,12],["K",7,12]],
+  e:[["G",4,2,{"mode":"guard","anchor":[4,2],"wake":3}],["G",6,2,{"mode":"guard","anchor":[6,2],"wake":3}],["A",5,1,{"mode":"guard","anchor":[5,1],"wake":3}],["Z",3,3,{"mode":"guard","anchor":[3,3],"wake":3}],["U",7,3,{"mode":"guard","anchor":[7,3],"wake":3}]],
+  rules:{"sea":0,"eNoRec":true,"eNoRf":true},
+  goal:{"t":"stations","hold":2},
+  ai:{"mode":"guard","wake":4},
+  coins:[5,0],
+  rounds:24,
+  maxu:8,
+  seq:["sereno","sereno","sereno","vento:E","vento:E","sereno","sereno","sereno","vento:O","sereno","sereno","vento:E","vento:E","sereno","sereno","vento:O","sereno","sereno","vento:E","sereno","sereno","sereno","vento:E","sereno"],
+  allow:["G","A","E","K","W","L"]},
+ lab37:{id:"lab37",
+  name:"L'incendio nel bosco",
+  desc:"Al secondo round il fuoco scoppia nel bosco in mezzo al campo e si allarga da un albero all'altro. Il vento lo spinge anche sul prato, la pioggia lo spegne.",
+  tip:"Le caselle con il bordo arancione sono quelle che prenderanno fuoco al prossimo round. Chi è su una casella in fiamme a fine round perde 2 vita. Puoi aggirare il bosco, aspettare che bruci (lascia cenere, che si attraversa) o sperare nella pioggia.",
+  blurb:"Il fuoco si allarga nel bosco, il vento lo spinge, la pioggia lo spegne. Tieni le due stazioni.",
+  map:["LL...2...LL","L.........L","L..F...F..L","LL.S...S.LL","L.........L","L.FFFFFFF.L","L.FFFFFFF.L","L.FFFFFFF.L","L.........L","LL.......LL","L..F...F..L","L.........L","LL..F.F..LL","L.........L","L....1....L"],
+  seed:3737,
+  p:[["G",4,13],["G",6,13],["A",5,13],["E",3,12],["K",7,12]],
+  e:[["G",4,2,{"mode":"guard","anchor":[4,2],"wake":3}],["G",6,2,{"mode":"guard","anchor":[6,2],"wake":3}],["A",5,1,{"mode":"guard","anchor":[5,1],"wake":3}],["Z",3,3,{"mode":"guard","anchor":[3,3],"wake":3}],["U",7,3,{"mode":"guard","anchor":[7,3],"wake":3}]],
+  rules:{"sea":0,"eNoRec":true,"eNoRf":true,"wildfire":{"from":2,"start":[[5,6]],"life":3,"dmg":2}},
+  goal:{"t":"stations","hold":2},
+  ai:{"mode":"guard","wake":4},
+  coins:[5,0],
+  rounds:22,
+  maxu:8,
+  seq:["sereno","sereno","vento:E","sereno","sereno","pioggia","sereno","sereno","vento:O","sereno","sereno","sereno","pioggia","sereno","sereno","vento:E","sereno","sereno","sereno","sereno","sereno","sereno"],
+  allow:["G","A","E","K","W","L"]}
 });
 function labDef(id){
   const L=LABS[id]||LABS[Object.keys(LABS)[0]];

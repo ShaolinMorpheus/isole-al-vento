@@ -4,6 +4,11 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v261 — v0.26.1 (14 dic 2026)
+- Nuova meccanica: ponti al vento (crollano col vento forte, si ricostruiscono col bel tempo).
+- Nuova meccanica: incendio nel bosco (si propaga, il vento lo spinge, la pioggia lo spegne, lascia cenere).
+- Laboratorio: due campi di prova per queste meccaniche.
+
 ## v260 — v0.26.0 (14 dic 2026)
 - Quattro campi del Laboratorio in campagna al posto di livelli piatti, stessi numeri (progressi salvi): 3-5 La marcia forzata (`noUndo`), 4-5 Scegli le tue truppe (`pick`, 16 punti/6 pedine), 5-1 L'accampamento degli orchi, 6-1 Il lago che gela. Definiti in `livelli_lab.py` (copia in `labs_dump.json`), esclusi dalla guarnigione Alta (`NOGARR`).
 - `campagna.js`: `pickUI()` condivisa tra Laboratorio e campagna (livelli con `pick`). Campi tolti dal Laboratorio (`LABS` vuoto, sezione nascosta).

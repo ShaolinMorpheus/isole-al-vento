@@ -935,6 +935,7 @@ function newLevel(def,opt){
     else if(ch==='=')bridge[x+','+y]=1; // ponte di legno: si cammina come sul prato, ma ai lati c'e' il mare
     else if(ch==='a'||ch==='b'||ch==='c')tide[x+','+y]=ch.charCodeAt(0)-96; // battigia: la marea la sommerge piu' avanti (a prima, c per ultima)
     else if(ch==='d'||ch==='e')dbrm[x+','+y]=ch==='d'?0:1;
+    else if(ch==='w')dbrm[x+','+y]=3; // ponte al vento: crolla nei round col vento, si ricostruisce col bel tempo
     else if(ch==='q')dbrm[x+','+y]=2; // foglia a pedana: si abbassa solo mentre qualcuno preme la pedana // ponte levatoio: d chiuso nei round dispari, e chiuso nei round pari
     map[y][x]=t;
   }
@@ -951,8 +952,9 @@ function newLevel(def,opt){
   if(!g.dr&&g.units.some(u=>u.t==='D'&&u.o===1))g.dr={from:2,every:3,len:10,dmg:3,warn:null,unit:1};
   if(Object.keys(mud).length)g.mud=mud;if(Object.keys(road).length)g.road=road;if(Object.keys(bridge).length)g.bridge=bridge;
   if(Object.keys(tide).length){const R=(def.rules&&def.rules.tide)||{},fr=R.from||4,ev=R.every||3;g.tide={};for(const k in tide)g.tide[k]=fr+(tide[k]-1)*ev}
-  if(Object.keys(dbrm).length){g.dbr=dbrm;g.dopen={};const ev=Math.max(1,((def.rules&&def.rules.draw)||{}).every||1);for(const k in dbrm){const open=dbrm[k]===2?true:dbOpen(dbrm[k],1,ev);g.dopen[k]=open;const [x,y]=k.split(',').map(Number);if(open)map[y][x]='L';else{g.bridge=g.bridge||{};g.bridge[k]=1}}}
+  if(Object.keys(dbrm).length){g.dbr=dbrm;g.dopen={};const ev=Math.max(1,((def.rules&&def.rules.draw)||{}).every||1);for(const k in dbrm){const open=dbrm[k]===2?true:dbOp(g,dbrm[k],1,ev);g.dopen[k]=open;const [x,y]=k.split(',').map(Number);if(open)map[y][x]='L';else{g.bridge=g.bridge||{};g.bridge[k]=1}}}
   if(def.rules&&def.rules.crack)g.wear={};
+  if(def.rules&&def.rules.wildfire){g.wf={};g.burnt={}}
   if(def.pads&&def.pads.length){g.pads=def.pads.map((p,i)=>({i,inv:!!p.inv,x:p.at[0],y:p.at[1],fx:p.fx,cells:p.cells.map(c=>c.slice()),on:false,vip:!!p.vip,keep:!!p.keep,stuck:false}));g.fire={}}
   g.view=def.viewRows||15;
   if(def.sectors&&def.sectors.length){g.sec=def.sectors.map((q,i)=>({id:i,c:q.cells.slice(),pad:q.pad,reach:q.reach,txt:q.txt||'',open:false}));g.vm={};for(const q of g.sec)for(let yy=q.c[1];yy<=q.c[3];yy++)for(let xx=q.c[0];xx<=q.c[2];xx++)g.vm[yy*100+xx]=q.id+1}
@@ -1094,6 +1096,7 @@ function spKill(g){
 }
 /* ---- Dinamiche di mappa (v0.21.4, regole del Laboratorio): ponti che cedono, marea che sale, ponte levatoio ---- */
 const dbOpen=(ph,round,ev)=>((Math.floor((round-1)/ev)+ph)%2)===1;
+const dbOp=(g,mode,round,ev)=>mode===3?(((g.wx&&g.wx[round-1])||{}).t==='vento'):dbOpen(mode,round,ev); // mode 3 = ponte al vento: alzato (crollato) nei round di vento
 const dbEv=g=>Math.max(1,((g.rules&&g.rules.draw)||{}).every||1);
 function dropIn(g,x,y,msg){const u=unitAt(g,x,y);if(u&&u.t!=='D'){u.hp=0;u.envSea=1;addFx(g,x,y,'In mare!','#9fd8ff',.3,1500)}if(msg)addFx(g,x,y,msg,'#ffe08a',.05,1300)}
 /* Pedane (v0.22.5): una pedina sopra la pedana attiva un effetto. 'bridge': la foglia (q) resta abbassata finché la pedana è premuta (e finché ci cammina qualcuno);
@@ -1148,23 +1151,26 @@ function mapRound(g){ // al cambio di round: la marea sale, i ponti levatoi si a
   if(g.tide)for(const k in g.tide){if(g.tide[k]!==g.round)continue;const [x,y]=k.split(',').map(Number);
     delete g.tide[k];if(g.map[y][x]==='L')continue;{const u=unitAt(g,x,y);if(u&&u.t!=='D'){u.hp=0;u.envSea=1;addFx(g,x,y,'In mare!','#9fd8ff',.3,1500)}}g.map[y][x]='L';ch++;tideN++}
   if(g.dbr){const ev=dbEv(g);
-    for(const k in g.dbr){if(g.dbr[k]===2)continue;const open=dbOpen(g.dbr[k],g.round,ev);if(open===!!g.dopen[k])continue;
+    for(const k in g.dbr){if(g.dbr[k]===2)continue;const open=dbOp(g,g.dbr[k],g.round,ev);if(open===!!g.dopen[k])continue;
       g.dopen[k]=open;const [x,y]=k.split(',').map(Number);ch++;
-      if(open){dropIn(g,x,y,'Si alza!');g.map[y][x]='L';if(g.bridge)delete g.bridge[k]}
-      else{g.map[y][x]='P';g.bridge=g.bridge||{};g.bridge[k]=1;addFx(g,x,y,'Si abbassa','#ffe08a',.05,1000)}}}
+      const dup=g.dbr[k]===3&&g.dbr[x+','+(y-1)]===3;if(open){dropIn(g,x,y,dup?'':(g.dbr[k]===3?'Il ponte crolla!':'Si alza!'));g.map[y][x]='L';if(g.bridge)delete g.bridge[k]}
+      else{g.map[y][x]='P';g.bridge=g.bridge||{};g.bridge[k]=1;if(!dup)addFx(g,x,y,g.dbr[k]===3?'Ponte ricostruito':'Si abbassa','#ffe08a',.05,1000)}}}
   if(tideN){try{toast('Sale la marea!')}catch(_){}}
+  {const n=wfRound(g);if(n){ch+=n;try{if(g.wf&&Object.keys(g.wf).length)toast('Il fuoco si allarga! La pioggia lo spegne.')}catch(_){}}}
   padUpdate(g,1);
   g.mapN=ch;if(ch)spKill(g);
 }
 // Vero se chi finisce il turno in (x,y) rischia di perdere la pedina a fine round (vento, corrente, marea, ponte che cede o si alza)
 function trapAt(g,u,x,y){
   if(drownAt(g,x,y))return true;
+  if(g.wf&&g.wf[x+','+y])return true;
+  {const kb=x+','+y;if(g.dbr&&g.dbr[kb]!==undefined&&g.dbr[kb]!==2&&!g.dopen[kb]&&dbOp(g,g.dbr[kb],g.round+1,dbEv(g)))return true}
   if(!seaOn(g))return false;
   const k=x+','+y,s=g.sp&&g.sp[k];
   if(s&&s.k==='cur'&&DIRS[s.d]&&isSea(g,x+DIRS[s.d][0],y+DIRS[s.d][1]))return true;
   if(g.tide&&g.tide[k]===g.round+1)return true;
   if(g.fire&&g.fire[k])return true;
-  if(g.dbr&&g.dbr[k]!==undefined&&g.dbr[k]!==2&&!g.dopen[k]&&dbOpen(g.dbr[k],g.round+1,dbEv(g)))return true;
+  if(g.dbr&&g.dbr[k]!==undefined&&g.dbr[k]!==2&&!g.dopen[k]&&dbOp(g,g.dbr[k],g.round+1,dbEv(g)))return true;
   const N=g.rules&&g.rules.crack;
   if(N&&g.wear&&g.bridge&&g.bridge[k]&&(g.wear[k]||0)+((u&&x===u.x&&y===u.y)?0:1)>=N)return true;
   return false;
@@ -1562,7 +1568,7 @@ function endTurn(g){
     g.step=1;
     startTurnOf(g,1-g.first);
   }else{
-    padEnd(g);
+    padEnd(g);wfEnd(g);
     if(g.over!==null)return;
     mapEnd(g);
     if(g.over!==null)return;
@@ -1847,6 +1853,7 @@ let PSZ=1; // v0.25.0: dimensione pedine fissa (grandi)
 const prs=()=>1+(PSC[PSZ]-1)*.7; // anelli a terra e barra vita seguono la pedina
 /* Registro modifiche: la prima voce è la versione attuale. Si aggiorna a ogni modifica. */
 const CHANGELOG=[
+{v:261,d:'14 dic 2026',t:'Vento che crolla i ponti e incendi (Laboratorio)',n:['Nuova meccanica: col vento forte i ponti di legno crollano e chi è sopra cade in acqua; col bel tempo si ricostruiscono. Un round prima il ponte si segna in arancione.','Nuova meccanica: incendio nel bosco. Il fuoco passa da un albero all\'altro, il vento lo spinge anche sul prato, la pioggia lo spegne. Chi sta su una casella in fiamme perde vita; resta cenere.','Due campi di prova nel Laboratorio: «Il vento che crolla i ponti» e «L\'incendio nel bosco».'],},
 {v:260,d:'14 dic 2026',t:'Quattro nuovi livelli in campagna',n:['3-5 «La marcia forzata»: senza Annulla, ogni mossa è definitiva.','4-5 «Scegli le tue truppe»: prima della battaglia scegli l\'esercito (16 punti, massimo 6 pedine).','5-1 «L\'accampamento degli orchi»: arriva il nuovo nemico, l\'Orco.','6-1 «Il lago che gela»: gelo e disgelo animati, attraversa il lago prima che si sciolga.','Questi campi non sono più nel Laboratorio.'],},
 {v:259,d:'14 dic 2026',t:'Messaggi più lunghi, Facile più vivo, ghiaccio morbido',n:['I messaggi da leggere (premi, regali, avvisi) restano almeno 10 secondi; con un tocco li chiudi.','Facile: il computer muove sempre tutte le pedine (anche quelle di guardia). Se sei vicino si allontanano, senza attaccare.','Gelo e disgelo: dissolvenza morbida di circa 2 secondi, senza lo scatto di prima.'],},
 {v:258,d:'13 dic 2026',t:'Mondo 5: un solo boss',n:['Nel mondo 5 il boss resta solo il Druido Antico (5-8). Il ponte dei lupi (5-2) ora è «elimina il branco», le Rapide dell\'orso (5-5) «tieni le stazioni» e il troll del ponte (5-7) «raggiungi la riva oltre il ponte».'],},
@@ -2889,6 +2896,7 @@ function terrInfo(x,y){
     if(pd){n=pd.fx==='fire'?(pd.inv?'Pedana spegni-fiamme':'Pedana di fuoco'):'Pedana del ponte';d=pd.fx==='fire'?(pd.inv?'Finché una pedina sta qui, le fiamme dello stesso colore sono spente. Se se ne va, si riaccendono.':'Finché una pedina sta qui, le fiamme dello stesso colore sono accese: a fine round bruciano chi ci sta sopra.'):'Finché una pedina sta qui, il ponte levatoio dello stesso colore resta abbassato. Se se ne va, si alza (se qualcuno ci è sopra, aspetta che scenda).'}
     else if(pt&&pt.fx==='fire'){n='Braciere';d=g.fire&&g.fire[kk]?'Acceso: a fine round brucia di '+FIRE_DMG+' chi è qui.':'Spento. Si accende secondo la pedana dello stesso colore.'}
     else if(g.dbr&&g.dbr[kk]===2){n=g.dopen&&g.dopen[kk]?'Ponte a pedana (alzato)':'Ponte a pedana';d='Si abbassa solo mentre qualcuno preme la pedana dello stesso colore.'}
+    else if(g.dbr&&g.dbr[kk]===3){n=g.dopen&&g.dopen[kk]?'Ponte crollato':'Ponte al vento';d='Col vento forte il ponte crolla: chi è sopra cade in acqua. Col bel tempo si ricostruisce. Il «Poi» del meteo ti avvisa un round prima (riquadro arancione).'}
     else if(g.dbr&&g.dbr[kk]!==undefined){n=g.dopen&&g.dopen[kk]?'Ponte levatoio alzato':'Ponte levatoio';d='Si alza e si abbassa a round alterni: chi è sopra quando si alza annega. Un riquadro arancione avvisa un round prima.'}
     else if(g.tide&&g.tide[kk]&&t==='P'){n='Battigia';d='Sarà sommersa all\u2019inizio del round '+g.tide[kk]+' (tra '+(g.tide[kk]-g.round)+'): chi è qui in quel momento annega.'}
     else if(g.rules&&g.rules.crack&&g.bridge&&g.bridge[kk]){const w=(g.wear&&g.wear[kk])||0;n='Ponte fragile';d='Cede dopo '+g.rules.crack+' passaggi ('+w+' già fatti): chi è sopra quando cede annega.'}
@@ -4248,6 +4256,70 @@ function stealthMark(u){
 const PADC=['#4aa8ff','#ff9a2e','#c58bff'],PADI={};
 function padImgs(){if(PADI.l)return;PADI.l=1;for(const n of['pedana_ponte_su','pedana_ponte_giu','pedana_fuoco_su','pedana_fuoco_giu','braciere_spento','braciere_acceso_1','braciere_acceso_2','braciere_acceso_3','braciere_acceso_4','foglia_ponte_pedana'])imgRetry('assets/pedane/'+n+'.webp',im=>{PADI[n]=im})}
 /* Bruma dei settori coperti (v0.24.7): disegnata sopra tutto il resto, la grafica della mappa non cambia. Quando il settore si apre si dirada piano. */
+/* Ponte al vento (dbr 3): intero = ponte di legno normale (lo disegna il ciclo dei ponti); crollato = due monconi di assi spezzate ai lati della riva. */
+function windBridgeDraw(g,x,y,fx,fy,fw,fh,open,nxt,warn,bang){
+  const cs=lay.cs;
+  if(!open){if(nxt){ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();warn(fx,fy,fw,fh,'rgba(245,170,40,A)');ctx.restore();bang(fx,fy,fw,fh,'#e08a14')}return}
+  const land=(dx,dy)=>x+dx>=0&&y+dy>=0&&x+dx<W&&y+dy<H&&g.map[y+dy][x+dx]!=='L';
+  ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();
+  for(const [dx,dy,ang] of [[0,-1,0],[1,0,Math.PI/2],[0,1,Math.PI],[-1,0,-Math.PI/2]]){
+    if(!land(dx,dy))continue;
+    ctx.save();ctx.translate(fx+fw/2,fy+fh/2);ctx.rotate(ang);
+    const sw=fw*.78,sh=fh*.3,x0=-sw/2,y0=-fh/2;
+    ctx.fillStyle='rgba(8,40,70,.35)';ctx.fillRect(x0+sw*.05,y0+sh,sw*.9,fh*.08);
+    ctx.fillStyle='#8a5f33';ctx.strokeStyle='#3d2610';ctx.lineWidth=Math.max(1.2,cs*.035);
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+sw,y0);ctx.lineTo(x0+sw*.9,y0+sh*.6);ctx.lineTo(x0+sw*.68,y0+sh);ctx.lineTo(x0+sw*.5,y0+sh*.62);ctx.lineTo(x0+sw*.3,y0+sh*1.05);ctx.lineTo(x0+sw*.08,y0+sh*.65);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x0+sw*.33,y0);ctx.lineTo(x0+sw*.36,y0+sh*.7);ctx.moveTo(x0+sw*.66,y0);ctx.lineTo(x0+sw*.62,y0+sh*.8);ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+/* Incendio nel bosco (rules.wildfire = {from,start,life,dmg}): il fuoco parte dalle caselle `start` al round `from`, passa ai boschi vicini ogni round
+   (col vento anche al prato sottovento), dura `life` round e lascia cenere. La pioggia lo spegne. Chi e' su una casella in fiamme a fine round perde `dmg` vita. */
+function wfNext(g,r){
+  if(!g.wf)return [];const w=(g.wx&&g.wx[r-1])||{};if(w.t==='pioggia')return [];
+  const out=new Set(),wd=w.t==='vento'&&DIRS[w.dir]?DIRS[w.dir]:null;
+  for(const k in g.wf){const [x,y]=k.split(',').map(Number);
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,nk=nx+','+ny;
+      if(nx<0||ny<0||nx>=W||ny>=H||g.wf[nk]||g.burnt[nk])continue;
+      const t=g.map[ny][nx];
+      if(t==='F'||(wd&&dx===wd[0]&&dy===wd[1]&&t==='P'&&!(g.bridge&&g.bridge[nk])))out.add(nk)}}
+  return [...out];
+}
+function wfRound(g){ // al cambio di round
+  const R=g.rules&&g.rules.wildfire;if(!R||!g.wf)return 0;
+  const w=wNow(g)||{};let ch=0;
+  if(w.t==='pioggia'){
+    const ks=Object.keys(g.wf);if(ks.length){for(const k of ks){const [x,y]=k.split(',').map(Number);addFx(g,x,y,'Spento!','#9fd8ff',.1,1400)}g.wf={};ch++}
+    return ch}
+  const nx=wfNext(g,g.round);
+  for(const k in g.wf){g.wf[k]--;if(g.wf[k]<=0){delete g.wf[k];g.burnt[k]=1;const [x,y]=k.split(',').map(Number);if(g.map[y][x]==='F')g.map[y][x]='P';ch++}}
+  const lf=R.life||3;
+  if(g.round===(R.from||2))for(const c of R.start||[]){const k=c[0]+','+c[1];if(!g.burnt[k]&&!g.wf[k]){g.wf[k]=lf;addFx(g,c[0],c[1],'Incendio!','#ff9a4a',.05,1800);ch++}}
+  for(const k of nx){if(g.burnt[k]||g.wf[k])continue;g.wf[k]=lf;const [x,y]=k.split(',').map(Number);addFx(g,x,y,'Fuoco!','#ff9a4a',.05,1200);ch++}
+  return ch;
+}
+function wfEnd(g){ // a fine round chi e' sul fuoco brucia
+  if(!g.wf)return;const D=(g.rules.wildfire&&g.rules.wildfire.dmg)||2;let n=0;
+  for(const k in g.wf){const [x,y]=k.split(',').map(Number),u=unitAt(g,x,y);if(u&&u.t!=='D'&&u.t!=='Q'){u.hp-=D;n++;addFx(g,x,y,'Bruciato! −'+D,'#ff9a4a',.3,1500)}}
+  if(n)spKill(g);
+}
+function wfDraw(g){
+  if(!g.wf||!started)return;padImgs();
+  const cs=lay.cs,t=REDUCE?0:tick;
+  for(const k in g.burnt){const [x,y]=k.split(',').map(Number);if(g.vm&&g.vm[y*100+x])continue;const [fx,fy,fw,fh]=faceR(x,y,0);
+    ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();ctx.fillStyle='rgba(28,22,20,.5)';ctx.fillRect(fx,fy,fw,fh);
+    const h=((x*73856093)^(y*19349663))>>>0;ctx.fillStyle='rgba(10,8,8,.45)';
+    for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(fx+fw*(((h>>>(i*4))&15)/16*.8+.1),fy+fh*(((h>>>(i*3+2))&15)/16*.8+.1),cs*(.03+((h>>>(i+3))&3)*.012),0,7);ctx.fill()}
+    ctx.restore()}
+  for(const k of wfNext(g,g.round+1)){const [x,y]=k.split(',').map(Number);if(g.vm&&g.vm[y*100+x])continue;const [fx,fy,fw,fh]=faceR(x,y,0);
+    ctx.save();ctx.strokeStyle='rgba(255,140,40,'+(.55+.3*Math.sin(t*5)).toFixed(2)+')';ctx.lineWidth=Math.max(2,cs*.05);ctx.setLineDash([cs*.12,cs*.08]);rr(fx+fw*.06,fy+fh*.06,fw*.88,fh*.88,6);ctx.stroke();ctx.restore()}
+  for(const k in g.wf){const [x,y]=k.split(',').map(Number);if(g.vm&&g.vm[y*100+x])continue;const [fx,fy,fw,fh]=faceR(x,y,0);
+    ctx.save();rr(fx,fy,fw,fh,5);ctx.clip();ctx.fillStyle='rgba(255,90,20,.2)';ctx.fillRect(fx,fy,fw,fh);ctx.restore();
+    const h=((x*73856093)^(y*19349663))>>>0;
+    for(let i=0;i<2;i++){const bf=PADI['braciere_acceso_'+(1+Math.floor(t*7+i*2+(h&3))%4)];if(!bf)continue;
+      const w2=fw*(i?.6:.85),h2=w2*bf.naturalHeight/bf.naturalWidth;ctx.drawImage(bf,fx+fw*(i?.38:.08),fy+fh-h2-fh*(i?.0:.04),w2,h2)}}
+}
 function padsDraw(g){
   if(!g.pads||!started)return;
   padImgs();
@@ -4457,7 +4529,8 @@ function drawFrame(ts){
     }
     if(g.dbr){const ev=dbEv(g);
       for(const k in g.dbr){
-        const [x,y]=k.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0),open=g.dbr[k]===2?g.map[y][x]!=='P':!!g.dopen[k],nxt=g.dbr[k]===2?null:dbOpen(g.dbr[k],g.round+1,ev);
+        const [x,y]=k.split(',').map(Number),[fx,fy,fw,fh]=faceR(x,y,0),open=g.dbr[k]===2?g.map[y][x]!=='P':!!g.dopen[k],nxt=g.dbr[k]===2?null:dbOp(g,g.dbr[k],g.round+1,ev);
+        if(g.dbr[k]===3){windBridgeDraw(g,x,y,fx,fy,fw,fh,open,nxt,warn,bang);continue}
         if(!open){
           ctx.save();if(g.dbr[k]!==2){rr(fx,fy,fw,fh,5);ctx.clip()}
           const vv=!(inM(x-1,y)&&g.map[y][x-1]==='L'&&inM(x+1,y)&&g.map[y][x+1]==='L')?false:true; // true: ponte verticale
@@ -4498,7 +4571,7 @@ function drawFrame(ts){
       }
     }
   }
-  padsDraw(g);
+  padsDraw(g);wfDraw(g);
   // unità: tween
   for(const u of g.units){
     if(u.wait>0&&!fast)u.wait-=dt/1000;
