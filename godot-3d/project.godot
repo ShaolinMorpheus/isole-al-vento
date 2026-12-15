@@ -9,7 +9,7 @@ config/features=PackedStringArray("4.4", "GL Compatibility")
 window/size/viewport_width=411
 window/size/viewport_height=891
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/stretch/aspect="keep"
 window/handheld/orientation=1
 
 [rendering]
