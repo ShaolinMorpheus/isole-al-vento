@@ -621,7 +621,14 @@ func counter(d: Dictionary, a: Dictionary) -> int:
 
 
 # ---------------------------------------------------------------- input: tocco, trascinamento, zoom
+var touch_seen := false
+
+
 func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventScreenTouch or ev is InputEventScreenDrag:
+		touch_seen = true
+	if touch_seen and (ev is InputEventMouseButton or ev is InputEventMouseMotion):
+		return
 	if ev is InputEventScreenTouch:
 		if ev.pressed:
 			pointer_down(ev.index, ev.position)
