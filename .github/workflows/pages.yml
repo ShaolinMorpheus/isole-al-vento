@@ -42,7 +42,7 @@ jobs:
             sed -i "s#' alpha'#' alpha BOZZA C'#" www/bozza/index.html
             grep -c "bozzaC-" www/bozza/index.html || true
           fi
-      - name: Prova in Godot (copia in /godot/, solo sul sito: non entra nell'APK)
+      - name: Prova in Godot (copia in godot/, solo sul sito, non entra nell APK)
         run: |
           if [ -d prova-godot ]; then mkdir -p www/godot && cp -r prova-godot/. www/godot/; fi
       - uses: actions/upload-pages-artifact@v3
