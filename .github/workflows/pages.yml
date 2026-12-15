@@ -3,7 +3,7 @@ name: Pubblica il gioco
 on:
   push:
     branches: [main, master]
-    paths: ['www/**', 'bozze/**', 'prova-godot/**', '.github/workflows/pages.yml']
+    paths: ['www/**', 'bozze/**', 'prova-godot/**', 'prova-godot3d/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -45,6 +45,7 @@ jobs:
       - name: Prova in Godot (copia in godot/, solo sul sito, non entra nell APK)
         run: |
           if [ -d prova-godot ]; then mkdir -p www/godot && cp -r prova-godot/. www/godot/; fi
+          if [ -d prova-godot3d ]; then mkdir -p www/godot3d && cp -r prova-godot3d/. www/godot3d/; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: www
