@@ -1,0 +1,653 @@
+extends Node3D
+## Il mondo 3D: terreno, acqua, alberi, montagne, stazioni, meteo, luci.
+
+const GRASS_SHADER := """
+shader_type spatial;
+render_mode cull_back, diffuse_burley;
+uniform vec3 c1 : source_color = vec3(0.20, 0.40, 0.11);
+uniform vec3 c2 : source_color = vec3(0.32, 0.55, 0.16);
+uniform vec3 dirt1 : source_color = vec3(0.42, 0.28, 0.16);
+uniform vec3 dirt2 : source_color = vec3(0.30, 0.19, 0.11);
+uniform float wet = 0.0;
+uniform float wind = 0.15;
+uniform float cloud = 0.7;
+uniform vec2 wdir = vec2(1.0, 0.0);
+varying vec3 wp;
+varying vec3 lp;
+varying float up;
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f*f*(3.0-2.0*f);
+	return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
+void vertex(){
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	lp = VERTEX;
+	up = (MODEL_MATRIX * vec4(NORMAL, 0.0)).y;
+}
+void fragment(){
+	if (up > 0.5) {
+		float n = vn(wp.xz * 5.0) * 0.6 + vn(wp.xz * 17.0) * 0.4;
+		vec3 g = mix(c1, c2, n);
+		float b = h21(floor(wp.xz * 38.0));
+		g *= 0.95 + 0.10 * b;
+		float tuft = step(0.93, h21(floor(wp.xz * 22.0) + 7.0));
+		g = mix(g, vec3(0.55, 0.75, 0.28), tuft * 0.3);
+		vec2 fc = floor(wp.xz * 11.0);
+		vec2 ff = fract(wp.xz * 11.0) - 0.5;
+		float fl = step(0.965, h21(fc + 3.0)) * step(length(ff), 0.13);
+		vec3 fcol = mix(vec3(1.0, 0.95, 0.5), vec3(1.0), step(0.5, h21(fc)));
+		g = mix(g, fcol, fl * (1.0 - wet * 0.5));
+		// onde di vento sull'erba
+		float wv = sin(dot(wp.xz, wdir) * 2.6 - TIME * (1.5 + wind * 6.0) + vn(wp.xz * 3.0) * 3.0) * 0.5 + 0.5;
+		g += vec3(0.05, 0.08, 0.0) * wv * wind;
+		// ombre delle nuvole che passano
+		float cl = vn(wp.xz * 0.30 + wdir * TIME * (0.05 + wind * 0.25));
+		g *= 1.0 - 0.30 * smoothstep(0.50, 0.78, cl) * cloud;
+		// bagnato: piu' scuro e saturo
+		g = mix(g, g * vec3(0.72, 0.86, 0.9), wet);
+		float e = max(abs(lp.x), abs(lp.z));
+		float rim = smoothstep(0.40, 0.485, e);
+		g = mix(g, g * 0.62 + vec3(0.04, 0.07, 0.0), rim);
+		ALBEDO = g;
+		ROUGHNESS = mix(1.0, 0.55, wet);
+	} else {
+		float strat = vn(vec2(wp.x * 6.0 + wp.z * 6.0, wp.y * 14.0));
+		ALBEDO = mix(dirt1, dirt2, smoothstep(0.0, 1.0, -wp.y * 1.6 + strat * 0.3)) * (1.0 - 0.25 * wet);
+		ROUGHNESS = 1.0;
+	}
+}
+"""
+
+const TREE_SHADER := """
+shader_type spatial;
+render_mode cull_back;
+uniform float wind = 0.15;
+uniform vec2 wdir = vec2(1.0, 0.0);
+uniform float wet = 0.0;
+varying vec3 col;
+void vertex(){
+	vec3 wpos = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	float h = max(VERTEX.y, 0.0);
+	float ph = wpos.x * 1.7 + wpos.z * 2.3;
+	float s = sin(TIME * (1.6 + wind * 2.5) + ph) * (0.012 + wind * 0.07) * h * h;
+	float s2 = sin(TIME * 2.9 + ph * 1.3) * (0.006 + wind * 0.035) * h;
+	VERTEX.x += s * wdir.x + s2;
+	VERTEX.z += s * wdir.y + s2 * 0.5;
+	col = COLOR.rgb;
+}
+void fragment(){
+	ALBEDO = col * (1.0 - 0.22 * wet);
+	ROUGHNESS = mix(0.95, 0.6, wet);
+}
+"""
+
+const WATER_SHADER := """
+shader_type spatial;
+render_mode cull_back, specular_schlick_ggx;
+uniform vec3 deep : source_color = vec3(0.03, 0.22, 0.38);
+uniform vec3 shallow : source_color = vec3(0.14, 0.58, 0.70);
+uniform float rain = 0.0;
+uniform float wind = 0.15;
+varying vec3 wp;
+varying float shore;
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+void vertex(){
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	shore = COLOR.r;
+	VERTEX.y += (sin(wp.x * 5.0 + TIME * 1.6) * 0.006 + sin(wp.z * 4.0 + TIME * 1.3) * 0.005) * (1.0 + wind * 3.0);
+}
+void fragment(){
+	float t = TIME * (0.7 + wind * 1.4);
+	float dx = cos(wp.x * 7.0 + t * 1.8) * 0.35 + cos((wp.x + wp.z) * 13.0 + t * 2.7) * 0.2 + cos(wp.x * 21.0 - t * 3.3) * 0.1;
+	float dz = cos(wp.z * 6.0 - t * 1.5) * 0.35 + cos((wp.z - wp.x) * 11.0 + t * 2.2) * 0.2 + cos(wp.z * 19.0 + t * 3.1) * 0.1;
+	vec3 n = normalize(vec3(-dx * (0.12 + wind * 0.1), 1.0, -dz * (0.12 + wind * 0.1)));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	vec3 col = mix(deep, shallow, smoothstep(0.0, 0.85, shore));
+	float c1 = sin(wp.x * 18.0 + t * 1.9 + sin(wp.z * 11.0 + t)) * sin(wp.z * 17.0 - t * 1.4 + sin(wp.x * 9.0 - t));
+	float caus = pow(max(c1, 0.0), 6.0) * (0.2 + 0.5 * shore);
+	col += vec3(0.5, 0.9, 0.95) * caus * 0.55;
+	float fn = sin(wp.x * 23.0 + t * 2.0) * sin(wp.z * 21.0 - t * 1.7) * 0.5 + 0.5;
+	float foam = smoothstep(0.62 + 0.18 * fn, 0.97, shore + 0.05 * sin(t * 2.0 + wp.x * 10.0));
+	col = mix(col, vec3(0.94, 0.98, 1.0), foam * 0.85);
+	if (rain > 0.0) {
+		vec2 g = wp.xz * 3.4;
+		vec2 id = floor(g);
+		float hh = h21(id);
+		float ph = fract(TIME * 1.3 + hh);
+		float d = length(fract(g) - 0.5);
+		float ring = smoothstep(0.045, 0.0, abs(d - ph * 0.5)) * (1.0 - ph) * rain;
+		col += vec3(ring * 0.8);
+	}
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	col = mix(col, vec3(0.78, 0.93, 1.0), fres * 0.45);
+	ALBEDO = col;
+	ALPHA = clamp(0.84 + foam * 0.16, 0.0, 1.0);
+	ROUGHNESS = 0.05;
+	SPECULAR = 0.9;
+}
+"""
+
+var W := 7
+var H := 9
+var MAP: Array = []
+var tex := {}
+var grass_mats: Array = []
+var tree_mat: ShaderMaterial
+var water_mat: ShaderMaterial
+var spinners: Array = []
+var station_discs := {}
+var sun: DirectionalLight3D
+var env: Environment
+var rain_fx: CPUParticles3D
+var leaf_fx: CPUParticles3D
+var cur := {}
+var tw_weather: Tween
+var weather := "sereno"
+var wdir := Vector2(1, 0)
+
+const WX := {
+	"sereno": {"sun": 0.95, "sun_col": Color(1.0, 0.96, 0.88), "amb": 0.5, "amb_col": Color(0.78, 0.86, 0.95), "bg": Color(0.16, 0.37, 0.42), "fog": 0.0, "fog_col": Color(0.8, 0.86, 0.9), "wet": 0.0, "wind": 0.15, "cloud": 0.7, "rain": 0.0, "leaves": 0.0},
+	"pioggia": {"sun": 0.42, "sun_col": Color(0.74, 0.82, 0.95), "amb": 0.55, "amb_col": Color(0.6, 0.7, 0.82), "bg": Color(0.08, 0.19, 0.26), "fog": 0.02, "fog_col": Color(0.46, 0.56, 0.64), "wet": 1.0, "wind": 0.32, "cloud": 1.0, "rain": 1.0, "leaves": 0.0},
+	"vento": {"sun": 0.92, "sun_col": Color(1.0, 0.97, 0.9), "amb": 0.52, "amb_col": Color(0.8, 0.88, 0.96), "bg": Color(0.18, 0.42, 0.48), "fog": 0.0, "fog_col": Color(0.8, 0.86, 0.9), "wet": 0.0, "wind": 1.0, "cloud": 0.9, "rain": 0.0, "leaves": 1.0},
+	"nebbia": {"sun": 0.62, "sun_col": Color(0.95, 0.96, 0.98), "amb": 0.75, "amb_col": Color(0.82, 0.86, 0.9), "bg": Color(0.55, 0.64, 0.68), "fog": 0.085, "fog_col": Color(0.78, 0.84, 0.87), "wet": 0.25, "wind": 0.08, "cloud": 0.25, "rain": 0.0, "leaves": 0.0},
+}
+
+
+func cp(x: float, y: float) -> Vector3:
+	return Vector3(x - (W - 1) / 2.0, 0.0, y - (H - 1) / 2.0)
+
+
+func shader_mat(code: String) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = code
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	return m
+
+
+func hash2(x: int, y: int, k: int) -> float:
+	var h: int = (x * 73856093) ^ (y * 19349663) ^ (k * 83492791)
+	h = h & 0x7fffffff
+	return float(h % 10000) / 10000.0
+
+
+func setup(map: Array, textures: Dictionary) -> void:
+	MAP = map
+	H = map.size()
+	W = map[0].length()
+	tex = textures
+	_lights()
+	_terrain()
+	_weather_fx()
+	cur = WX["sereno"].duplicate()
+	_apply(cur)
+
+
+func _lights() -> void:
+	sun = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-52, -35, 0)
+	sun.shadow_enabled = true
+	sun.shadow_blur = 1.6
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 30.0
+	add_child(sun)
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.fog_enabled = false
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+
+
+func is_land(x: int, y: int) -> bool:
+	if x < 0 or y < 0 or x >= W or y >= H:
+		return false
+	return MAP[y][x] != "L"
+
+
+func _terrain() -> void:
+	var gm := shader_mat(GRASS_SHADER)
+	var gm_dark := shader_mat(GRASS_SHADER)
+	gm_dark.set_shader_parameter("c1", Color(0.14, 0.31, 0.10))
+	gm_dark.set_shader_parameter("c2", Color(0.22, 0.43, 0.13))
+	grass_mats = [gm, gm_dark]
+	tree_mat = shader_mat(TREE_SHADER)
+	water_mat = shader_mat(WATER_SHADER)
+	var sand := StandardMaterial3D.new()
+	sand.albedo_color = Color(0.55, 0.52, 0.42)
+	sand.roughness = 1.0
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.vertex_color_use_as_albedo = true
+	rock_mat.roughness = 1.0
+	var lake_cells: Array = []
+	for y in H:
+		for x in W:
+			var ch: String = MAP[y][x]
+			var p := cp(x, y)
+			var box := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.985, 0.7, 0.985)
+			box.mesh = bm
+			box.material_override = gm_dark if ch == "F" else (sand if ch == "L" else gm)
+			box.position = p + Vector3(0, -0.35 - (0.22 if ch == "L" else 0.0), 0)
+			box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(box)
+			if ch == "L":
+				lake_cells.append(Vector2i(x, y))
+			elif ch == "F":
+				var n := 4 + int(hash2(x, y, 1) * 3.0)
+				for i in n:
+					var tp := Vector3((hash2(x, y, 10 + i) - 0.5) * 0.72, 0, (hash2(x, y, 30 + i) - 0.5) * 0.72)
+					var tm := MeshInstance3D.new()
+					tm.mesh = make_pine(int(hash2(x, y, 50 + i) * 1000.0))
+					tm.material_override = tree_mat
+					tm.position = p + tp
+					var sc := 0.72 + hash2(x, y, 70 + i) * 0.4
+					tm.scale = Vector3(sc, sc * (0.95 + hash2(x, y, 90 + i) * 0.4), sc)
+					tm.rotation.y = hash2(x, y, 110 + i) * TAU
+					add_child(tm)
+			elif ch == "M":
+				var mm := MeshInstance3D.new()
+				mm.mesh = make_mountain(x * 31 + y * 17 + 5, 0.62, 1.2)
+				mm.material_override = rock_mat
+				mm.position = p + Vector3(0.06, 0, -0.05)
+				add_child(mm)
+				var m2 := MeshInstance3D.new()
+				m2.mesh = make_mountain(x * 11 + y * 7 + 91, 0.36, 0.7)
+				m2.material_override = rock_mat
+				m2.position = p + Vector3(-0.30, 0, 0.30)
+				add_child(m2)
+			elif ch == "S":
+				make_station(p, Vector2i(x, y))
+			elif ch == "1" or ch == "2":
+				make_base(p, ch == "1")
+	if lake_cells.size() > 0:
+		var wmi := MeshInstance3D.new()
+		wmi.mesh = make_water_mesh(lake_cells)
+		wmi.material_override = water_mat
+		wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(wmi)
+
+
+func make_water_mesh(cells: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var N := 8
+	var y0 := -0.10
+	for c in cells:
+		var lx := is_land(c.x - 1, c.y)
+		var rx := is_land(c.x + 1, c.y)
+		var uy := is_land(c.x, c.y - 1)
+		var dy := is_land(c.x, c.y + 1)
+		var o := cp(c.x, c.y)
+		for j in N:
+			for i in N:
+				var q := [Vector2(i, j), Vector2(i + 1, j), Vector2(i, j + 1), Vector2(i + 1, j + 1)]
+				var vs: Array = []
+				for k in 4:
+					var u: float = q[k].x / N
+					var v: float = q[k].y / N
+					var d := 1.0
+					if lx:
+						d = min(d, u)
+					if rx:
+						d = min(d, 1.0 - u)
+					if uy:
+						d = min(d, v)
+					if dy:
+						d = min(d, 1.0 - v)
+					var sh := clampf(1.0 - d / 0.36, 0.0, 1.0)
+					sh = pow(sh, 1.3)
+					vs.append([Vector3(o.x + (u - 0.5) * 0.985, y0, o.z + (v - 0.5) * 0.985), 1.0 - sh])
+				# in COLOR.r mettiamo "profondita'": 1 = riva (schiuma), vedi shader
+				for idx in [0, 1, 2, 1, 3, 2]:
+					st.set_normal(Vector3.UP)
+					st.set_color(Color(1.0 - vs[idx][1], 0, 0, 1))
+					st.add_vertex(vs[idx][0])
+	return st.commit()
+
+
+func make_base(p: Vector3, gold: bool) -> void:
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.30
+	tm.outer_radius = 0.42
+	ring.mesh = tm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.98, 0.78, 0.22) if gold else Color(0.35, 0.55, 0.95)
+	m.emission_enabled = true
+	m.emission = m.albedo_color
+	m.emission_energy_multiplier = 0.6
+	ring.material_override = m
+	ring.position = p + Vector3(0, 0.03, 0)
+	ring.scale = Vector3(1, 0.25, 1)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ring)
+	var disc := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.30
+	cm.bottom_radius = 0.30
+	cm.height = 0.03
+	disc.mesh = cm
+	var dm := StandardMaterial3D.new()
+	dm.albedo_color = Color(0.72, 0.68, 0.6)
+	dm.roughness = 0.9
+	disc.material_override = dm
+	disc.position = p + Vector3(0, 0.015, 0)
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(disc)
+
+
+func make_station(p: Vector3, cell: Vector2i) -> void:
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.82, 0.86, 0.9)
+	metal.metallic = 0.5
+	metal.roughness = 0.45
+	# piattaforma colorata (cambia colore secondo chi la presidia)
+	var pl := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.40
+	cm.bottom_radius = 0.42
+	cm.height = 0.05
+	pl.mesh = cm
+	var pm_ := StandardMaterial3D.new()
+	pm_.albedo_color = Color(0.62, 0.64, 0.66)
+	pm_.roughness = 0.8
+	pm_.emission_enabled = true
+	pm_.emission = Color(0, 0, 0)
+	pl.material_override = pm_
+	pl.position = p + Vector3(0, 0.025, 0)
+	pl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pl)
+	station_discs[cell] = pm_
+	var base := MeshInstance3D.new()
+	var bb := BoxMesh.new()
+	bb.size = Vector3(0.30, 0.16, 0.24)
+	base.mesh = bb
+	base.material_override = metal
+	base.position = p + Vector3(0.16, 0.13, 0.12)
+	add_child(base)
+	var pole := MeshInstance3D.new()
+	var pmesh := CylinderMesh.new()
+	pmesh.top_radius = 0.025
+	pmesh.bottom_radius = 0.035
+	pmesh.height = 1.0
+	pole.mesh = pmesh
+	pole.material_override = metal
+	pole.position = p + Vector3(-0.08, 0.55, -0.08)
+	add_child(pole)
+	var hub := Node3D.new()
+	hub.position = p + Vector3(-0.08, 1.05, -0.08)
+	add_child(hub)
+	var cup_m := StandardMaterial3D.new()
+	cup_m.albedo_color = Color(0.2, 0.85, 0.95)
+	cup_m.emission_enabled = true
+	cup_m.emission = Color(0.1, 0.6, 0.7)
+	for i in 3:
+		var arm := MeshInstance3D.new()
+		var am := CylinderMesh.new()
+		am.top_radius = 0.012
+		am.bottom_radius = 0.012
+		am.height = 0.34
+		arm.mesh = am
+		arm.material_override = metal
+		arm.rotation.z = PI / 2.0
+		arm.position = Vector3(0.17, 0, 0)
+		var holder := Node3D.new()
+		holder.rotation.y = i * TAU / 3.0
+		holder.add_child(arm)
+		var cup := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.07
+		sm.height = 0.14
+		cup.mesh = sm
+		cup.material_override = cup_m
+		cup.position = Vector3(0.34, 0, 0)
+		holder.add_child(cup)
+		hub.add_child(holder)
+	spinners.append(hub)
+
+
+func set_station_owner(cell: Vector2i, o: int) -> void:
+	if not station_discs.has(cell):
+		return
+	var m: StandardMaterial3D = station_discs[cell]
+	var col := Color(0.62, 0.64, 0.66)
+	var em := Color(0, 0, 0)
+	if o == 0:
+		col = Color(0.98, 0.78, 0.22)
+		em = Color(0.9, 0.6, 0.1)
+	elif o == 1:
+		col = Color(0.35, 0.55, 0.95)
+		em = Color(0.15, 0.3, 0.8)
+	m.albedo_color = col
+	m.emission = em
+	m.emission_energy_multiplier = 0.55
+
+
+func make_pine(seed_v: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_v
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	add_cyl(st, 0.0, 0.3, 0.055, 0.07, 6, Color(0.36, 0.23, 0.12))
+	var tiers := [[0.2, 0.62, 0.34], [0.52, 0.55, 0.27], [0.8, 0.48, 0.20]]
+	for i in tiers.size():
+		var t: Array = tiers[i]
+		var shade := 0.7 + 0.15 * i
+		var col := Color(0.10 * shade + 0.02, 0.36 * shade + 0.06, 0.14 * shade + 0.02)
+		col = col.lerp(Color(0.35, 0.6, 0.25), 0.06 * i + rng.randf() * 0.08)
+		add_cone(st, t[0], t[1], t[2], 7, col, rng)
+	st.generate_normals()
+	return st.commit()
+
+
+func add_cone(st: SurfaceTool, y0: float, h: float, r: float, segs: int, col: Color, rng: RandomNumberGenerator) -> void:
+	var a0 := rng.randf() * TAU
+	var pts: Array = []
+	for i in segs:
+		var a := a0 + TAU * i / segs
+		var rr := r * (0.88 + rng.randf() * 0.24)
+		pts.append(Vector3(cos(a) * rr, y0, sin(a) * rr))
+	var apex := Vector3(0, y0 + h, 0)
+	var ctr := Vector3(0, y0 - 0.02, 0)
+	for i in segs:
+		var p1: Vector3 = pts[i]
+		var p2: Vector3 = pts[(i + 1) % segs]
+		var c := col.lightened(0.10 * sin(i * 1.7 + 1.0))
+		st.set_color(c)
+		st.add_vertex(p1)
+		st.set_color(c.lightened(0.08))
+		st.add_vertex(apex)
+		st.set_color(c)
+		st.add_vertex(p2)
+		var d := col.darkened(0.35)
+		st.set_color(d)
+		st.add_vertex(p2)
+		st.set_color(d)
+		st.add_vertex(ctr)
+		st.set_color(d)
+		st.add_vertex(p1)
+
+
+func add_cyl(st: SurfaceTool, y0: float, h: float, r0: float, r1: float, segs: int, col: Color) -> void:
+	for i in segs:
+		var a := TAU * i / segs
+		var b := TAU * (i + 1) / segs
+		var p1 := Vector3(cos(a) * r0, y0, sin(a) * r0)
+		var p2 := Vector3(cos(b) * r0, y0, sin(b) * r0)
+		var p3 := Vector3(cos(a) * r1, y0 + h, sin(a) * r1)
+		var p4 := Vector3(cos(b) * r1, y0 + h, sin(b) * r1)
+		for v in [p1, p3, p2, p2, p3, p4]:
+			st.set_color(col)
+			st.add_vertex(v)
+
+
+func make_mountain(seed_v: int, radius: float, height: float) -> ArrayMesh:
+	var noise := FastNoiseLite.new()
+	noise.seed = seed_v
+	noise.frequency = 1.6
+	var rings := 7
+	var segs := 14
+	var grid: Array = []
+	for r in rings + 1:
+		var t := float(r) / rings
+		var row: Array = []
+		for s in segs:
+			var a := TAU * s / segs
+			var rad := radius * pow(1.0 - t, 0.9)
+			var hh := height * pow(t, 0.8)
+			var n := noise.get_noise_3d(cos(a) * 1.2, t * 2.0, sin(a) * 1.2)
+			rad *= 1.0 + n * 0.28
+			hh += n * 0.22 * sin(t * PI) + (0.0 if r > 0 else -0.05)
+			if r == rings:
+				rad = 0.0
+				hh = height + n * 0.08
+			row.append(Vector3(cos(a) * rad, max(hh, -0.05), sin(a) * rad))
+		grid.append(row)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for r in rings:
+		for s in segs:
+			var s2 := (s + 1) % segs
+			var a: Vector3 = grid[r][s]
+			var b: Vector3 = grid[r][s2]
+			var c: Vector3 = grid[r + 1][s]
+			var d: Vector3 = grid[r + 1][s2]
+			tri(st, a, b, c, height)
+			tri(st, b, d, c, height)
+	st.generate_normals()
+	return st.commit()
+
+
+func tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, height: float) -> void:
+	var cy := (a.y + b.y + c.y) / 3.0 / height
+	var col: Color
+	if cy > 0.74:
+		col = Color(0.92, 0.95, 1.0)
+	elif cy > 0.64:
+		col = Color(0.62, 0.62, 0.66)
+	else:
+		var j := 0.06 * sin(a.x * 23.0 + a.z * 17.0)
+		col = Color(0.36 + j, 0.30 + j, 0.27 + j)
+		if cy < 0.14:
+			col = Color(0.36 + j, 0.40 + j, 0.28)
+	for v in [a, b, c]:
+		st.set_color(col)
+		st.add_vertex(v)
+
+
+# ---------------------------------------------------------------- meteo
+func _weather_fx() -> void:
+	rain_fx = CPUParticles3D.new()
+	rain_fx.amount = 520
+	rain_fx.lifetime = 0.55
+	rain_fx.emitting = false
+	rain_fx.local_coords = false
+	rain_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain_fx.emission_box_extents = Vector3(6.0, 0.1, 7.0)
+	rain_fx.position = Vector3(0, 7.0, 0.5)
+	rain_fx.direction = Vector3(0.12, -1, 0.04)
+	rain_fx.spread = 2.0
+	rain_fx.initial_velocity_min = 17.0
+	rain_fx.initial_velocity_max = 21.0
+	rain_fx.gravity = Vector3.ZERO
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.018, 0.42)
+	rain_fx.mesh = qm
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.albedo_color = Color(0.78, 0.9, 1.0, 0.5)
+	rm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	rm.billboard_keep_scale = true
+	rain_fx.material_override = rm
+	rain_fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(rain_fx)
+	leaf_fx = CPUParticles3D.new()
+	leaf_fx.amount = 26
+	leaf_fx.lifetime = 3.6
+	leaf_fx.emitting = false
+	leaf_fx.local_coords = false
+	leaf_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	leaf_fx.emission_box_extents = Vector3(0.3, 1.2, 5.5)
+	leaf_fx.position = Vector3(-6.0, 1.0, 0.5)
+	leaf_fx.direction = Vector3(1, 0.1, 0.1)
+	leaf_fx.spread = 18.0
+	leaf_fx.initial_velocity_min = 3.2
+	leaf_fx.initial_velocity_max = 4.6
+	leaf_fx.gravity = Vector3(0, -0.25, 0)
+	leaf_fx.angle_min = 0.0
+	leaf_fx.angle_max = 360.0
+	leaf_fx.angular_velocity_min = -220.0
+	leaf_fx.angular_velocity_max = 220.0
+	leaf_fx.scale_amount_min = 0.7
+	leaf_fx.scale_amount_max = 1.2
+	var lq := QuadMesh.new()
+	lq.size = Vector2(0.2, 0.2)
+	leaf_fx.mesh = lq
+	var lm := StandardMaterial3D.new()
+	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lm.albedo_texture = tex["eff_foglia_a"]
+	lm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	lm.billboard_keep_scale = true
+	leaf_fx.material_override = lm
+	leaf_fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(leaf_fx)
+
+
+func _apply(p: Dictionary) -> void:
+	sun.light_energy = p.sun
+	sun.light_color = p.sun_col
+	env.ambient_light_energy = p.amb
+	env.ambient_light_color = p.amb_col
+	env.background_color = p.bg
+	env.fog_enabled = p.fog > 0.002
+	env.fog_density = p.fog
+	env.fog_light_color = p.fog_col
+	for m in grass_mats:
+		m.set_shader_parameter("wet", p.wet)
+		m.set_shader_parameter("wind", p.wind)
+		m.set_shader_parameter("cloud", p.cloud)
+		m.set_shader_parameter("wdir", wdir)
+	tree_mat.set_shader_parameter("wind", p.wind)
+	tree_mat.set_shader_parameter("wet", p.wet)
+	tree_mat.set_shader_parameter("wdir", wdir)
+	water_mat.set_shader_parameter("rain", p.rain)
+	water_mat.set_shader_parameter("wind", p.wind)
+
+
+func wind_strength() -> float:
+	return cur.get("wind", 0.15)
+
+
+func set_weather(kind: String, dir: Vector2) -> void:
+	weather = kind
+	wdir = dir
+	var target: Dictionary = WX[kind]
+	rain_fx.emitting = target.rain > 0.0
+	leaf_fx.emitting = target.leaves > 0.0
+	if target.leaves > 0.0:
+		leaf_fx.direction = Vector3(dir.x, 0.1, dir.y)
+		leaf_fx.position = Vector3(-dir.x * 6.0, 1.0, -dir.y * 6.5 + 0.5)
+		leaf_fx.emission_box_extents = Vector3(0.3, 1.2, 5.5) if abs(dir.x) > 0.5 else Vector3(5.0, 1.2, 0.3)
+	if tw_weather:
+		tw_weather.kill()
+	var from := cur.duplicate()
+	tw_weather = create_tween()
+	tw_weather.tween_method(func(t: float):
+		var p := {}
+		for k in target.keys():
+			p[k] = lerp(from[k], target[k], t)
+		cur = p
+		_apply(p), 0.0, 1.0, 1.4)
+
+
+func _process(delta: float) -> void:
+	var sp := 2.0 + wind_strength() * 9.0
+	for h in spinners:
+		h.rotation.y += delta * sp
