@@ -4,6 +4,9 @@
 
 (Il registro è anche dentro il gioco, ma per ora è nascosto: in gioco si vede solo la versione.)
 
+## v264 — v0.26.4 (15 dic 2026)
+- Boss distanziati: scambiato il contenuto di 2-7↔2-4, 3-6↔3-4, 8-7↔8-5, 9-6↔9-4 (in `livelli.py`, `SCAMBI`; id, premio e numero restano al loro posto). Mappa boss: Gigante di cenere ora 3-4.
+
 ## v263 — v0.26.3 (14 dic 2026)
 - Incendio: fiamme disegnate sopra gli alberi (`wfFlames`) con bagliore; scritte Fuoco/Incendio/Spento più lunghe.
 

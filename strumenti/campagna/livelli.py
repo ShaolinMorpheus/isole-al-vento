@@ -335,6 +335,19 @@ if __name__ == '__main__':
     levels = applica_tara(levels)
     from livelli_manuali import applica_manuali
     levels = applica_manuali(levels)
+    # Boss troppo vicini nello stesso mondo: il boss «di mezzo» passa a un posto piu' lontano dall'altro.
+    # Si scambia il contenuto dei due livelli (id, mondo, numero e premio restano al loro posto).
+    SCAMBI = [('2-7', '2-4'), ('3-6', '3-4'), ('8-7', '8-5'), ('9-6', '9-4')]
+    byid = {l['id']: l for l in levels}
+    for ia, ib in SCAMBI:
+        A, B = byid[ia], byid[ib]
+        for k in set(A) | set(B):
+            if k in ('id', 'world', 'n', 'reward'): continue
+            va, vb = A.get(k), B.get(k)
+            if vb is None: A.pop(k, None)
+            else: A[k] = vb
+            if va is None: B.pop(k, None)
+            else: B[k] = va
     if not solo:
         with open(out, 'w', encoding='utf-8') as f:
             f.write('/* GENERATO da strumenti/campagna/livelli.py: non modificare a mano. */\n')

@@ -856,7 +856,7 @@ const BSL={ // tipo: [slug, famiglia, frase]
 };
 const BSW={O:1,U:1,Z:1,C:1,T:1,Q:1,D:1};
 const BSB={ // nome boss: [slug, livello, frase propria (se manca si usa quella del mondo)]
-  'Capitano Burrasca':['burrasca','1-8'],'Signora della Nebbia':['nebbia','2-8'],'Il Gigante di cenere':['gigante','3-6','«Io sono la cenere che resta quando tutto brucia. Non si torna indietro.»'],
+  'Capitano Burrasca':['burrasca','1-8'],'Signora della Nebbia':['nebbia','2-8'],'Il Gigante di cenere':['gigante','3-4','«Io sono la cenere che resta quando tutto brucia. Non si torna indietro.»'],
   'Re del Vulcano':['vulcano','3-8'],'Ammiraglio Fulmine':['fulmine','4-7'],'Druido Antico':['druido','5-8'],'Regina del Gelo':['gelo','6-9'],
   'Signore dei Tuoni':['tuoni','7-8'],'Re delle Maree':['maree','8-9'],'Titano di Magma':['titano','9-8'],
   'Generale Bora':['bora','10-5','«La Bora non chiede il permesso: passa e porta via tutto. Vediamo se resti in piedi.»'],'Signore dei Venti':['venti','10-10']};
