@@ -4,7 +4,7 @@ extends Control
 
 const MART := ["m_sfondo_menu", "m_logo_titolo", "m_menu_bottone_oro_normale", "m_menu_bottone_oro_premuto", "m_menu_bottone_oro_disattivo", "m_menu_bottone_vetro_normale", "m_menu_t_gioca", "m_menu_t_impostazioni", "m_menu_sezione", "m_menu_sezione_aperta", "m_menu_pannello", "m_menu_pannello_piccolo", "m_menu_simbolo", "m_medaglia_oro", "m_medaglia_grigia", "m_medaglia_verde", "m_medaglia_boss", "eff_scintilla", "eff_foglia_a", "eff_foglia_b", "eff_fumo"]
 const Sty := preload("res://sty.gd")
-const PLAYABLE := ["1-1", "1-2", "1-3", "1-4", "1-5"]
+const PLAYABLE := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8"]
 const VERSION := "Isole al Vento 3D · prova"
 
 var tex := {}

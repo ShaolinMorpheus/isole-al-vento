@@ -243,6 +243,47 @@ func add_extras(bridge_cells: Array, pad_cells: Array, road_cells: Array) -> voi
 		pads[c] = s
 
 
+func add_goal(c: Vector2i) -> void:
+	var n := Node3D.new()
+	n.position = cp(c.x, c.y)
+	var white := StandardMaterial3D.new()
+	white.albedo_color = Color(0.95, 0.93, 0.88)
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.8, 0.2, 0.15)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(1, 0.9, 0.4)
+	glow.emission_enabled = true
+	glow.emission = Color(1, 0.85, 0.3)
+	glow.emission_energy_multiplier = 2.0
+	var base := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.2
+	cm.bottom_radius = 0.28
+	cm.height = 0.7
+	base.mesh = cm
+	base.material_override = white
+	base.position = Vector3(0, 0.35, 0)
+	n.add_child(base)
+	var top := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.0
+	tm.bottom_radius = 0.26
+	tm.height = 0.22
+	top.mesh = tm
+	top.material_override = red
+	top.position = Vector3(0, 0.84, 0)
+	n.add_child(top)
+	var lamp := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.1
+	sm.height = 0.2
+	lamp.mesh = sm
+	lamp.material_override = glow
+	lamp.position = Vector3(0, 0.66, 0)
+	n.add_child(lamp)
+	add_child(n)
+
+
 func set_bridge(c: Vector2i, down: bool) -> void:
 	if not bridges.has(c):
 		return
