@@ -108,6 +108,9 @@ func _ready() -> void:
 	font = load("res://font/fredoka.ttf")
 	for f in ART:
 		tex[f.get_basename()] = load("res://art/" + f)
+	var cf := ConfigFile.new()
+	cf.load("user://settings.cfg")
+	muted = cf.get_value("audio", "muted", false)
 	W = MAP[0].length()
 	H = MAP.size()
 	world = WorldScript.new()
@@ -316,6 +319,7 @@ func build_ui() -> void:
 
 	button(ui, "centra", "Centra", Rect2(10, 98, 92, 36), 17, 18)
 	button(ui, "suono", "Suono sì", Rect2(309, 98, 92, 36), 17, 18)
+	button(ui, "menu", "Menu", Rect2(160, 98, 92, 36), 17, 18)
 
 	panel(ui, "ui_hud_obiettivo", Rect2(10, 636, 391, 64), 36)
 	label(ui, "Una pedina su ogni stazione per 2 round", Rect2(34, 640, 290, 56), 14, white, HORIZONTAL_ALIGNMENT_LEFT)
@@ -693,7 +697,10 @@ func pointer_up(id: int, pos: Vector2) -> void:
 
 func handle_tap(pos: Vector2) -> void:
 	if overlay.visible:
-		if over and rects.has("rigioca") and (rects["rigioca"] as Rect2).has_point(pos):
+		if over and rects.has("menu2") and (rects["menu2"] as Rect2).has_point(pos):
+			play("tap")
+			to_menu()
+		elif over and rects.has("rigioca") and (rects["rigioca"] as Rect2).has_point(pos):
 			play("tap")
 			new_game()
 			show_intro()
@@ -709,6 +716,10 @@ func handle_tap(pos: Vector2) -> void:
 	if (rects["centra"] as Rect2).has_point(pos):
 		play("tap")
 		reset_camera()
+		return
+	if (rects["menu"] as Rect2).has_point(pos) and not busy:
+		play("tap")
+		to_menu()
 		return
 	if (rects["suono"] as Rect2).has_point(pos):
 		muted = not muted
@@ -735,6 +746,19 @@ func handle_tap(pos: Vector2) -> void:
 		deselect()
 		return
 	tap_cell(c.x, c.y)
+
+
+func to_menu() -> void:
+	busy = true
+	Engine.max_fps = 60
+	var f := ColorRect.new()
+	f.color = Color(0.03, 0.08, 0.1, 0.0)
+	f.size = Vector2(411, 891)
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(f)
+	var tw := f.create_tween()
+	tw.tween_property(f, "color:a", 1.0, 0.3)
+	tw.tween_callback(func(): get_tree().change_scene_to_file("res://menu.tscn"))
 
 
 func btn_sound() -> Node:
@@ -1256,8 +1280,16 @@ func finish(win: bool, why: String) -> void:
 	var l2 := ("+ " if s2 else "- ") + "Vinci entro %d round" % STAR_ROUNDS
 	var l3 := ("+ " if s3 else "- ") + "Non perdere nessuna unità"
 	label(overlay, l1 + "\n" + l2 + "\n" + l3, Rect2(46, 430, 319, 100), 18, Color(0.9, 0.97, 1))
-	button(overlay, "rigioca", "Rigioca", Rect2(70, 545, 271, 62), 28)
-	rects["rigioca"] = Rect2(70, 545, 271, 62)
+	button(overlay, "rigioca", "Rigioca", Rect2(30, 545, 170, 62), 24)
+	rects["rigioca"] = Rect2(30, 545, 170, 62)
+	button(overlay, "menu2", "Menu", Rect2(211, 545, 170, 62), 24)
+	rects["menu2"] = Rect2(211, 545, 170, 62)
+	var n_st := int(s1) + int(s2) + int(s3)
+	var sv := ConfigFile.new()
+	sv.load("user://save.cfg")
+	if n_st > int(sv.get_value("stars", "1-1", 0)):
+		sv.set_value("stars", "1-1", n_st)
+		sv.save("user://save.cfg")
 	if win:
 		confetti()
 
