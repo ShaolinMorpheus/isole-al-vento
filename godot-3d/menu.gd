@@ -60,6 +60,7 @@ func _ready() -> void:
 	save.load("user://save.cfg")
 	cfg.load("user://settings.cfg")
 	muted = cfg.get_value("audio", "muted", false)
+	apply_style(str(cfg.get_value("ui", "style", "Classico")))
 	size = Vector2(411, 891)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_make_dot()
@@ -497,9 +498,9 @@ func ui_panel(parent: Node, r: Rect2, fill: Color, border: Color, radius := 16, 
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = fill
 	sb.border_color = border
-	sb.set_border_width_all(bw)
-	sb.set_corner_radius_all(radius)
-	sb.shadow_color = Color(0, 0.05, 0.1, 0.35)
+	sb.set_border_width_all(maxi(1, int(round(bw * float(ST.bw)))))
+	sb.set_corner_radius_all(int(radius * float(ST.rad)))
+	sb.shadow_color = Color(0, 0.05, 0.1, float(ST.shadow))
 	sb.shadow_size = 6
 	sb.shadow_offset = Vector2(0, 3)
 	p.add_theme_stylebox_override("panel", sb)
@@ -509,9 +510,26 @@ func ui_panel(parent: Node, r: Rect2, fill: Color, border: Color, radius := 16, 
 	return p
 
 
-const BLUE := Color(0.13, 0.43, 0.72, 0.96)
-const GOLD := Color(0.93, 0.72, 0.27, 1)
-const GOLDF := Color(0.99, 0.82, 0.3, 1)
+# --- stili grafici (bozze): si cambiano da Impostazioni → «Stile grafico»
+const STYLES := {
+	"Classico": {"blue": Color(0.13, 0.43, 0.72, 0.96), "gold": Color(0.93, 0.72, 0.27, 1), "goldf": Color(0.99, 0.82, 0.3, 1), "poff": Color(0.1, 0.36, 0.64, 0.96), "lock": Color(0.1, 0.28, 0.5, 1), "bar": Color(0.08, 0.27, 0.5, 0.97), "toff": Color(0.16, 0.47, 0.78, 1), "back": Color(0.18, 0.5, 0.82, 1), "line": Color(0.25, 0.7, 0.95, 0.9), "empty": Color(0.1, 0.33, 0.6, 0.6), "seltxt": Color(0.22, 0.13, 0.03), "bw": 1.0, "rad": 1.0, "shadow": 0.35},
+	"Vetro": {"blue": Color(0.05, 0.14, 0.26, 0.58), "gold": Color(0.8, 0.94, 1.0, 0.5), "goldf": Color(0.4, 0.82, 0.98, 0.96), "poff": Color(0.04, 0.12, 0.22, 0.5), "lock": Color(0.04, 0.1, 0.18, 0.5), "bar": Color(0.03, 0.09, 0.18, 0.78), "toff": Color(0.1, 0.22, 0.36, 0.6), "back": Color(0.06, 0.16, 0.28, 0.7), "line": Color(0.7, 0.92, 1.0, 0.45), "empty": Color(0.05, 0.14, 0.26, 0.4), "seltxt": Color(0.02, 0.12, 0.2), "bw": 0.4, "rad": 1.35, "shadow": 0.5},
+	"Notte e oro": {"blue": Color(0.05, 0.08, 0.15, 0.92), "gold": Color(0.88, 0.7, 0.32, 1), "goldf": Color(0.96, 0.8, 0.38, 1), "poff": Color(0.07, 0.11, 0.2, 0.94), "lock": Color(0.05, 0.07, 0.12, 0.9), "bar": Color(0.04, 0.06, 0.12, 0.96), "toff": Color(0.09, 0.14, 0.24, 1), "back": Color(0.08, 0.12, 0.22, 1), "line": Color(0.88, 0.7, 0.32, 0.8), "empty": Color(0.05, 0.08, 0.15, 0.6), "seltxt": Color(0.16, 0.1, 0.02), "bw": 0.5, "rad": 0.75, "shadow": 0.45},
+	"Bosco": {"blue": Color(0.1, 0.24, 0.17, 0.93), "gold": Color(0.78, 0.58, 0.3, 1), "goldf": Color(0.93, 0.76, 0.4, 1), "poff": Color(0.12, 0.3, 0.2, 0.95), "lock": Color(0.09, 0.2, 0.14, 0.95), "bar": Color(0.07, 0.18, 0.12, 0.97), "toff": Color(0.16, 0.36, 0.25, 1), "back": Color(0.16, 0.38, 0.26, 1), "line": Color(0.55, 0.85, 0.5, 0.85), "empty": Color(0.1, 0.24, 0.17, 0.6), "seltxt": Color(0.2, 0.12, 0.03), "bw": 0.85, "rad": 1.1, "shadow": 0.4},
+}
+var style_name := "Classico"
+var BLUE: Color
+var GOLD: Color
+var GOLDF: Color
+var ST := {}
+
+
+func apply_style(n: String) -> void:
+	style_name = n
+	ST = STYLES[n]
+	BLUE = ST.blue
+	GOLD = ST.gold
+	GOLDF = ST.goldf
 
 
 func circle_poly(center: Vector2, r: float, col: Color) -> Polygon2D:
@@ -565,8 +583,8 @@ func badge(parent: Node, c: Vector2, n: int) -> void:
 
 
 func pill(parent: Node, r: Rect2, txt: String, on: bool, size_: int, cb: Callable) -> void:
-	var p := ui_panel(parent, r, GOLDF if on else Color(0.1, 0.36, 0.64, 0.96), GOLD, int(r.size.y / 2.0), 3)
-	lab(parent, txt, Rect2(r.position.x, r.position.y - 1, r.size.x, r.size.y), size_, Color(0.2, 0.12, 0.02) if on else Color(1, 1, 1))
+	var p := ui_panel(parent, r, GOLDF if on else ST.poff, GOLD, int(r.size.y / 2.0), 3)
+	lab(parent, txt, Rect2(r.position.x, r.position.y - 1, r.size.x, r.size.y), size_, ST.seltxt if on else Color(1, 1, 1))
 	taps.append({"rect": r, "cb": cb, "node": null})
 
 
@@ -585,7 +603,7 @@ func hub_title() -> String:
 
 func build_hub(s: Control) -> void:
 	# barra in alto
-	var bk := ui_panel(s, Rect2(14, 42, 44, 44), Color(0.18, 0.5, 0.82, 1), GOLD, 12, 3)
+	var bk := ui_panel(s, Rect2(14, 42, 44, 44), ST.back, GOLD, 12, 3)
 	var ar := Line2D.new()
 	ar.points = PackedVector2Array([Vector2(39, 52), Vector2(29, 64), Vector2(39, 76)])
 	ar.width = 4
@@ -605,7 +623,7 @@ func build_hub(s: Control) -> void:
 	lab(s, str(int(save.get_value("wallet", "pearls", 0))), Rect2(346, 46, 48, 36), 20, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
 	var line := ColorRect.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.color = Color(0.25, 0.7, 0.95, 0.9)
+	line.color = ST.line
 	line.position = Vector2(20, 94)
 	line.size = Vector2(371, 3)
 	s.add_child(line)
@@ -615,14 +633,14 @@ func build_hub(s: Control) -> void:
 		build_hub_stub(s)
 	# barra in basso
 	if hub_tab != "free":
-		ui_panel(s, Rect2(8, 806, 395, 76), Color(0.08, 0.27, 0.5, 0.97), GOLD, 20, 3)
+		ui_panel(s, Rect2(8, 806, 395, 76), ST.bar, GOLD, 20, 3)
 		var names := ["camp", "sfida", "arsenale", "imprese"]
 		var labels := ["Campagna", "Sfida", "Arsenale", "Imprese"]
 		for i in 4:
 			var r := Rect2(14 + i * 97.0, 812, 92, 64)
 			var on: bool = names[i] == hub_tab
-			ui_panel(s, r, GOLDF if on else Color(0.16, 0.47, 0.78, 1), GOLD, 14, 3)
-			var col := Color(0.25, 0.15, 0.03) if on else Color(1, 1, 1)
+			ui_panel(s, r, GOLDF if on else ST.toff, GOLD, 14, 3)
+			var col: Color = ST.seltxt if on else Color(1, 1, 1)
 			tab_icon(s, names[i], Vector2(r.position.x + 46, r.position.y + 22), col)
 			lab(s, labels[i], Rect2(r.position.x, r.position.y + 38, 92, 22), 15, col)
 			if badges.has(names[i]):
@@ -641,7 +659,7 @@ func build_hub_stub(s: Control) -> void:
 	lab(s, str(d.n[stub_tab]), Rect2(26, 160, 359, 60), 15, Color(1, 1, 1))
 	var y := 236.0
 	for i in 5:
-		ui_panel(s, Rect2(14, y, 383, 84), Color(0.1, 0.33, 0.6, 0.6), Color(0.93, 0.72, 0.27, 0.55), 16, 3)
+		ui_panel(s, Rect2(14, y, 383, 84), ST.empty, Color(GOLD.r, GOLD.g, GOLD.b, GOLD.a * 0.6), 16, 3)
 		lab(s, "Vuoto", Rect2(14, y, 383, 84), 17, Color(1, 1, 1, 0.55))
 		y += 94.0
 	lab(s, "Da popolare con la grafica di Muse.", Rect2(14, 712, 383, 26), 13, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, true)
@@ -669,8 +687,8 @@ func build_camp(s: Control) -> void:
 	for i in 10:
 		var r := Rect2(24 + i * 36.0, 120, 33, 34)
 		var on := i + 1 == world_sel
-		var p := ui_panel(s, r, GOLDF if on else (Color(0.1, 0.36, 0.64, 1) if world_open(i + 1) else Color(0.1, 0.28, 0.5, 1)), GOLD, 12, 2)
-		lab(s, str(i + 1), Rect2(r.position.x, r.position.y - 1, r.size.x, r.size.y), 17 if i < 9 else 14, Color(0.2, 0.12, 0.02) if on else (Color(1, 1, 1) if world_open(i + 1) else Color(1, 1, 1, 0.5)))
+		var p := ui_panel(s, r, GOLDF if on else (ST.poff if world_open(i + 1) else ST.lock), GOLD, 12, 2)
+		lab(s, str(i + 1), Rect2(r.position.x, r.position.y - 1, r.size.x, r.size.y), 17 if i < 9 else 14, ST.seltxt if on else (Color(1, 1, 1) if world_open(i + 1) else Color(1, 1, 1, 0.5)))
 		taps.append({"rect": r, "cb": _pick_world.bind(i + 1), "node": null})
 	# scheda del mondo
 	var w = data.worlds[world_sel - 1]
@@ -785,6 +803,15 @@ func build_stub(s: Control) -> void:
 	lab(s, "Da popolare con la grafica di Muse.", Rect2(30, 735, 351, 26), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 
 
+func _next_style() -> void:
+	play("tap")
+	var ks := STYLES.keys()
+	apply_style(ks[(ks.find(style_name) + 1) % ks.size()])
+	cfg.set_value("ui", "style", style_name)
+	cfg.save("user://settings.cfg")
+	go("settings", true)
+
+
 func _soon(what: String) -> void:
 	play("tap")
 	say("%s arriva presto nella versione Godot." % what)
@@ -810,11 +837,12 @@ func build_settings(s: Control) -> void:
 			music.play()
 			play("tap")
 		go("settings", true), "node": snd})
-	lab(s, "Effetti sonori e musica.", Rect2(40, 254, 331, 24), 14, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
-	gold_button(s, Rect2(70, 296, 271, 52), "", "Come si gioca", _soon.bind("Come si gioca"))
-	gold_button(s, Rect2(70, 360, 271, 52), "", "Salvataggio", _soon.bind("Il salvataggio con codice"))
-	gold_button(s, Rect2(70, 424, 271, 52), "", "Segnala un problema", _soon.bind("La segnalazione"))
-	lab(s, "Questa è la versione in Godot (3D) del gioco: la sto costruendo un livello alla volta. I progressi di questa versione si salvano a parte dal gioco normale.", Rect2(40, 520, 331, 140), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+	lab(s, "Effetti sonori e musica.", Rect2(40, 244, 331, 18), 12, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+	gold_button(s, Rect2(70, 262, 271, 52), "", "Stile grafico: " + style_name, _next_style)
+	gold_button(s, Rect2(70, 328, 271, 52), "", "Come si gioca", _soon.bind("Come si gioca"))
+	gold_button(s, Rect2(70, 392, 271, 52), "", "Salvataggio", _soon.bind("Il salvataggio con codice"))
+	gold_button(s, Rect2(70, 456, 271, 52), "", "Segnala un problema", _soon.bind("La segnalazione"))
+	lab(s, "Questa è la versione in Godot (3D) del gioco: la sto costruendo un livello alla volta. I progressi di questa versione si salvano a parte dal gioco normale.", Rect2(40, 540, 331, 140), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
 	lab(s, VERSION, Rect2(40, 740, 331, 24), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 
 
