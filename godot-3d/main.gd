@@ -5,22 +5,51 @@ extends Node3D
 const WorldScript := preload("res://world.gd")
 const Sty := preload("res://sty.gd")
 
-const ROUNDS := 14
-const HOLD_NEEDED := 2
-const STAR_ROUNDS := 8
-
-const LEVEL_NAME := "Primi passi"
-const LEVEL_DESC := "Il tuo primo campo, piccolo e tranquillo, con un laghetto da aggirare. Due stazioni meteo, poche unità e cielo sereno."
-const LEVEL_TIP := "Tocca una tua unità, poi una casella chiara per muoverla. Porta due unità sulle stazioni e tienile lì per 2 round."
-
-const MAP := ["M..2..F", ".....FF", "......F", ".S.....", "..LL...", "..L..S.", "F......", "FF.....", "F..1..M"]
+var ROUNDS := 14
+var HOLD_NEEDED := 2
+var level_id := "1-1"
+var LV: Dictionary = {}
+var MAP: Array = []
+var VMAP: Array = []
+var LEVEL_NAME := ""
+var LEVEL_DESC := ""
+var LEVEL_TIP := ""
+var goal_t := "stations"
+var allow: Array = []
+var can_rec := false
+var e_rec := false
+var base_fall := false
+var wild := false
+var maxu := 8
+var coins := 0
+var ecoins := 0
+var kills := 0
+var uid_n := 1
+var wx: Array = []
+var waves: Array = []
+var pads: Array = []
+var bridge_down := {}
+var bases := {}
+var rec_open := false
+var next_level := ""
+const LEVEL_ORDER := ["1-1", "1-2", "1-3", "1-4", "1-5"]
 const UT := {
-	"G": {"n": "Guerriero", "hp": 10, "atk": 4, "mv": 2, "rg": 1, "img": "guerriero"},
-	"A": {"n": "Arciere", "hp": 6, "atk": 4, "mv": 2, "rg": 2, "img": "arciere"},
-	"E": {"n": "Esploratore", "hp": 6, "atk": 3, "mv": 4, "rg": 1, "img": "esploratore"},
+	"G": {"n": "Guerriero", "hp": 10, "atk": 4, "mv": 2, "rg": 1, "img": "guerriero", "cost": 3},
+	"A": {"n": "Arciere", "hp": 6, "atk": 4, "mv": 2, "rg": 2, "img": "arciere", "cost": 3},
+	"E": {"n": "Esploratore", "hp": 6, "atk": 3, "mv": 4, "rg": 1, "img": "esploratore", "cost": 2},
+	"L": {"n": "Lanciere", "hp": 9, "atk": 3, "mv": 2, "rg": 1, "img": "lanciere", "cost": 3},
+	"W": {"n": "Sciamano", "hp": 6, "atk": 2, "mv": 2, "rg": 2, "img": "sciamano", "cost": 4},
+	"Z": {"n": "Goblin", "hp": 3, "atk": 2, "mv": 3, "rg": 1, "img": "goblin", "cost": 99},
+	"U": {"n": "Lupo", "hp": 5, "atk": 3, "mv": 4, "rg": 1, "img": "lupo", "cost": 99},
+	"O": {"n": "Orso", "hp": 14, "atk": 5, "mv": 2, "rg": 1, "img": "orso", "cost": 99},
 }
-const START_P := [["G", 3, 7], ["A", 4, 8], ["E", 2, 8]]
-const START_E := [["G", 3, 1], ["E", 4, 0]]
+const UDESC := {
+	"L": "Contrattacca con tutta la forza.",
+	"W": "Da 2 caselle (la spinta arriva più avanti).",
+	"Z": "Selvatico, fragile: arriva a sciami.",
+	"U": "Branco: +1 attacco per ogni altro lupo vicino.",
+	"O": "Furia: con metà vita o meno fa +2 danni.",
+}
 const WE := {
 	"sereno": {"n": "Sereno", "d": "Nessun effetto."},
 	"pioggia": {"n": "Pioggia", "d": "Passi −1 e danno da lontano −1."},
@@ -38,10 +67,12 @@ const TERRAIN := {
 	"S": ["Stazione meteo", "Chi la occupa a fine round prende +1 moneta e vede un round di meteo in più."],
 	"1": ["La tua base", "Qui compaiono le unità reclutate. Occuparla non fa vincere."],
 	"2": ["Base nemica", "Qui compaiono le sue unità. Occuparla non fa vincere."],
+	"R": ["Strada", "Chi parte da qui senza essersi mosso ha +1 passo."],
+	"q": ["Ponte levatoio", "Si abbassa solo mentre una tua pedina preme la pedana."],
 }
-const HELP := "Tocca una tua unità, poi una casella chiara per muoverla. Porta due unità sulle stazioni."
+const HELP := "Tocca una tua unità, poi una casella chiara per muoverla."
 const SFX := ["sel", "move", "hit", "kill", "turn", "win", "lose", "tap", "w_sereno", "w_pioggia", "w_vento", "w_nebbia"]
-const ART := ["arciere_blu_normale.webp", "arciere_blu_stanca.webp", "arciere_oro_normale.webp", "arciere_oro_stanca.webp", "attacco.webp", "eff_colpo.webp", "eff_foglia_a.webp", "eff_foglia_b.webp", "eff_fumo.webp", "eff_goccia.webp", "eff_nebbia.webp", "eff_onda_vento.webp", "eff_scintilla.webp", "esploratore_blu_normale.webp", "esploratore_blu_stanca.webp", "esploratore_oro_normale.webp", "esploratore_oro_stanca.webp", "gittata.webp", "guerriero_blu_normale.webp", "guerriero_blu_stanca.webp", "guerriero_oro_normale.webp", "guerriero_oro_stanca.webp", "icona_meteo_nebbia.webp", "icona_meteo_pioggia.webp", "icona_meteo_sereno.webp", "icona_meteo_vento.webp", "icona_moneta.webp", "passi.webp", "stazione_0.webp", "stazione_40.webp", "stazione_80.webp", "ui_anello_selezione.webp", "ui_bottone_oro_disattivo.webp", "ui_bottone_oro_normale.webp", "ui_bottone_oro_premuto.webp", "ui_casella_attacco.webp", "ui_casella_libera.webp", "ui_casella_pericolo.webp", "ui_hp_barra.webp", "ui_hud_obiettivo.webp", "ui_pannello_info.webp", "ui_pannello_meteo.webp", "vita.webp"]
+const ART := ["arciere_blu_normale.webp", "arciere_blu_stanca.webp", "arciere_oro_normale.webp", "arciere_oro_stanca.webp", "attacco.webp", "eff_colpo.webp", "eff_foglia_a.webp", "eff_foglia_b.webp", "eff_fumo.webp", "eff_goccia.webp", "eff_nebbia.webp", "eff_onda_vento.webp", "eff_scintilla.webp", "esploratore_blu_normale.webp", "esploratore_blu_stanca.webp", "esploratore_oro_normale.webp", "esploratore_oro_stanca.webp", "gittata.webp", "guerriero_blu_normale.webp", "guerriero_blu_stanca.webp", "guerriero_oro_normale.webp", "guerriero_oro_stanca.webp", "icona_meteo_nebbia.webp", "icona_meteo_pioggia.webp", "icona_meteo_sereno.webp", "icona_meteo_vento.webp", "icona_moneta.webp", "passi.webp", "stazione_0.webp", "stazione_40.webp", "stazione_80.webp", "ui_anello_selezione.webp", "ui_bottone_oro_disattivo.webp", "ui_bottone_oro_normale.webp", "ui_bottone_oro_premuto.webp", "ui_casella_attacco.webp", "ui_casella_libera.webp", "ui_casella_pericolo.webp", "ui_hp_barra.webp", "ui_hud_obiettivo.webp", "ui_pannello_info.webp", "ui_pannello_meteo.webp", "vita.webp", "lanciere_blu_normale.webp", "lanciere_blu_stanca.webp", "lanciere_oro_normale.webp", "lanciere_oro_stanca.webp", "sciamano_blu_normale.webp", "sciamano_blu_stanca.webp", "sciamano_oro_normale.webp", "sciamano_oro_stanca.webp", "goblin_selvatico_normale.webp", "goblin_selvatico_stanca.webp", "lupo_selvatico_normale.webp", "lupo_selvatico_stanca.webp", "orso_selvatico_normale.webp", "orso_selvatico_stanca.webp", "boss_re_orso_normale.webp", "boss_re_orso_stanca.webp", "boss_cinghiale_normale.webp", "boss_cinghiale_stanca.webp", "pedana_ponte_su.webp", "pedana_ponte_giu.webp"]
 
 var W := 7
 var H := 9
@@ -96,6 +127,8 @@ var lbl_wsub: Label
 var ico_weather: TextureRect
 var btn_end: Control
 var btn_undo: Control
+var btn_rec: Control
+var lbl_coins: Label
 var overlay: Control
 var banner: Label
 var rects := {}
@@ -105,7 +138,41 @@ var sprite_dot: Texture2D
 var bar_tex_cache := {}
 
 
+func load_level() -> void:
+	level_id = str(Engine.get_meta("level", "1-1"))
+	var f := FileAccess.open("res://data/levels.json", FileAccess.READ)
+	var all: Dictionary = JSON.parse_string(f.get_as_text())
+	if not all.has(level_id):
+		level_id = "1-1"
+	LV = all[level_id]
+	LEVEL_NAME = LV.name
+	LEVEL_DESC = LV.desc
+	LEVEL_TIP = LV.tip
+	MAP = LV.map
+	ROUNDS = int(LV.rounds)
+	goal_t = LV.goal.t
+	HOLD_NEEDED = int(LV.goal.get("hold", 2))
+	allow = LV.allow
+	maxu = int(LV.maxu)
+	var rules: Dictionary = LV.rules
+	can_rec = not bool(rules.get("norec", false))
+	e_rec = not bool(rules.get("eNoRec", false)) and can_rec
+	base_fall = bool(rules.get("baseFall", false))
+	wild = bool(rules.get("wild", false))
+	W = MAP[0].length()
+	H = MAP.size()
+	# mappa per il disegno: ponti = acqua, strada = prato
+	VMAP = []
+	for y in H:
+		var row := ""
+		for x in W:
+			var ch: String = MAP[y][x]
+			row += "L" if ch == "q" else ("." if ch == "R" else ch)
+		VMAP.append(row)
+
+
 func _ready() -> void:
+	load_level()
 	font = load("res://font/fredoka.ttf")
 	for f in ART:
 		tex[f.get_basename()] = load("res://art/" + f)
@@ -113,15 +180,28 @@ func _ready() -> void:
 	var cf := ConfigFile.new()
 	cf.load("user://settings.cfg")
 	muted = cf.get_value("audio", "muted", false)
-	W = MAP[0].length()
-	H = MAP.size()
 	world = WorldScript.new()
 	add_child(world)
-	world.setup(MAP, tex)
+	world.setup(VMAP, tex)
+	var bc := []
+	var pc := []
+	var rc := []
 	for y in H:
 		for x in W:
-			if MAP[y][x] == "S":
+			var ch: String = MAP[y][x]
+			if ch == "S":
 				stations.append(Vector2i(x, y))
+			elif ch == "q":
+				bc.append(Vector2i(x, y))
+			elif ch == "R":
+				rc.append(Vector2i(x, y))
+			elif ch == "1":
+				bases[0] = Vector2i(x, y)
+			elif ch == "2":
+				bases[1] = Vector2i(x, y)
+	for p in LV.get("pads", []):
+		pc.append(Vector2i(p.at[0], p.at[1]))
+	world.add_extras(bc, pc, rc)
 	board = Node3D.new()
 	add_child(board)
 	hl_layer = Node3D.new()
@@ -181,12 +261,16 @@ func _place_camera() -> void:
 func clamp_cam() -> void:
 	cam_goal.x = clampf(cam_goal.x, -W / 2.0, W / 2.0)
 	cam_goal.z = clampf(cam_goal.z, -H / 2.0, H / 2.0)
-	cam_dist_goal = clampf(cam_dist_goal, 6.5, 14.0)
+	cam_dist_goal = clampf(cam_dist_goal, 6.5, maxf(14.0, cam_fit()))
+
+
+func cam_fit() -> float:
+	return maxf(12.0, (W + 0.8) / 0.63)
 
 
 func reset_camera() -> void:
 	cam_goal = Vector3(0, 0, 0.6)
-	cam_dist_goal = 12.0
+	cam_dist_goal = cam_fit()
 	active_until = t_all + 2.0
 
 
@@ -201,7 +285,7 @@ func pan_by(rel: Vector2) -> void:
 
 
 func zoom_by(f: float) -> void:
-	cam_dist_goal = clampf(cam_dist_goal * f, 6.5, 14.0)
+	cam_dist_goal = clampf(cam_dist_goal * f, 6.5, maxf(14.0, cam_fit()))
 	cam_dist = cam_dist_goal
 	active_until = t_all + 1.5
 
@@ -320,9 +404,9 @@ func build_ui() -> void:
 	ico_weather.position = Vector2(30, 28)
 	ui.add_child(ico_weather)
 	lbl_weather = label(ui, "Sereno", Rect2(66, 22, 120, 28), 22, white)
-	lbl_wsub = label(ui, "Tocca per provare", Rect2(40, 48, 150, 22), 14, soft)
+	lbl_wsub = label(ui, "Tocca per provare" if level_id == "1-1" else "Tocca: previsione", Rect2(40, 48, 150, 22), 14, soft)
 	panel(ui, "ui_pannello_meteo", Rect2(211, 12, 190, 78), 40)
-	lbl_round = label(ui, "Round 1 di 14", Rect2(215, 22, 182, 30), 22, white)
+	lbl_round = label(ui, "Round 1", Rect2(215, 22, 182, 30), 22, white)
 	label(ui, LEVEL_NAME, Rect2(215, 48, 182, 22), 15, soft)
 
 	button(ui, "centra", "Centra", Rect2(10, 98, 92, 36), 17, 18)
@@ -330,7 +414,7 @@ func build_ui() -> void:
 	button(ui, "menu", "Menu", Rect2(160, 98, 92, 36), 17, 18)
 
 	panel(ui, "ui_hud_obiettivo", Rect2(10, 636, 391, 64), 36)
-	label(ui, "Una pedina su ogni stazione per 2 round", Rect2(34, 640, 290, 56), 14, white, HORIZONTAL_ALIGNMENT_LEFT)
+	label(ui, goal_text(), Rect2(34, 640, 290, 56), 14, white, HORIZONTAL_ALIGNMENT_LEFT)
 	lbl_goal = label(ui, "0/2", Rect2(322, 640, 68, 56), 22, white)
 
 	panel(ui, "ui_pannello_info", Rect2(10, 710, 391, 96), 40)
@@ -340,6 +424,17 @@ func build_ui() -> void:
 	btn_undo = button(ui, "annulla", "Annulla", Rect2(10, 818, 140, 64), 24)
 	btn_end = button(ui, "fine", "Fine turno", Rect2(160, 818, 241, 64), 28)
 
+	if can_rec:
+		btn_rec = button(ui, "recluta", "Recluta", Rect2(301, 590, 100, 38), 18, 18)
+		panel(ui, "ui_pannello_meteo", Rect2(10, 586, 130, 44), 30)
+		var ic := TextureRect.new()
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.texture = tx("icona_moneta")
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.size = Vector2(26, 26)
+		ic.position = Vector2(28, 595)
+		ui.add_child(ic)
+		lbl_coins = label(ui, "0", Rect2(58, 592, 76, 32), 22, Color(1, 0.92, 0.55))
 	banner = label(ui, "", Rect2(0, 330, 411, 80), 40, Color(1, 0.95, 0.7))
 	banner.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0, 0.9))
 	banner.add_theme_constant_override("outline_size", 12)
@@ -385,6 +480,15 @@ func star_poly(center: Vector2, r: float, on: bool) -> Polygon2D:
 	return p
 
 
+func goal_text() -> String:
+	match goal_t:
+		"survive":
+			return "Resisti fino alla fine del round %d e non farti prendere la base" % ROUNDS
+		"elim":
+			return "Sconfiggi tutti i nemici"
+	return "Una pedina su ogni stazione per %d round" % HOLD_NEEDED
+
+
 func show_intro() -> void:
 	started = false
 	for c in overlay.get_children():
@@ -395,13 +499,13 @@ func show_intro() -> void:
 	dim.color = Color(0, 0.05, 0.08, 0.55)
 	dim.size = Vector2(411, 891)
 	overlay.add_child(dim)
-	panel(overlay, "ui_pannello_info", Rect2(20, 230, 371, 380), 40)
-	label(overlay, "Mondo 1 · Livello 1", Rect2(30, 246, 351, 28), 17, Color(0.85, 0.95, 1))
-	label(overlay, LEVEL_NAME, Rect2(30, 272, 351, 56), 38, Color(1, 0.9, 0.5))
-	label(overlay, LEVEL_DESC, Rect2(46, 338, 319, 100), 18, Color(1, 1, 1))
-	label(overlay, "Consiglio: " + LEVEL_TIP, Rect2(46, 440, 319, 90), 15, Color(0.85, 0.95, 1))
-	button(overlay, "inizia", "Inizia", Rect2(70, 535, 271, 62), 28)
-	rects["inizia"] = Rect2(70, 535, 271, 62)
+	panel(overlay, "ui_pannello_info", Rect2(20, 200, 371, 440), 40)
+	label(overlay, "Mondo %d · Livello %d" % [int(LV.world), int(LV.n)], Rect2(30, 216, 351, 28), 17, Color(0.85, 0.95, 1))
+	label(overlay, LEVEL_NAME, Rect2(30, 242, 351, 56), 36 if LEVEL_NAME.length() < 17 else 30, Color(1, 0.9, 0.5))
+	label(overlay, LEVEL_DESC, Rect2(46, 306, 319, 130), 17, Color(1, 1, 1))
+	label(overlay, "Consiglio: " + LEVEL_TIP, Rect2(46, 440, 319, 100), 15, Color(0.85, 0.95, 1))
+	button(overlay, "inizia", "Inizia", Rect2(70, 550, 271, 62), 28)
+	rects["inizia"] = Rect2(70, 550, 271, 62)
 
 
 # ---------------------------------------------------------------- partita
@@ -419,23 +523,164 @@ func new_game() -> void:
 	hold_p = 0
 	hold_e = 0
 	lost = 0
+	kills = 0
+	uid_n = 1
+	coins = int(LV.coins[0])
+	ecoins = int(LV.coins[1])
 	selected = null
 	busy = false
 	over = false
+	rec_open = false
 	history.clear()
-	set_weather("sereno", false)
-	for d in START_P:
-		spawn(d[0], 0, d[1], d[2], true)
-	for d in START_E:
-		spawn(d[0], 1, d[1], d[2], true)
+	build_weather_seq()
+	set_weather(wx[0].t, false)
+	for d in LV.p:
+		spawn(d[0], 0, int(d[1]), int(d[2]), {}, true)
+	for d in LV.e:
+		spawn(d[0], 1, int(d[1]), int(d[2]), d[3] if d.size() > 3 else {}, true)
+	waves = []
+	for w in LV.get("waves", []):
+		var c: Dictionary = w.duplicate(true)
+		c["done"] = false
+		waves.append(c)
+	spawn_waves(true)
+	pads = []
+	for p in LV.get("pads", []):
+		pads.append({"x": int(p.at[0]), "y": int(p.at[1]), "cells": p.cells, "on": false})
+	for c in bridge_down.keys():
+		world.set_bridge(c, false)
+	bridge_down = {}
+	for p in pads:
+		world.set_pad(Vector2i(p.x, p.y), false)
+	update_pads(true)
 	refresh()
 	deselect()
 	reset_camera()
-	cam_dist = 15.0
+	cam_dist = cam_fit() + 3.0
 
 
-func spawn(t: String, o: int, x: int, y: int, drop := false, hp := -1, done := false, moved := false) -> void:
-	var u := {"t": t, "o": o, "x": x, "y": y, "hp": UT[t].hp if hp < 0 else hp, "done": done, "moved": moved}
+func build_weather_seq() -> void:
+	wx = []
+	var wcfg: Dictionary = LV.weather
+	for k in wcfg.get("seq", []):
+		var parts: PackedStringArray = str(k).split(":")
+		wx.append({"t": parts[0], "d": parts[1] if parts.size() > 1 else "E"})
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(LV.seed) * 17 + 5
+	var pool: Array = wcfg.get("pool", ["sereno"])
+	if wx.is_empty():
+		wx.append({"t": "sereno", "d": "E"})
+	while wx.size() < ROUNDS + 3:
+		var t: String = pool[rng.randi() % pool.size()]
+		var tr := 0
+		while t == wx[wx.size() - 1].t and pool.size() > 1 and tr < 50:
+			t = pool[rng.randi() % pool.size()]
+			tr += 1
+		wx.append({"t": t, "d": ["N", "E", "S", "O"][rng.randi() % 4]})
+
+
+func apply_round_weather() -> void:
+	var w: Dictionary = wx[min(round_n - 1, wx.size() - 1)]
+	wdir_name = w.d
+	set_weather(w.t, true)
+
+
+func spawn_waves(first := false) -> void:
+	for w in waves:
+		if w.done or round_n < int(w.r):
+			continue
+		w.done = true
+		var at: Array = w.at if w.has("at") and w.at.size() > 0 else [[bases[1].x, bases[1].y]]
+		var i := 0
+		for ud in w.u:
+			var a: Array = at[i % at.size()]
+			i += 1
+			var c = null
+			if wild:
+				c = wood_near(a)
+			if c == null:
+				c = free_near(Vector2i(int(a[0]), int(a[1])))
+			if c == null:
+				continue
+			spawn(ud[0], 1, c.x, c.y, ud[1] if ud.size() > 1 else {}, true)
+			if not first:
+				float_text("Arrivano!", c.x, c.y, Color(1, 0.8, 0.5))
+
+
+func wood_near(a: Array):
+	var best = null
+	var bd := 1e9
+	for y in range(int(ceil(H * 0.6))):
+		for x in W:
+			if tile(x, y) != "F" or unit_at(x, y) != null:
+				continue
+			var near := false
+			for u in units:
+				if u.o == 0 and abs(u.x - x) + abs(u.y - y) <= 2:
+					near = true
+			if near:
+				continue
+			var d: float = abs(x - int(a[0])) * 1.2 + abs(y - int(a[1]))
+			if d < bd:
+				bd = d
+				best = Vector2i(x, y)
+	return best
+
+
+func free_near(b: Vector2i):
+	if unit_at(b.x, b.y) == null and walkable(b.x, b.y):
+		return b
+	var seen := {b: true}
+	var q := [b]
+	while q.size() > 0:
+		var c: Vector2i = q.pop_front()
+		for d in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if seen.has(n) or n.x < 0 or n.y < 0 or n.x >= W or n.y >= H:
+				continue
+			seen[n] = true
+			if not walkable(n.x, n.y):
+				continue
+			if unit_at(n.x, n.y) == null:
+				return n
+			q.append(n)
+	return null
+
+
+func update_pads(quiet := false) -> void:
+	var need := {}
+	for p in pads:
+		var on := unit_at(p.x, p.y) != null
+		if on != p.on:
+			p.on = on
+			world.set_pad(Vector2i(p.x, p.y), on)
+			if on and not quiet:
+				float_text("Pedana premuta", p.x, p.y, Color(1, 0.9, 0.55))
+		for c in p.cells:
+			var k := Vector2i(int(c[0]), int(c[1]))
+			need[k] = need.get(k, true) and on
+	for k in need.keys():
+		var down: bool = need[k]
+		var cur: bool = bridge_down.has(k)
+		if down and not cur:
+			bridge_down[k] = true
+			world.set_bridge(k, true)
+			if not quiet:
+				float_text("Si abbassa", k.x, k.y, Color(1, 0.9, 0.55))
+		elif not down and cur and unit_at(k.x, k.y) == null:
+			bridge_down.erase(k)
+			world.set_bridge(k, false)
+			if not quiet:
+				float_text("Si alza", k.x, k.y, Color(1, 0.9, 0.55))
+
+
+func spawn(t: String, o: int, x: int, y: int, ex := {}, drop := false, hp := -1, done := false, moved := false) -> void:
+	var u := {"t": t, "o": o, "x": x, "y": y, "done": done, "moved": moved, "id": ex.get("id", uid_n)}
+	uid_n += 1
+	for k in ["bh", "ba", "mode", "anchor", "wake", "spr", "name", "boss", "rec"]:
+		if ex.has(k):
+			u[k] = ex[k]
+	u["hp"] = mhp(u) if hp < 0 else hp
 	var n := Node3D.new()
 	board.add_child(n)
 	n.position = cp(x, y)
@@ -498,17 +743,58 @@ func bar_texture(fr: float) -> Texture2D:
 	return t
 
 
+func mhp(u: Dictionary) -> int:
+	return int(UT[u.t].hp) + int(u.get("bh", 0))
+
+
+func atk_of(u: Dictionary) -> int:
+	var v: int = int(UT[u.t].atk) + int(u.get("ba", 0))
+	if u.t == "O" and u.hp * 2 <= mhp(u):
+		v += 2
+	if u.t == "U":
+		for a in units:
+			if a.id != u.id and a.o == u.o and a.t == "U" and dist_u(a, u) <= 1:
+				v += 1
+	return v
+
+
+func sprite_name(u: Dictionary) -> String:
+	var pose := "stanca" if (u.done and u.o == 0) else "normale"
+	var spr: String = str(u.get("spr", ""))
+	if spr == "Il Re Orso":
+		return "boss_re_orso_" + pose
+	if spr == "cinghiale":
+		return "boss_cinghiale_" + pose
+	if u.o == 1 and (u.t == "Z" or u.t == "U" or u.t == "O"):
+		return "%s_selvatico_%s" % [UT[u.t].img, pose]
+	var team := "oro" if u.o == 0 else "blu"
+	return "%s_%s_%s" % [UT[u.t].img, team, pose]
+
+
+func uname(u: Dictionary) -> String:
+	if u.has("name"):
+		return u.name
+	if str(u.get("spr", "")) == "cinghiale":
+		return "Cinghiale"
+	return UT[u.t].n
+
+
 func update_unit_visual(u: Dictionary) -> void:
 	var n: Node3D = u.node
 	var s: Sprite3D = n.get_node("spr")
-	var team := "oro" if u.o == 0 else "blu"
-	var pose := "stanca" if (u.done and u.o == 0) else "normale"
-	s.texture = tx("%s_%s_%s" % [UT[u.t].img, team, pose])
-	s.pixel_size = 1.18 / float(s.texture.get_width())
+	s.texture = tx(sprite_name(u))
+	var big := 1.18
+	if u.has("boss") or str(u.get("spr", "")) == "Il Re Orso":
+		big = 1.55
+	elif u.t == "O" or str(u.get("spr", "")) == "cinghiale":
+		big = 1.35
+	elif u.t == "Z":
+		big = 1.0
+	s.pixel_size = big / float(s.texture.get_width())
 	s.offset = Vector2(0, s.texture.get_height() * 0.5)
 	var hgt: float = s.texture.get_height() * s.pixel_size
 	var bar: Sprite3D = n.get_node("bar")
-	bar.texture = bar_texture(float(u.hp) / float(UT[u.t].hp))
+	bar.texture = bar_texture(float(u.hp) / float(mhp(u)))
 	bar.position = Vector3(0, hgt * 0.98, 0.02)
 	var lb: Label3D = n.get_node("num")
 	lb.text = str(u.hp)
@@ -530,6 +816,8 @@ func walkable(x: int, y: int) -> bool:
 	if x < 0 or y < 0 or x >= W or y >= H:
 		return false
 	var ch := tile(x, y)
+	if ch == "q":
+		return bridge_down.has(Vector2i(x, y))
 	return ch != "M" and ch != "L"
 
 
@@ -539,14 +827,18 @@ func step_cost(x: int, y: int) -> int:
 
 # ---------------------------------------------------------------- regole (meteo incluso)
 func mv_eff(u: Dictionary) -> int:
-	var m: int = UT[u.t].mv
+	var m: int = int(UT[u.t].mv)
+	if tile(u.x, u.y) == "R" and not u.moved:
+		m += 1
+	if u.t == "U" and u.get("howl", false):
+		m += 1
 	if weather == "pioggia":
 		m = max(1, m - 1)
 	return m
 
 
 func rg_eff(a: Dictionary, d: Dictionary) -> int:
-	var r: int = UT[a.t].rg
+	var r: int = int(UT[a.t].rg)
 	if a.t != "A":
 		return r
 	if weather == "nebbia":
@@ -620,7 +912,7 @@ func targets_of(u: Dictionary) -> Array:
 
 
 func dmg(a: Dictionary, d: Dictionary) -> int:
-	var v: int = UT[a.t].atk
+	var v: int = atk_of(a)
 	if tile(d.x, d.y) == "F":
 		v -= 1
 	if weather == "pioggia" and dist_u(a, d) >= 2:
@@ -629,7 +921,7 @@ func dmg(a: Dictionary, d: Dictionary) -> int:
 
 
 func counter(d: Dictionary, a: Dictionary) -> int:
-	var v: int = UT[d.t].atk - 1
+	var v: int = atk_of(d) - (0 if d.t == "L" else 1)
 	if tile(a.x, a.y) == "F":
 		v -= 1
 	if weather == "pioggia" and dist_u(a, d) >= 2:
@@ -713,6 +1005,10 @@ func handle_tap(pos: Vector2) -> void:
 		if over and rects.has("menu2") and (rects["menu2"] as Rect2).has_point(pos):
 			play("tap")
 			to_menu()
+		elif over and rects.has("avanti") and (rects["avanti"] as Rect2).has_point(pos):
+			play("tap")
+			Engine.set_meta("level", next_level)
+			get_tree().change_scene_to_file("res://main.tscn")
 		elif over and rects.has("rigioca") and (rects["rigioca"] as Rect2).has_point(pos):
 			play("tap")
 			new_game()
@@ -725,6 +1021,9 @@ func handle_tap(pos: Vector2) -> void:
 			show_banner("Round 1")
 		return
 	if not started or over:
+		return
+	if rec_open:
+		handle_recruit_tap(pos)
 		return
 	if (rects["centra"] as Rect2).has_point(pos):
 		play("tap")
@@ -753,6 +1052,10 @@ func handle_tap(pos: Vector2) -> void:
 		return
 	if (rects["meteo"] as Rect2).has_point(pos):
 		cycle_weather()
+		return
+	if can_rec and (rects["recluta"] as Rect2).has_point(pos):
+		play("tap")
+		open_recruit()
 		return
 	var c := pick_cell(pos)
 	if c.x < 0 or c.y < 0 or c.x >= W or c.y >= H:
@@ -805,15 +1108,95 @@ func pick_cell(pos: Vector2) -> Vector2i:
 
 
 # ---------------------------------------------------------------- meteo (prova)
+var rec_layer: Control
+
+
+func open_recruit() -> void:
+	var b: Vector2i = bases[0]
+	if round_n < 2:
+		lbl_info.text = "Dal secondo round: nel primo turno si muove soltanto."
+		return
+	if unit_at(b.x, b.y) != null:
+		lbl_info.text = "La base è occupata: sposta l'unità che c'è sopra."
+		return
+	if units.filter(func(u): return u.o == 0).size() >= maxu:
+		lbl_info.text = "Hai già %d unità." % maxu
+		return
+	deselect()
+	rec_open = true
+	if rec_layer != null:
+		rec_layer.queue_free()
+	rec_layer = Control.new()
+	rec_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(rec_layer)
+	var dim := ColorRect.new()
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.color = Color(0, 0.05, 0.08, 0.55)
+	dim.size = Vector2(411, 891)
+	rec_layer.add_child(dim)
+	var n: int = allow.size()
+	var ph := 110 + n * 62
+	var top := 250.0
+	panel(rec_layer, "ui_pannello_info", Rect2(20, top, 371, ph), 40)
+	label(rec_layer, "Recluta (monete: %d)" % coins, Rect2(30, top + 14, 351, 40), 26, Color(1, 0.9, 0.5))
+	var i := 0
+	for t in allow:
+		var r := Rect2(40, top + 62 + i * 62, 331, 54)
+		var bt := button(rec_layer, "rc_" + t, "%s · %d monete" % [UT[t].n, UT[t].cost], r, 20, 28)
+		set_btn(bt, coins >= int(UT[t].cost))
+		i += 1
+	var rc := Rect2(110, top + 70 + n * 62, 191, 44)
+	button(rec_layer, "rc_close", "Chiudi", rc, 20, 22)
+
+
+func close_recruit() -> void:
+	rec_open = false
+	if rec_layer != null:
+		rec_layer.queue_free()
+		rec_layer = null
+	for t in allow:
+		rects.erase("rc_" + t)
+	rects.erase("rc_close")
+
+
+func handle_recruit_tap(pos: Vector2) -> void:
+	if (rects["rc_close"] as Rect2).has_point(pos):
+		play("tap")
+		close_recruit()
+		return
+	for t in allow:
+		if (rects["rc_" + t] as Rect2).has_point(pos):
+			var cost: int = int(UT[t].cost)
+			if coins < cost:
+				play("tap")
+				lbl_info.text = "Monete insufficienti."
+				return
+			push_history()
+			coins -= cost
+			var b: Vector2i = bases[0]
+			close_recruit()
+			spawn(t, 0, b.x, b.y, {}, true, -1, true, true)
+			play("turn")
+			update_pads()
+			refresh()
+			lbl_info.text = "%s reclutato. Potrà muoversi dal prossimo round." % UT[t].n
+			return
+
+
 func cycle_weather() -> void:
-	var i := WCYCLE.find(weather)
-	var nxt: String = WCYCLE[(i + 1) % WCYCLE.size()]
-	if nxt == "vento":
-		var ks := WDIRS.keys()
-		wdir_name = ks[randi() % ks.size()]
-	set_weather(nxt, true)
-	lbl_info.text = "%s. %s" % [WE[nxt].n + (" " + DIRN[wdir_name] if nxt == "vento" else ""), WE[nxt].d]
-	refresh_visibility()
+	if level_id == "1-1":
+		var i := WCYCLE.find(weather)
+		var nxt: String = WCYCLE[(i + 1) % WCYCLE.size()]
+		if nxt == "vento":
+			var ks := WDIRS.keys()
+			wdir_name = ks[randi() % ks.size()]
+		set_weather(nxt, true)
+		lbl_info.text = "%s. %s" % [WE[nxt].n + (" " + DIRN[wdir_name] if nxt == "vento" else ""), WE[nxt].d]
+		refresh_visibility()
+		return
+	var nw: Dictionary = wx[min(round_n, wx.size() - 1)]
+	var nm: String = WE[nw.t].n + (" " + DIRN[nw.d] if nw.t == "vento" else "")
+	lbl_info.text = "Ora: %s. %s Prossimo round: %s." % [WE[weather].n, WE[weather].d, nm]
 
 
 func set_weather(kind: String, with_sound: bool) -> void:
@@ -842,8 +1225,10 @@ func refresh_visibility() -> void:
 func snapshot() -> Dictionary:
 	var arr := []
 	for u in units:
-		arr.append({"t": u.t, "o": u.o, "x": u.x, "y": u.y, "hp": u.hp, "done": u.done, "moved": u.moved})
-	return {"units": arr, "lost": lost}
+		var c: Dictionary = u.duplicate()
+		c.erase("node")
+		arr.append(c)
+	return {"units": arr, "lost": lost, "coins": coins, "kills": kills}
 
 
 func push_history() -> void:
@@ -859,11 +1244,15 @@ func undo() -> void:
 	var s: Dictionary = history.pop_back()
 	clear_units()
 	for d in s.units:
-		spawn(d.t, d.o, d.x, d.y, false, d.hp, d.done, d.moved)
+		spawn(d.t, d.o, d.x, d.y, d, false, d.hp, d.done, d.moved)
 	lost = s.lost
+	coins = s.coins
+	kills = s.kills
 	deselect()
 	update_stations()
+	update_pads(true)
 	set_btn(btn_undo, not history.is_empty())
+	refresh()
 	refresh_visibility()
 
 
@@ -887,6 +1276,7 @@ func tap_cell(x: int, y: int) -> void:
 			await move_unit(a2, x, y, path_to(reach_prev, Vector2i(a2.x, a2.y), Vector2i(x, y)))
 			a2.moved = true
 			update_stations()
+			update_pads()
 			if targets_of(a2).is_empty():
 				a2.done = true
 				update_unit_visual(a2)
@@ -899,7 +1289,7 @@ func tap_cell(x: int, y: int) -> void:
 		play("sel")
 	elif u != null and u.o == 1:
 		deselect()
-		lbl_info.text = "Nemico: %s · vita %d/%d · attacco %d · passi %d · gittata %d." % [UT[u.t].n, u.hp, UT[u.t].hp, UT[u.t].atk, mv_eff(u), UT[u.t].rg]
+		lbl_info.text = "Nemico: %s · vita %d/%d · attacco %d · passi %d · gittata %d.%s" % [uname(u), u.hp, mhp(u), atk_of(u), mv_eff(u), UT[u.t].rg, (" " + UDESC[u.t]) if UDESC.has(u.t) else ""]
 	else:
 		deselect()
 		var t := tile(x, y)
@@ -1090,6 +1480,7 @@ func do_attack(a: Dictionary, d: Dictionary) -> void:
 			else:
 				update_unit_visual(a)
 	update_stations()
+	update_pads()
 	hl_layer.visible = true
 	busy = false
 
@@ -1097,6 +1488,8 @@ func do_attack(a: Dictionary, d: Dictionary) -> void:
 func kill(u: Dictionary) -> void:
 	if u.o == 0:
 		lost += 1
+	else:
+		kills += 1
 	units.erase(u)
 	play("kill")
 	var n: Node3D = u.node
@@ -1114,6 +1507,9 @@ func check_end() -> void:
 		return
 	if not units.any(func(u): return u.o == 0):
 		finish(false, "Tutte le tue unità sono cadute.")
+		return
+	if goal_t == "elim" and not units.any(func(u): return u.o == 1) and not waves.any(func(w): return not w.done):
+		finish(true, "Tutti i nemici sono stati sconfitti.")
 
 
 func update_stations() -> void:
@@ -1132,10 +1528,12 @@ func end_turn() -> void:
 	lbl_info.text = "Turno del computer. Guarda cosa fa, poi tocca a te."
 	show_banner("Turno del computer")
 	await get_tree().create_timer(0.7).timeout
+	if e_rec:
+		await enemy_recruit()
 	for e in units.duplicate():
 		if over:
 			return
-		if e.o != 1 or not units.has(e):
+		if e.o != 1 or not units.has(e) or e.done:
 			continue
 		await ai_unit(e)
 	if over:
@@ -1145,30 +1543,74 @@ func end_turn() -> void:
 		if over:
 			return
 	update_stations()
-	var held_p: bool = stations.all(func(s): var u = unit_at(s.x, s.y); return u != null and u.o == 0)
-	var held_e: bool = stations.all(func(s): var u = unit_at(s.x, s.y); return u != null and u.o == 1)
-	hold_p = hold_p + 1 if held_p else 0
-	hold_e = hold_e + 1 if held_e else 0
-	if hold_p >= HOLD_NEEDED:
-		finish(true, "Hai tenuto le stazioni per %d round." % HOLD_NEEDED)
+	update_pads()
+	if base_fall:
+		var bu = unit_at(bases[0].x, bases[0].y)
+		if bu != null and bu.o == 1:
+			finish(false, "Il nemico ha conquistato la tua base.")
+			return
+	check_end()
+	if over:
 		return
-	if hold_e >= HOLD_NEEDED:
-		finish(false, "Il computer ha tenuto le stazioni.")
-		return
+	if goal_t == "stations":
+		var held_p: bool = stations.all(func(s): var u = unit_at(s.x, s.y); return u != null and u.o == 0)
+		var held_e: bool = stations.all(func(s): var u = unit_at(s.x, s.y); return u != null and u.o == 1)
+		hold_p = hold_p + 1 if held_p else 0
+		hold_e = hold_e + 1 if held_e else 0
+		if hold_p >= HOLD_NEEDED:
+			finish(true, "Hai tenuto le stazioni per %d round." % HOLD_NEEDED)
+			return
+		if hold_e >= HOLD_NEEDED:
+			finish(false, "Il computer ha tenuto le stazioni.")
+			return
+	var inc := 1
+	for s in stations:
+		var su = unit_at(s.x, s.y)
+		if su != null and su.o == 0:
+			inc += 1
+	coins += inc
+	ecoins += 1
 	if round_n >= ROUNDS:
-		finish(false, "Il tempo è scaduto.")
+		if goal_t == "survive":
+			finish(true, "Hai resistito per %d round." % ROUNDS)
+		else:
+			finish(false, "Il tempo è scaduto.")
 		return
 	round_n += 1
 	for u in units:
 		u.done = false
 		u.moved = false
+		u["howl"] = round_n >= 4 and round_n % 4 == 0 and u.t == "U"
 		update_unit_visual(u)
 	busy = false
+	apply_round_weather()
+	spawn_waves()
 	refresh()
 	deselect()
 	play("turn")
 	show_banner("Round %d" % round_n)
 	refresh_visibility()
+
+
+func enemy_recruit() -> void:
+	if round_n < 2 or ecoins < 3 or randf() > 0.5:
+		return
+	if units.filter(func(u): return u.o == 1).size() >= maxu:
+		return
+	var b: Vector2i = bases[1]
+	if unit_at(b.x, b.y) != null:
+		return
+	var pool: Array = []
+	for t in allow:
+		if UT[t].cost <= ecoins and t != "W":
+			pool.append(t)
+	if pool.is_empty():
+		return
+	var t: String = pool[randi() % pool.size()]
+	ecoins -= int(UT[t].cost)
+	spawn(t, 1, b.x, b.y, {}, true, -1, true, true)
+	float_text("Rinforzi!", b.x, b.y, Color(1, 0.85, 0.5))
+	await get_tree().create_timer(0.5).timeout
 
 
 func wind_push() -> void:
@@ -1195,18 +1637,53 @@ func wind_push() -> void:
 	update_stations()
 
 
+func dist_map(target: Vector2i) -> Dictionary:
+	var d := {target: 0}
+	var open := [target]
+	while open.size() > 0:
+		var bi := 0
+		for i in open.size():
+			if d[open[i]] < d[open[bi]]:
+				bi = i
+		var c: Vector2i = open.pop_at(bi)
+		for dd in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nb: Vector2i = c + dd
+			if nb.x < 0 or nb.y < 0 or nb.x >= W or nb.y >= H:
+				continue
+			var ch := tile(nb.x, nb.y)
+			if ch == "M" or ch == "L" or (ch == "q" and not bridge_down.has(nb)):
+				continue
+			var nd: int = d[c] + (2 if ch == "F" else 1)
+			if not d.has(nb) or nd < d[nb]:
+				d[nb] = nd
+				if not open.has(nb):
+					open.append(nb)
+	return d
+
+
 func ai_unit(e: Dictionary) -> void:
+	var mode: String = str(e.get("mode", LV.ai.get("mode", "stations")))
+	var foes := units.filter(func(p): return p.o == 0)
+	if mode == "guard":
+		var wk: int = int(e.get("wake", LV.ai.get("wake", 5)))
+		for p in foes:
+			if dist_u(p, e) <= wk:
+				mode = "hunt"
+		if mode == "guard" and not e.has("anchor"):
+			mode = "stations"
+	if mode == "stations" and stations.is_empty():
+		mode = "hunt"
 	var r := dijkstra(e, true)
 	var rc: Dictionary = r.dist
 	var best_score := -1000.0
 	var best_cell := Vector2i(e.x, e.y)
 	var best_target = null
 	for c in rc.keys():
-		for p in units:
-			if p.o != 0:
-				continue
+		for p in foes:
 			var d: int = abs(p.x - c.x) + abs(p.y - c.y)
-			var probe := {"t": e.t, "x": c.x, "y": c.y, "o": 1}
+			var probe: Dictionary = e.duplicate()
+			probe.x = c.x
+			probe.y = c.y
 			if d <= rg_eff(probe, p):
 				var sc := float(dmg(probe, p)) * 3.0 + (10.0 if dmg(probe, p) >= p.hp else 0.0) - float(counter(p, probe)) * 0.6 + (1.5 if stations.has(c) else 0.0)
 				if sc > best_score:
@@ -1216,22 +1693,38 @@ func ai_unit(e: Dictionary) -> void:
 	if best_target != null:
 		if best_cell != Vector2i(e.x, e.y):
 			await move_unit(e, best_cell.x, best_cell.y, path_to(r.prev, Vector2i(e.x, e.y), best_cell))
+			update_pads()
 		await do_attack(e, best_target)
 		await get_tree().create_timer(0.15).timeout
 		check_end()
 		return
-	var goal = nearest_station(e)
+	var goal = null
+	if mode == "hunt":
+		var bd0 := 999
+		for p in foes:
+			var dd0 := dist_u(p, e)
+			if dd0 < bd0:
+				bd0 = dd0
+				goal = Vector2i(p.x, p.y)
+		if goal == null:
+			goal = bases[0]
+	elif mode == "guard":
+		goal = Vector2i(int(e.anchor[0]), int(e.anchor[1]))
+	else:
+		goal = nearest_station(e)
 	if goal != null:
+		var dm := dist_map(goal)
 		var bc := Vector2i(e.x, e.y)
-		var bd: int = abs(e.x - goal.x) + abs(e.y - goal.y)
+		var bd: int = dm.get(bc, 999)
 		for c in rc.keys():
-			var dd: int = abs(c.x - goal.x) + abs(c.y - goal.y)
+			var dd: int = dm.get(c, 999)
 			if dd < bd:
 				bd = dd
 				bc = c
 		if bc != Vector2i(e.x, e.y):
 			await move_unit(e, bc.x, bc.y, path_to(r.prev, Vector2i(e.x, e.y), bc))
 			update_stations()
+			update_pads()
 			await get_tree().create_timer(0.1).timeout
 
 
@@ -1252,7 +1745,15 @@ func nearest_station(e: Dictionary):
 # ---------------------------------------------------------------- HUD e fine partita
 func refresh() -> void:
 	lbl_round.text = "Round %d di %d" % [round_n, ROUNDS]
-	lbl_goal.text = "%d/%d" % [hold_p, HOLD_NEEDED]
+	match goal_t:
+		"stations":
+			lbl_goal.text = "%d/%d" % [hold_p, HOLD_NEEDED]
+		"survive":
+			lbl_goal.text = "%d/%d" % [round_n, ROUNDS]
+		"elim":
+			lbl_goal.text = str(units.filter(func(u): return u.o == 1).size())
+	if lbl_coins != null:
+		lbl_coins.text = str(coins)
 	set_btn(btn_end, true)
 	set_btn(btn_undo, not history.is_empty())
 	update_stations()
@@ -1273,36 +1774,57 @@ func finish(win: bool, why: String) -> void:
 	panel(overlay, "ui_pannello_info", Rect2(20, 200, 371, 440), 40)
 	label(overlay, "Vittoria!" if win else "Sconfitta", Rect2(20, 216, 371, 60), 42, Color(1, 0.9, 0.5))
 	label(overlay, why, Rect2(46, 280, 319, 50), 18, Color(1, 1, 1))
-	var s1 := win
-	var s2 := win and round_n <= STAR_ROUNDS
-	var s3 := win and lost == 0
-	var stars := [s1, s2, s3]
+	var stars := [win, false, false]
+	var lines := ["+ Vinci il livello" if win else "- Vinci il livello"]
+	var si := 1
+	for sd in LV.stars:
+		var ok := false
+		match sd.t:
+			"rounds":
+				ok = win and round_n <= int(sd.v)
+			"lost":
+				ok = win and lost <= int(sd.v)
+			"kills":
+				ok = win and kills >= int(sd.v)
+		if si < 3:
+			stars[si] = ok
+		si += 1
+		lines.append(("+ " if ok else "- ") + str(sd.txt))
 	for i in 3:
 		var st := star_poly(Vector2(110 + i * 95, 375), 36, false)
 		overlay.add_child(st)
 		if stars[i]:
-			var on := star_poly(Vector2(110 + i * 95, 375), 36, true)
+			var on := star_poly(Vector2.ZERO, 36, true)
 			on.scale = Vector2(0.01, 0.01)
-			on.position = Vector2(0, 0)
-			on.polygon = star_poly(Vector2.ZERO, 36, true).polygon
 			on.position = Vector2(110 + i * 95, 375)
 			overlay.add_child(on)
 			var tw := on.create_tween()
 			tw.tween_interval(0.3 + i * 0.35)
 			tw.tween_property(on, "scale", Vector2(1, 1), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var l1 := ("+ " if s1 else "- ") + "Vinci il livello"
-	var l2 := ("+ " if s2 else "- ") + "Vinci entro %d round" % STAR_ROUNDS
-	var l3 := ("+ " if s3 else "- ") + "Non perdere nessuna unità"
-	label(overlay, l1 + "\n" + l2 + "\n" + l3, Rect2(46, 430, 319, 100), 18, Color(0.9, 0.97, 1))
-	button(overlay, "rigioca", "Rigioca", Rect2(30, 545, 170, 62), 24)
-	rects["rigioca"] = Rect2(30, 545, 170, 62)
-	button(overlay, "menu2", "Menu", Rect2(211, 545, 170, 62), 24)
-	rects["menu2"] = Rect2(211, 545, 170, 62)
-	var n_st := int(s1) + int(s2) + int(s3)
+	label(overlay, "\n".join(lines), Rect2(46, 430, 319, 100), 17, Color(0.9, 0.97, 1))
+	var nxt := ""
+	var li := LEVEL_ORDER.find(level_id)
+	if win and li >= 0 and li + 1 < LEVEL_ORDER.size():
+		nxt = LEVEL_ORDER[li + 1]
+	if nxt != "":
+		button(overlay, "rigioca", "Rigioca", Rect2(26, 545, 112, 62), 20, 28)
+		rects["rigioca"] = Rect2(26, 545, 112, 62)
+		button(overlay, "menu2", "Menu", Rect2(150, 545, 112, 62), 20, 28)
+		rects["menu2"] = Rect2(150, 545, 112, 62)
+		button(overlay, "avanti", "Avanti", Rect2(274, 545, 112, 62), 20, 28)
+		rects["avanti"] = Rect2(274, 545, 112, 62)
+		next_level = nxt
+	else:
+		button(overlay, "rigioca", "Rigioca", Rect2(30, 545, 170, 62), 24)
+		rects["rigioca"] = Rect2(30, 545, 170, 62)
+		button(overlay, "menu2", "Menu", Rect2(211, 545, 170, 62), 24)
+		rects["menu2"] = Rect2(211, 545, 170, 62)
+		rects.erase("avanti")
+	var n_st := int(stars[0]) + int(stars[1]) + int(stars[2])
 	var sv := ConfigFile.new()
 	sv.load("user://save.cfg")
-	if n_st > int(sv.get_value("stars", "1-1", 0)):
-		sv.set_value("stars", "1-1", n_st)
+	if n_st > int(sv.get_value("stars", level_id, 0)):
+		sv.set_value("stars", level_id, n_st)
 		sv.save("user://save.cfg")
 	if win:
 		confetti()

@@ -182,6 +182,85 @@ func setup(map: Array, textures: Dictionary) -> void:
 	_apply(cur)
 
 
+var bridges := {}
+var pads := {}
+
+
+func add_extras(bridge_cells: Array, pad_cells: Array, road_cells: Array) -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.52, 0.34, 0.17)
+	wood.roughness = 0.9
+	var wood2 := StandardMaterial3D.new()
+	wood2.albedo_color = Color(0.40, 0.25, 0.12)
+	wood2.roughness = 0.9
+	for c in bridge_cells:
+		var n := Node3D.new()
+		n.position = cp(c.x, c.y)
+		for i in 6:
+			var b := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.14, 0.12, 0.98)
+			b.mesh = bm
+			b.material_override = wood if i % 2 == 0 else wood2
+			b.position = Vector3(-0.42 + i * 0.168, -0.04, 0)
+			n.add_child(b)
+		for sx in [-0.46, 0.46]:
+			var r := MeshInstance3D.new()
+			var rm := BoxMesh.new()
+			rm.size = Vector3(0.06, 0.1, 1.0)
+			r.mesh = rm
+			r.material_override = wood2
+			r.position = Vector3(sx, 0.03, 0)
+			n.add_child(r)
+		n.visible = false
+		n.scale = Vector3(1, 0.01, 1)
+		add_child(n)
+		bridges[c] = n
+	var dirt := StandardMaterial3D.new()
+	dirt.albedo_color = Color(0.62, 0.50, 0.32, 0.55)
+	dirt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dirt.roughness = 1.0
+	for c in road_cells:
+		var q := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.9, 0.9)
+		qm.orientation = PlaneMesh.FACE_Y
+		q.mesh = qm
+		q.material_override = dirt
+		q.position = cp(c.x, c.y) + Vector3(0, 0.012, 0)
+		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(q)
+	for c in pad_cells:
+		var s := Sprite3D.new()
+		s.texture = tex["pedana_ponte_su"]
+		s.axis = Vector3.AXIS_Y
+		s.pixel_size = 0.92 / float(s.texture.get_width())
+		s.shaded = false
+		s.transparent = true
+		s.double_sided = false
+		s.position = cp(c.x, c.y) + Vector3(0, 0.03, 0)
+		add_child(s)
+		pads[c] = s
+
+
+func set_bridge(c: Vector2i, down: bool) -> void:
+	if not bridges.has(c):
+		return
+	var n: Node3D = bridges[c]
+	var tw := n.create_tween()
+	if down:
+		n.visible = true
+		tw.tween_property(n, "scale", Vector3(1, 1, 1), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		tw.tween_property(n, "scale", Vector3(1, 0.01, 1), 0.3)
+		tw.tween_callback(func(): n.visible = false)
+
+
+func set_pad(c: Vector2i, on: bool) -> void:
+	if pads.has(c):
+		pads[c].texture = tex["pedana_ponte_giu" if on else "pedana_ponte_su"]
+
+
 func _lights() -> void:
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, -35, 0)
