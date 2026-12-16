@@ -272,9 +272,13 @@ func _place_camera() -> void:
 
 
 func clamp_cam() -> void:
-	cam_goal.x = clampf(cam_goal.x, -W / 2.0, W / 2.0)
-	cam_goal.z = clampf(cam_goal.z, -H / 2.0, H / 2.0)
 	cam_dist_goal = clampf(cam_dist_goal, 6.5, maxf(14.0, cam_fit()))
+	var vis_x: float = cam_dist_goal * 0.315
+	var vis_z: float = cam_dist_goal * 0.75
+	var rx: float = maxf(0.0, W / 2.0 - vis_x + 1.0)
+	var rz: float = maxf(0.0, H / 2.0 - vis_z + 2.0)
+	cam_goal.x = clampf(cam_goal.x, -rx, rx)
+	cam_goal.z = clampf(cam_goal.z, 0.6 - rz, 0.6 + rz)
 
 
 func cam_fit() -> float:
@@ -287,20 +291,49 @@ func reset_camera() -> void:
 	active_until = t_all + 2.0
 
 
-func pan_by(rel: Vector2) -> void:
-	var vw: float = get_viewport().get_visible_rect().size.x
-	var s: float = 2.0 * cam_dist * tan(deg_to_rad(cam.fov) / 2.0) / vw
-	cam_goal.x -= rel.x * s
-	cam_goal.z -= rel.y * s / sin(deg_to_rad(PITCH))
-	clamp_cam()
+func ground_at(pos: Vector2) -> Vector3:
+	var o := cam.project_ray_origin(pos)
+	var dr := cam.project_ray_normal(pos)
+	if absf(dr.y) < 0.0001:
+		return Vector3(cam_target.x, 0, cam_target.z)
+	var t := -o.y / dr.y
+	return o + dr * t
+
+
+func settle_cam() -> void:
 	cam_target = cam_goal
-	active_until = t_all + 1.5
-
-
-func zoom_by(f: float) -> void:
-	cam_dist_goal = clampf(cam_dist_goal * f, 6.5, maxf(14.0, cam_fit()))
 	cam_dist = cam_dist_goal
+	_place_camera()
 	active_until = t_all + 1.5
+
+
+func drag_cam(pos: Vector2, rel: Vector2) -> void:
+	var a := ground_at(pos - rel)
+	var b := ground_at(pos)
+	cam_goal.x += a.x - b.x
+	cam_goal.z += a.z - b.z
+	clamp_cam()
+	settle_cam()
+
+
+func pinch_cam(prev_mid: Vector2, mid: Vector2, f: float) -> void:
+	var anchor := ground_at(prev_mid)
+	cam_dist_goal = cam_dist_goal * clampf(f, 0.85, 1.18)
+	clamp_cam()
+	cam_dist = cam_dist_goal
+	cam_target = cam_goal
+	_place_camera()
+	var b := ground_at(mid)
+	cam_goal.x += anchor.x - b.x
+	cam_goal.z += anchor.z - b.z
+	clamp_cam()
+	settle_cam()
+
+
+func zoom_by(f: float, at := Vector2(-1, -1)) -> void:
+	if at.x < 0:
+		at = Vector2(205, 420)
+	pinch_cam(at, at, f)
 
 
 func _process(delta: float) -> void:
@@ -827,15 +860,16 @@ func update_unit_visual(u: Dictionary) -> void:
 		big = 1.35
 	elif u.t == "Z":
 		big = 1.0
+	s.position = Vector3(0, 0, 0.16)
 	s.pixel_size = big / float(s.texture.get_width())
 	s.offset = Vector2(0, s.texture.get_height() * 0.5)
 	var hgt: float = s.texture.get_height() * s.pixel_size
 	var bar: Sprite3D = n.get_node("bar")
 	bar.texture = bar_texture(float(u.hp) / float(mhp(u)))
-	bar.position = Vector3(0, hgt * 0.98, 0.02)
+	bar.position = Vector3(0, hgt * 0.98, 0.18)
 	var lb: Label3D = n.get_node("num")
 	lb.text = str(u.hp)
-	lb.position = Vector3(0, hgt * 0.98, 0.03)
+	lb.position = Vector3(0, hgt * 0.98, 0.19)
 
 
 func unit_at(x: int, y: int):
@@ -970,6 +1004,7 @@ func counter(d: Dictionary, a: Dictionary) -> int:
 
 # ---------------------------------------------------------------- input: tocco, trascinamento, zoom
 var touch_seen := false
+var pinch_mid := Vector2.ZERO
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -991,9 +1026,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 			else:
 				pointer_up(-1, ev.position)
 		elif ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom_by(0.92)
+			zoom_by(0.92, ev.position)
 		elif ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom_by(1.08)
+			zoom_by(1.08, ev.position)
 	elif ev is InputEventMouseMotion and (ev.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 		pointer_move(-1, ev.position, ev.relative)
 
@@ -1009,6 +1044,7 @@ func pointer_down(id: int, pos: Vector2) -> void:
 		tap_ok = false
 		var ks := pointers.keys()
 		pinch_prev = (pointers[ks[0]] as Vector2).distance_to(pointers[ks[1]])
+		pinch_mid = ((pointers[ks[0]] as Vector2) + (pointers[ks[1]] as Vector2)) * 0.5
 
 
 func pointer_move(id: int, pos: Vector2, rel: Vector2) -> void:
@@ -1019,14 +1055,17 @@ func pointer_move(id: int, pos: Vector2, rel: Vector2) -> void:
 		if pos.distance_to(press_pos[id]) > 12.0:
 			drag_moved = true
 		if drag_moved and not over and not overlay.visible:
-			pan_by(rel)
+			drag_cam(pos, rel)
 	elif pointers.size() >= 2:
 		var ks := pointers.keys()
-		var d := (pointers[ks[0]] as Vector2).distance_to(pointers[ks[1]])
+		var p0: Vector2 = pointers[ks[0]]
+		var p1: Vector2 = pointers[ks[1]]
+		var d := p0.distance_to(p1)
+		var mid := (p0 + p1) * 0.5
 		if pinch_prev > 8.0 and d > 8.0:
-			zoom_by(pinch_prev / d)
+			pinch_cam(pinch_mid, mid, pinch_prev / d)
 		pinch_prev = d
-		pan_by(rel * 0.5)
+		pinch_mid = mid
 
 
 func pointer_up(id: int, pos: Vector2) -> void:
