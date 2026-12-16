@@ -750,6 +750,7 @@ func handle_tap(pos: Vector2) -> void:
 
 func to_menu() -> void:
 	busy = true
+	Engine.set_meta("menu_to", "hub")
 	Engine.max_fps = 60
 	var f := ColorRect.new()
 	f.color = Color(0.03, 0.08, 0.1, 0.0)

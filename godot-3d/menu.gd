@@ -36,6 +36,9 @@ var sparks: Array = []
 var t_all := 0.0
 var busy := false
 var lv_hits: Array = []
+var hub_tab := "camp"
+var tab_stub := {"sfida": "challenges", "arsenale": "shop", "imprese": "collection", "free": "free"}
+var badges := {"sfida": 1, "imprese": 1}
 var stub_name := "free"
 var stub_tab := 0
 const STUBS := {
@@ -62,7 +65,7 @@ func _ready() -> void:
 	_make_dot()
 	_make_audio()
 	_build_background()
-	for s in ["home", "worlds", "levels", "settings", "stub"]:
+	for s in ["home", "worlds", "levels", "settings", "stub", "hub"]:
 		var c := Control.new()
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.size = Vector2(411, 891)
@@ -86,7 +89,12 @@ func _ready() -> void:
 	fader.color = Color(0.03, 0.08, 0.1, 1)
 	fader.size = Vector2(411, 891)
 	add_child(fader)
-	go("home", true)
+	if Engine.has_meta("menu_to"):
+		Engine.remove_meta("menu_to")
+		hub_tab = "camp"
+		go("hub", true)
+	else:
+		go("home", true)
 	var tw := fader.create_tween()
 	tw.tween_property(fader, "modulate:a", 0.0, 0.5)
 
@@ -324,11 +332,13 @@ func go(name_: String, instant := false) -> void:
 		"worlds":
 			build_worlds(s)
 		"levels":
-			build_levels(s)
+			build_hub(s)
 		"settings":
 			build_settings(s)
 		"stub":
 			build_stub(s)
+		"hub":
+			build_hub(s)
 	if not instant:
 		s.modulate.a = 0.0
 		s.position.y = 18
@@ -340,6 +350,13 @@ func go(name_: String, instant := false) -> void:
 func _to(name_: String) -> void:
 	play("tap")
 	go(name_)
+
+
+func _hub(tab: String) -> void:
+	play("tap")
+	hub_tab = tab
+	stub_tab = 0
+	go("hub")
 
 
 func _stub(name_: String) -> void:
@@ -390,12 +407,9 @@ func build_home(s: Control) -> void:
 	make_sparkles(s, Rect2(35, 60, 340, 80), 9)
 	lab(s, "Meteo e strategia a turni", Rect2(20, 140, 371, 26), 17, Color(1, 0.96, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 	var st := total_stars()
-	gold_button(s, Rect2(55, 556, 301, 66), "m_menu_t_gioca", "", _to.bind("worlds"))
-	gold_button(s, Rect2(55, 636, 146, 50), "", "Partita libera", _stub.bind("free"))
-	gold_button(s, Rect2(210, 636, 146, 50), "", "Sfide", _stub.bind("challenges"))
-	gold_button(s, Rect2(55, 696, 146, 50), "", "Negozio", _stub.bind("shop"))
-	gold_button(s, Rect2(210, 696, 146, 50), "", "Collezione", _stub.bind("collection"))
-	gold_button(s, Rect2(55, 756, 301, 50), "", "Impostazioni", _to.bind("settings"))
+	gold_button(s, Rect2(55, 600, 301, 66), "m_menu_t_gioca", "", _hub.bind("camp"))
+	gold_button(s, Rect2(55, 682, 301, 54), "", "Partita libera", _hub.bind("free"))
+	gold_button(s, Rect2(55, 750, 301, 54), "", "Impostazioni", _to.bind("settings"))
 	s.add_child(star_poly(Vector2(32, 830), 13, true))
 	lab(s, "%d" % st, Rect2(50, 814, 100, 32), 22, Color(1, 0.9, 0.4), HORIZONTAL_ALIGNMENT_LEFT, true)
 	lab(s, VERSION, Rect2(20, 852, 371, 24), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
@@ -477,10 +491,209 @@ func world_tap(local_y: float) -> void:
 		say("«%s»: serve finire il mondo prima e raccogliere %d stelle." % [str(w.name), int(w.need)])
 
 
-func build_levels(s: Control) -> void:
+func ui_panel(parent: Node, r: Rect2, fill: Color, border: Color, radius := 16, bw := 4) -> Panel:
+	var p := Panel.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = fill
+	sb.border_color = border
+	sb.set_border_width_all(bw)
+	sb.set_corner_radius_all(radius)
+	sb.shadow_color = Color(0, 0.05, 0.1, 0.35)
+	sb.shadow_size = 6
+	sb.shadow_offset = Vector2(0, 3)
+	p.add_theme_stylebox_override("panel", sb)
+	p.position = r.position
+	p.size = r.size
+	parent.add_child(p)
+	return p
+
+
+const BLUE := Color(0.13, 0.43, 0.72, 0.96)
+const GOLD := Color(0.93, 0.72, 0.27, 1)
+const GOLDF := Color(0.99, 0.82, 0.3, 1)
+
+
+func circle_poly(center: Vector2, r: float, col: Color) -> Polygon2D:
+	var pts := PackedVector2Array()
+	for i in 28:
+		var a := TAU * i / 28.0
+		pts.append(center + Vector2(cos(a), sin(a)) * r)
+	var p := Polygon2D.new()
+	p.polygon = pts
+	p.color = col
+	return p
+
+
+func tab_icon(parent: Node, kind: String, c: Vector2, col: Color) -> void:
+	var line := func(pts: Array, w := 3.0, closed := false):
+		var l := Line2D.new()
+		for p in pts:
+			l.add_point(c + p)
+		if closed:
+			l.closed = true
+		l.width = w
+		l.default_color = col
+		l.joint_mode = Line2D.LINE_JOINT_ROUND
+		l.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		l.end_cap_mode = Line2D.LINE_CAP_ROUND
+		l.antialiased = true
+		parent.add_child(l)
+	match kind:
+		"camp":
+			line.call([Vector2(-8, 12), Vector2(-8, -12)])
+			line.call([Vector2(-8, -12), Vector2(10, -7), Vector2(-8, -1)], 3.0, false)
+		"sfida":
+			line.call([Vector2(-11, -8), Vector2(11, -8), Vector2(11, 11), Vector2(-11, 11)], 3.0, true)
+			line.call([Vector2(-11, -1), Vector2(11, -1)])
+			line.call([Vector2(-5, -12), Vector2(-5, -6)])
+			line.call([Vector2(5, -12), Vector2(5, -6)])
+		"arsenale":
+			line.call([Vector2(-10, -10), Vector2(10, -10), Vector2(10, 2), Vector2(0, 12), Vector2(-10, 2)], 3.0, true)
+		"imprese":
+			line.call([Vector2(-8, -11), Vector2(8, -11), Vector2(7, 0), Vector2(0, 5), Vector2(-7, 0)], 3.0, true)
+			line.call([Vector2(0, 5), Vector2(0, 11)])
+			line.call([Vector2(-6, 12), Vector2(6, 12)])
+			line.call([Vector2(-8, -8), Vector2(-12, -8), Vector2(-9, -1)], 2.5)
+			line.call([Vector2(8, -8), Vector2(12, -8), Vector2(9, -1)], 2.5)
+
+
+func badge(parent: Node, c: Vector2, n: int) -> void:
+	parent.add_child(circle_poly(c, 11.0, Color(1, 1, 1)))
+	parent.add_child(circle_poly(c, 9.0, Color(0.9, 0.2, 0.22)))
+	lab(parent, str(n), Rect2(c.x - 11, c.y - 11, 22, 22), 14, Color(1, 1, 1))
+
+
+func pill(parent: Node, r: Rect2, txt: String, on: bool, size_: int, cb: Callable) -> void:
+	var p := ui_panel(parent, r, GOLDF if on else Color(0.1, 0.36, 0.64, 0.96), GOLD, int(r.size.y / 2.0), 3)
+	lab(parent, txt, Rect2(r.position.x, r.position.y - 1, r.size.x, r.size.y), size_, Color(0.2, 0.12, 0.02) if on else Color(1, 1, 1))
+	taps.append({"rect": r, "cb": cb, "node": null})
+
+
+func hub_title() -> String:
+	match hub_tab:
+		"camp":
+			return "Campagna"
+		"sfida":
+			return "Sfida"
+		"arsenale":
+			return "Arsenale"
+		"imprese":
+			return "Imprese"
+	return "Partita libera"
+
+
+func build_hub(s: Control) -> void:
+	# barra in alto
+	var bk := ui_panel(s, Rect2(14, 42, 44, 44), Color(0.18, 0.5, 0.82, 1), GOLD, 12, 3)
+	var ar := Line2D.new()
+	ar.points = PackedVector2Array([Vector2(39, 52), Vector2(29, 64), Vector2(39, 76)])
+	ar.width = 4
+	ar.default_color = Color(1, 1, 1)
+	ar.joint_mode = Line2D.LINE_JOINT_ROUND
+	ar.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	ar.end_cap_mode = Line2D.LINE_CAP_ROUND
+	s.add_child(ar)
+	taps.append({"rect": Rect2(14, 42, 44, 44), "cb": _to.bind("home"), "node": null})
+	lab(s, hub_title(), Rect2(66, 42, 150, 44), 28, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT, false).add_theme_color_override("font_shadow_color", Color(0, 0.1, 0.2, 0.7))
+	ui_panel(s, Rect2(214, 46, 88, 36), BLUE, GOLD, 12, 3)
+	s.add_child(star_poly(Vector2(236, 64), 11, true))
+	lab(s, str(total_stars()), Rect2(250, 46, 48, 36), 20, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
+	ui_panel(s, Rect2(310, 46, 88, 36), BLUE, GOLD, 12, 3)
+	s.add_child(circle_poly(Vector2(332, 64), 10, Color(0.92, 0.96, 1.0)))
+	s.add_child(circle_poly(Vector2(329, 61), 4, Color(1, 1, 1)))
+	lab(s, str(int(save.get_value("wallet", "pearls", 0))), Rect2(346, 46, 48, 36), 20, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
+	var line := ColorRect.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.color = Color(0.25, 0.7, 0.95, 0.9)
+	line.position = Vector2(20, 94)
+	line.size = Vector2(371, 3)
+	s.add_child(line)
+	if hub_tab == "camp":
+		build_camp(s)
+	else:
+		build_hub_stub(s)
+	# barra in basso
+	if hub_tab != "free":
+		ui_panel(s, Rect2(8, 806, 395, 76), Color(0.08, 0.27, 0.5, 0.97), GOLD, 20, 3)
+		var names := ["camp", "sfida", "arsenale", "imprese"]
+		var labels := ["Campagna", "Sfida", "Arsenale", "Imprese"]
+		for i in 4:
+			var r := Rect2(14 + i * 97.0, 812, 92, 64)
+			var on: bool = names[i] == hub_tab
+			ui_panel(s, r, GOLDF if on else Color(0.16, 0.47, 0.78, 1), GOLD, 14, 3)
+			var col := Color(0.25, 0.15, 0.03) if on else Color(1, 1, 1)
+			tab_icon(s, names[i], Vector2(r.position.x + 46, r.position.y + 22), col)
+			lab(s, labels[i], Rect2(r.position.x, r.position.y + 38, 92, 22), 15, col)
+			if badges.has(names[i]):
+				badge(s, Vector2(r.position.x + 68, r.position.y + 12), int(badges[names[i]]))
+			var nm: String = names[i]
+			taps.append({"rect": r, "cb": _hub.bind(nm), "node": null})
+
+
+func build_hub_stub(s: Control) -> void:
+	var d = STUBS[tab_stub[hub_tab]]
+	var tabs: Array = d.tabs
+	var tw_ := 383.0 / tabs.size()
+	for i in tabs.size():
+		pill(s, Rect2(14 + i * tw_ + 3, 108, tw_ - 6, 38), str(tabs[i]), i == stub_tab, 14 if tabs.size() > 3 else 16, _tab_hub.bind(i))
+	ui_panel(s, Rect2(14, 158, 383, 64), BLUE, GOLD, 16, 3)
+	lab(s, str(d.n[stub_tab]), Rect2(26, 160, 359, 60), 15, Color(1, 1, 1))
+	var y := 236.0
+	for i in 5:
+		ui_panel(s, Rect2(14, y, 383, 84), Color(0.1, 0.33, 0.6, 0.6), Color(0.93, 0.72, 0.27, 0.55), 16, 3)
+		lab(s, "Vuoto", Rect2(14, y, 383, 84), 17, Color(1, 1, 1, 0.55))
+		y += 94.0
+	lab(s, "Da popolare con la grafica di Muse.", Rect2(14, 712, 383, 26), 13, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, true)
+
+
+func _tab_hub(i: int) -> void:
+	play("tap")
+	stub_tab = i
+	go("hub", true)
+
+
+func _pick_world(w: int) -> void:
+	play("tap")
+	if world_open(w):
+		world_sel = w
+		go("hub", true)
+	else:
+		var wd = data.worlds[w - 1]
+		say("«%s»: serve finire il mondo prima e raccogliere %d stelle." % [str(wd.name), int(wd.need)])
+
+
+func build_camp(s: Control) -> void:
+	# schede dei mondi
+	ui_panel(s, Rect2(14, 106, 383, 62), BLUE, GOLD, 16, 4)
+	for i in 10:
+		var r := Rect2(24 + i * 36.0, 120, 33, 34)
+		var on := i + 1 == world_sel
+		var p := ui_panel(s, r, GOLDF if on else (Color(0.1, 0.36, 0.64, 1) if world_open(i + 1) else Color(0.1, 0.28, 0.5, 1)), GOLD, 12, 2)
+		lab(s, str(i + 1), Rect2(r.position.x, r.position.y - 1, r.size.x, r.size.y), 17 if i < 9 else 14, Color(0.2, 0.12, 0.02) if on else (Color(1, 1, 1) if world_open(i + 1) else Color(1, 1, 1, 0.5)))
+		taps.append({"rect": r, "cb": _pick_world.bind(i + 1), "node": null})
+	# scheda del mondo
 	var w = data.worlds[world_sel - 1]
-	header(s, str(w.name), str(w.sub), "worlds")
-	list_clip = Rect2(30, 150, 351, 640)
+	var lv := []
+	for l in data.levels:
+		if int(l.world) == world_sel:
+			lv.append(l)
+	var got := 0
+	for l in lv:
+		got += stars_of(str(l.id))
+	ui_panel(s, Rect2(14, 178, 383, 98), BLUE, GOLD, 18, 4)
+	lab(s, "Mondo %d · %s" % [world_sel, str(w.name)], Rect2(26, 182, 290, 56), 20, GOLDF, HORIZONTAL_ALIGNMENT_LEFT, true)
+	s.add_child(star_poly(Vector2(334, 200), 10, true))
+	lab(s, "%d/%d" % [got, lv.size() * 3], Rect2(344, 188, 50, 24), 15, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
+	var dv := ColorRect.new()
+	dv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dv.color = Color(1, 1, 1, 0.3)
+	dv.position = Vector2(26, 240)
+	dv.size = Vector2(359, 2)
+	s.add_child(dv)
+	lab(s, str(w.sub), Rect2(26, 244, 359, 28), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+	# sentiero dei livelli (scorre in verticale; il livello 1 è in alto)
+	list_clip = Rect2(14, 286, 383, 514)
 	var clip := Control.new()
 	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.position = list_clip.position
@@ -491,38 +704,21 @@ func build_levels(s: Control) -> void:
 	world_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.add_child(world_list)
 	lv_hits.clear()
-	var lv := []
-	for l in data.levels:
-		if int(l.world) == world_sel:
-			lv.append(l)
-	var step := 112.0
-	var top := 170.0
-	var total := top + lv.size() * step + 40.0
-	# posizioni: dal basso (livello 1) verso l'alto, a zig-zag
+	var step := 126.0
+	var total := 60.0 + lv.size() * step + 30.0
 	var pos := []
 	for i in lv.size():
-		var px := 175.0 + sin(i * 1.15) * 105.0
-		var py := total - 70.0 - i * step
-		pos.append(Vector2(px, py))
-	# sentiero
-	var path := Line2D.new()
-	path.width = 9.0
-	path.default_color = Color(1, 1, 1, 0.35)
-	path.joint_mode = Line2D.LINE_JOINT_ROUND
-	path.begin_cap_mode = Line2D.LINE_CAP_ROUND
-	path.end_cap_mode = Line2D.LINE_CAP_ROUND
-	path.antialiased = true
-	for i in lv.size():
-		var p: Vector2 = pos[i]
-		if i > 0:
-			var q: Vector2 = pos[i - 1]
-			var mid := (p + q) / 2.0 + Vector2(sin(i * 2.3) * 26.0, 0)
-			for k in range(1, 8):
-				var t := k / 8.0
-				path.add_point(q.lerp(mid, t) if t < 0.5 else mid.lerp(p, t))
-		path.add_point(p)
-	world_list.add_child(path)
-	lab(world_list, str(w.story), Rect2(10, 6, 331, 130), 14, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+		pos.append(Vector2(191.0 + sin(i * 1.25 + 0.4) * 100.0 * (1.0 if i % 2 == 0 else 1.0), 56.0 + i * step))
+	# puntini del sentiero
+	for i in range(1, lv.size()):
+		var a: Vector2 = pos[i - 1]
+		var b: Vector2 = pos[i]
+		var c := (a + b) / 2.0 + Vector2((-1.0 if i % 2 == 0 else 1.0) * 45.0, 0)
+		for k in range(2, 17):
+			var t := k / 18.0
+			var q := a.lerp(c, t).lerp(c.lerp(b, t), t)
+			var d := circle_poly(q, 3.4, Color(1, 1, 1, 0.85))
+			world_list.add_child(d)
 	for i in lv.size():
 		var l = lv[i]
 		var p: Vector2 = pos[i]
@@ -531,26 +727,35 @@ func build_levels(s: Control) -> void:
 		var st := stars_of(id)
 		var boss := i == lv.size() - 1
 		var m := "m_medaglia_boss" if boss else "m_medaglia_grigia"
-		if st >= 3:
+		if st >= 1:
 			m = "m_medaglia_oro"
 		elif playable and not boss:
 			m = "m_medaglia_verde"
-		var med := spr(world_list, m, p - Vector2(38, 38), 76)
+		var med := spr(world_list, m, p - Vector2(40, 40), 80)
 		med.pivot_offset = med.size / 2.0
-		lab(world_list, str(int(l.n)), Rect2(p.x - 38, p.y - 36, 76, 66), 28, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
-		var side := 1.0 if p.x < 175.0 else -1.0
-		var nx := p.x + 46.0 if side > 0 else p.x - 46.0 - 130.0
-		lab(world_list, str(l.name), Rect2(nx, p.y - 22, 130, 44), 13, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT if side > 0 else HORIZONTAL_ALIGNMENT_RIGHT, true)
-		if playable:
-			stars_row(world_list, p.x, p.y + 50, st, 3, 7.0)
+		lab(world_list, str(int(l.n)), Rect2(p.x - 40, p.y - 38, 80, 70), 30, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+		if st >= 1:
+			world_list.add_child(circle_poly(p + Vector2(30, -32), 14, Color(1, 1, 1)))
+			world_list.add_child(circle_poly(p + Vector2(30, -32), 12, Color(0.25, 0.72, 0.4)))
+			var ck := Line2D.new()
+			ck.points = PackedVector2Array([p + Vector2(24, -32), p + Vector2(29, -27), p + Vector2(37, -38)])
+			ck.width = 3.2
+			ck.default_color = Color(1, 1, 1)
+			ck.joint_mode = Line2D.LINE_JOINT_ROUND
+			ck.begin_cap_mode = Line2D.LINE_CAP_ROUND
+			ck.end_cap_mode = Line2D.LINE_CAP_ROUND
+			world_list.add_child(ck)
+		stars_row(world_list, p.x, p.y + 52, st, 3, 8.0)
+		lab(world_list, str(l.name), Rect2(p.x - 70, p.y + 62, 140, 40), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+		if playable and st == 0:
 			var tw := med.create_tween().set_loops()
 			tw.tween_property(med, "scale", Vector2(1.08, 1.08), 0.7).set_trans(Tween.TRANS_SINE)
 			tw.tween_property(med, "scale", Vector2(1, 1), 0.7).set_trans(Tween.TRANS_SINE)
-			make_sparkles(world_list, Rect2(p.x - 28, p.y - 30, 56, 56), 2)
-		lv_hits.append({"rect": Rect2(p.x - 45, p.y - 45, 90, 95), "l": l})
+			make_sparkles(world_list, Rect2(p.x - 30, p.y - 32, 60, 56), 2)
+		lv_hits.append({"rect": Rect2(p.x - 48, p.y - 46, 96, 140), "l": l})
 	list_max = maxf(0.0, total - list_clip.size.y)
-	list_off = -list_max
-	world_list.position.y = list_off
+	list_off = 0.0
+	world_list.position.y = 0.0
 
 
 func level_tap(l) -> void:
@@ -654,7 +859,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		pos = ev.position
 		rel = ev.relative
 		mv = true
-	elif ev is InputEventMouseButton and (cur == "worlds" or cur == "levels"):
+	elif ev is InputEventMouseButton and (cur == "worlds" or (cur == "hub" and hub_tab == "camp")):
 		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
 			scroll_list(40.0)
 		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -665,7 +870,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			music.play()
 		press_pos = pos
 		dragging = false
-		press_list = (cur == "worlds" or cur == "levels") and list_clip.has_point(pos)
+		press_list = (cur == "worlds" or (cur == "hub" and hub_tab == "camp")) and list_clip.has_point(pos)
 	elif mv:
 		if pos.distance_to(press_pos) > 12.0:
 			dragging = true
@@ -688,7 +893,7 @@ func on_tap(pos: Vector2) -> void:
 	if cur == "worlds" and list_clip.has_point(pos):
 		world_tap(pos.y - list_clip.position.y - list_off)
 		return
-	if cur == "levels" and list_clip.has_point(pos):
+	if cur == "hub" and hub_tab == "camp" and list_clip.has_point(pos):
 		var c := Vector2(pos.x - list_clip.position.x, pos.y - list_clip.position.y - list_off)
 		for h in lv_hits:
 			if (h.rect as Rect2).has_point(c):
