@@ -33,6 +33,15 @@ var touch_seen := false
 var fire_t := 1.0
 var bursts: CPUParticles2D
 var glow: Sprite2D
+var embers: CPUParticles2D
+var leaves_p: CPUParticles2D
+var bg_s: Sprite2D
+var atm_s: Sprite2D
+var smoke_s: Sprite2D
+var bg_kind := -1
+var bg_cache := {}
+var atm_tw: Tween
+const BGK := 891.0 / 2640.0
 var sparks: Array = []
 var t_all := 0.0
 var busy := false
@@ -79,6 +88,13 @@ func _ready() -> void:
 		c.visible = false
 		add_child(c)
 		screens[s] = c
+	var fr := TextureRect.new()
+	fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fr.texture = load("res://art/menu/cornice_leggera.webp")
+	fr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fr.stretch_mode = TextureRect.STRETCH_SCALE
+	fr.size = Vector2(411, 891)
+	add_child(fr)
 	toast = Label.new()
 	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast.add_theme_font_override("font", font)
@@ -223,11 +239,17 @@ func _build_background() -> void:
 	sun_world.position = Vector2(205.5, 445.5)
 	add_child(sun_world)
 	var bg := Sprite2D.new()
-	bg.texture = tex["m_sfondo_menu"]
-	bg.scale = Vector2(891.0 / 2640.0, 891.0 / 2640.0)
+	bg_s = bg
+	bg.scale = Vector2(BGK, BGK)
 	sun_world.add_child(bg)
+	atm_s = Sprite2D.new()
+	atm_s.scale = Vector2(BGK, BGK)
+	sun_world.add_child(atm_s)
+	smoke_s = Sprite2D.new()
+	smoke_s.scale = Vector2(BGK, BGK)
+	sun_world.add_child(smoke_s)
 	# braci dal vulcano (cratere): sopra il disegno
-	var crater := Vector2(-8, -57)
+	var crater := Vector2.ZERO
 	glow = Sprite2D.new()
 	glow.texture = dot
 	glow.position = crater
@@ -237,7 +259,7 @@ func _build_background() -> void:
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	glow.material = add
 	sun_world.add_child(glow)
-	var embers := CPUParticles2D.new()
+	embers = CPUParticles2D.new()
 	embers.position = crater
 	embers.amount = 38
 	embers.lifetime = 2.6
@@ -281,6 +303,7 @@ func _build_background() -> void:
 	sun_world.add_child(bursts)
 	# foglie portate dal vento
 	var leaves := CPUParticles2D.new()
+	leaves_p = leaves
 	leaves.position = Vector2(-230, 0)
 	leaves.amount = 9
 	leaves.lifetime = 7.0
@@ -326,10 +349,56 @@ func make_sparkles(parent: Node, area: Rect2, n: int) -> void:
 
 
 # ------------------------------------------------------------------ navigazione
+func loadbg(n: String) -> Texture2D:
+	if not bg_cache.has(n):
+		if bg_cache.size() > 6:
+			bg_cache.clear()
+		bg_cache[n] = load("res://art/menu/%s.webp" % n)
+	return bg_cache[n]
+
+
+func set_bg(kind: int) -> void:
+	if kind == bg_kind:
+		return
+	bg_kind = kind
+	if kind == 0:
+		bg_s.texture = loadbg("sfondo_iniziale")
+		atm_s.texture = loadbg("sfondo_iniziale_nuvole")
+		smoke_s.texture = loadbg("sfondo_iniziale_fumo")
+	else:
+		bg_s.texture = loadbg("sfondo_mondo%d" % kind)
+		atm_s.texture = loadbg("sfondo_mondo%d_atmosfera" % kind)
+		smoke_s.texture = null
+	var crater_ok := kind == 0 or kind == 3 or kind == 9
+	var cp := Vector2((748.0 - 618.0) * BGK, (1355.0 - 1320.0) * BGK)
+	if kind == 9:
+		cp = Vector2((740.0 - 618.0) * BGK, (1340.0 - 1320.0) * BGK)
+	glow.position = cp
+	embers.position = cp
+	bursts.position = cp
+	glow.visible = crater_ok
+	embers.emitting = crater_ok
+	embers.visible = crater_ok
+	bursts.visible = crater_ok
+	leaves_p.emitting = kind == 0
+	leaves_p.visible = kind == 0
+	if atm_tw:
+		atm_tw.kill()
+	atm_s.position = Vector2.ZERO
+	atm_s.modulate.a = 1.0
+	atm_tw = atm_s.create_tween().set_loops()
+	var amp := 26.0 if kind == 0 else 14.0
+	atm_tw.tween_property(atm_s, "position:x", amp, 11.0).set_trans(Tween.TRANS_SINE)
+	atm_tw.parallel().tween_property(atm_s, "modulate:a", 0.82, 11.0).set_trans(Tween.TRANS_SINE)
+	atm_tw.tween_property(atm_s, "position:x", -amp, 11.0).set_trans(Tween.TRANS_SINE)
+	atm_tw.parallel().tween_property(atm_s, "modulate:a", 1.0, 11.0).set_trans(Tween.TRANS_SINE)
+
+
 func go(name_: String, instant := false) -> void:
 	if busy:
 		return
 	cur = name_
+	set_bg(world_sel if name_ == "hub" else 0)
 	taps.clear()
 	for k in screens.keys():
 		screens[k].visible = false
@@ -418,12 +487,12 @@ func build_home(s: Control) -> void:
 	make_sparkles(s, Rect2(35, 60, 340, 80), 9)
 	lab(s, "Meteo e strategia a turni", Rect2(20, 140, 371, 26), 17, Color(1, 0.96, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 	var st := total_stars()
-	gold_button(s, Rect2(55, 600, 301, 66), "m_menu_t_gioca" if Sty.classic() else "", "Gioca", _hub.bind("camp"))
-	gold_button(s, Rect2(55, 682, 301, 54), "", "Partita libera", _hub.bind("free"))
-	gold_button(s, Rect2(55, 750, 301, 54), "", "Impostazioni", _to.bind("settings"))
-	s.add_child(star_poly(Vector2(32, 830), 13, true))
-	lab(s, "%d" % st, Rect2(50, 814, 100, 32), 22, Color(1, 0.9, 0.4), HORIZONTAL_ALIGNMENT_LEFT, true)
-	lab(s, VERSION, Rect2(20, 852, 371, 24), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
+	gold_button(s, Rect2(55, 640, 301, 62), "m_menu_t_gioca" if Sty.classic() else "", "Gioca", _hub.bind("camp"))
+	gold_button(s, Rect2(55, 712, 301, 50), "", "Partita libera", _hub.bind("free"))
+	gold_button(s, Rect2(55, 772, 301, 48), "", "Impostazioni", _to.bind("settings"))
+	s.add_child(star_poly(Vector2(32, 842), 13, true))
+	lab(s, "%d" % st, Rect2(50, 826, 100, 32), 22, Color(1, 0.9, 0.4), HORIZONTAL_ALIGNMENT_LEFT, true)
+	lab(s, VERSION, Rect2(20, 862, 371, 22), 12, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 	make_sparkles(s, Rect2(60, 560, 290, 250), 7)
 
 
@@ -840,6 +909,9 @@ func _process(delta: float) -> void:
 		fire_t = randf_range(0.35, 1.5)
 		bursts.restart()
 		bursts.emitting = true
+	if smoke_s != null:
+		smoke_s.position.x = sin(t_all * 0.6) * 3.0
+		smoke_s.modulate.a = 0.9 + 0.1 * sin(t_all * 0.9)
 	glow.modulate.a = 0.38 + 0.2 * sin(t_all * 7.0) + 0.1 * sin(t_all * 17.0) + (0.25 if fire_t > 1.2 else 0.0)
 	glow.scale = Vector2(1.5 + 0.1 * sin(t_all * 5.0), 0.9 + 0.08 * sin(t_all * 8.0))
 	Engine.max_fps = 60
