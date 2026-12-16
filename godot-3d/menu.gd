@@ -35,6 +35,15 @@ var glow: Sprite2D
 var sparks: Array = []
 var t_all := 0.0
 var busy := false
+var lv_hits: Array = []
+var stub_name := "free"
+var stub_tab := 0
+const STUBS := {
+	"free": {"t": "Partita libera", "tabs": ["Contro il computer", "Due giocatori"], "n": ["Una partita veloce su una mappa a caso, senza campagna.", "Due giocatori sullo stesso telefono, a turno."]},
+	"challenges": {"t": "Sfide", "tabs": ["Regalo", "Giornaliera", "Torre", "Settimanale"], "n": ["Il regalo di ogni giorno: perle e premi.", "Una sfida nuova ogni giorno.", "La torre: sali piano dopo piano.", "Le prove della settimana."]},
+	"shop": {"t": "Negozio", "tabs": ["Perle", "Aspetti", "Potenziamenti"], "n": ["Pacchetti di perle.", "Aspetti per le pedine e per la mappa.", "Aiuti e potenziamenti per i livelli."]},
+	"collection": {"t": "Collezione", "tabs": ["Imprese", "Titoli", "Bestiario"], "n": ["Le imprese da completare.", "I titoli che hai sbloccato.", "Le creature e i boss che hai incontrato."]},
+}
 var dot: Texture2D
 var sun_world: Node2D
 
@@ -53,7 +62,7 @@ func _ready() -> void:
 	_make_dot()
 	_make_audio()
 	_build_background()
-	for s in ["home", "worlds", "levels", "settings"]:
+	for s in ["home", "worlds", "levels", "settings", "stub"]:
 		var c := Control.new()
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.size = Vector2(411, 891)
@@ -184,7 +193,7 @@ func gold_button(parent: Node, r: Rect2, txt_tex: String, txt: String, cb: Calla
 		var t := spr(holder, txt_tex, Vector2.ZERO, r.size.x * 0.78)
 		t.position = Vector2((r.size.x - t.size.x) / 2.0, (r.size.y - t.size.y) / 2.0 - 2)
 	else:
-		lab(holder, txt, Rect2(0, -2, r.size.x, r.size.y), 24, Color(0.2, 0.12, 0.02))
+		lab(holder, txt, Rect2(0, -2, r.size.x, r.size.y), clampi(int(r.size.x * 0.9 / (txt.length() * 0.55)), 12, 24), Color(0.2, 0.12, 0.02))
 	taps.append({"rect": r, "cb": cb, "node": holder})
 	return holder
 
@@ -318,6 +327,8 @@ func go(name_: String, instant := false) -> void:
 			build_levels(s)
 		"settings":
 			build_settings(s)
+		"stub":
+			build_stub(s)
 	if not instant:
 		s.modulate.a = 0.0
 		s.position.y = 18
@@ -329,6 +340,13 @@ func go(name_: String, instant := false) -> void:
 func _to(name_: String) -> void:
 	play("tap")
 	go(name_)
+
+
+func _stub(name_: String) -> void:
+	play("tap")
+	stub_name = name_
+	stub_tab = 0
+	go("stub")
 
 
 func say(txt: String) -> void:
@@ -372,12 +390,16 @@ func build_home(s: Control) -> void:
 	make_sparkles(s, Rect2(35, 60, 340, 80), 9)
 	lab(s, "Meteo e strategia a turni", Rect2(20, 140, 371, 26), 17, Color(1, 0.96, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 	var st := total_stars()
-	gold_button(s, Rect2(55, 640, 301, 66), "m_menu_t_gioca", "", _to.bind("worlds"))
-	gold_button(s, Rect2(55, 722, 301, 62), "", "Impostazioni", _to.bind("settings"))
-	s.add_child(star_poly(Vector2(32, 822), 13, true))
-	lab(s, "%d" % st, Rect2(50, 806, 100, 32), 22, Color(1, 0.9, 0.4), HORIZONTAL_ALIGNMENT_LEFT, true)
-	lab(s, VERSION, Rect2(20, 848, 371, 24), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
-	make_sparkles(s, Rect2(60, 645, 290, 130), 6)
+	gold_button(s, Rect2(55, 556, 301, 66), "m_menu_t_gioca", "", _to.bind("worlds"))
+	gold_button(s, Rect2(55, 636, 146, 50), "", "Partita libera", _stub.bind("free"))
+	gold_button(s, Rect2(210, 636, 146, 50), "", "Sfide", _stub.bind("challenges"))
+	gold_button(s, Rect2(55, 696, 146, 50), "", "Negozio", _stub.bind("shop"))
+	gold_button(s, Rect2(210, 696, 146, 50), "", "Collezione", _stub.bind("collection"))
+	gold_button(s, Rect2(55, 756, 301, 50), "", "Impostazioni", _to.bind("settings"))
+	s.add_child(star_poly(Vector2(32, 830), 13, true))
+	lab(s, "%d" % st, Rect2(50, 814, 100, 32), 22, Color(1, 0.9, 0.4), HORIZONTAL_ALIGNMENT_LEFT, true)
+	lab(s, VERSION, Rect2(20, 852, 371, 24), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
+	make_sparkles(s, Rect2(60, 560, 290, 250), 7)
 
 
 func star_poly(center: Vector2, r: float, on: bool) -> Polygon2D:
@@ -458,36 +480,77 @@ func world_tap(local_y: float) -> void:
 func build_levels(s: Control) -> void:
 	var w = data.worlds[world_sel - 1]
 	header(s, str(w.name), str(w.sub), "worlds")
-	lab(s, str(w.story), Rect2(40, 148, 331, 100), 14, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+	list_clip = Rect2(30, 150, 351, 640)
+	var clip := Control.new()
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip.position = list_clip.position
+	clip.size = list_clip.size
+	clip.clip_contents = true
+	s.add_child(clip)
+	world_list = Control.new()
+	world_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip.add_child(world_list)
+	lv_hits.clear()
 	var lv := []
 	for l in data.levels:
 		if int(l.world) == world_sel:
 			lv.append(l)
-	var cols := 4
-	var cw := 82.0
-	var x0 := (411.0 - cols * cw) / 2.0
+	var step := 112.0
+	var top := 170.0
+	var total := top + lv.size() * step + 40.0
+	# posizioni: dal basso (livello 1) verso l'alto, a zig-zag
+	var pos := []
+	for i in lv.size():
+		var px := 175.0 + sin(i * 1.15) * 105.0
+		var py := total - 70.0 - i * step
+		pos.append(Vector2(px, py))
+	# sentiero
+	var path := Line2D.new()
+	path.width = 9.0
+	path.default_color = Color(1, 1, 1, 0.35)
+	path.joint_mode = Line2D.LINE_JOINT_ROUND
+	path.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	path.end_cap_mode = Line2D.LINE_CAP_ROUND
+	path.antialiased = true
+	for i in lv.size():
+		var p: Vector2 = pos[i]
+		if i > 0:
+			var q: Vector2 = pos[i - 1]
+			var mid := (p + q) / 2.0 + Vector2(sin(i * 2.3) * 26.0, 0)
+			for k in range(1, 8):
+				var t := k / 8.0
+				path.add_point(q.lerp(mid, t) if t < 0.5 else mid.lerp(p, t))
+		path.add_point(p)
+	world_list.add_child(path)
+	lab(world_list, str(w.story), Rect2(10, 6, 331, 130), 14, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
 	for i in lv.size():
 		var l = lv[i]
-		var cx := x0 + (i % cols) * cw
-		var cy := 270.0 + int(i / cols) * 96.0
+		var p: Vector2 = pos[i]
 		var id := str(l.id)
 		var playable := PLAYABLE.has(id)
 		var st := stars_of(id)
-		var m := "m_medaglia_grigia"
+		var boss := i == lv.size() - 1
+		var m := "m_medaglia_boss" if boss else "m_medaglia_grigia"
 		if st >= 3:
 			m = "m_medaglia_oro"
-		elif playable:
+		elif playable and not boss:
 			m = "m_medaglia_verde"
-		var med := spr(s, m, Vector2(cx + 8, cy), 66)
+		var med := spr(world_list, m, p - Vector2(38, 38), 76)
 		med.pivot_offset = med.size / 2.0
-		lab(s, str(int(l.n)), Rect2(cx + 8, cy + 6, 66, 54), 26, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+		lab(world_list, str(int(l.n)), Rect2(p.x - 38, p.y - 36, 76, 66), 28, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+		var side := 1.0 if p.x < 175.0 else -1.0
+		var nx := p.x + 46.0 if side > 0 else p.x - 46.0 - 130.0
+		lab(world_list, str(l.name), Rect2(nx, p.y - 22, 130, 44), 13, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT if side > 0 else HORIZONTAL_ALIGNMENT_RIGHT, true)
 		if playable:
-			stars_row(s, cx + 41, cy + 76, st, 3, 7.0)
+			stars_row(world_list, p.x, p.y + 50, st, 3, 7.0)
 			var tw := med.create_tween().set_loops()
-			tw.tween_property(med, "scale", Vector2(1.07, 1.07), 0.7).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(med, "scale", Vector2(1.08, 1.08), 0.7).set_trans(Tween.TRANS_SINE)
 			tw.tween_property(med, "scale", Vector2(1, 1), 0.7).set_trans(Tween.TRANS_SINE)
-			make_sparkles(s, Rect2(cx + 10, cy + 4, 60, 56), 2)
-		taps.append({"rect": Rect2(cx, cy, 82, 90), "cb": func(): level_tap(l), "node": null})
+			make_sparkles(world_list, Rect2(p.x - 28, p.y - 30, 56, 56), 2)
+		lv_hits.append({"rect": Rect2(p.x - 45, p.y - 45, 90, 95), "l": l})
+	list_max = maxf(0.0, total - list_clip.size.y)
+	list_off = -list_max
+	world_list.position.y = list_off
 
 
 func level_tap(l) -> void:
@@ -497,6 +560,35 @@ func level_tap(l) -> void:
 		start_level(id)
 	else:
 		say("%s «%s»: arriva presto nella versione Godot." % [id, str(l.name)])
+
+
+func build_stub(s: Control) -> void:
+	var d = STUBS[stub_name]
+	header(s, str(d.t), "", "home")
+	var tabs: Array = d.tabs
+	var tw_ := 351.0 / tabs.size()
+	for i in tabs.size():
+		var on := i == stub_tab
+		var b := gold_button(s, Rect2(30 + i * tw_ + 2, 124, tw_ - 4, 40), "", str(tabs[i]), _tab.bind(i))
+		b.get_child(0).modulate = Color(1, 1, 1) if on else Color(0.62, 0.68, 0.74)
+	lab(s, str(d.n[stub_tab]), Rect2(40, 176, 331, 44), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+	for i in 5:
+		var r := spr(s, "m_menu_sezione", Vector2(30, 232 + i * 100), 351)
+		r.size = Vector2(351, 86)
+		r.modulate = Color(0.75, 0.82, 0.9, 0.55)
+		lab(s, "Vuoto", Rect2(30, 232 + i * 100, 351, 86), 17, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_CENTER, true)
+	lab(s, "Da popolare con la grafica di Muse.", Rect2(30, 735, 351, 26), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
+
+
+func _soon(what: String) -> void:
+	play("tap")
+	say("%s arriva presto nella versione Godot." % what)
+
+
+func _tab(i: int) -> void:
+	play("tap")
+	stub_tab = i
+	go("stub", true)
 
 
 func build_settings(s: Control) -> void:
@@ -513,8 +605,11 @@ func build_settings(s: Control) -> void:
 			music.play()
 			play("tap")
 		go("settings", true), "node": snd})
-	lab(s, "Effetti sonori e musica.", Rect2(40, 258, 331, 28), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
-	lab(s, "Questa è la versione in Godot (3D) del gioco: la sto costruendo un livello alla volta. I progressi di questa versione si salvano a parte dal gioco normale.", Rect2(40, 330, 331, 140), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+	lab(s, "Effetti sonori e musica.", Rect2(40, 254, 331, 24), 14, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+	gold_button(s, Rect2(70, 296, 271, 52), "", "Come si gioca", _soon.bind("Come si gioca"))
+	gold_button(s, Rect2(70, 360, 271, 52), "", "Salvataggio", _soon.bind("Il salvataggio con codice"))
+	gold_button(s, Rect2(70, 424, 271, 52), "", "Segnala un problema", _soon.bind("La segnalazione"))
+	lab(s, "Questa è la versione in Godot (3D) del gioco: la sto costruendo un livello alla volta. I progressi di questa versione si salvano a parte dal gioco normale.", Rect2(40, 520, 331, 140), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
 	lab(s, VERSION, Rect2(40, 740, 331, 24), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 
 
@@ -559,7 +654,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		pos = ev.position
 		rel = ev.relative
 		mv = true
-	elif ev is InputEventMouseButton and cur == "worlds":
+	elif ev is InputEventMouseButton and (cur == "worlds" or cur == "levels"):
 		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
 			scroll_list(40.0)
 		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -570,7 +665,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			music.play()
 		press_pos = pos
 		dragging = false
-		press_list = cur == "worlds" and list_clip.has_point(pos)
+		press_list = (cur == "worlds" or cur == "levels") and list_clip.has_point(pos)
 	elif mv:
 		if pos.distance_to(press_pos) > 12.0:
 			dragging = true
@@ -592,6 +687,13 @@ func scroll_list(dy: float) -> void:
 func on_tap(pos: Vector2) -> void:
 	if cur == "worlds" and list_clip.has_point(pos):
 		world_tap(pos.y - list_clip.position.y - list_off)
+		return
+	if cur == "levels" and list_clip.has_point(pos):
+		var c := Vector2(pos.x - list_clip.position.x, pos.y - list_clip.position.y - list_off)
+		for h in lv_hits:
+			if (h.rect as Rect2).has_point(c):
+				level_tap(h.l)
+				return
 		return
 	for t in taps:
 		if (t.rect as Rect2).has_point(pos):
