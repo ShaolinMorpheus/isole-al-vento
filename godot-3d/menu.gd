@@ -3,6 +3,7 @@ extends Control
 ## Grafica di Muse (sfondo, logo, bottoni, medaglie); luccichii, braci e fuoco generati dal codice.
 
 const MART := ["m_sfondo_menu", "m_logo_titolo", "m_menu_bottone_oro_normale", "m_menu_bottone_oro_premuto", "m_menu_bottone_oro_disattivo", "m_menu_bottone_vetro_normale", "m_menu_t_gioca", "m_menu_t_impostazioni", "m_menu_sezione", "m_menu_sezione_aperta", "m_menu_pannello", "m_menu_pannello_piccolo", "m_menu_simbolo", "m_medaglia_oro", "m_medaglia_grigia", "m_medaglia_verde", "m_medaglia_boss", "eff_scintilla", "eff_foglia_a", "eff_foglia_b", "eff_fumo"]
+const Sty := preload("res://sty.gd")
 const PLAYABLE := ["1-1"]
 const VERSION := "Isole al Vento 3D · prova"
 
@@ -37,6 +38,11 @@ var t_all := 0.0
 var busy := false
 var lv_hits: Array = []
 var hub_tab := "camp"
+var style_name := "Classico"
+var BLUE: Color
+var GOLD: Color
+var GOLDF: Color
+var ST := {}
 var tab_stub := {"sfida": "challenges", "arsenale": "shop", "imprese": "collection", "free": "free"}
 var badges := {"sfida": 1, "imprese": 1}
 var stub_name := "free"
@@ -182,8 +188,12 @@ func gold_button(parent: Node, r: Rect2, txt_tex: String, txt: String, cb: Calla
 	holder.size = r.size
 	holder.pivot_offset = r.size / 2.0
 	parent.add_child(holder)
-	var b := spr(holder, "m_menu_bottone_oro_normale", Vector2.ZERO, r.size.x)
-	b.size = r.size
+	var b: Control
+	if Sty.classic():
+		b = spr(holder, "m_menu_bottone_oro_normale", Vector2.ZERO, r.size.x)
+		b.size = r.size
+	else:
+		b = Sty.panel(holder, Rect2(Vector2.ZERO, r.size), GOLDF, GOLD, int(r.size.y * 0.32), 3)
 	b.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	# riflesso luminoso che scorre sul bottone
 	var sh := ColorRect.new()
@@ -202,7 +212,7 @@ func gold_button(parent: Node, r: Rect2, txt_tex: String, txt: String, cb: Calla
 		var t := spr(holder, txt_tex, Vector2.ZERO, r.size.x * 0.78)
 		t.position = Vector2((r.size.x - t.size.x) / 2.0, (r.size.y - t.size.y) / 2.0 - 2)
 	else:
-		lab(holder, txt, Rect2(0, -2, r.size.x, r.size.y), clampi(int(r.size.x * 0.9 / (txt.length() * 0.55)), 12, 24), Color(0.2, 0.12, 0.02))
+		lab(holder, txt, Rect2(0, -2, r.size.x, r.size.y), clampi(int(r.size.x * 0.9 / (txt.length() * 0.55)), 12, 24), Color(0.2, 0.12, 0.02) if Sty.classic() else ST.seltxt)
 	taps.append({"rect": r, "cb": cb, "node": holder})
 	return holder
 
@@ -408,7 +418,7 @@ func build_home(s: Control) -> void:
 	make_sparkles(s, Rect2(35, 60, 340, 80), 9)
 	lab(s, "Meteo e strategia a turni", Rect2(20, 140, 371, 26), 17, Color(1, 0.96, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 	var st := total_stars()
-	gold_button(s, Rect2(55, 600, 301, 66), "m_menu_t_gioca", "", _hub.bind("camp"))
+	gold_button(s, Rect2(55, 600, 301, 66), "m_menu_t_gioca" if Sty.classic() else "", "Gioca", _hub.bind("camp"))
 	gold_button(s, Rect2(55, 682, 301, 54), "", "Partita libera", _hub.bind("free"))
 	gold_button(s, Rect2(55, 750, 301, 54), "", "Impostazioni", _to.bind("settings"))
 	s.add_child(star_poly(Vector2(32, 830), 13, true))
@@ -437,8 +447,11 @@ func stars_row(parent: Node, center_x: float, y: float, n: int, total: int, r: f
 
 
 func header(s: Control, title: String, sub: String, back: String) -> void:
-	var panel := spr(s, "m_menu_pannello", Vector2(6, 60), 399)
-	panel.size = Vector2(399, 790)
+	if Sty.classic():
+		var panel := spr(s, "m_menu_pannello", Vector2(6, 60), 399)
+		panel.size = Vector2(399, 790)
+	else:
+		ui_panel(s, Rect2(10, 64, 391, 784), BLUE, GOLD, 24, 3)
 	lab(s, title, Rect2(20, 78, 371, 40), 30, Color(1, 0.93, 0.55), HORIZONTAL_ALIGNMENT_CENTER, true)
 	if sub != "":
 		lab(s, sub, Rect2(30, 114, 351, 24), 15, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_CENTER, true)
@@ -493,40 +506,13 @@ func world_tap(local_y: float) -> void:
 
 
 func ui_panel(parent: Node, r: Rect2, fill: Color, border: Color, radius := 16, bw := 4) -> Panel:
-	var p := Panel.new()
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = fill
-	sb.border_color = border
-	sb.set_border_width_all(maxi(1, int(round(bw * float(ST.bw)))))
-	sb.set_corner_radius_all(int(radius * float(ST.rad)))
-	sb.shadow_color = Color(0, 0.05, 0.1, float(ST.shadow))
-	sb.shadow_size = 6
-	sb.shadow_offset = Vector2(0, 3)
-	p.add_theme_stylebox_override("panel", sb)
-	p.position = r.position
-	p.size = r.size
-	parent.add_child(p)
-	return p
-
-
-# --- stili grafici (bozze): si cambiano da Impostazioni → «Stile grafico»
-const STYLES := {
-	"Classico": {"blue": Color(0.13, 0.43, 0.72, 0.96), "gold": Color(0.93, 0.72, 0.27, 1), "goldf": Color(0.99, 0.82, 0.3, 1), "poff": Color(0.1, 0.36, 0.64, 0.96), "lock": Color(0.1, 0.28, 0.5, 1), "bar": Color(0.08, 0.27, 0.5, 0.97), "toff": Color(0.16, 0.47, 0.78, 1), "back": Color(0.18, 0.5, 0.82, 1), "line": Color(0.25, 0.7, 0.95, 0.9), "empty": Color(0.1, 0.33, 0.6, 0.6), "seltxt": Color(0.22, 0.13, 0.03), "bw": 1.0, "rad": 1.0, "shadow": 0.35},
-	"Vetro": {"blue": Color(0.05, 0.14, 0.26, 0.58), "gold": Color(0.8, 0.94, 1.0, 0.5), "goldf": Color(0.4, 0.82, 0.98, 0.96), "poff": Color(0.04, 0.12, 0.22, 0.5), "lock": Color(0.04, 0.1, 0.18, 0.5), "bar": Color(0.03, 0.09, 0.18, 0.78), "toff": Color(0.1, 0.22, 0.36, 0.6), "back": Color(0.06, 0.16, 0.28, 0.7), "line": Color(0.7, 0.92, 1.0, 0.45), "empty": Color(0.05, 0.14, 0.26, 0.4), "seltxt": Color(0.02, 0.12, 0.2), "bw": 0.4, "rad": 1.35, "shadow": 0.5},
-	"Notte e oro": {"blue": Color(0.05, 0.08, 0.15, 0.92), "gold": Color(0.88, 0.7, 0.32, 1), "goldf": Color(0.96, 0.8, 0.38, 1), "poff": Color(0.07, 0.11, 0.2, 0.94), "lock": Color(0.05, 0.07, 0.12, 0.9), "bar": Color(0.04, 0.06, 0.12, 0.96), "toff": Color(0.09, 0.14, 0.24, 1), "back": Color(0.08, 0.12, 0.22, 1), "line": Color(0.88, 0.7, 0.32, 0.8), "empty": Color(0.05, 0.08, 0.15, 0.6), "seltxt": Color(0.16, 0.1, 0.02), "bw": 0.5, "rad": 0.75, "shadow": 0.45},
-	"Bosco": {"blue": Color(0.1, 0.24, 0.17, 0.93), "gold": Color(0.78, 0.58, 0.3, 1), "goldf": Color(0.93, 0.76, 0.4, 1), "poff": Color(0.12, 0.3, 0.2, 0.95), "lock": Color(0.09, 0.2, 0.14, 0.95), "bar": Color(0.07, 0.18, 0.12, 0.97), "toff": Color(0.16, 0.36, 0.25, 1), "back": Color(0.16, 0.38, 0.26, 1), "line": Color(0.55, 0.85, 0.5, 0.85), "empty": Color(0.1, 0.24, 0.17, 0.6), "seltxt": Color(0.2, 0.12, 0.03), "bw": 0.85, "rad": 1.1, "shadow": 0.4},
-}
-var style_name := "Classico"
-var BLUE: Color
-var GOLD: Color
-var GOLDF: Color
-var ST := {}
+	return Sty.panel(parent, r, fill, border, radius, bw)
 
 
 func apply_style(n: String) -> void:
 	style_name = n
-	ST = STYLES[n]
+	Sty.set_style(n)
+	ST = Sty.ST
 	BLUE = ST.blue
 	GOLD = ST.gold
 	GOLDF = ST.goldf
@@ -805,7 +791,7 @@ func build_stub(s: Control) -> void:
 
 func _next_style() -> void:
 	play("tap")
-	var ks := STYLES.keys()
+	var ks := Sty.STYLES.keys()
 	apply_style(ks[(ks.find(style_name) + 1) % ks.size()])
 	cfg.set_value("ui", "style", style_name)
 	cfg.save("user://settings.cfg")

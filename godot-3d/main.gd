@@ -3,6 +3,7 @@ extends Node3D
 ## Grafica delle pedine, interfaccia ed effetti: di Muse. Terreno 3D, acqua, alberi, montagne, meteo: generati dal codice.
 
 const WorldScript := preload("res://world.gd")
+const Sty := preload("res://sty.gd")
 
 const ROUNDS := 14
 const HOLD_NEEDED := 2
@@ -108,6 +109,7 @@ func _ready() -> void:
 	font = load("res://font/fredoka.ttf")
 	for f in ART:
 		tex[f.get_basename()] = load("res://art/" + f)
+	Sty.init_from_cfg()
 	var cf := ConfigFile.new()
 	cf.load("user://settings.cfg")
 	muted = cf.get_value("audio", "muted", false)
@@ -254,7 +256,13 @@ func start_music() -> void:
 
 
 # ---------------------------------------------------------------- interfaccia
-func panel(parent: Node, n: String, r: Rect2, margin: int) -> NinePatchRect:
+func panel(parent: Node, n: String, r: Rect2, margin: int) -> Control:
+	if not Sty.classic():
+		var big: bool = n == "ui_pannello_info" and r.size.y > 150.0
+		var fill: Color = Sty.ST.blue
+		if n == "ui_bottone_oro_normale":
+			fill = Sty.ST.goldf
+		return Sty.panel(parent, r, fill, Sty.ST.gold, 24 if big else int(minf(r.size.y * 0.3, 20.0)), 3)
 	var p := NinePatchRect.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.texture = tx(n)
@@ -291,7 +299,7 @@ func button(parent: Node, name_: String, txt: String, r: Rect2, size: int, margi
 	parent.add_child(c)
 	var b := panel(c, "ui_bottone_oro_normale", Rect2(0, 0, r.size.x, r.size.y), margin)
 	b.name = "bg"
-	var l := label(c, txt, Rect2(0, 0, r.size.x, r.size.y), size, Color(0.16, 0.11, 0.02))
+	var l := label(c, txt, Rect2(0, 0, r.size.x, r.size.y), size, Color(0.16, 0.11, 0.02) if Sty.classic() else Sty.ST.seltxt)
 	l.name = "txt"
 	rects[name_] = r
 	return c
@@ -357,7 +365,12 @@ func show_banner(txt: String) -> void:
 
 
 func set_btn(c: Control, on: bool) -> void:
-	c.get_node("bg").texture = tx("ui_bottone_oro_normale" if on else "ui_bottone_oro_disattivo")
+	var bg: Control = c.get_node("bg")
+	if bg is NinePatchRect:
+		bg.texture = tx("ui_bottone_oro_normale" if on else "ui_bottone_oro_disattivo")
+	else:
+		var fill: Color = Sty.ST.goldf if on else Color(0.45, 0.5, 0.56, 0.9)
+		bg.add_theme_stylebox_override("panel", Sty.box(fill, Sty.ST.gold, int(bg.size.y * 0.3), 3))
 
 
 func star_poly(center: Vector2, r: float, on: bool) -> Polygon2D:
