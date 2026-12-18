@@ -133,6 +133,15 @@ var H := 9
 var MAP: Array = []
 var tex := {}
 var torches := []
+var trees := {}
+var ash_nodes := {}
+var hot_nodes := {}
+var warn_nodes := []
+var vol_node: Node3D = null
+var vol_glow: MeshInstance3D = null
+var vol_mat: StandardMaterial3D = null
+var vol_n := 9
+var vol_smoke: CPUParticles3D = null
 var pad_kind := {}
 var fires := {}
 var grass_mats: Array = []
@@ -395,6 +404,153 @@ func _add_torch(pos: Vector3) -> void:
 	torches.append({"f1": f1, "f2": f2, "burst": bu, "next": randf_range(0.2, 1.5), "ph": randf() * 6.0})
 
 
+func add_volcano(c: Vector2i) -> void:
+	var n := Node3D.new()
+	n.position = cp(c.x, c.y)
+	var rock := StandardMaterial3D.new()
+	rock.albedo_color = Color(0.3, 0.24, 0.22)
+	rock.roughness = 1.0
+	var cone := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.2
+	cm.bottom_radius = 0.62
+	cm.height = 0.95
+	cm.radial_segments = 14
+	cone.mesh = cm
+	cone.material_override = rock
+	cone.position = Vector3(0, 0.47, 0)
+	n.add_child(cone)
+	var cm2 := CylinderMesh.new()
+	cm2.top_radius = 0.34
+	cm2.bottom_radius = 0.7
+	cm2.height = 0.3
+	cm2.radial_segments = 14
+	var base := MeshInstance3D.new()
+	base.mesh = cm2
+	base.material_override = rock
+	base.position = Vector3(0, 0.15, 0)
+	n.add_child(base)
+	vol_mat = StandardMaterial3D.new()
+	vol_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	vol_mat.albedo_color = Color(1.0, 0.45, 0.1)
+	vol_mat.emission_enabled = true
+	vol_mat.emission = Color(1.0, 0.4, 0.05)
+	vol_glow = MeshInstance3D.new()
+	var dm := CylinderMesh.new()
+	dm.top_radius = 0.19
+	dm.bottom_radius = 0.19
+	dm.height = 0.04
+	vol_glow.mesh = dm
+	vol_glow.material_override = vol_mat
+	vol_glow.position = Vector3(0, 0.95, 0)
+	n.add_child(vol_glow)
+	vol_smoke = _spark_particles(10, 2.6, Color(0.55, 0.5, 0.48, 0.55), 0.4)
+	vol_smoke.position = Vector3(0, 1.0, 0)
+	vol_smoke.direction = Vector3(0, 1, 0)
+	vol_smoke.spread = 12.0
+	vol_smoke.initial_velocity_min = 0.25
+	vol_smoke.initial_velocity_max = 0.45
+	vol_smoke.gravity = Vector3(0.05, 0.0, 0)
+	vol_smoke.emitting = true
+	n.add_child(vol_smoke)
+	add_child(n)
+	vol_node = n
+
+
+func set_vol(n: int) -> void:
+	vol_n = n
+
+
+func erupt_fx() -> void:
+	if vol_node == null:
+		return
+	var p := _spark_particles(36, 1.4, Color(1, 0.55, 0.15, 1), 0.2)
+	p.position = Vector3(0, 1.0, 0)
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 60.0
+	p.initial_velocity_min = 2.2
+	p.initial_velocity_max = 4.2
+	p.gravity = Vector3(0, -6.0, 0)
+	vol_node.add_child(p)
+	p.emitting = true
+	get_tree().create_timer(2.5).timeout.connect(p.queue_free)
+
+
+func _flat_quad(c: Vector2i, col: Color, y: float, tx_name := "") -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.98, 0.98)
+	m.mesh = q
+	m.rotation.x = -PI / 2.0
+	m.position = cp(c.x, c.y) + Vector3(0, y, 0)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	if tx_name != "":
+		mat.albedo_texture = tex[tx_name]
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 1.0
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	return m
+
+
+func set_ash(c: Vector2i, on: bool) -> void:
+	if on and not ash_nodes.has(c):
+		ash_nodes[c] = _flat_quad(c, Color(0.8, 0.78, 0.78, 0.92), 0.012, "terreno_cenere_a")
+	elif not on and ash_nodes.has(c):
+		ash_nodes[c].queue_free()
+		ash_nodes.erase(c)
+
+
+func set_hot(c: Vector2i, on: bool) -> void:
+	if on and not hot_nodes.has(c):
+		hot_nodes[c] = _flat_quad(c, Color(1, 0.35, 0.1, 0.35), 0.018)
+	elif not on and hot_nodes.has(c):
+		hot_nodes[c].queue_free()
+		hot_nodes.erase(c)
+
+
+func set_warn(cells: Array) -> void:
+	clear_warn()
+	for c in cells:
+		var m := _flat_quad(c, Color(1, 0.15, 0.08, 1.0), 0.025)
+		warn_nodes.append(m)
+
+
+func clear_warn() -> void:
+	for m in warn_nodes:
+		m.queue_free()
+	warn_nodes = []
+
+
+func fire_breath(cells: Array) -> void:
+	for c in cells:
+		var p := _spark_particles(10, 0.9, Color(1, 0.6, 0.15, 1), 0.28)
+		p.position = cp(c.x, c.y) + Vector3(0, 0.15, 0)
+		p.one_shot = true
+		p.explosiveness = 0.7
+		p.direction = Vector3(0, 1, 0)
+		p.spread = 25.0
+		p.initial_velocity_min = 0.8
+		p.initial_velocity_max = 1.8
+		p.gravity = Vector3(0, 1.0, 0)
+		add_child(p)
+		p.emitting = true
+		get_tree().create_timer(1.6).timeout.connect(p.queue_free)
+
+
+func burn_tree(c: Vector2i) -> void:
+	if trees.has(c):
+		for t in trees[c]:
+			var tw: Tween = t.create_tween()
+			tw.tween_property(t, "scale", Vector3(0.01, 0.01, 0.01), 0.6)
+			tw.tween_callback(t.queue_free)
+		trees.erase(c)
+
+
 func add_goal(c: Vector2i) -> void:
 	var n := Node3D.new()
 	n.position = cp(c.x, c.y)
@@ -568,6 +724,9 @@ func _terrain() -> void:
 					tm.scale = Vector3(sc, sc * (0.95 + hash2(x, y, 90 + i) * 0.4), sc)
 					tm.rotation.y = hash2(x, y, 110 + i) * TAU
 					add_child(tm)
+					if not trees.has(Vector2i(x, y)):
+						trees[Vector2i(x, y)] = []
+					trees[Vector2i(x, y)].append(tm)
 			elif ch == "M":
 				var mm := MeshInstance3D.new()
 				mm.mesh = make_mountain(x * 31 + y * 17 + 5, 0.62, 1.2)
@@ -970,6 +1129,13 @@ func set_weather(kind: String, dir: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	if vol_mat != null:
+		var tt2 := Time.get_ticks_msec() / 1000.0
+		var sp: float = 9.0 if vol_n == 0 else (4.5 if vol_n == 1 else 1.6)
+		var base: float = 1.6 if vol_n <= 1 else 0.7
+		vol_mat.emission_energy_multiplier = base + 0.6 * sin(tt2 * sp) + (0.8 if vol_n == 0 else 0.0)
+	for wn in warn_nodes:
+		wn.transparency = 0.45 + 0.2 * sin(Time.get_ticks_msec() / 160.0)
 	var tt := Time.get_ticks_msec() / 1000.0
 	for tc in torches:
 		var f1: MeshInstance3D = tc.f1

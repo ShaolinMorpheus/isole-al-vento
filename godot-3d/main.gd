@@ -32,6 +32,16 @@ var bridge_down := {}
 var bases := {}
 var rec_open := false
 var diff := 1
+var vol = null
+var erupt_every := 0
+var ash := {}
+var hot := {}
+var dr = null
+var wear := {}
+var wlabels := {}
+var no_undo := false
+var lbl_erupt: Label = null
+var fixed_br := []
 var sea := false
 var fog_r := 0
 var fire_on := {}
@@ -53,7 +63,7 @@ const RFW := {
 	"gelo": {"G": 2, "A": 1, "E": 0.8, "K": 1.5, "W": 0.8, "L": 1.5, "H": 1.4, "B": 0.8, "R": 1},
 }
 var next_level := ""
-const LEVEL_ORDER := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "2-1", "2-2", "2-3", "2-4", "2-5", "2-6", "2-7", "2-8"]
+const LEVEL_ORDER := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "2-1", "2-2", "2-3", "2-4", "2-5", "2-6", "2-7", "2-8", "3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-7", "3-8"]
 var vip_id := 0
 var vip_hit := 0
 var vip_name := ""
@@ -71,7 +81,10 @@ const UT := {
 	"B": {"n": "Balestriere", "hp": 5, "atk": 5, "mv": 1, "rg": 3, "img": "balestriere", "cost": 5},
 	"R": {"n": "Alfiere", "hp": 7, "atk": 2, "mv": 3, "rg": 1, "img": "alfiere", "cost": 4},
 	"T": {"n": "Troll", "hp": 16, "atk": 4, "mv": 2, "rg": 1, "img": "troll", "cost": 99},
+	"Q": {"n": "Golem", "hp": 20, "atk": 4, "mv": 1, "rg": 1, "img": "golem", "cost": 99},
+	"D": {"n": "Drago", "hp": 22, "atk": 5, "mv": 4, "rg": 1, "img": "drago", "cost": 99},
 }
+const BOSSN := {"Il Pescatore": "pescatore", "Il Mercante": "mercante", "Capitano Burrasca": "burrasca", "Il Lupo Alfa": "lupo_alfa", "Il Troll del ponte": "troll_ponte", "Signora della Nebbia": "nebbia", "Re del Vulcano": "vulcano", "Il Gigante di cenere": "gigante", "sentinella": "sentinella", "ladro": "ladro", "spirito_nebbia": "spirito_nebbia", "cinghiale": "cinghiale", "lupo_alfa": "lupo_alfa", "Il Re Orso": "re_orso"}
 const AB := {
 	"E": {"n": "Scatto", "cd": 4, "inst": true, "d": "+2 passi questo turno (se non ti sei ancora mosso)"},
 	"G": {"n": "Grido", "cd": 5, "inst": true, "d": "Tu e gli amici entro 2 caselle: +2 attacco questo turno"},
@@ -94,6 +107,8 @@ const UDESC := {
 	"B": "Colpisce da 3 caselle, ma si muove di una sola.",
 	"R": "Le unità amiche vicine a lui fanno 1 passo in più.",
 	"T": "Selvatico. Rigenera 2 vita a ogni suo turno.",
+	"Q": "Di roccia: -1 a ogni colpo subito, immune a fuoco e cenere.",
+	"D": "Vola sopra tutto. Prepara un soffio di fuoco su una striscia di caselle.",
 }
 const WE := {
 	"sereno": {"n": "Sereno", "d": "Nessun effetto."},
@@ -119,7 +134,7 @@ const TERRAIN := {
 }
 const HELP := "Tocca una tua unità, poi una casella chiara per muoverla."
 const SFX := ["sel", "move", "hit", "kill", "turn", "win", "lose", "tap", "w_sereno", "w_pioggia", "w_vento", "w_nebbia"]
-const ART := ["arciere_blu_normale.webp", "arciere_blu_stanca.webp", "arciere_oro_normale.webp", "arciere_oro_stanca.webp", "attacco.webp", "eff_colpo.webp", "eff_foglia_a.webp", "eff_foglia_b.webp", "eff_fumo.webp", "eff_goccia.webp", "eff_nebbia.webp", "eff_onda_vento.webp", "eff_scintilla.webp", "esploratore_blu_normale.webp", "esploratore_blu_stanca.webp", "esploratore_oro_normale.webp", "esploratore_oro_stanca.webp", "gittata.webp", "guerriero_blu_normale.webp", "guerriero_blu_stanca.webp", "guerriero_oro_normale.webp", "guerriero_oro_stanca.webp", "icona_meteo_nebbia.webp", "icona_meteo_pioggia.webp", "icona_meteo_sereno.webp", "icona_meteo_vento.webp", "icona_moneta.webp", "passi.webp", "stazione_0.webp", "stazione_40.webp", "stazione_80.webp", "ui_anello_selezione.webp", "ui_bottone_oro_disattivo.webp", "ui_bottone_oro_normale.webp", "ui_bottone_oro_premuto.webp", "ui_casella_attacco.webp", "ui_casella_libera.webp", "ui_casella_pericolo.webp", "ui_hp_barra.webp", "ui_hud_obiettivo.webp", "ui_pannello_info.webp", "ui_pannello_meteo.webp", "vita.webp", "lanciere_blu_normale.webp", "lanciere_blu_stanca.webp", "lanciere_oro_normale.webp", "lanciere_oro_stanca.webp", "sciamano_blu_normale.webp", "sciamano_blu_stanca.webp", "sciamano_oro_normale.webp", "sciamano_oro_stanca.webp", "goblin_selvatico_normale.webp", "goblin_selvatico_stanca.webp", "lupo_selvatico_normale.webp", "lupo_selvatico_stanca.webp", "orso_selvatico_normale.webp", "orso_selvatico_stanca.webp", "boss_re_orso_normale.webp", "boss_re_orso_stanca.webp", "boss_cinghiale_normale.webp", "boss_cinghiale_stanca.webp", "cavaliere_blu_normale.webp", "cavaliere_blu_stanca.webp", "cavaliere_oro_normale.webp", "cavaliere_oro_stanca.webp", "boss_mercante_normale.webp", "boss_mercante_stanca.webp", "boss_burrasca_normale.webp", "boss_burrasca_stanca.webp", "pedana_ponte_su.webp", "pedana_ponte_giu.webp", "balestriere_blu_normale.webp", "balestriere_blu_stanca.webp", "balestriere_oro_normale.webp", "balestriere_oro_stanca.webp", "alfiere_blu_normale.webp", "alfiere_blu_stanca.webp", "alfiere_oro_normale.webp", "alfiere_oro_stanca.webp", "guaritore_blu_normale.webp", "guaritore_blu_stanca.webp", "guaritore_oro_normale.webp", "guaritore_oro_stanca.webp", "troll_selvatico_normale.webp", "troll_selvatico_stanca.webp", "boss_sentinella_normale.webp", "boss_sentinella_stanca.webp", "boss_spirito_nebbia_normale.webp", "boss_spirito_nebbia_stanca.webp", "boss_ladro_normale.webp", "boss_ladro_stanca.webp", "boss_nebbia_normale.webp", "boss_nebbia_stanca.webp", "boss_troll_ponte_normale.webp", "boss_troll_ponte_stanca.webp", "icona_meteo_gelo.webp", "cristallo_terra.webp", "cristallo_portato.webp", "braciere_acceso_1.webp", "braciere_acceso_2.webp", "braciere_acceso_3.webp", "braciere_acceso_4.webp", "braciere_spento.webp", "pedana_fuoco_giu.webp", "pedana_fuoco_su.webp"]
+const ART := ["arciere_blu_normale.webp", "arciere_blu_stanca.webp", "arciere_oro_normale.webp", "arciere_oro_stanca.webp", "attacco.webp", "eff_colpo.webp", "eff_foglia_a.webp", "eff_foglia_b.webp", "eff_fumo.webp", "eff_goccia.webp", "eff_nebbia.webp", "eff_onda_vento.webp", "eff_scintilla.webp", "esploratore_blu_normale.webp", "esploratore_blu_stanca.webp", "esploratore_oro_normale.webp", "esploratore_oro_stanca.webp", "gittata.webp", "guerriero_blu_normale.webp", "guerriero_blu_stanca.webp", "guerriero_oro_normale.webp", "guerriero_oro_stanca.webp", "icona_meteo_nebbia.webp", "icona_meteo_pioggia.webp", "icona_meteo_sereno.webp", "icona_meteo_vento.webp", "icona_moneta.webp", "passi.webp", "stazione_0.webp", "stazione_40.webp", "stazione_80.webp", "ui_anello_selezione.webp", "ui_bottone_oro_disattivo.webp", "ui_bottone_oro_normale.webp", "ui_bottone_oro_premuto.webp", "ui_casella_attacco.webp", "ui_casella_libera.webp", "ui_casella_pericolo.webp", "ui_hp_barra.webp", "ui_hud_obiettivo.webp", "ui_pannello_info.webp", "ui_pannello_meteo.webp", "vita.webp", "lanciere_blu_normale.webp", "lanciere_blu_stanca.webp", "lanciere_oro_normale.webp", "lanciere_oro_stanca.webp", "sciamano_blu_normale.webp", "sciamano_blu_stanca.webp", "sciamano_oro_normale.webp", "sciamano_oro_stanca.webp", "goblin_selvatico_normale.webp", "goblin_selvatico_stanca.webp", "lupo_selvatico_normale.webp", "lupo_selvatico_stanca.webp", "orso_selvatico_normale.webp", "orso_selvatico_stanca.webp", "boss_re_orso_normale.webp", "boss_re_orso_stanca.webp", "boss_cinghiale_normale.webp", "boss_cinghiale_stanca.webp", "cavaliere_blu_normale.webp", "cavaliere_blu_stanca.webp", "cavaliere_oro_normale.webp", "cavaliere_oro_stanca.webp", "boss_mercante_normale.webp", "boss_mercante_stanca.webp", "boss_burrasca_normale.webp", "boss_burrasca_stanca.webp", "pedana_ponte_su.webp", "pedana_ponte_giu.webp", "balestriere_blu_normale.webp", "balestriere_blu_stanca.webp", "balestriere_oro_normale.webp", "balestriere_oro_stanca.webp", "alfiere_blu_normale.webp", "alfiere_blu_stanca.webp", "alfiere_oro_normale.webp", "alfiere_oro_stanca.webp", "guaritore_blu_normale.webp", "guaritore_blu_stanca.webp", "guaritore_oro_normale.webp", "guaritore_oro_stanca.webp", "troll_selvatico_normale.webp", "troll_selvatico_stanca.webp", "boss_sentinella_normale.webp", "boss_sentinella_stanca.webp", "boss_spirito_nebbia_normale.webp", "boss_spirito_nebbia_stanca.webp", "boss_ladro_normale.webp", "boss_ladro_stanca.webp", "boss_nebbia_normale.webp", "boss_nebbia_stanca.webp", "boss_troll_ponte_normale.webp", "boss_troll_ponte_stanca.webp", "icona_meteo_gelo.webp", "cristallo_terra.webp", "cristallo_portato.webp", "braciere_acceso_1.webp", "braciere_acceso_2.webp", "braciere_acceso_3.webp", "braciere_acceso_4.webp", "braciere_spento.webp", "pedana_fuoco_giu.webp", "pedana_fuoco_su.webp", "golem_selvatico_normale.webp", "golem_selvatico_stanca.webp", "drago_selvatico_normale.webp", "drago_selvatico_stanca.webp", "boss_gigante_normale.webp", "boss_gigante_stanca.webp", "boss_vulcano_normale.webp", "boss_vulcano_stanca.webp", "boss_lupo_alfa_normale.webp", "boss_lupo_alfa_stanca.webp", "boss_pescatore_normale.webp", "boss_pescatore_stanca.webp", "terreno_cenere_a.webp"]
 
 var W := 7
 var H := 9
@@ -264,6 +279,8 @@ func load_level() -> void:
 	LEVEL_NAME = LV.name
 	LEVEL_DESC = LV.desc
 	LEVEL_TIP = LV.tip
+	if bool(LV.rules.get("noUndo", false)):
+		LEVEL_TIP = "%s %s\n%s" % [LV.rules.noUndoTitle, LV.rules.noUndoShort, LV.tip]
 	MAP = LV.map
 	ROUNDS = int(LV.rounds)
 	goal_t = LV.goal.t
@@ -276,6 +293,8 @@ func load_level() -> void:
 	base_fall = bool(rules.get("baseFall", false))
 	wild = bool(rules.get("wild", false))
 	sea = bool(rules.get("sea", false))
+	no_undo = bool(rules.get("noUndo", false))
+	erupt_every = int(LV.get("erupt", 0))
 	fog_r = int(rules.get("fog", 0))
 	carry_n = int(LV.goal.get("n", 1))
 	for d in LV.p:
@@ -288,7 +307,7 @@ func load_level() -> void:
 		var row := ""
 		for x in W:
 			var ch: String = MAP[y][x]
-			row += "L" if ch == "q" else ("." if (ch == "R" or ch == "T") else ch)
+			row += "L" if (ch == "q" or ch == "=") else ("." if (ch == "R" or ch == "T" or ch == "V") else ch)
 		VMAP.append(row)
 
 
@@ -314,6 +333,11 @@ func _ready() -> void:
 				stations.append(Vector2i(x, y))
 			elif ch == "q":
 				bc.append(Vector2i(x, y))
+			elif ch == "=":
+				bc.append(Vector2i(x, y))
+				fixed_br.append(Vector2i(x, y))
+			elif ch == "V":
+				vol = Vector2i(x, y)
 			elif ch == "R":
 				rc.append(Vector2i(x, y))
 			elif ch == "T" and goal_t != "carry":
@@ -331,6 +355,8 @@ func _ready() -> void:
 				world.add_fire(Vector2i(int(c[0]), int(c[1])))
 	world.add_extras(bc, pc, rc)
 	world.add_ambience(bases[0], bases[1])
+	if vol != null:
+		world.add_volcano(vol)
 	board = Node3D.new()
 	add_child(board)
 	hl_layer = Node3D.new()
@@ -584,6 +610,7 @@ func build_ui() -> void:
 	lbl_info = label(ui, HELP, Rect2(38, 722, 335, 70), 14, white, HORIZONTAL_ALIGNMENT_LEFT)
 
 	btn_undo = button(ui, "annulla", "Annulla", Rect2(10, 818, 140, 64), 24)
+	btn_undo.visible = not no_undo
 	btn_end = button(ui, "fine", "Fine turno", Rect2(160, 818, 241, 64), 28)
 
 	btn_abil = button(ui, "abil", "Abilità", Rect2(150, 590, 140, 38), 17, 18)
@@ -737,6 +764,26 @@ func new_game() -> void:
 	fire_on = {}
 	for p in pads:
 		world.set_pad(Vector2i(p.x, p.y), false)
+	MAP = (LV.map as Array).duplicate()
+	for k in ash.keys():
+		world.set_ash(k, false)
+	for k in hot.keys():
+		world.set_hot(k, false)
+	ash = {}
+	hot = {}
+	world.clear_warn()
+	for k in wlabels.keys():
+		wlabels[k].queue_free()
+	wlabels = {}
+	wear = {}
+	for c in fixed_br:
+		world.set_bridge(c, true)
+	dr = null
+	if LV.has("dragon"):
+		dr = {"from": 2, "every": 3, "len": 10, "dmg": 3, "warn": null, "unit": false}
+		dr.merge(LV.dragon, true)
+	elif units.any(func(u): return u.t == "D" and u.o == 1):
+		dr = {"from": 2, "every": 3, "len": 10, "dmg": 3, "warn": null, "unit": true}
 	item = null
 	dlv = 0
 	if crystal != null:
@@ -979,24 +1026,14 @@ func sprite_name(u: Dictionary) -> String:
 	var pose := "stanca" if (u.done and u.o == 0 and not u.has("follow")) else "normale"
 	var spr: String = str(u.get("spr", ""))
 	var nm: String = str(u.get("name", ""))
-	if nm == "Il Mercante":
-		return "boss_mercante_" + pose
-	if nm == "Capitano Burrasca":
-		return "boss_burrasca_" + pose
-	if spr == "Il Re Orso":
-		return "boss_re_orso_" + pose
-	if spr == "cinghiale":
-		return "boss_cinghiale_" + pose
 	var bk := ""
-	if nm == "Il Troll del ponte":
-		bk = "troll_ponte"
-	elif nm == "Signora della Nebbia":
-		bk = "nebbia"
-	elif spr == "sentinella" or spr == "ladro" or spr == "spirito_nebbia":
-		bk = spr
+	if (u.has("boss") or u.has("vip") or nm != "") and BOSSN.has(nm):
+		bk = BOSSN[nm]
+	elif BOSSN.has(spr):
+		bk = BOSSN[spr]
 	if bk != "":
 		return "boss_%s_%s" % [bk, pose]
-	if u.o == 1 and (u.t == "Z" or u.t == "U" or u.t == "O" or u.t == "T"):
+	if u.o == 1 and (u.t == "Z" or u.t == "U" or u.t == "O" or u.t == "T" or u.t == "Q" or u.t == "D"):
 		return "%s_selvatico_%s" % [UT[u.t].img, pose]
 	var team := "oro" if u.o == 0 else "blu"
 	return "%s_%s_%s" % [UT[u.t].img, team, pose]
@@ -1054,10 +1091,12 @@ func walkable(x: int, y: int) -> bool:
 		return false
 	if ch == "L":
 		return weather == "gelo"
-	return ch != "M"
+	return ch != "M" and ch != "V"
 
 
 func step_cost(x: int, y: int, u = null) -> int:
+	if u != null and u.t == "D":
+		return 1
 	if tile(x, y) == "F":
 		return 3 if (u != null and u.t == "K") else 2
 	return 1
@@ -1130,7 +1169,7 @@ func dijkstra(u: Dictionary, ignore_moved := false) -> Dictionary:
 		var c: Vector2i = open.pop_at(bi)
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var nb: Vector2i = c + d
-			if not walkable(nb.x, nb.y):
+			if not walkable(nb.x, nb.y) and not (u.t == "D" and nb.x >= 0 and nb.y >= 0 and nb.x < W and nb.y < H and tile(nb.x, nb.y) != "V"):
 				continue
 			var o = unit_at(nb.x, nb.y)
 			if o != null and o.o != u.o:
@@ -1163,6 +1202,8 @@ func dmg(a: Dictionary, d: Dictionary) -> int:
 	if tile(d.x, d.y) == "F":
 		v -= 1
 	if weather == "pioggia" and dist_u(a, d) >= 2:
+		v -= 1
+	if d.t == "Q":
 		v -= 1
 	return max(1, v)
 
@@ -1607,6 +1648,8 @@ func snapshot() -> Dictionary:
 
 
 func push_history() -> void:
+	if no_undo:
+		return
 	history.append(snapshot())
 	set_btn(btn_undo, true)
 
@@ -1765,6 +1808,12 @@ func move_unit(u: Dictionary, x: int, y: int, path: Array) -> void:
 	u["anim"] = true
 	u.x = x
 	u.y = y
+	if int(LV.rules.get("crack", 0)) > 0:
+		for i in range(1, path.size()):
+			var wk: Vector2i = path[i]
+			if tile(wk.x, wk.y) == "=":
+				wear[wk] = int(wear.get(wk, 0)) + 1
+		update_wear_labels()
 	var n: Node3D = u.node
 	var spr: Sprite3D = n.get_node("spr")
 	spr.scale = Vector3.ONE
@@ -1982,6 +2031,9 @@ func end_turn() -> void:
 			return
 	update_stations()
 	update_pads()
+	await volcano_end()
+	await dragon_end()
+	crack_end()
 	if base_fall:
 		var bu = unit_at(bases[0].x, bases[0].y)
 		if bu != null and bu.o == 1:
@@ -2245,6 +2297,184 @@ func carry_check() -> void:
 	update_crystal()
 
 
+func env_damage(u: Dictionary, dm: int, msg := "") -> void:
+	u.hp -= dm
+	float_text("-%d" % dm, u.x, u.y, Color(1, 0.55, 0.45))
+	if u.hp <= 0:
+		kill(u)
+	else:
+		hit_anim(u)
+		update_unit_visual(u)
+
+
+func update_hazard_label() -> void:
+	if lbl_erupt == null:
+		lbl_erupt = label(ui, "", Rect2(10, 82, 391, 22), 14, Color(1, 0.75, 0.5))
+	var t := ""
+	if vol != null and erupt_every > 0:
+		var n: int = int(ceil(float(round_n) / erupt_every)) * erupt_every - round_n
+		t = "Il vulcano erutta a fine round!" if n == 0 else "Eruzione tra %d round" % n
+		world.set_vol(n)
+	if dr != null and dr.warn != null:
+		t = ("Soffio di fuoco in arrivo!  " + t).strip_edges()
+	lbl_erupt.text = t
+
+
+func volcano_end() -> void:
+	if hot.size() > 0:
+		for u in units.duplicate():
+			if u.t != "Q" and u.t != "D" and hot.has(Vector2i(u.x, u.y)):
+				env_damage(u, 1)
+		for k in hot.keys():
+			world.set_hot(k, false)
+		hot = {}
+	if vol == null or erupt_every <= 0 or round_n % erupt_every != 0:
+		return
+	show_banner("Il vulcano erutta!")
+	world.erupt_fx()
+	play("kill")
+	shake_cam()
+	await get_tree().create_timer(0.9).timeout
+	for u in units.duplicate():
+		var d: int = abs(u.x - vol.x) + abs(u.y - vol.y)
+		var dm: int = 3 if d == 1 else (1 if d == 2 else 0)
+		if dm > 0 and u.t != "Q" and u.t != "D":
+			env_damage(u, dm)
+	for dd in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var c: Vector2i = vol + dd
+		if c.x >= 0 and c.y >= 0 and c.x < W and c.y < H and tile(c.x, c.y) == ".":
+			ash[c] = true
+			hot[c] = true
+			world.set_ash(c, true)
+			world.set_hot(c, true)
+	check_end()
+
+
+func shake_cam() -> void:
+	var base: Vector3 = cam.position
+	var tw := create_tween()
+	for i in 8:
+		tw.tween_property(cam, "position", base + Vector3(randf_range(-0.12, 0.12), randf_range(-0.08, 0.08), 0), 0.05)
+	tw.tween_property(cam, "position", base, 0.05)
+
+
+func dragon_cells(r2: int) -> Array:
+	var cells := []
+	if dr.unit:
+		var dd = null
+		for u in units:
+			if u.t == "D" and u.o == 1:
+				dd = u
+		var pl := units.filter(func(u): return u.o == 0)
+		if dd == null or pl.is_empty():
+			return cells
+		var b = pl[0]
+		for u in pl:
+			if dist_u(dd, u) < dist_u(dd, b):
+				b = u
+		var dx: int = b.x - dd.x
+		var dy: int = b.y - dd.y
+		var horiz: bool = abs(dx) >= abs(dy)
+		var sx: int = (signi(dx) if signi(dx) != 0 else 1) if horiz else 0
+		var sy: int = 0 if horiz else (signi(dy) if signi(dy) != 0 else 1)
+		for i in range(1, int(dr.len) + 1):
+			var c := Vector2i(dd.x + sx * i, dd.y + sy * i)
+			if c.x < 0 or c.y < 0 or c.x >= W or c.y >= H:
+				break
+			cells.append(c)
+		return cells
+	var horiz2: bool = randf() < 0.5
+	var N: int = W if horiz2 else H
+	var ln: int = mini(int(dr.len), N)
+	var pl2 := units.filter(func(u): return u.o == 0)
+	var line: int
+	if not pl2.is_empty() and randf() < 0.6:
+		var pu = pl2[randi() % pl2.size()]
+		line = pu.y if horiz2 else pu.x
+	else:
+		line = randi() % (H if horiz2 else W)
+	var s0: int = randi() % (N - ln + 1)
+	for i in ln:
+		var a: int = s0 + i
+		cells.append(Vector2i(a, line) if horiz2 else Vector2i(line, a))
+	return cells
+
+
+func dragon_end() -> void:
+	if dr == null:
+		return
+	if dr.unit and not units.any(func(u): return u.t == "D" and u.o == 1):
+		dr.warn = null
+		world.clear_warn()
+		return
+	if dr.warn != null and int(dr.warn.r) == round_n:
+		show_banner("Soffio di fuoco!")
+		world.fire_breath(dr.warn.cells)
+		play("kill")
+		await get_tree().create_timer(0.8).timeout
+		for u in units.duplicate():
+			if u.t != "Q" and u.t != "D" and dr.warn.cells.has(Vector2i(u.x, u.y)):
+				env_damage(u, int(dr.dmg))
+		for c in dr.warn.cells:
+			var ch := tile(c.x, c.y)
+			if ch == "." or ch == "F":
+				if ch == "F":
+					MAP[c.y] = MAP[c.y].substr(0, c.x) + "." + MAP[c.y].substr(c.x + 1)
+					world.burn_tree(c)
+				ash[c] = true
+				world.set_ash(c, true)
+		dr.warn = null
+		world.clear_warn()
+		check_end()
+	var r2: int = round_n + 1
+	if r2 >= int(dr.from) and (r2 - int(dr.from)) % int(dr.every) == 0 and not over:
+		var cl := dragon_cells(r2)
+		if not cl.is_empty():
+			dr.warn = {"r": r2, "cells": cl}
+			world.set_warn(cl)
+
+
+func update_wear_labels() -> void:
+	var n: int = int(LV.rules.get("crack", 0))
+	for k in wear.keys():
+		var left: int = n - int(wear[k])
+		if not wlabels.has(k):
+			var l := Label3D.new()
+			l.font = font
+			l.font_size = 64
+			l.pixel_size = 0.006
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.no_depth_test = true
+			l.render_priority = 9
+			l.outline_size = 14
+			l.outline_modulate = Color(0, 0, 0, 0.9)
+			l.position = cp(k.x, k.y) + Vector3(0, 0.55, 0)
+			add_child(l)
+			wlabels[k] = l
+		wlabels[k].text = str(max(0, left))
+		wlabels[k].modulate = Color(1, 0.4, 0.35) if left <= 1 else Color(1, 0.9, 0.5)
+
+
+func crack_end() -> void:
+	var n: int = int(LV.rules.get("crack", 0))
+	if n <= 0:
+		return
+	for k in wear.keys():
+		if int(wear[k]) < n or tile(k.x, k.y) != "=":
+			continue
+		var u = unit_at(k.x, k.y)
+		MAP[k.y] = MAP[k.y].substr(0, k.x) + "L" + MAP[k.y].substr(k.x + 1)
+		world.set_bridge(k, false)
+		float_text("Il ponte cede!", k.x, k.y, Color(1, 0.88, 0.5))
+		if u != null and u.t != "D":
+			float_text("In mare!", k.x, k.y, Color(0.7, 0.85, 1))
+			kill(u)
+		wlabels[k].queue_free()
+		wlabels.erase(k)
+		wear.erase(k)
+	check_end()
+
+
 func heal_side(o: int) -> void:
 	for hu in units.filter(func(u): return u.t == "H" and u.o == o):
 		for a in units:
@@ -2312,7 +2542,7 @@ func dist_map(target: Vector2i) -> Dictionary:
 			if nb.x < 0 or nb.y < 0 or nb.x >= W or nb.y >= H:
 				continue
 			var ch := tile(nb.x, nb.y)
-			if ch == "M" or ch == "L" or (ch == "q" and not bridge_down.has(nb)):
+			if ch == "M" or ch == "V" or ch == "L" or (ch == "q" and not bridge_down.has(nb)):
 				continue
 			var nd: int = d[c] + (2 if ch == "F" else 1)
 			if not d.has(nb) or nd < d[nb]:
@@ -2323,6 +2553,11 @@ func dist_map(target: Vector2i) -> Dictionary:
 
 
 func ai_unit(e: Dictionary) -> void:
+	if e.get("flee", false) and e.hp * 2 <= mhp(e):
+		float_text("Fugge!", e.x, e.y, Color(1, 0.88, 0.5))
+		kill(e)
+		check_end()
+		return
 	var mode: String = str(e.get("mode", LV.ai.get("mode", "stations")))
 	var foes := units.filter(func(p): return p.o == 0)
 	if mode == "guard":
@@ -2405,6 +2640,7 @@ func nearest_station(e: Dictionary):
 
 # ---------------------------------------------------------------- HUD e fine partita
 func refresh() -> void:
+	update_hazard_label()
 	lbl_round.text = "Round %d di %d" % [round_n, ROUNDS]
 	match goal_t:
 		"stations":
@@ -2460,6 +2696,8 @@ func finish(win: bool, why: String) -> void:
 				ok = win and kills >= int(sd.v)
 			"vipsafe":
 				ok = win and vip_hit <= int(sd.v)
+			"erupt":
+				ok = win and erupt_every > 0 and round_n % erupt_every == 0
 		if si < 3:
 			stars[si] = ok
 		si += 1

@@ -4,7 +4,7 @@ extends Control
 
 const MART := ["m_sfondo_menu", "m_logo_titolo", "m_menu_bottone_oro_normale", "m_menu_bottone_oro_premuto", "m_menu_bottone_oro_disattivo", "m_menu_bottone_vetro_normale", "m_menu_t_gioca", "m_menu_t_impostazioni", "m_menu_sezione", "m_menu_sezione_aperta", "m_menu_pannello", "m_menu_pannello_piccolo", "m_menu_simbolo", "m_medaglia_oro", "m_medaglia_grigia", "m_medaglia_verde", "m_medaglia_boss", "eff_scintilla", "eff_foglia_a", "eff_foglia_b", "eff_fumo"]
 const Sty := preload("res://sty.gd")
-const PLAYABLE := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "2-1", "2-2", "2-3", "2-4", "2-5", "2-6", "2-7", "2-8"]
+const PLAYABLE := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "2-1", "2-2", "2-3", "2-4", "2-5", "2-6", "2-7", "2-8", "3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-7", "3-8"]
 const VERSION := "Isole al Vento 3D · prova"
 
 var tex := {}
@@ -482,7 +482,7 @@ func total_stars() -> int:
 
 
 func world_open(w: int) -> bool:
-	return w <= 2
+	return w <= 3
 
 
 # ------------------------------------------------------------------ schermate
@@ -849,7 +849,7 @@ func _next_diff() -> void:
 
 
 func level_unlocked(id: String) -> bool:
-	if id.begins_with("2-"):
+	if id.begins_with("2-") or id.begins_with("3-"):
 		return true  # provvisorio: mondo 2 tutto aperto per le prove
 	var prev = null
 	for l in data.levels:
