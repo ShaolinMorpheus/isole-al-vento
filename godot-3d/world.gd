@@ -87,6 +87,7 @@ uniform vec3 deep : source_color = vec3(0.03, 0.22, 0.38);
 uniform vec3 shallow : source_color = vec3(0.14, 0.58, 0.70);
 uniform float rain = 0.0;
 uniform float wind = 0.15;
+uniform float ice = 0.0;
 varying vec3 wp;
 varying float shore;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -108,6 +109,7 @@ void fragment(){
 	float fn = sin(wp.x * 23.0 + t * 2.0) * sin(wp.z * 21.0 - t * 1.7) * 0.5 + 0.5;
 	float foam = smoothstep(0.62 + 0.18 * fn, 0.97, shore + 0.05 * sin(t * 2.0 + wp.x * 10.0));
 	col = mix(col, vec3(0.94, 0.98, 1.0), foam * 0.85);
+	col = mix(col, vec3(0.78, 0.9, 0.97), ice * 0.9);
 	if (rain > 0.0) {
 		vec2 g = wp.xz * 3.4;
 		vec2 id = floor(g);
@@ -130,6 +132,9 @@ var W := 7
 var H := 9
 var MAP: Array = []
 var tex := {}
+var torches := []
+var pad_kind := {}
+var fires := {}
 var grass_mats: Array = []
 var tree_mat: ShaderMaterial
 var water_mat: ShaderMaterial
@@ -145,10 +150,11 @@ var weather := "sereno"
 var wdir := Vector2(1, 0)
 
 const WX := {
-	"sereno": {"sun": 0.95, "sun_col": Color(1.0, 0.96, 0.88), "amb": 0.5, "amb_col": Color(0.78, 0.86, 0.95), "bg": Color(0.16, 0.37, 0.42), "fog": 0.0, "fog_col": Color(0.8, 0.86, 0.9), "wet": 0.0, "wind": 0.15, "cloud": 0.7, "rain": 0.0, "leaves": 0.0},
-	"pioggia": {"sun": 0.42, "sun_col": Color(0.74, 0.82, 0.95), "amb": 0.55, "amb_col": Color(0.6, 0.7, 0.82), "bg": Color(0.08, 0.19, 0.26), "fog": 0.02, "fog_col": Color(0.46, 0.56, 0.64), "wet": 1.0, "wind": 0.32, "cloud": 1.0, "rain": 1.0, "leaves": 0.0},
-	"vento": {"sun": 0.92, "sun_col": Color(1.0, 0.97, 0.9), "amb": 0.52, "amb_col": Color(0.8, 0.88, 0.96), "bg": Color(0.18, 0.42, 0.48), "fog": 0.0, "fog_col": Color(0.8, 0.86, 0.9), "wet": 0.0, "wind": 1.0, "cloud": 0.9, "rain": 0.0, "leaves": 1.0},
-	"nebbia": {"sun": 0.62, "sun_col": Color(0.95, 0.96, 0.98), "amb": 0.75, "amb_col": Color(0.82, 0.86, 0.9), "bg": Color(0.55, 0.64, 0.68), "fog": 0.085, "fog_col": Color(0.78, 0.84, 0.87), "wet": 0.25, "wind": 0.08, "cloud": 0.25, "rain": 0.0, "leaves": 0.0},
+	"sereno": {"sun": 0.95, "sun_col": Color(1.0, 0.96, 0.88), "amb": 0.5, "amb_col": Color(0.78, 0.86, 0.95), "bg": Color(0.16, 0.37, 0.42), "fog": 0.0, "fog_col": Color(0.8, 0.86, 0.9), "wet": 0.0, "wind": 0.15, "cloud": 0.7, "rain": 0.0, "leaves": 0.0, "ice": 0.0},
+	"pioggia": {"sun": 0.42, "sun_col": Color(0.74, 0.82, 0.95), "amb": 0.55, "amb_col": Color(0.6, 0.7, 0.82), "bg": Color(0.08, 0.19, 0.26), "fog": 0.02, "fog_col": Color(0.46, 0.56, 0.64), "wet": 1.0, "wind": 0.32, "cloud": 1.0, "rain": 1.0, "leaves": 0.0, "ice": 0.0},
+	"vento": {"sun": 0.92, "sun_col": Color(1.0, 0.97, 0.9), "amb": 0.52, "amb_col": Color(0.8, 0.88, 0.96), "bg": Color(0.18, 0.42, 0.48), "fog": 0.0, "fog_col": Color(0.8, 0.86, 0.9), "wet": 0.0, "wind": 1.0, "cloud": 0.9, "rain": 0.0, "leaves": 1.0, "ice": 0.0},
+	"nebbia": {"sun": 0.62, "sun_col": Color(0.95, 0.96, 0.98), "amb": 0.75, "amb_col": Color(0.82, 0.86, 0.9), "bg": Color(0.55, 0.64, 0.68), "fog": 0.085, "fog_col": Color(0.78, 0.84, 0.87), "wet": 0.25, "wind": 0.08, "cloud": 0.25, "rain": 0.0, "leaves": 0.0, "ice": 0.0},
+	"gelo": {"sun": 0.8, "sun_col": Color(0.88, 0.94, 1.0), "amb": 0.7, "amb_col": Color(0.82, 0.9, 1.0), "bg": Color(0.42, 0.55, 0.66), "fog": 0.012, "fog_col": Color(0.85, 0.92, 0.98), "wet": 0.1, "wind": 0.1, "cloud": 0.5, "rain": 0.0, "leaves": 0.0, "ice": 1.0},
 }
 
 
@@ -243,6 +249,121 @@ func add_extras(bridge_cells: Array, pad_cells: Array, road_cells: Array) -> voi
 		pads[c] = s
 
 
+func _glow_mat(col: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = tex["eff_scintilla"]
+	m.albedo_color = col
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	return m
+
+
+func _spark_particles(amount: int, life: float, col: Color, size: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	p.local_coords = false
+	var qm := QuadMesh.new()
+	qm.size = Vector2(size, size)
+	p.mesh = qm
+	p.material_override = _glow_mat(col)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cv := Curve.new()
+	cv.add_point(Vector2(0, 0))
+	cv.add_point(Vector2(0.35, 1))
+	cv.add_point(Vector2(1, 0))
+	p.scale_amount_curve = cv
+	return p
+
+
+func add_ambience(b0: Vector2i, b1: Vector2i) -> void:
+	var pts := PackedVector3Array()
+	for y in H:
+		for x in W:
+			if MAP[y][x] == "L":
+				pts.append(cp(x, y) + Vector3(0, 0.03, 0))
+	if pts.size() > 0:
+		var sp := _spark_particles(mini(46, 12 + pts.size() / 4), 1.5, Color(1, 1, 1, 1), 0.32)
+		sp.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		sp.emission_points = pts
+		sp.direction = Vector3(0, 1, 0)
+		sp.spread = 10.0
+		sp.initial_velocity_min = 0.0
+		sp.initial_velocity_max = 0.04
+		sp.gravity = Vector3.ZERO
+		sp.emitting = true
+		add_child(sp)
+	for b in [b0, b1]:
+		for sx in [-0.5, 0.5]:
+			_add_torch(cp(b.x, b.y) + Vector3(sx, 0, 0.25))
+
+
+func _add_torch(pos: Vector3) -> void:
+	var n := Node3D.new()
+	n.position = pos
+	n.scale = Vector3(1.7, 1.7, 1.7)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.32, 0.2, 0.1)
+	var st := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.025
+	cm.bottom_radius = 0.035
+	cm.height = 0.3
+	st.mesh = cm
+	st.material_override = wood
+	st.position = Vector3(0, 0.15, 0)
+	n.add_child(st)
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.albedo_color = Color(1.0, 0.5, 0.1)
+	var f1 := MeshInstance3D.new()
+	var c1 := CylinderMesh.new()
+	c1.top_radius = 0.0
+	c1.bottom_radius = 0.06
+	c1.height = 0.2
+	f1.mesh = c1
+	f1.material_override = fm
+	f1.position = Vector3(0, 0.38, 0)
+	n.add_child(f1)
+	var fm2 := StandardMaterial3D.new()
+	fm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm2.albedo_color = Color(1.0, 0.9, 0.4)
+	var f2 := MeshInstance3D.new()
+	var c2 := CylinderMesh.new()
+	c2.top_radius = 0.0
+	c2.bottom_radius = 0.035
+	c2.height = 0.13
+	f2.mesh = c2
+	f2.material_override = fm2
+	f2.position = Vector3(0, 0.35, 0)
+	n.add_child(f2)
+	var em := _spark_particles(5, 1.3, Color(1, 0.6, 0.2, 0.95), 0.1)
+	em.position = Vector3(0, 0.45, 0)
+	em.direction = Vector3(0, 1, 0)
+	em.spread = 22.0
+	em.initial_velocity_min = 0.25
+	em.initial_velocity_max = 0.55
+	em.gravity = Vector3(0, 0.1, 0)
+	em.emitting = true
+	n.add_child(em)
+	var bu := _spark_particles(6, 0.7, Color(1, 0.85, 0.4, 1), 0.09)
+	bu.position = Vector3(0, 0.45, 0)
+	bu.one_shot = true
+	bu.explosiveness = 1.0
+	bu.direction = Vector3(0, 1, 0)
+	bu.spread = 55.0
+	bu.initial_velocity_min = 0.7
+	bu.initial_velocity_max = 1.4
+	bu.gravity = Vector3(0, -2.2, 0)
+	bu.emitting = false
+	n.add_child(bu)
+	add_child(n)
+	torches.append({"f1": f1, "f2": f2, "burst": bu, "next": randf_range(0.2, 1.5), "ph": randf() * 6.0})
+
+
 func add_goal(c: Vector2i) -> void:
 	var n := Node3D.new()
 	n.position = cp(c.x, c.y)
@@ -299,7 +420,27 @@ func set_bridge(c: Vector2i, down: bool) -> void:
 
 func set_pad(c: Vector2i, on: bool) -> void:
 	if pads.has(c):
-		pads[c].texture = tex["pedana_ponte_giu" if on else "pedana_ponte_su"]
+		var k: String = "pedana_fuoco" if pad_kind.get(c, "bridge") == "fire" else "pedana_ponte"
+		pads[c].texture = tex[k + ("_giu" if on else "_su")]
+
+
+func add_fire(c: Vector2i) -> void:
+	var s := Sprite3D.new()
+	s.texture = tex["braciere_spento"]
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.shaded = false
+	s.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	s.pixel_size = 0.9 / float(s.texture.get_width())
+	s.position = cp(c.x, c.y) + Vector3(0, 0.4, 0)
+	add_child(s)
+	fires[c] = {"s": s, "on": false}
+
+
+func set_fire(c: Vector2i, on: bool) -> void:
+	if fires.has(c):
+		fires[c].on = on
+		if not on:
+			fires[c].s.texture = tex["braciere_spento"]
 
 
 func _lights() -> void:
@@ -739,6 +880,7 @@ func _apply(p: Dictionary) -> void:
 	tree_mat.set_shader_parameter("wdir", wdir)
 	water_mat.set_shader_parameter("rain", p.rain)
 	water_mat.set_shader_parameter("wind", p.wind)
+	water_mat.set_shader_parameter("ice", p.get("ice", 0.0))
 
 
 func wind_strength() -> float:
@@ -768,6 +910,20 @@ func set_weather(kind: String, dir: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	var tt := Time.get_ticks_msec() / 1000.0
+	for tc in torches:
+		var f1: MeshInstance3D = tc.f1
+		var k: float = 1.0 + 0.22 * sin(tt * 13.0 + tc.ph) + 0.12 * sin(tt * 29.0 + tc.ph * 2.0)
+		f1.scale = Vector3(1.0 / sqrt(k), k, 1.0 / sqrt(k))
+		tc.f2.scale = Vector3(1, 1.0 + 0.3 * sin(tt * 19.0 + tc.ph), 1)
+		tc.next -= delta
+		if tc.next <= 0.0:
+			tc.next = randf_range(0.4, 1.8)
+			tc.burst.restart()
+			tc.burst.emitting = true
+	for fc in fires.values():
+		if fc.on:
+			fc.s.texture = tex["braciere_acceso_%d" % (1 + int(Time.get_ticks_msec() / 110) % 4)]
 	var sp := 2.0 + wind_strength() * 9.0
 	for h in spinners:
 		h.rotation.y += delta * sp

@@ -4,7 +4,7 @@ extends Control
 
 const MART := ["m_sfondo_menu", "m_logo_titolo", "m_menu_bottone_oro_normale", "m_menu_bottone_oro_premuto", "m_menu_bottone_oro_disattivo", "m_menu_bottone_vetro_normale", "m_menu_t_gioca", "m_menu_t_impostazioni", "m_menu_sezione", "m_menu_sezione_aperta", "m_menu_pannello", "m_menu_pannello_piccolo", "m_menu_simbolo", "m_medaglia_oro", "m_medaglia_grigia", "m_medaglia_verde", "m_medaglia_boss", "eff_scintilla", "eff_foglia_a", "eff_foglia_b", "eff_fumo"]
 const Sty := preload("res://sty.gd")
-const PLAYABLE := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8"]
+const PLAYABLE := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "2-1", "2-2", "2-3", "2-4", "2-5", "2-6", "2-7", "2-8"]
 const VERSION := "Isole al Vento 3D · prova"
 
 var tex := {}
@@ -770,7 +770,8 @@ func build_camp(s: Control) -> void:
 	dv.position = Vector2(26, 240)
 	dv.size = Vector2(359, 2)
 	s.add_child(dv)
-	lab(s, str(w.sub), Rect2(26, 244, 359, 28), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+	lab(s, str(w.sub), Rect2(26, 244, 215, 28), 13, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+	gold_button(s, Rect2(246, 242, 146, 32), "", "Difficoltà: " + DIFFN[diff_now()], _next_diff)
 	# sentiero dei livelli (scorre in verticale; il livello 1 è in alto)
 	list_clip = Rect2(14, 286, 383, 514)
 	var clip := Control.new()
@@ -802,7 +803,7 @@ func build_camp(s: Control) -> void:
 		var l = lv[i]
 		var p: Vector2 = pos[i]
 		var id := str(l.id)
-		var playable := PLAYABLE.has(id)
+		var playable := PLAYABLE.has(id) and level_unlocked(id)
 		var st := stars_of(id)
 		var boss := i == lv.size() - 1
 		var m := "m_medaglia_boss" if boss else "m_medaglia_grigia"
@@ -837,11 +838,39 @@ func build_camp(s: Control) -> void:
 	world_list.position.y = 0.0
 
 
+const DIFFN := ["Facile", "Medio", "Alta"]
+
+
+func diff_now() -> int:
+	return int(cfg.get_value("game", "diff", 1))
+
+
+func _next_diff() -> void:
+	play("tap")
+	cfg.set_value("game", "diff", (diff_now() + 1) % 3)
+	cfg.save("user://settings.cfg")
+	go("hub", true)
+
+
+func level_unlocked(id: String) -> bool:
+	var prev = null
+	for l in data.levels:
+		if str(l.id) == id:
+			if int(l.n) <= 1:
+				return true
+			return prev != null and stars_of(str(prev.id)) >= 1
+		if int(l.world) == int(id.split("-")[0]):
+			prev = l
+	return false
+
+
 func level_tap(l) -> void:
 	play("tap")
 	var id := str(l.id)
-	if PLAYABLE.has(id):
+	if PLAYABLE.has(id) and level_unlocked(id):
 		start_level(id)
+	elif PLAYABLE.has(id):
+		say("Prima completa il livello precedente.")
 	else:
 		say("%s «%s»: arriva presto nella versione Godot." % [id, str(l.name)])
 
