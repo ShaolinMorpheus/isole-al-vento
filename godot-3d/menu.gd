@@ -28,6 +28,8 @@ var list_max := 0.0
 var drag_id := -99
 var press_pos := Vector2.ZERO
 var press_list := false
+var list_vel := 0.0
+var last_mv_ms := 0
 var dragging := false
 var touch_seen := false
 var fire_t := 1.0
@@ -934,6 +936,13 @@ func build_settings(s: Control) -> void:
 
 # ------------------------------------------------------------------ input
 func _process(delta: float) -> void:
+	if absf(list_vel) > 12.0 and not dragging and world_list != null:
+		scroll_list(list_vel * delta)
+		list_vel *= exp(-2.6 * delta)
+		if (list_off >= 0.0 and list_vel > 0.0) or (list_off <= -list_max and list_vel < 0.0):
+			list_vel = 0.0
+	elif not dragging:
+		list_vel = 0.0
 	t_all += delta
 	fire_t -= delta
 	if fire_t <= 0.0:
@@ -987,15 +996,22 @@ func _unhandled_input(ev: InputEvent) -> void:
 			music.play()
 		press_pos = pos
 		dragging = false
+		list_vel = 0.0
 		press_list = (cur == "worlds" or (cur == "hub" and hub_tab == "camp")) and list_clip.has_point(pos)
 	elif mv:
 		if pos.distance_to(press_pos) > 12.0:
 			dragging = true
 		if dragging and press_list:
 			scroll_list(rel.y)
+			var now := Time.get_ticks_msec()
+			var dt := maxf(0.008, float(now - last_mv_ms) / 1000.0)
+			last_mv_ms = now
+			list_vel = lerpf(list_vel, clampf(rel.y / dt, -4000.0, 4000.0), 0.5)
 	elif up:
 		if dragging:
 			dragging = false
+			if not press_list or Time.get_ticks_msec() - last_mv_ms > 160:
+				list_vel = 0.0
 			return
 		on_tap(pos)
 
