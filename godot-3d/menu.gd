@@ -480,7 +480,7 @@ func total_stars() -> int:
 
 
 func world_open(w: int) -> bool:
-	return w == 1
+	return w <= 2
 
 
 # ------------------------------------------------------------------ schermate
@@ -853,6 +853,8 @@ func _next_diff() -> void:
 
 
 func level_unlocked(id: String) -> bool:
+	if id.begins_with("2-"):
+		return true  # provvisorio: mondo 2 tutto aperto per le prove
 	var prev = null
 	for l in data.levels:
 		if str(l.id) == id:
