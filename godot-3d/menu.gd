@@ -743,37 +743,11 @@ func _pick_world(w: int) -> void:
 
 
 func build_camp(s: Control) -> void:
-	# schede dei mondi
+	# barra fissa in alto: stelle totali e difficoltà
 	ui_panel(s, Rect2(14, 106, 383, 62), BLUE, GOLD, 16, 4)
-	for i in 10:
-		var r := Rect2(24 + i * 36.0, 120, 33, 34)
-		var on := i + 1 == world_sel
-		var p := ui_panel(s, r, GOLDF if on else (ST.poff if world_open(i + 1) else ST.lock), GOLD, 12, 2)
-		lab(s, str(i + 1), Rect2(r.position.x, r.position.y - 1, r.size.x, r.size.y), 17 if i < 9 else 14, ST.seltxt if on else (Color(1, 1, 1) if world_open(i + 1) else Color(1, 1, 1, 0.5)))
-		taps.append({"rect": r, "cb": _pick_world.bind(i + 1), "node": null})
-	# scheda del mondo
-	var w = data.worlds[world_sel - 1]
-	var lv := []
-	for l in data.levels:
-		if int(l.world) == world_sel:
-			lv.append(l)
-	var got := 0
-	for l in lv:
-		got += stars_of(str(l.id))
-	ui_panel(s, Rect2(14, 178, 383, 98), BLUE, GOLD, 18, 4)
-	lab(s, "Mondo %d · %s" % [world_sel, str(w.name)], Rect2(26, 182, 290, 56), 20, GOLDF, HORIZONTAL_ALIGNMENT_LEFT, true)
-	s.add_child(star_poly(Vector2(334, 200), 10, true))
-	lab(s, "%d/%d" % [got, lv.size() * 3], Rect2(344, 188, 50, 24), 15, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
-	var dv := ColorRect.new()
-	dv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dv.color = Color(1, 1, 1, 0.3)
-	dv.position = Vector2(26, 240)
-	dv.size = Vector2(359, 2)
-	s.add_child(dv)
-	lab(s, str(w.sub), Rect2(26, 244, 215, 28), 13, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-	gold_button(s, Rect2(246, 242, 146, 32), "", "Difficoltà: " + DIFFN[diff_now()], _next_diff)
-	# sentiero dei livelli (scorre in verticale; il livello 1 è in alto)
-	list_clip = Rect2(14, 286, 383, 514)
+	gold_button(s, Rect2(66, 117, 279, 40), "", "Difficoltà: " + DIFFN[diff_now()], _next_diff)
+	# elenco unico che scorre: tutti i mondi, uno dopo l'altro
+	list_clip = Rect2(14, 178, 383, 622)
 	var clip := Control.new()
 	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.position = list_clip.position
@@ -785,55 +759,75 @@ func build_camp(s: Control) -> void:
 	clip.add_child(world_list)
 	lv_hits.clear()
 	var step := 126.0
-	var total := 60.0 + lv.size() * step + 30.0
-	var pos := []
-	for i in lv.size():
-		pos.append(Vector2(191.0 + sin(i * 1.25 + 0.4) * 100.0 * (1.0 if i % 2 == 0 else 1.0), 56.0 + i * step))
-	# puntini del sentiero
-	for i in range(1, lv.size()):
-		var a: Vector2 = pos[i - 1]
-		var b: Vector2 = pos[i]
-		var c := (a + b) / 2.0 + Vector2((-1.0 if i % 2 == 0 else 1.0) * 45.0, 0)
-		for k in range(2, 17):
-			var t := k / 18.0
-			var q := a.lerp(c, t).lerp(c.lerp(b, t), t)
-			var d := circle_poly(q, 3.4, Color(1, 1, 1, 0.85))
-			world_list.add_child(d)
-	for i in lv.size():
-		var l = lv[i]
-		var p: Vector2 = pos[i]
-		var id := str(l.id)
-		var playable := PLAYABLE.has(id) and level_unlocked(id)
-		var st := stars_of(id)
-		var boss := i == lv.size() - 1
-		var m := "m_medaglia_boss" if boss else "m_medaglia_grigia"
-		if st >= 1:
-			m = "m_medaglia_oro"
-		elif playable and not boss:
-			m = "m_medaglia_verde"
-		var med := spr(world_list, m, p - Vector2(40, 40), 80)
-		med.pivot_offset = med.size / 2.0
-		lab(world_list, str(int(l.n)), Rect2(p.x - 40, p.y - 38, 80, 70), 30, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
-		if st >= 1:
-			world_list.add_child(circle_poly(p + Vector2(30, -32), 14, Color(1, 1, 1)))
-			world_list.add_child(circle_poly(p + Vector2(30, -32), 12, Color(0.25, 0.72, 0.4)))
-			var ck := Line2D.new()
-			ck.points = PackedVector2Array([p + Vector2(24, -32), p + Vector2(29, -27), p + Vector2(37, -38)])
-			ck.width = 3.2
-			ck.default_color = Color(1, 1, 1)
-			ck.joint_mode = Line2D.LINE_JOINT_ROUND
-			ck.begin_cap_mode = Line2D.LINE_CAP_ROUND
-			ck.end_cap_mode = Line2D.LINE_CAP_ROUND
-			world_list.add_child(ck)
-		stars_row(world_list, p.x, p.y + 52, st, 3, 8.0)
-		lab(world_list, str(l.name), Rect2(p.x - 70, p.y + 62, 140, 40), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
-		if playable and st == 0:
-			var tw := med.create_tween().set_loops()
-			tw.tween_property(med, "scale", Vector2(1.08, 1.08), 0.7).set_trans(Tween.TRANS_SINE)
-			tw.tween_property(med, "scale", Vector2(1, 1), 0.7).set_trans(Tween.TRANS_SINE)
-			make_sparkles(world_list, Rect2(p.x - 30, p.y - 32, 60, 56), 2)
-		lv_hits.append({"rect": Rect2(p.x - 48, p.y - 46, 96, 140), "l": l})
-	list_max = maxf(0.0, total - list_clip.size.y)
+	var y := 6.0
+	for wd in data.worlds:
+		var wid := int(wd.id)
+		var lv := []
+		for l in data.levels:
+			if int(l.world) == wid:
+				lv.append(l)
+		var got := 0
+		for l in lv:
+			got += stars_of(str(l.id))
+		var acc := Color(str(wd.accent))
+		var open := world_open(wid)
+		ui_panel(world_list, Rect2(0, y, 383, 74), BLUE if open else ST.lock, acc if open else GOLD, 18, 4)
+		lab(world_list, "Mondo %d · %s" % [wid, str(wd.name)], Rect2(14, y + 4, 290, 32), 19, GOLDF if open else Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_LEFT, true)
+		lab(world_list, str(wd.sub), Rect2(14, y + 38, 290, 30), 13, Color(1, 1, 1, 0.9 if open else 0.5), HORIZONTAL_ALIGNMENT_LEFT, true)
+		world_list.add_child(star_poly(Vector2(326, y + 22), 10, open))
+		lab(world_list, "%d/%d" % [got, lv.size() * 3], Rect2(336, y + 10, 44, 24), 14, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
+		if not open:
+			lab(world_list, "Serve finire il mondo prima", Rect2(250, y + 40, 128, 30), 10, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_RIGHT)
+		y += 86.0
+		var pos := []
+		for i in lv.size():
+			pos.append(Vector2(191.0 + sin(i * 1.25 + 0.4) * 100.0, y + 40.0 + i * step))
+		for i in range(1, lv.size()):
+			var a2: Vector2 = pos[i - 1]
+			var b2: Vector2 = pos[i]
+			var c := (a2 + b2) / 2.0 + Vector2((-1.0 if i % 2 == 0 else 1.0) * 45.0, 0)
+			for k in range(2, 17):
+				var t := k / 18.0
+				var q := a2.lerp(c, t).lerp(c.lerp(b2, t), t)
+				world_list.add_child(circle_poly(q, 3.4, Color(1, 1, 1, 0.85 if open else 0.35)))
+		for i in lv.size():
+			var l = lv[i]
+			var p: Vector2 = pos[i]
+			var id := str(l.id)
+			var playable := PLAYABLE.has(id) and level_unlocked(id)
+			var st := stars_of(id)
+			var boss := i == lv.size() - 1
+			var m := "m_medaglia_boss" if boss else "m_medaglia_grigia"
+			if st >= 1:
+				m = "m_medaglia_oro"
+			elif playable and not boss:
+				m = "m_medaglia_verde"
+			var med := spr(world_list, m, p - Vector2(40, 40), 80)
+			med.pivot_offset = med.size / 2.0
+			if not playable and st == 0:
+				med.modulate = Color(0.7, 0.7, 0.75)
+			lab(world_list, str(int(l.n)), Rect2(p.x - 40, p.y - 38, 80, 70), 30, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+			if st >= 1:
+				world_list.add_child(circle_poly(p + Vector2(30, -32), 14, Color(1, 1, 1)))
+				world_list.add_child(circle_poly(p + Vector2(30, -32), 12, Color(0.25, 0.72, 0.4)))
+				var ck := Line2D.new()
+				ck.points = PackedVector2Array([p + Vector2(24, -32), p + Vector2(29, -27), p + Vector2(37, -38)])
+				ck.width = 3.2
+				ck.default_color = Color(1, 1, 1)
+				ck.joint_mode = Line2D.LINE_JOINT_ROUND
+				ck.begin_cap_mode = Line2D.LINE_CAP_ROUND
+				ck.end_cap_mode = Line2D.LINE_CAP_ROUND
+				world_list.add_child(ck)
+			stars_row(world_list, p.x, p.y + 52, st, 3, 8.0)
+			lab(world_list, str(l.name), Rect2(p.x - 70, p.y + 62, 140, 40), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+			if playable and st == 0:
+				var tw := med.create_tween().set_loops()
+				tw.tween_property(med, "scale", Vector2(1.08, 1.08), 0.7).set_trans(Tween.TRANS_SINE)
+				tw.tween_property(med, "scale", Vector2(1, 1), 0.7).set_trans(Tween.TRANS_SINE)
+				make_sparkles(world_list, Rect2(p.x - 30, p.y - 32, 60, 56), 2)
+			lv_hits.append({"rect": Rect2(p.x - 48, p.y - 46, 96, 140), "l": l})
+		y += lv.size() * step + 36.0
+	list_max = maxf(0.0, y - list_clip.size.y)
 	list_off = 0.0
 	world_list.position.y = 0.0
 
