@@ -1341,25 +1341,31 @@ func btn_sound() -> Node:
 
 
 func pick_cell(pos: Vector2) -> Vector2i:
+	var gp := ground_at(pos)
+	var gc := Vector2i(int(floor(gp.x + W / 2.0)), int(floor(gp.z + H / 2.0)))
+	var inside: bool = gc.x >= 0 and gc.y >= 0 and gc.x < W and gc.y < H
+	if inside:
+		# casella evidenziata raggiungibile, o con dentro un'unità: vale la casella toccata
+		if selected != null and reach.has(gc) and unit_at(gc.x, gc.y) == null:
+			return gc
+		var ug = unit_at(gc.x, gc.y)
+		if ug != null and (ug.o == 0 or visible_to_player(ug)):
+			return gc
+	# altrimenti: il corpo di una pedina (alto) può cadere sulla casella dietro
+	var px: float = cam.unproject_position(cp(W / 2.0, H / 2.0)).distance_to(cam.unproject_position(cp(W / 2.0 + 1.0, H / 2.0)))
 	var best = null
-	var bd := 38.0
+	var bd: float = clampf(px * 0.55, 14.0, 40.0)
 	for u in units:
 		if u.o == 1 and not visible_to_player(u):
 			continue
-		var sp := cam.unproject_position(cp(u.x, u.y) + Vector3(0, 0.5, 0))
+		var sp := cam.unproject_position((u.node.get_node("spr") as Node3D).global_position + Vector3(0, 0.7, 0))
 		var d := pos.distance_to(sp)
 		if d < bd:
 			bd = d
 			best = u
 	if best != null:
 		return Vector2i(best.x, best.y)
-	var o := cam.project_ray_origin(pos)
-	var dr := cam.project_ray_normal(pos)
-	if abs(dr.y) < 0.0001:
-		return Vector2i(-1, -1)
-	var t := -o.y / dr.y
-	var p := o + dr * t
-	return Vector2i(int(floor(p.x + W / 2.0)), int(floor(p.z + H / 2.0)))
+	return gc
 
 
 # ---------------------------------------------------------------- meteo (prova)

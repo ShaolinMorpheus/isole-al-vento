@@ -199,27 +199,58 @@ func add_extras(bridge_cells: Array, pad_cells: Array, road_cells: Array) -> voi
 	var wood2 := StandardMaterial3D.new()
 	wood2.albedo_color = Color(0.40, 0.25, 0.12)
 	wood2.roughness = 0.9
+	var rope := StandardMaterial3D.new()
+	rope.albedo_color = Color(0.74, 0.62, 0.4)
+	rope.roughness = 1.0
 	for c in bridge_cells:
 		var n := Node3D.new()
 		n.position = cp(c.x, c.y)
-		for i in 6:
-			var b := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(0.14, 0.12, 0.98)
-			b.mesh = bm
-			b.material_override = wood if i % 2 == 0 else wood2
-			b.position = Vector3(-0.42 + i * 0.168, -0.04, 0)
-			n.add_child(b)
-		for sx in [-0.46, 0.46]:
+		var parts := {"beams": [], "planks": [], "posts": []}
+		for sx in [-0.45, 0.45]:
 			var r := MeshInstance3D.new()
 			var rm := BoxMesh.new()
-			rm.size = Vector3(0.06, 0.1, 1.0)
+			rm.size = Vector3(0.09, 0.1, 1.02)
 			r.mesh = rm
 			r.material_override = wood2
-			r.position = Vector3(sx, 0.03, 0)
+			r.position = Vector3(sx, -0.03, 0)
 			n.add_child(r)
+			parts.beams.append(r)
+		for i in 7:
+			var b := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.84, 0.06, 0.12)
+			b.mesh = bm
+			b.material_override = wood if i % 2 == 0 else wood2
+			b.position = Vector3(0, 0.03, -0.43 + i * 0.143)
+			b.rotation.y = (0.02 if i % 2 == 0 else -0.02)
+			n.add_child(b)
+			parts.planks.append(b)
+		for sx in [-0.45, 0.45]:
+			for sz in [-0.46, 0.46]:
+				var p := MeshInstance3D.new()
+				var pm := CylinderMesh.new()
+				pm.top_radius = 0.035
+				pm.bottom_radius = 0.04
+				pm.height = 0.26
+				p.mesh = pm
+				p.material_override = wood2
+				p.position = Vector3(sx, 0.1, sz)
+				n.add_child(p)
+				parts.posts.append(p)
+			var rl := MeshInstance3D.new()
+			var rlm := BoxMesh.new()
+			rlm.size = Vector3(0.025, 0.025, 0.92)
+			rl.mesh = rlm
+			rl.material_override = rope
+			rl.position = Vector3(sx, 0.2, 0)
+			n.add_child(rl)
+			parts.posts.append(rl)
 		n.visible = false
-		n.scale = Vector3(1, 0.01, 1)
+		for k in parts.keys():
+			for m in parts[k]:
+				m.set_meta("rest", m.position)
+				m.scale = Vector3(0.001, 0.001, 0.001)
+		n.set_meta("parts", parts)
 		add_child(n)
 		bridges[c] = n
 	var dirt := StandardMaterial3D.new()
@@ -409,13 +440,42 @@ func set_bridge(c: Vector2i, down: bool) -> void:
 	if not bridges.has(c):
 		return
 	var n: Node3D = bridges[c]
+	if n.has_meta("tw"):
+		var old: Tween = n.get_meta("tw")
+		if old != null and old.is_valid():
+			old.kill()
+	var parts: Dictionary = n.get_meta("parts")
 	var tw := n.create_tween()
+	n.set_meta("tw", tw)
+	tw.set_parallel(true)
 	if down:
 		n.visible = true
-		tw.tween_property(n, "scale", Vector3(1, 1, 1), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		for m in parts.beams:
+			m.scale = Vector3(1, 1, 0.001)
+			tw.tween_property(m, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		for i in parts.planks.size():
+			var m: MeshInstance3D = parts.planks[i]
+			var rest: Vector3 = m.get_meta("rest")
+			m.position = rest + Vector3(0, 0.45, 0)
+			m.scale = Vector3(1, 0.001, 1)
+			var d: float = 0.12 + i * 0.07
+			tw.tween_property(m, "position", rest, 0.28).set_delay(d).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			tw.tween_property(m, "scale", Vector3.ONE, 0.12).set_delay(d)
+		for m in parts.posts:
+			m.scale = Vector3(0.001, 0.001, 0.001)
+			tw.tween_property(m, "scale", Vector3.ONE, 0.25).set_delay(0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	else:
-		tw.tween_property(n, "scale", Vector3(1, 0.01, 1), 0.3)
-		tw.tween_callback(func(): n.visible = false)
+		for m in parts.posts:
+			tw.tween_property(m, "scale", Vector3(0.001, 0.001, 0.001), 0.15)
+		for i in parts.planks.size():
+			var m: MeshInstance3D = parts.planks[i]
+			var rest: Vector3 = m.get_meta("rest")
+			var d: float = 0.1 + (parts.planks.size() - 1 - i) * 0.05
+			tw.tween_property(m, "position", rest + Vector3(0, -0.25, 0), 0.2).set_delay(d)
+			tw.tween_property(m, "scale", Vector3(1, 0.001, 1), 0.2).set_delay(d)
+		for m in parts.beams:
+			tw.tween_property(m, "scale", Vector3(1, 1, 0.001), 0.25).set_delay(0.45)
+		tw.chain().tween_callback(func(): n.visible = false)
 
 
 func set_pad(c: Vector2i, on: bool) -> void:
