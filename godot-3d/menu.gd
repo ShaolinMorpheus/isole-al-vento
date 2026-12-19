@@ -492,7 +492,7 @@ func world_open(w: int) -> bool:
 	for l in data.levels:
 		if int(l.world) == w - 1 and (last == null or int(l.n) > int(last.n)):
 			last = l
-	return w <= 10 and last != null and stars_of(str(last.id)) >= 1
+	return w <= 10 and last != null and stars_of(str(last.id)) >= 1 and total_stars() >= int(data.worlds[w - 1].need)
 
 
 # ------------------------------------------------------------------ schermate
@@ -702,6 +702,8 @@ func build_hub(s: Control) -> void:
 	s.add_child(line)
 	if hub_tab == "camp":
 		build_camp(s)
+	elif hub_tab == "arsenale":
+		build_arsenal(s)
 	else:
 		build_hub_stub(s)
 	# barra in basso
@@ -720,6 +722,80 @@ func build_hub(s: Control) -> void:
 				badge(s, Vector2(r.position.x + 68, r.position.y + 12), int(badges[names[i]]))
 			var nm: String = names[i]
 			taps.append({"rect": r, "cb": _hub.bind(nm), "node": null})
+
+
+const UNITS_UP := {
+	"G": ["Guerriero", 10, 4, 2, 1, "guerriero", "hahhah"], "A": ["Arciere", 6, 4, 2, 2, "arciere", "hhahah"], "E": ["Esploratore", 6, 3, 4, 1, "esploratore", "hhahha"],
+	"L": ["Lanciere", 9, 3, 2, 1, "lanciere", "hhahha"], "K": ["Cavaliere", 8, 5, 4, 1, "cavaliere", "hahahh"], "W": ["Sciamano", 6, 2, 2, 2, "sciamano", "hahhah"],
+	"H": ["Guaritore", 6, 1, 3, 1, "guaritore", "hhhhha"], "R": ["Alfiere", 7, 2, 3, 1, "alfiere", "hhahhh"], "B": ["Balestriere", 5, 5, 1, 3, "balestriere", "hahahh"]}
+const UPC := [30, 70, 115, 170, 250, 345]
+const UPW := [1, 2, 3, 5, 7, 9]
+var up_tex := {}
+var arsenal_scroll := 0.0
+
+
+func up_lv(t: String) -> int:
+	return int(save.get_value("up", t, 0))
+
+
+func up_bonus(t: String, k: int) -> Vector2i:
+	var p: String = str(UNITS_UP[t][6]).substr(0, k)
+	return Vector2i(p.count("h"), p.count("a"))
+
+
+func unit_open(t: String) -> bool:
+	if t == "G" or t == "A" or t == "E" or unlock_all():
+		return true
+	return data.has("uopen") and data.uopen.has(t) and stars_of(str(data.uopen[t])) >= 1
+
+
+func _buy_up(t: String) -> void:
+	var k := up_lv(t)
+	var pearls := int(save.get_value("wallet", "pearls", 0))
+	if k >= 6 or pearls < UPC[k] or not world_open(UPW[k]):
+		return
+	save.set_value("wallet", "pearls", pearls - UPC[k])
+	save.set_value("up", t, k + 1)
+	save.save("user://save.cfg")
+	play("tap")
+	go("hub", true)
+
+
+func build_arsenal(s: Control) -> void:
+	ui_panel(s, Rect2(14, 108, 383, 54), BLUE, GOLD, 16, 3)
+	lab(s, "Spendi le perle per potenziare le unità. Valgono solo in campagna.", Rect2(26, 110, 359, 50), 14, Color(1, 1, 1))
+	var y := 172.0
+	var pearls := int(save.get_value("wallet", "pearls", 0))
+	for t in UNITS_UP.keys():
+		var d: Array = UNITS_UP[t]
+		var open := unit_open(t)
+		var k := up_lv(t)
+		var b := up_bonus(t, k)
+		ui_panel(s, Rect2(14, y, 383, 60), ST.empty if not open else ST.bar, Color(GOLD.r, GOLD.g, GOLD.b, GOLD.a * (1.0 if open else 0.5)), 14, 3)
+		var path := "res://art/%s_blu_normale.webp" % d[5]
+		if not up_tex.has(t):
+			up_tex[t] = load(path)
+		var tr := TextureRect.new()
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.texture = up_tex[t]
+		tr.position = Vector2(20, y + 4)
+		tr.size = Vector2(52, 52)
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tr.modulate = Color(1, 1, 1) if open else Color(0, 0, 0, 0.6)
+		s.add_child(tr)
+		if not open:
+			lab(s, "???", Rect2(80, y + 3, 200, 26), 18, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+			lab(s, "Si sblocca finendo il livello %s" % str(data.uopen.get(t, "?")), Rect2(80, y + 28, 300, 28), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
+		else:
+			lab(s, "%s  ·  Liv. %d%s" % [d[0], k + 1, " MAX" if k >= 6 else ""], Rect2(80, y + 3, 215, 26), 17, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+			lab(s, "Vita %d · Attacco %d · Passi %d · Gittata %d" % [d[1] + b.x, d[2] + b.y, d[3], d[4]], Rect2(80, y + 30, 225, 26), 12, Color(0.9, 0.97, 1), HORIZONTAL_ALIGNMENT_LEFT)
+			if k < 6:
+				var gate: bool = world_open(UPW[k])
+				var can: bool = gate and pearls >= UPC[k]
+				var r := Rect2(306, y + 10, 80, 40)
+				pill(s, r, ("%d" % UPC[k]) if gate else "Mondo %d" % UPW[k], can, 14, _buy_up.bind(t))
+		y += 65.0
 
 
 func build_hub_stub(s: Control) -> void:

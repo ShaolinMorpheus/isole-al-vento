@@ -101,6 +101,22 @@ const UT := {
 	"Q": {"n": "Golem", "hp": 20, "atk": 4, "mv": 1, "rg": 1, "img": "golem", "cost": 99},
 	"D": {"n": "Drago", "hp": 22, "atk": 5, "mv": 4, "rg": 1, "img": "drago", "cost": 99},
 }
+const UPP := {"G": "hahhah", "L": "hhahha", "K": "hahahh", "A": "hhahah", "E": "hhahha", "W": "hahhah", "H": "hhhhha", "R": "hhahhh", "B": "hahahh"}
+const UPW := [1, 2, 3, 5, 7, 9]
+const PMULT := [0.6, 1.0, 1.5]
+
+
+func upb(t: String, k: int) -> Dictionary:
+	var p: String = str(UPP.get(t, "")).substr(0, k)
+	return {"hp": p.count("h"), "atk": p.count("a")}
+
+
+func up_level(t: String) -> int:
+	var sv := ConfigFile.new()
+	sv.load("user://save.cfg")
+	return int(sv.get_value("up", t, 0))
+
+
 const BOSSN := {"Il Pescatore": "pescatore", "Il Mercante": "mercante", "Capitano Burrasca": "burrasca", "Il Lupo Alfa": "lupo_alfa", "Il Troll del ponte": "troll_ponte", "Signora della Nebbia": "nebbia", "Re del Vulcano": "vulcano", "Il Gigante di cenere": "gigante", "sentinella": "sentinella", "ladro": "ladro", "spirito_nebbia": "spirito_nebbia", "cinghiale": "cinghiale", "lupo_alfa": "lupo_alfa", "Il Re Orso": "re_orso", "Druido Antico": "druido", "Ammiraglio Fulmine": "fulmine", "Il Costruttore di ponti": "costruttore", "Il Vulcanologo": "vulcanologo", "Il Guardiano del faro": "guardiano_faro", "granchio": "granchio", "serpente_mare": "serpente_mare", "Regina del Gelo": "gelo", "Signore dei Tuoni": "tuoni", "Re delle Maree": "maree", "Titano di Magma": "titano", "Generale Bora": "bora", "Signore dei Venti": "venti", "mercante": "mercante"}
 const AB := {
 	"E": {"n": "Scatto", "cd": 4, "inst": true, "d": "+2 passi questo turno (se non ti sei ancora mosso)"},
@@ -1027,6 +1043,19 @@ func spawn(t: String, o: int, x: int, y: int, ex := {}, drop := false, hp := -1,
 			u[k] = ex[k]
 	if o == 0 and diff == 0 and not ex.has("id"):
 		u["bh"] = int(u.get("bh", 0)) + 1
+	if not ex.has("id") and hp < 0:
+		if o == 0 and UPP.has(t):
+			var ub := upb(t, up_level(t))
+			u["bh"] = int(u.get("bh", 0)) + int(ub.hp)
+			u["ba"] = int(u.get("ba", 0)) + int(ub.atk)
+		elif o == 1 and int(LV.world) >= 2:
+			var wk := 0
+			for w in UPW:
+				if w <= int(LV.world):
+					wk += 1
+			var fb := upb(t if UPP.has(t) else "G", wk)
+			u["bh"] = int(u.get("bh", 0)) + int(floor(0.25 * int(fb.hp)))
+			u["ba"] = int(u.get("ba", 0)) + int(floor(0.25 * int(fb.atk)))
 	u["hp"] = mhp(u) if hp < 0 else hp
 	var n := Node3D.new()
 	board.add_child(n)
@@ -3136,7 +3165,13 @@ func finish(win: bool, why: String) -> void:
 	var n_st := int(stars[0]) + int(stars[1]) + int(stars[2])
 	var sv := ConfigFile.new()
 	sv.load("user://save.cfg")
-	if n_st > int(sv.get_value("stars", level_id, 0)):
+	var prev_st := int(sv.get_value("stars", level_id, 0))
+	if win and prev_st == 0:
+		var pr: int = int(round((50 + int(LV.get("rb", 0))) * PMULT[diff]))
+		sv.set_value("wallet", "pearls", int(sv.get_value("wallet", "pearls", 0)) + pr)
+		label(overlay, "Perle guadagnate: +%d" % pr, Rect2(46, 340, 319, 26), 18, Color(0.8, 0.93, 1))
+		sv.save("user://save.cfg")
+	if n_st > prev_st:
 		sv.set_value("stars", level_id, n_st)
 		sv.save("user://save.cfg")
 	if win:
