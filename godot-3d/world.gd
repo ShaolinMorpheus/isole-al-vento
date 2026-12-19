@@ -134,6 +134,9 @@ var MAP: Array = []
 var tex := {}
 var torches := []
 var trees := {}
+var tide_nodes := {}
+var tide_warn := {}
+var cur_nodes := []
 var ash_nodes := {}
 var hot_nodes := {}
 var warn_nodes := []
@@ -549,6 +552,76 @@ func burn_tree(c: Vector2i) -> void:
 			tw.tween_property(t, "scale", Vector3(0.01, 0.01, 0.01), 0.6)
 			tw.tween_callback(t.queue_free)
 		trees.erase(c)
+
+
+func add_tide(cells: Array) -> void:
+	for c in cells:
+		var m := MeshInstance3D.new()
+		m.mesh = make_water_mesh([c])
+		m.material_override = water_mat
+		m.position = cp(c.x, c.y) * 0.0 + Vector3(0, 0.13, 0)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visible = false
+		add_child(m)
+		tide_nodes[c] = m
+
+
+func reset_tide() -> void:
+	for c in tide_nodes.keys():
+		tide_nodes[c].visible = false
+	for c in tide_warn.keys():
+		tide_warn[c].queue_free()
+	tide_warn = {}
+
+
+func flood(c: Vector2i) -> void:
+	if tide_nodes.has(c):
+		tide_nodes[c].visible = true
+
+
+func set_tide_warn(tide: Dictionary, done: Dictionary, round_n: int) -> void:
+	for c in tide.keys():
+		var d: int = int(tide[c]) - round_n
+		var want: bool = (not done.has(c)) and d >= 1 and d <= 2
+		if want and not tide_warn.has(c):
+			tide_warn[c] = _flat_quad(c, Color(0.25, 0.6, 1.0, 0.45 if d == 1 else 0.25), 0.03)
+		elif not want and tide_warn.has(c):
+			tide_warn[c].queue_free()
+			tide_warn.erase(c)
+		elif want:
+			(tide_warn[c].material_override as StandardMaterial3D).albedo_color = Color(0.25, 0.6, 1.0, 0.5 if d == 1 else 0.25)
+
+
+func add_mud(cells: Array) -> void:
+	for c in cells:
+		var m := _flat_quad(c, Color(0.38, 0.26, 0.15, 0.92), 0.01)
+		m.rotation.y = hash2(c.x, c.y, 5) * TAU
+		var n := 3
+		for i in n:
+			var b := _flat_quad(c, Color(0.27, 0.18, 0.1, 0.9), 0.015)
+			b.scale = Vector3(0.22, 0.22, 1)
+			b.position += Vector3((hash2(c.x, c.y, 20 + i) - 0.5) * 0.6, 0, (hash2(c.x, c.y, 40 + i) - 0.5) * 0.6)
+
+
+func add_current(c: Vector2i, d: String) -> void:
+	var dirs := {"E": 0.0, "O": PI, "W": PI, "N": PI / 2.0, "S": -PI / 2.0}
+	var m := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.26
+	cm.bottom_radius = 0.26
+	cm.height = 0.01
+	cm.radial_segments = 3
+	m.mesh = cm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.75, 0.93, 1.0, 0.85)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.material_override = mat
+	m.position = cp(c.x, c.y) + Vector3(0, 0.05, 0)
+	m.rotation.y = float(dirs.get(d, 0.0))
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	cur_nodes.append(m)
 
 
 func add_goal(c: Vector2i) -> void:
