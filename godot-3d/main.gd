@@ -304,6 +304,8 @@ func load_level() -> void:
 	level_id = str(Engine.get_meta("level", "1-1"))
 	var f := FileAccess.open("res://data/levels.json", FileAccess.READ)
 	var all: Dictionary = JSON.parse_string(f.get_as_text())
+	if level_id == "daily" and Engine.has_meta("level_def"):
+		all = {"daily": Engine.get_meta("level_def")}
 	if not all.has(level_id):
 		level_id = "1-1"
 	var sv := ConfigFile.new()
@@ -772,10 +774,10 @@ func show_intro() -> void:
 	dim.size = Vector2(411, 891)
 	overlay.add_child(dim)
 	panel(overlay, "ui_pannello_info", Rect2(20, 200, 371, 440), 40)
-	label(overlay, "Mondo %d · Livello %d" % [int(LV.world), int(LV.n)], Rect2(30, 216, 351, 28), 17, Color(0.85, 0.95, 1))
+	label(overlay, ("Mondo %d · Livello %d" % [int(LV.world), int(LV.n)]) if level_id != "daily" else "Sfida del giorno", Rect2(30, 216, 351, 28), 17, Color(0.85, 0.95, 1))
 	label(overlay, LEVEL_NAME, Rect2(30, 242, 351, 56), 36 if LEVEL_NAME.length() < 17 else 30, Color(1, 0.9, 0.5))
 	label(overlay, LEVEL_DESC, Rect2(46, 306, 319, 130), 17, Color(1, 1, 1))
-	label(overlay, "Consiglio: " + LEVEL_TIP, Rect2(46, 440, 319, 100), 15, Color(0.85, 0.95, 1))
+	label(overlay, ("Consiglio: " + LEVEL_TIP) if LEVEL_TIP != "" else "Un campo nuovo ogni giorno, uguale per tutti.", Rect2(46, 440, 319, 100), 15, Color(0.85, 0.95, 1))
 	button(overlay, "inizia", "Inizia", Rect2(70, 550, 271, 62), 28)
 	rects["inizia"] = Rect2(70, 550, 271, 62)
 
@@ -2709,6 +2711,7 @@ func volcano_end() -> void:
 		hot = {}
 	if vol == null or erupt_every <= 0 or round_n % erupt_every != 0:
 		return
+	Shared.stat_add("erupt", 1)
 	show_banner("Il vulcano erutta!")
 	world.erupt_fx()
 	play("kill")
@@ -3166,6 +3169,36 @@ func finish(win: bool, why: String) -> void:
 	var sv := ConfigFile.new()
 	sv.load("user://save.cfg")
 	var prev_st := int(sv.get_value("stars", level_id, 0))
+	if level_id != "daily":
+		pass
+	Shared.stat_add("plays", 1)
+	if kills > 0:
+		Shared.stat_add("kills", kills)
+	sv = Shared.load_save()
+	if win:
+		Shared.stat_add("wins", 1)
+		if lost == 0:
+			Shared.stat_add("perfect", 1)
+		if round_n <= 6:
+			Shared.stat_add("fast", 1)
+		Shared.stat_add("wx_" + weather, 1)
+		if diff == 2 and level_id != "daily":
+			sv = Shared.load_save()
+			sv.set_value("hard", level_id, 1)
+			sv.save(Shared.SAVE)
+		if goal_t == "boss" and prev_st == 0 and level_id != "daily":
+			Shared.stat_add("boss", 1)
+		if level_id == "daily":
+			var dv := Shared.load_save()
+			if str(dv.get_value("daily", "done", "")) != Shared.today():
+				var sn := Shared.touch_streak(dv)
+				var dp: int = int(Shared.DREW[(sn - 1) % 7])
+				dv.set_value("daily", "done", Shared.today())
+				dv.set_value("wallet", "pearls", int(dv.get_value("wallet", "pearls", 0)) + dp)
+				dv.set_value("stats", "daily", int(dv.get_value("stats", "daily", 0)) + 1)
+				dv.save(Shared.SAVE)
+				label(overlay, "Sfida del giorno: +%d perle · serie %d" % [dp, sn], Rect2(46, 340, 319, 26), 17, Color(0.8, 0.93, 1))
+	sv = Shared.load_save()
 	if win and prev_st == 0:
 		var pr: int = int(round((50 + int(LV.get("rb", 0))) * PMULT[diff]))
 		sv.set_value("wallet", "pearls", int(sv.get_value("wallet", "pearls", 0)) + pr)

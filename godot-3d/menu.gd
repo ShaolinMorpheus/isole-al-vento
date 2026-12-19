@@ -55,7 +55,7 @@ var GOLD: Color
 var GOLDF: Color
 var ST := {}
 var tab_stub := {"sfida": "challenges", "arsenale": "shop", "imprese": "collection", "free": "free"}
-var badges := {"sfida": 1, "imprese": 1}
+var badges := {}
 var stub_name := "free"
 var stub_tab := 0
 const STUBS := {
@@ -73,6 +73,12 @@ func _ready() -> void:
 		var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('lvl') || ''")
 		if q is String and q != "":
 			Engine.set_meta("level", q)
+			if q == "daily":
+				var dd := Shared.daily_def(Shared.today())
+				var qd = JavaScriptBridge.eval("new URLSearchParams(location.search).get('d') || ''")
+				if qd is String and qd != "":
+					dd = Shared.daily_def(qd)
+				Engine.set_meta("level_def", dd)
 			get_tree().change_scene_to_file.call_deferred("res://main.tscn")
 			return
 	font = load("res://font/fredoka.ttf")
@@ -704,6 +710,10 @@ func build_hub(s: Control) -> void:
 		build_camp(s)
 	elif hub_tab == "arsenale":
 		build_arsenal(s)
+	elif hub_tab == "sfida":
+		build_daily(s)
+	elif hub_tab == "imprese":
+		build_ach(s)
 	else:
 		build_hub_stub(s)
 	# barra in basso
@@ -718,6 +728,11 @@ func build_hub(s: Control) -> void:
 			var col: Color = ST.seltxt if on else Color(1, 1, 1)
 			tab_icon(s, names[i], Vector2(r.position.x + 46, r.position.y + 22), col)
 			lab(s, labels[i], Rect2(r.position.x, r.position.y + 38, 92, 22), 15, col)
+			badges = {}
+			if ach_ready_count() > 0:
+				badges["imprese"] = ach_ready_count()
+			if str(save.get_value("daily", "gift", "")) != Shared.today() and (stars_of("1-4") >= 1 or unlock_all()):
+				badges["sfida"] = 1
 			if badges.has(names[i]):
 				badge(s, Vector2(r.position.x + 68, r.position.y + 12), int(badges[names[i]]))
 			var nm: String = names[i]
@@ -796,6 +811,210 @@ func build_arsenal(s: Control) -> void:
 				var r := Rect2(306, y + 10, 80, 40)
 				pill(s, r, ("%d" % UPC[k]) if gate else "Mondo %d" % UPW[k], can, 14, _buy_up.bind(t))
 		y += 65.0
+
+
+var ach_hits: Array = []
+const ACH := [
+	["first", "Prima vittoria", "Vinci un livello della campagna", "wins", 1, 10],
+	["lv5", "Cadetto", "Completa 5 livelli", "done", 5, 20],
+	["lv12", "Veterano", "Completa 12 livelli", "done", 12, 40],
+	["lv24", "Maresciallo", "Completa 24 livelli", "done", 24, 60],
+	["lv40", "Condottiero", "Completa 40 livelli", "done", 40, 70],
+	["lv60", "Stratega", "Completa 60 livelli", "done", 60, 100],
+	["lvAll", "Leggenda", "Completa tutti i livelli", "done", 83, 250],
+	["st10", "Cacciatore di stelle", "Raccogli 10 stelle", "stars", 10, 20],
+	["st30", "Costellazione", "Raccogli 30 stelle", "stars", 30, 50],
+	["st60", "Cielo stellato", "Raccogli 60 stelle", "stars", 60, 100],
+	["st120", "Via Lattea", "Raccogli 120 stelle", "stars", 120, 150],
+	["st180", "Notte di stelle", "Raccogli 180 stelle", "stars", 180, 200],
+	["stAll", "Tre stelle ovunque", "Raccogli tutte le stelle", "stars", 249, 400],
+	["k25", "Spada e scudo", "Sconfiggi 25 nemici", "kills", 25, 15],
+	["k100", "Mietitore", "Sconfiggi 100 nemici", "kills", 100, 30],
+	["k300", "Flagello dei mari", "Sconfiggi 300 nemici", "kills", 300, 80],
+	["k600", "Tempesta di spade", "Sconfiggi 600 nemici", "kills", 600, 120],
+	["k1000", "Leggenda del vento", "Sconfiggi 1000 nemici", "kills", 1000, 200],
+	["perf1", "Senza un graffio", "Vinci un livello senza perdere unità", "perfect", 1, 15],
+	["perf8", "Imbattibile", "Vinci 8 livelli senza perdere unità", "perfect", 8, 60],
+	["perf25", "Intoccabile", "Vinci 25 livelli senza perdere unità", "perfect", 25, 150],
+	["boss1", "Cacciatore di boss", "Sconfiggi un boss", "boss", 1, 30],
+	["boss5", "Domatore di boss", "Sconfiggi 5 boss", "boss", 5, 60],
+	["boss10", "Sovrano dei boss", "Sconfiggi tutti i boss", "boss", 10, 200],
+	["rain", "Sotto la pioggia", "Vinci un livello mentre piove", "wx_pioggia", 1, 15],
+	["fog", "Nella nebbia", "Vinci un livello con la nebbia", "wx_nebbia", 1, 15],
+	["ice", "Sul ghiaccio", "Vinci un livello durante il gelo", "wx_gelo", 1, 15],
+	["wind", "Contro vento", "Vinci un livello con il vento", "wx_vento", 1, 15],
+	["er10", "Amico del vulcano", "Assisti a 10 eruzioni", "erupt", 10, 25],
+	["er30", "Signore del fuoco", "Assisti a 30 eruzioni", "erupt", 30, 50],
+	["fast", "Lampo", "Vinci un livello in 6 round o meno", "fast", 1, 20],
+	["alta1", "Sfida accettata", "Vinci un livello in difficoltà Alta", "hard", 1, 20],
+	["alta20", "Sfidante", "Vinci 20 livelli in difficoltà Alta", "hard", 20, 80],
+	["alta83", "Maestro del vento", "Vinci tutti i livelli in difficoltà Alta", "hard", 83, 400],
+	["up3", "Fabbro", "Compra 3 potenziamenti", "upg", 3, 15],
+	["up10", "Armaiolo", "Compra 10 potenziamenti", "upg", 10, 40],
+	["up30", "Maestro d'armi", "Compra 30 potenziamenti", "upg", 30, 80],
+	["up54", "Arsenale completo", "Compra tutti i potenziamenti", "upg", 54, 200],
+	["d3", "Costanza", "Completa 3 sfide del giorno", "daily", 3, 20],
+	["d10", "Abitudinario", "Completa 10 sfide del giorno", "daily", 10, 60],
+	["w1", "Alba conquistata", "Completa il Mondo 1", "w1", 1, 50],
+	["w2", "Oltre la nebbia", "Completa il Mondo 2", "w2", 1, 50],
+	["w3", "Fuoco domato", "Completa il Mondo 3", "w3", 1, 80],
+	["w4", "Dopo la tempesta", "Completa il Mondo 4", "w4", 1, 90],
+	["w5", "Voce del bosco", "Completa il Mondo 5", "w5", 1, 100],
+	["w6", "Cuore di ghiaccio", "Completa il Mondo 6", "w6", 1, 110],
+	["w7", "Domatore di fulmini", "Completa il Mondo 7", "w7", 1, 120],
+	["w8", "Signore dell'arcipelago", "Completa il Mondo 8", "w8", 1, 130],
+	["w9", "Cratere domato", "Completa il Mondo 9", "w9", 1, 150],
+	["w10", "Occhio del ciclone", "Completa il Mondo 10", "w10", 1, 250],
+]
+
+
+func ach_val(kind: String) -> int:
+	match kind:
+		"done":
+			var n := 0
+			for l in data.levels:
+				if stars_of(str(l.id)) >= 1:
+					n += 1
+			return n
+		"stars":
+			return total_stars()
+		"hard":
+			return save.get_section_keys("hard").size() if save.has_section("hard") else 0
+		"upg":
+			var u := 0
+			for t in UNITS_UP.keys():
+				u += up_lv(t)
+			return u
+	if kind.begins_with("w") and kind.length() <= 3 and kind.substr(1).is_valid_int():
+		var w := int(kind.substr(1))
+		var any := false
+		for l in data.levels:
+			if int(l.world) == w:
+				any = true
+				if stars_of(str(l.id)) < 1:
+					return 0
+		return 1 if any else 0
+	return int(save.get_value("stats", kind, 0))
+
+
+func ach_ready_count() -> int:
+	var n := 0
+	for a in ACH:
+		if not bool(save.get_value("ach", a[0], false)) and ach_val(a[3]) >= int(a[4]):
+			n += 1
+	return n
+
+
+func _claim_ach(id: String) -> void:
+	for a in ACH:
+		if a[0] == id and not bool(save.get_value("ach", id, false)) and ach_val(a[3]) >= int(a[4]):
+			save.set_value("ach", id, true)
+			save.set_value("wallet", "pearls", int(save.get_value("wallet", "pearls", 0)) + int(a[5]))
+			save.save("user://save.cfg")
+			play("tap")
+			say("Impresa completata: +%d perle" % int(a[5]))
+			go("hub", true)
+			return
+
+
+func build_ach(s: Control) -> void:
+	ach_hits.clear()
+	list_clip = Rect2(14, 108, 383, 692)
+	var clip := Control.new()
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip.position = list_clip.position
+	clip.size = list_clip.size
+	clip.clip_contents = true
+	s.add_child(clip)
+	world_list = Control.new()
+	world_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip.add_child(world_list)
+	var order: Array = []
+	for a in ACH:
+		var got: bool = bool(save.get_value("ach", a[0], false))
+		var rdy: bool = (not got) and ach_val(a[3]) >= int(a[4])
+		order.append({"a": a, "k": 0 if rdy else (2 if got else 1)})
+	order.sort_custom(func(x, y): return x.k < y.k)
+	var y := 4.0
+	for o in order:
+		var a: Array = o.a
+		var v: int = mini(ach_val(a[3]), int(a[4]))
+		ui_panel(world_list, Rect2(0, y, 383, 74), BLUE if o.k != 2 else ST.empty, GOLD if o.k == 0 else Color(GOLD.r, GOLD.g, GOLD.b, 0.5), 14, 3)
+		lab(world_list, str(a[1]), Rect2(12, y + 4, 250, 24), 17, GOLDF if o.k == 0 else Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+		lab(world_list, str(a[2]), Rect2(12, y + 28, 260, 20), 12, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
+		var bar := ColorRect.new()
+		bar.color = Color(0, 0.1, 0.2, 0.6)
+		bar.position = Vector2(12, y + 54)
+		bar.size = Vector2(200, 8)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		world_list.add_child(bar)
+		var fill := ColorRect.new()
+		fill.color = Color(1.0, 0.85, 0.25)
+		fill.position = bar.position
+		fill.size = Vector2(200.0 * v / float(a[4]), 8)
+		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		world_list.add_child(fill)
+		lab(world_list, "%d/%d" % [v, int(a[4])], Rect2(216, y + 48, 60, 20), 12, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
+		if o.k == 2:
+			lab(world_list, "✓", Rect2(300, y + 20, 70, 34), 26, Color(0.55, 0.9, 0.6))
+		else:
+			var r := Rect2(290, y + 17, 82, 40)
+			pill(world_list, r, "+%d" % int(a[5]), o.k == 0, 18, func(): pass)
+			taps.pop_back()
+			if o.k == 0:
+				ach_hits.append({"rect": r, "id": a[0]})
+		y += 82.0
+	list_max = maxf(0.0, y - list_clip.size.y)
+	list_off = 0.0
+
+
+func build_daily(s: Control) -> void:
+	var open := stars_of("1-4") >= 1 or unlock_all()
+	var st := Shared.streak_now(save)
+	var gift_ready: bool = str(save.get_value("daily", "gift", "")) != Shared.today()
+	ui_panel(s, Rect2(14, 108, 383, 130), BLUE, GOLD, 16, 3)
+	lab(s, "Regalo del giorno", Rect2(26, 114, 359, 28), 20, GOLDF)
+	var nextn: int = st + 1 if str(save.get_value("daily", "last", "")) != Shared.today() else st
+	var gv: int = int(Shared.GIFT[(maxi(1, nextn) - 1) % 7])
+	lab(s, "Serie: %d giorni · torna ogni giorno per più perle" % st, Rect2(26, 144, 359, 22), 13, Color(1, 1, 1, 0.9))
+	if gift_ready:
+		gold_button(s, Rect2(90, 176, 231, 50), "", "Ritira +%d perle" % gv, _claim_gift)
+	else:
+		lab(s, "Ritirato oggi ✓", Rect2(26, 184, 359, 34), 20, Color(0.6, 0.92, 0.65))
+	var y := 252.0
+	ui_panel(s, Rect2(14, y, 383, 300), BLUE if open else ST.lock, GOLD, 16, 3)
+	if not open:
+		lab(s, "Sfida del giorno", Rect2(26, y + 8, 359, 30), 22, GOLDF)
+		lab(s, "Si apre quando completi il livello 1-4 della campagna.", Rect2(30, y + 50, 351, 60), 16, Color(1, 1, 1))
+		return
+	var K: Dictionary = Shared.DAYK[(Shared.day_num(Shared.today()) + 4) % 7]
+	var done: bool = str(save.get_value("daily", "done", "")) == Shared.today()
+	lab(s, str(K.n), Rect2(26, y + 8, 359, 32), 24, GOLDF)
+	lab(s, str(K.d), Rect2(30, y + 48, 351, 70), 15, Color(1, 1, 1))
+	var pr: int = int(Shared.DREW[(maxi(1, nextn) - 1) % 7])
+	lab(s, "Un campo nuovo ogni giorno, uguale per tutti. Vinci per ricevere %d perle." % pr, Rect2(30, y + 126, 351, 60), 14, Color(0.85, 0.95, 1))
+	if done:
+		lab(s, "Completata · torna domani", Rect2(30, y + 214, 351, 40), 20, Color(0.6, 0.92, 0.65))
+	else:
+		gold_button(s, Rect2(90, y + 210, 231, 56), "", "Gioca la sfida", _start_daily)
+
+
+func _claim_gift() -> void:
+	var c := save
+	var n := Shared.touch_streak(c)
+	var gv: int = int(Shared.GIFT[(n - 1) % 7])
+	c.set_value("daily", "gift", Shared.today())
+	c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + gv)
+	c.save("user://save.cfg")
+	play("tap")
+	say("Regalo ritirato: +%d perle · serie di %d" % [gv, n])
+	go("hub", true)
+
+
+func _start_daily() -> void:
+	play("tap")
+	Engine.set_meta("level_def", Shared.daily_def(Shared.today()))
+	start_level("daily")
 
 
 func build_hub_stub(s: Control) -> void:
@@ -1089,7 +1308,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		press_pos = pos
 		dragging = false
 		list_vel = 0.0
-		press_list = (cur == "worlds" or (cur == "hub" and hub_tab == "camp")) and list_clip.has_point(pos)
+		press_list = (cur == "worlds" or (cur == "hub" and (hub_tab == "camp" or hub_tab == "imprese"))) and list_clip.has_point(pos)
 	elif mv:
 		if pos.distance_to(press_pos) > 12.0:
 			dragging = true
@@ -1123,6 +1342,13 @@ func on_tap(pos: Vector2) -> void:
 		for h in lv_hits:
 			if (h.rect as Rect2).has_point(c):
 				level_tap(h.l)
+				return
+		return
+	if cur == "hub" and hub_tab == "imprese" and list_clip.has_point(pos):
+		var c2 := Vector2(pos.x - list_clip.position.x, pos.y - list_clip.position.y - list_off)
+		for h in ach_hits:
+			if (h.rect as Rect2).has_point(c2):
+				_claim_ach(str(h.id))
 				return
 		return
 	for t in taps:
