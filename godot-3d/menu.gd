@@ -4,7 +4,7 @@ extends Control
 
 const MART := ["m_sfondo_menu", "m_logo_titolo", "m_menu_bottone_oro_normale", "m_menu_bottone_oro_premuto", "m_menu_bottone_oro_disattivo", "m_menu_bottone_vetro_normale", "m_menu_t_gioca", "m_menu_t_impostazioni", "m_menu_sezione", "m_menu_sezione_aperta", "m_menu_pannello", "m_menu_pannello_piccolo", "m_menu_simbolo", "m_medaglia_oro", "m_medaglia_grigia", "m_medaglia_verde", "m_medaglia_boss", "eff_scintilla", "eff_foglia_a", "eff_foglia_b", "eff_fumo"]
 const Sty := preload("res://sty.gd")
-const PLAYABLE := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "2-1", "2-2", "2-3", "2-4", "2-5", "2-6", "2-7", "2-8", "3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-7", "3-8", "4-1", "4-2", "4-3", "4-4", "4-5", "4-6", "4-7", "5-1", "5-2", "5-3", "5-4", "5-5", "5-6", "5-7", "5-8"]
+const PLAYABLE := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "2-1", "2-2", "2-3", "2-4", "2-5", "2-6", "2-7", "2-8", "3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-7", "3-8", "4-1", "4-2", "4-3", "4-4", "4-5", "4-6", "4-7", "5-1", "5-2", "5-3", "5-4", "5-5", "5-6", "5-7", "5-8", "6-1", "6-2", "6-3", "6-4", "6-5", "6-6", "6-7", "6-8", "6-9", "7-1", "7-2", "7-3", "7-4", "7-5", "7-6", "7-7", "7-8", "8-1", "8-2", "8-3", "8-4", "8-5", "8-6", "8-7", "8-8", "8-9", "9-1", "9-2", "9-3", "9-4", "9-5", "9-6", "9-7", "9-8", "10-1", "10-2", "10-3", "10-4", "10-5", "10-6", "10-7", "10-8", "10-9", "10-10"]
 const VERSION := "Isole al Vento 3D · prova"
 
 var tex := {}
@@ -482,7 +482,7 @@ func total_stars() -> int:
 
 
 func world_open(w: int) -> bool:
-	return w <= 5
+	return w <= 10
 
 
 # ------------------------------------------------------------------ schermate
@@ -849,7 +849,7 @@ func _next_diff() -> void:
 
 
 func level_unlocked(id: String) -> bool:
-	if id.begins_with("2-") or id.begins_with("3-") or id.begins_with("4-") or id.begins_with("5-"):
+	if id.begins_with("2-") or id.begins_with("3-") or id.begins_with("4-") or id.begins_with("5-") or id.begins_with("6-") or id.begins_with("7-") or id.begins_with("8-") or id.begins_with("9-") or id.begins_with("10-"):
 		return true  # provvisorio: mondo 2 tutto aperto per le prove
 	var prev = null
 	for l in data.levels:

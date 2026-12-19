@@ -137,6 +137,9 @@ var trees := {}
 var tide_nodes := {}
 var tide_warn := {}
 var cur_nodes := []
+var marks := {}
+var spin_nodes := []
+var pulse_mats := []
 var ash_nodes := {}
 var hot_nodes := {}
 var warn_nodes := []
@@ -622,6 +625,45 @@ func add_current(c: Vector2i, d: String) -> void:
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
 	cur_nodes.append(m)
+
+
+func set_mark(key: String, cells: Array, col: Color) -> void:
+	if marks.has(key):
+		for m in marks[key]:
+			m.queue_free()
+	marks[key] = []
+	for c in cells:
+		marks[key].append(_flat_quad(c, col, 0.03))
+
+
+func add_special(c: Vector2i, kind: String, id: int) -> void:
+	if kind == "ice":
+		var q := _flat_quad(c, Color(0.78, 0.93, 1.0, 0.6), 0.02)
+		q.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	elif kind == "lava":
+		var q2 := _flat_quad(c, Color(1.0, 0.35, 0.05, 0.8), 0.02)
+		q2.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pulse_mats.append(q2.material_override)
+	elif kind == "vor":
+		var n := Node3D.new()
+		n.position = cp(c.x, c.y) + Vector3(0, 0.04, 0)
+		var col := Color(0.65, 0.4, 1.0, 0.85) if id == 1 else Color(0.2, 0.85, 0.85, 0.85)
+		for i in 3:
+			var m := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.1 + i * 0.1
+			tm.outer_radius = 0.16 + i * 0.1
+			m.mesh = tm
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = col
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.material_override = mat
+			m.scale = Vector3(1, 0.15, 1)
+			m.rotation.y = i * 1.1
+			n.add_child(m)
+		add_child(n)
+		spin_nodes.append(n)
 
 
 func add_goal(c: Vector2i) -> void:
@@ -1202,6 +1244,11 @@ func set_weather(kind: String, dir: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	for sn in spin_nodes:
+		sn.rotation.y += delta * 1.6
+	var pt := Time.get_ticks_msec() / 1000.0
+	for pm in pulse_mats:
+		pm.albedo_color.a = 0.65 + 0.25 * sin(pt * 3.0)
 	if vol_mat != null:
 		var tt2 := Time.get_ticks_msec() / 1000.0
 		var sp: float = 9.0 if vol_n == 0 else (4.5 if vol_n == 1 else 1.6)
