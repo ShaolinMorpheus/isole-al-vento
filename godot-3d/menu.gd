@@ -481,8 +481,18 @@ func total_stars() -> int:
 	return n
 
 
+func unlock_all() -> bool:
+	return bool(cfg.get_value("dev", "unlock_all", false))
+
+
 func world_open(w: int) -> bool:
-	return w <= 10
+	if w <= 1 or unlock_all():
+		return w <= 10
+	var last = null
+	for l in data.levels:
+		if int(l.world) == w - 1 and (last == null or int(l.n) > int(last.n)):
+			last = l
+	return w <= 10 and last != null and stars_of(str(last.id)) >= 1
 
 
 # ------------------------------------------------------------------ schermate
@@ -849,8 +859,8 @@ func _next_diff() -> void:
 
 
 func level_unlocked(id: String) -> bool:
-	if id.begins_with("2-") or id.begins_with("3-") or id.begins_with("4-") or id.begins_with("5-") or id.begins_with("6-") or id.begins_with("7-") or id.begins_with("8-") or id.begins_with("9-") or id.begins_with("10-"):
-		return true  # provvisorio: mondo 2 tutto aperto per le prove
+	if unlock_all():
+		return true
 	var prev = null
 	for l in data.levels:
 		if str(l.id) == id:
@@ -929,8 +939,14 @@ func build_settings(s: Control) -> void:
 	gold_button(s, Rect2(70, 262, 271, 52), "", "Stile grafico: " + style_name, _next_style)
 	gold_button(s, Rect2(70, 328, 271, 52), "", "Come si gioca", _soon.bind("Come si gioca"))
 	gold_button(s, Rect2(70, 392, 271, 52), "", "Salvataggio", _soon.bind("Il salvataggio con codice"))
+	var ua := gold_button(s, Rect2(70, 520, 271, 52), "", "Sblocca tutto (prova): " + ("sì" if unlock_all() else "no"), func(): pass)
+	taps.pop_back()
+	taps.append({"rect": Rect2(70, 520, 271, 52), "cb": func():
+		cfg.set_value("dev", "unlock_all", not unlock_all())
+		cfg.save("user://settings.cfg")
+		go("settings", true), "node": ua})
 	gold_button(s, Rect2(70, 456, 271, 52), "", "Segnala un problema", _soon.bind("La segnalazione"))
-	lab(s, "Questa è la versione in Godot (3D) del gioco: la sto costruendo un livello alla volta. I progressi di questa versione si salvano a parte dal gioco normale.", Rect2(40, 540, 331, 140), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+	lab(s, "Questa è la versione in Godot (3D) del gioco: la sto costruendo un livello alla volta. I progressi di questa versione si salvano a parte dal gioco normale.", Rect2(40, 590, 331, 140), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
 	lab(s, VERSION, Rect2(40, 740, 331, 24), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 
 
