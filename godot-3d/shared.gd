@@ -165,3 +165,282 @@ static func daily_def(ds: String) -> Dictionary:
 		def["coins"] = [0, 0]
 		def["ai"] = {"mode": "hunt"}
 	return def
+
+
+# ---------------------------------------------------------------- sfide libere (settimana, torre)
+const MODK := ["fog", "tough", "norec", "cur", "storm"]
+const FMODN := {"fog": "Nebbia di guerra", "tough": "Nemici coriacei", "norec": "Niente reclute", "cur": "Correnti", "storm": "Meteo impazzito"}
+const MISSN := {"elim": "Elimina i nemici", "tesoro": "Caccia al tesoro", "silenzio": "Silenzio", "stations": "Tieni le stazioni", "surv": "Sopravvivenza"}
+const TW_MISS := ["elim", "stations", "tesoro", "silenzio", "stations", "elim", "stations", "tesoro", "silenzio", "surv"]
+const AIDS := ["sereno", "cura", "rinforzo"]
+const AIDN := {"sereno": "Cielo sereno", "cura": "Cura", "rinforzo": "Rinforzo"}
+const AIDD := {"sereno": "Azzera il meteo di questo round: niente vento, pioggia, nebbia o gelo.", "cura": "Le tue unità ferite recuperano fino a 3 punti vita ciascuna.", "rinforzo": "Un Guerriero in più compare subito sulla tua base."}
+
+
+static func boost_get(c: ConfigFile, k: String) -> int:
+	return int(c.get_value("boost", k, 0))
+
+
+static func boost_add(k: String, n: int) -> void:
+	var c := load_save()
+	c.set_value("boost", k, boost_get(c, k) + n)
+	c.save(SAVE)
+
+
+static func hash_str(s: String) -> int:
+	var h := 5381
+	for i in s.length():
+		h = (h * 33 + s.unicode_at(i)) & 0x3fffffff
+	return h
+
+
+static func shuf(a: Array, rng: RandomNumberGenerator) -> Array:
+	var b := a.duplicate()
+	for i in range(b.size() - 1, 0, -1):
+		var j := rng.randi() % (i + 1)
+		var t = b[i]
+		b[i] = b[j]
+		b[j] = t
+	return b
+
+
+static func week_id() -> String:
+	var d := day_num(today())
+	var mon := (d + 3) % 7
+	var thu := d - mon + 3
+	var y: int = Time.get_date_dict_from_unix_time(thu * 86400).year
+	var jan1 := day_num("%d-01-01" % y)
+	return "%d-W%02d" % [y, (thu - jan1) / 7 + 1]
+
+
+static func week_trials(id: String) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash_str(id)
+	var ms := shuf(["elim", "tesoro", "silenzio", "stations"], rng)
+	var out := [
+		{"miss": ms[0], "mods": shuf(MODK, rng).slice(0, 1), "rew": 25},
+		{"miss": ms[1], "mods": shuf(MODK, rng).slice(0, 2), "rew": 35},
+		{"kind": "surv", "miss": "surv", "mods": shuf(MODK, rng).slice(0, 1), "rew": 50}]
+	for i in 3:
+		out[i]["i"] = i
+		out[i]["seed"] = hash_str(id + "#" + str(i))
+	return out
+
+
+static func week_def(i: int) -> Dictionary:
+	var T: Dictionary = week_trials(week_id())[i]
+	return free_def(str(T.get("kind", "sorpresa")), T.mods, {"seed": int(T.seed), "miss": T.miss, "wk": i, "id": "week", "name": "Prova %d" % (i + 1)})
+
+
+static func tower_def(run: Dictionary) -> Dictionary:
+	var f: int = int(run.floor)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(run.seed) * 31 + f
+	var nm := 3 if f >= 10 else (2 if f >= 7 else (1 if f >= 4 else 0))
+	var mods := shuf(MODK, rng).slice(0, nm)
+	var m: String = TW_MISS[f - 1]
+	return free_def("surv" if m == "surv" else "sorpresa", mods, {"seed": int(run.seed) + f * 97, "miss": m, "army": run.army, "bh": f >> 1, "fl": f, "id": "tower", "name": "Piano %d di 10" % f})
+
+
+static func walkable(rows: Array, x: int, y: int) -> bool:
+	return x >= 0 and y >= 0 and y < rows.size() and x < rows[0].length() and ".FS12T".contains(rows[y][x])
+
+
+static func bfs_cells(rows: Array, st: Vector2i, bad: Callable = Callable()) -> Array:
+	var seen := {st: true}
+	var q := [st]
+	while not q.is_empty():
+		var c: Vector2i = q.pop_front()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if seen.has(n) or not walkable(rows, n.x, n.y):
+				continue
+			if bad.is_valid() and bad.call(n.x, n.y):
+				continue
+			seen[n] = true
+			q.append(n)
+	return seen.keys()
+
+
+static func free_def(kind: String, mods: Array, o: Dictionary) -> Dictionary:
+	var seed_: int = int(o.get("seed", 1234))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_ * 7 + 11
+	var rows := gen_board(seed_)
+	var h: int = rows.size()
+	var b0 := Vector2i(5, 14)
+	var b1 := Vector2i(5, 0)
+	var mk := func(types: Array, b: Vector2i, ex := {}) -> Array:
+		var c := near_cells(rows, b.x, b.y, types.size())
+		var out: Array = []
+		for i in mini(types.size(), c.size()):
+			out.append([types[i], c[i][0], c[i][1], ex.duplicate()])
+		return out
+	var def := {"id": str(o.get("id", "free")), "world": 0, "n": 0, "name": "", "desc": "", "tip": "", "map": rows, "seed": seed_, "coins": [3, 0], "rounds": 24, "maxu": 8, "erupt": 4,
+		"goal": {"t": "elim"}, "rules": {}, "ai": {"mode": "hunt"}, "lvl": "normale", "weather": {"pool": ["sereno", "vento", "pioggia"]},
+		"allow": ["G", "A", "E", "L", "W", "K", "H", "B", "R"], "stars": [], "rb": 0, "p": [], "e": []}
+	if o.has("army"):
+		var army: Array = o.army
+		var c := near_cells(rows, b0.x, b0.y, army.size())
+		var p: Array = []
+		for i in mini(army.size(), c.size()):
+			var a: Array = army[i]
+			var ex := {}
+			if a.size() > 1 and int(a[1]) >= 0:
+				ex = {"hp": int(a[1]), "bh": int(a[2]), "ba": int(a[3])}
+			p.append([a[0], c[i][0], c[i][1], ex])
+		def["p"] = p
+	else:
+		def["p"] = mk.call(["G", "A", "E"], b0)
+	var miss: String = "surv" if kind == "surv" else str(o.get("miss", "elim"))
+	var wave_at := func() -> Array:
+		var out: Array = []
+		for q in [[b1.x, mini(h - 1, b1.y + 3)], [maxi(0, b1.x - 3), mini(h - 1, b1.y + 3)], [mini(10, b1.x + 3), mini(h - 1, b1.y + 3)]]:
+			if walkable(rows, q[0], q[1]):
+				out.append(q)
+		return out
+	if miss == "surv":
+		def["name"] = "Sopravvivenza"
+		def["desc"] = "Ondate sempre più forti, fino al round 20. Resisti il più a lungo possibile."
+		def["rounds"] = 20
+		def["coins"] = [7, 0]
+		def["goal"] = {"t": "survive"}
+		def["rules"] = {"eNoRec": true, "eNoRf": true, "baseFall": true}
+		def["lvl"] = "difficile"
+		var C := [["G", "E"], ["G", "A"], ["G", "A", "L"], ["K", "G", "A"], ["L", "G", "K", "W"], ["K", "K", "A", "A"], ["G", "L", "K", "W"], ["K", "G", "A", "L", "W"], ["K", "K", "G", "A", "W"]]
+		var at: Array = wave_at.call()
+		var ws: Array = []
+		for i in C.size():
+			var us: Array = []
+			for t in C[i]:
+				us.append([t, {}])
+			ws.append({"r": 2 + i * 2, "u": us, "at": at.slice(0, 1 if i < 3 else (2 if i < 6 else 3))})
+		def["waves"] = ws
+		def["ai"] = {"mode": "hunt"}
+	elif miss == "stations":
+		def["name"] = "Missione a sorpresa"
+		def["desc"] = "Tieni le stazioni meteo per 3 round di fila."
+		def["goal"] = {"t": "stations", "hold": 3}
+		def["ai"] = {"mode": "stations"}
+		def["e"] = mk.call(["G", "A", "E"], b1)
+	elif miss == "tesoro":
+		var reach: Array = bfs_cells(rows, b0).filter(func(c): return c.y >= h * 0.15 and c.y <= h * 0.75 and absi(c.x - b0.x) + absi(c.y - b0.y) >= 4 and absi(c.x - b1.x) + absi(c.y - b1.y) >= 4 and rows[c.y][c.x] == ".")
+		reach = shuf(reach, rng)
+		var pick: Array = []
+		for c in reach:
+			var okc := true
+			for q in pick:
+				if absi(q[0] - c.x) + absi(q[1] - c.y) < 4:
+					okc = false
+			if okc:
+				pick.append([c.x, c.y])
+			if pick.size() == 3:
+				break
+		if pick.size() < 3:
+			miss = "elim"
+		else:
+			def["name"] = "Caccia al tesoro"
+			def["desc"] = "Tre forzieri nascosti: avvicinati a 2 caselle per vederli e raccoglili tutti."
+			def["goal"] = {"t": "reach", "all": true, "hidden": true, "cells": pick}
+			def["mk"] = "tesoro"
+			def["rounds"] = 22
+			def["e"] = mk.call(["E", "E", "G"], b1)
+	if miss == "silenzio":
+		var e: Array = mk.call(["G", "A"], b1)
+		def["e"] = e
+		var near2 := func(x: int, y: int) -> bool:
+			for q in e:
+				if absi(q[1] - x) + absi(q[2] - y) <= 2:
+					return true
+			return false
+		var reach: Array = bfs_cells(rows, b0, near2).filter(func(c): return c.y <= h * 0.45 and not near2.call(c.x, c.y) and rows[c.y][c.x] == ".")
+		reach.sort_custom(func(a, b): return a.y < b.y)
+		if reach.is_empty():
+			miss = "elim"
+		else:
+			def["name"] = "Silenzio"
+			def["desc"] = "Le guardie dormono. Raggiungi la meta senza avvicinarti a 2 caselle da una guardia."
+			def["goal"] = {"t": "reach", "cells": [[reach[0].x, reach[0].y]]}
+			def["rules"] = {"stealth": 2}
+			def["ai"] = {"mode": "guard", "wake": 1}
+			def["mk"] = "silenzio"
+			def["rounds"] = 22
+	if miss == "elim":
+		def["name"] = "Missione a sorpresa"
+		def["desc"] = "Elimina tutti i nemici."
+		def["goal"] = {"t": "elim"}
+		def["e"] = mk.call(["G", "G", "A", "E"], b1)
+		def["rules"] = {"eNoRec": true, "eNoRf": true}
+	# modificatori
+	if mods.has("fog"):
+		def["rules"]["fog"] = 3
+	if mods.has("norec"):
+		def["rules"]["norec"] = true
+		def["rules"]["norf"] = true
+		def["coins"] = [0, 0]
+	if mods.has("tough"):
+		for u in def.e:
+			u[3]["bh"] = int(u[3].get("bh", 0)) + 2
+		for w in def.get("waves", []):
+			for u in w.u:
+				u[1] = {"bh": 2}
+	if mods.has("cur"):
+		var mid: Array = bfs_cells(rows, b0).filter(func(c): return c.y >= h * 0.3 and c.y <= h * 0.7 and rows[c.y][c.x] == ".")
+		var cells := {}
+		for c in mid:
+			cells[c] = true
+		var sp: Array = []
+		var used := {}
+		var m := 0
+		for c in shuf(mid, rng):
+			var seg := [c, Vector2i(c.x + 1, c.y), Vector2i(c.x + 2, c.y)]
+			var okk := true
+			for q in seg:
+				if not cells.has(q) or used.has(q):
+					okk = false
+			if okk:
+				for q in seg:
+					sp.append([q.x, q.y, "cur", "O" if m == 1 else "E"])
+					used[q] = true
+				m += 1
+				if m >= 2:
+					break
+		if not sp.is_empty():
+			def["sp"] = sp
+	if mods.has("storm"):
+		def["events"] = [{"r": 6, "wx": "pioggia", "msg": "Tempesta improvvisa!"}, {"r": 12, "wx": "nebbia", "msg": "La nebbia cala di colpo!"}]
+	if not mods.is_empty():
+		var nn: Array = []
+		for k in mods:
+			nn.append(FMODN[k])
+		def["desc"] = str(def.desc) + " Modificatori: " + ", ".join(nn) + "."
+	if o.has("bh"):
+		for u in def.e:
+			u[3]["bh"] = int(u[3].get("bh", 0)) + int(o.bh)
+		for w in def.get("waves", []):
+			for u in w.u:
+				u[1] = {"bh": int(u[1].get("bh", 0)) + int(o.bh)}
+	if o.has("name"):
+		def["name"] = o.name
+	def["fk"] = kind
+	def["wk"] = int(o.get("wk", -1))
+	def["fl"] = int(o.get("fl", 0))
+	return def
+
+
+static func week_state(c: ConfigFile) -> Dictionary:
+	var id := week_id()
+	if str(c.get_value("week", "id", "")) != id:
+		return {"id": id, "done": [false, false, false], "bonus": false}
+	return {"id": id, "done": c.get_value("week", "done", [false, false, false]), "bonus": bool(c.get_value("week", "bonus", false))}
+
+
+static func tower_start(fresh: bool) -> void:
+	var c := load_save()
+	var run: Dictionary = c.get_value("tower", "run", {})
+	if fresh or run.is_empty():
+		run = {"floor": 1, "seed": randi() % 1000000 + 10, "army": [["G", -1, 0, 0], ["G", -1, 0, 0], ["A", -1, 0, 0], ["E", -1, 0, 0], ["L", -1, 0, 0]]}
+		c.set_value("tower", "run", run)
+		c.save(SAVE)
+	Engine.set_meta("level", "tower")
+	Engine.set_meta("level_def", tower_def(run))

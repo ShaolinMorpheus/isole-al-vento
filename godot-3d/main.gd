@@ -70,6 +70,9 @@ var ai_skip := 0.0
 var ai_rec := 0.5
 var rf = null
 var rf_mode := false
+var aid_mode := false
+var aid_n := 0
+var aid_used := {}
 const DIFFN := ["Facile", "Medio", "Alta"]
 const RFW := {
 	"sereno": {"G": 1, "A": 1, "E": 1, "K": 1, "W": 1, "L": 1, "H": 1, "B": 1, "R": 1},
@@ -304,8 +307,8 @@ func load_level() -> void:
 	level_id = str(Engine.get_meta("level", "1-1"))
 	var f := FileAccess.open("res://data/levels.json", FileAccess.READ)
 	var all: Dictionary = JSON.parse_string(f.get_as_text())
-	if level_id == "daily" and Engine.has_meta("level_def"):
-		all = {"daily": Engine.get_meta("level_def")}
+	if level_id in ["daily", "week", "tower"] and Engine.has_meta("level_def"):
+		all = {level_id: Engine.get_meta("level_def")}
 	if not all.has(level_id):
 		level_id = "1-1"
 	var sv := ConfigFile.new()
@@ -668,9 +671,11 @@ func build_ui() -> void:
 	lbl_round = label(ui, "Round 1", Rect2(215, 22, 182, 30), 22, white)
 	label(ui, LEVEL_NAME, Rect2(215, 48, 182, 22), 15, soft)
 
-	button(ui, "centra", "Centra", Rect2(10, 98, 92, 36), 17, 18)
-	button(ui, "suono", "Suono sì", Rect2(309, 98, 92, 36), 17, 18)
-	button(ui, "menu", "Menu", Rect2(160, 98, 92, 36), 17, 18)
+	button(ui, "centra", "Centra", Rect2(10, 98, 88, 36), 16, 18)
+	var ba_ := button(ui, "aiuti", "Aiuti", Rect2(110, 98, 88, 36), 16, 18)
+	ba_.visible = level_id != "1-1"
+	button(ui, "suono", "Suono sì", Rect2(313, 98, 88, 36), 15, 18)
+	button(ui, "menu", "Menu", Rect2(211, 98, 88, 36), 16, 18)
 
 	panel(ui, "ui_hud_obiettivo", Rect2(10, 636, 391, 64), 36)
 	label(ui, goal_text(), Rect2(34, 640, 290, 56), 14, white, HORIZONTAL_ALIGNMENT_LEFT)
@@ -810,6 +815,9 @@ func new_game() -> void:
 	rf_mode = false
 	rf = null
 	history.clear()
+	aid_n = 0
+	aid_used = {}
+	aid_mode = false
 	build_weather_seq()
 	set_weather(wx[0].t, false)
 	pick_on = LV.has("pick")
@@ -818,12 +826,14 @@ func new_game() -> void:
 		for t in LV.pick.def:
 			pick_sel[t] = int(pick_sel.get(t, 0)) + 1
 	for d in ([] if pick_on else LV.p):
-		spawn(d[0], 0, int(d[1]), int(d[2]), d[3] if d.size() > 3 else {}, true)
+		var pex: Dictionary = d[3] if d.size() > 3 else {}
+		spawn(d[0], 0, int(d[1]), int(d[2]), pex, true, int(pex.get("hp", -1)))
 		if d.size() > 3 and d[3].has("vip"):
 			vip_id = uid_n - 1
 			vip_name = str(d[3].get("name", "Il protetto"))
 	for d in LV.e:
 		spawn(d[0], 1, int(d[1]), int(d[2]), d[3] if d.size() > 3 else {}, true)
+	note_bestiary()
 	for fu in units:
 		if fu.has("follow"):
 			fu.done = true
@@ -1418,7 +1428,10 @@ func handle_tap(pos: Vector2) -> void:
 			to_menu()
 		elif over and rects.has("avanti") and (rects["avanti"] as Rect2).has_point(pos):
 			play("tap")
-			Engine.set_meta("level", next_level)
+			if level_id == "tower":
+				Shared.tower_start(false)
+			else:
+				Engine.set_meta("level", next_level)
 			get_tree().change_scene_to_file("res://main.tscn")
 		elif over and rects.has("rigioca") and (rects["rigioca"] as Rect2).has_point(pos):
 			play("tap")
@@ -1440,6 +1453,10 @@ func handle_tap(pos: Vector2) -> void:
 		return
 	if rec_open:
 		handle_recruit_tap(pos)
+		return
+	if rects.has("aiuti") and (rects["aiuti"] as Rect2).has_point(pos) and level_id != "1-1" and not busy:
+		play("tap")
+		open_aids()
 		return
 	if (rects["centra"] as Rect2).has_point(pos):
 		play("tap")
@@ -1656,6 +1673,100 @@ func open_rf() -> void:
 	button(rec_layer, "rf_skip", "Non ora", Rect2(110, top + 222, 191, 44), 20, 22)
 
 
+func open_aids() -> void:
+	deselect()
+	rec_open = true
+	aid_mode = true
+	if rec_layer != null:
+		rec_layer.queue_free()
+	rec_layer = Control.new()
+	rec_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(rec_layer)
+	var dim := ColorRect.new()
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.color = Color(0, 0.05, 0.08, 0.55)
+	dim.size = Vector2(411, 891)
+	rec_layer.add_child(dim)
+	var top := 200.0
+	panel(rec_layer, "ui_pannello_info", Rect2(16, top, 379, 440), 40)
+	label(rec_layer, "Aiuti", Rect2(30, top + 12, 351, 40), 30, Color(1, 0.9, 0.5))
+	label(rec_layer, "Ognuno una volta per livello.", Rect2(30, top + 50, 351, 24), 15, Color(0.85, 0.95, 1))
+	var sv := Shared.load_save()
+	for i in 3:
+		var k: String = Shared.AIDS[i]
+		var y := top + 84 + i * 100
+		label(rec_layer, "%s  ×%d" % [Shared.AIDN[k], Shared.boost_get(sv, k)], Rect2(34, y, 230, 28), 20, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+		var d := label(rec_layer, str(Shared.AIDD[k]), Rect2(34, y + 28, 230, 60), 12, Color(0.85, 0.95, 1), HORIZONTAL_ALIGNMENT_LEFT)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var used: bool = aid_used.has(k)
+		var have: bool = Shared.boost_get(sv, k) > 0
+		button(rec_layer, "aid_" + k, "Usato" if used else ("Usa" if have else "Finito"), Rect2(272, y + 12, 100, 52), 20, 24)
+	button(rec_layer, "aid_close", "Chiudi", Rect2(110, top + 386, 191, 44), 20, 22)
+
+
+func aid_tap(pos: Vector2) -> void:
+	if rects.has("aid_close") and (rects["aid_close"] as Rect2).has_point(pos):
+		play("tap")
+		close_recruit()
+		return
+	for k in Shared.AIDS:
+		if rects.has("aid_" + k) and (rects["aid_" + k] as Rect2).has_point(pos):
+			var sv := Shared.load_save()
+			if aid_used.has(k) or Shared.boost_get(sv, k) < 1:
+				play("tap")
+				return
+			if k == "rinforzo":
+				var c = free_near(bases[0])
+				if c == null or units.filter(func(u): return u.o == 0).size() >= maxu:
+					lbl_info.text = "Non c'è posto per un rinforzo."
+					close_recruit()
+					return
+				close_recruit()
+				spawn("G", 0, c.x, c.y, {}, true, -1, true, true)
+				update_pads()
+			elif k == "cura":
+				close_recruit()
+				for a in units:
+					if a.o == 0 and a.hp < mhp(a):
+						var add: int = mini(3, mhp(a) - int(a.hp))
+						a.hp += add
+						float_text("+%d" % add, a.x, a.y, Color(0.6, 1, 0.6))
+						update_unit_visual(a)
+			else:
+				close_recruit()
+				wx[min(round_n - 1, wx.size() - 1)] = {"t": "sereno", "d": wdir_name}
+				set_weather("sereno", true)
+			aid_used[k] = true
+			aid_n += 1
+			Shared.boost_add(k, -1)
+			Shared.stat_add("aids", 1)
+			play("turn")
+			refresh()
+			lbl_info.text = "Aiuto usato: %s." % Shared.AIDN[k]
+			return
+
+
+func note_bestiary() -> void:
+	var c := Shared.load_save()
+	var all: Array = []
+	for d in LV.e:
+		all.append(d)
+	for w in LV.get("waves", []):
+		for ud in w.u:
+			all.append([ud[0], 0, 0, ud[1] if ud.size() > 1 else {}])
+	for d in LV.p:
+		if d.size() > 3 and d[3].has("name"):
+			all.append(["", 0, 0, d[3]])
+	for d in all:
+		if str(d[0]) != "" and UT.has(d[0]):
+			c.set_value("bs", str(d[0]), 1)
+		var ex: Dictionary = d[3] if d.size() > 3 else {}
+		var nm := str(ex.get("name", ex.get("spr", "")))
+		if BOSSN.has(nm):
+			c.set_value("bs", "x:" + str(BOSSN[nm]), 1)
+	c.save(Shared.SAVE)
+
+
 func rf_tap(pos: Vector2) -> void:
 	if (rects["rf_skip"] as Rect2).has_point(pos):
 		play("tap")
@@ -1682,6 +1793,10 @@ func rf_tap(pos: Vector2) -> void:
 
 
 func close_recruit() -> void:
+	aid_mode = false
+	for k in Shared.AIDS:
+		rects.erase("aid_" + k)
+	rects.erase("aid_close")
 	rf_mode = false
 	rec_open = false
 	if rec_layer != null:
@@ -1696,6 +1811,9 @@ func close_recruit() -> void:
 
 
 func handle_recruit_tap(pos: Vector2) -> void:
+	if aid_mode:
+		aid_tap(pos)
+		return
 	if rf_mode:
 		rf_tap(pos)
 		return
@@ -3129,6 +3247,8 @@ func finish(win: bool, why: String) -> void:
 				ok = held_all
 			"norec":
 				ok = win and rec_n == 0
+			"noaid":
+				ok = win and aid_n == 0
 			"erupt":
 				ok = win and erupt_every > 0 and round_n % erupt_every == 0
 		if si < 3:
@@ -3151,7 +3271,17 @@ func finish(win: bool, why: String) -> void:
 	var li := LEVEL_ORDER.find(level_id)
 	if win and li >= 0 and li + 1 < LEVEL_ORDER.size():
 		nxt = LEVEL_ORDER[li + 1]
-	if nxt != "":
+	var tw_res := ""
+	if level_id == "tower":
+		tw_res = tower_result(win)
+	if tw_res != "":
+		button(overlay, "menu2", "Menu", Rect2(30, 545, 170, 62), 24)
+		rects["menu2"] = Rect2(30, 545, 170, 62)
+		button(overlay, "avanti", "Piano %d" % (int(LV.fl) + 1) if tw_res == "next" else "Nuova scalata", Rect2(211, 545, 170, 62), 22 if tw_res == "next" else 18)
+		rects["avanti"] = Rect2(211, 545, 170, 62)
+		rects.erase("rigioca")
+		next_level = "tower"
+	elif nxt != "":
 		button(overlay, "rigioca", "Rigioca", Rect2(26, 545, 112, 62), 20, 28)
 		rects["rigioca"] = Rect2(26, 545, 112, 62)
 		button(overlay, "menu2", "Menu", Rect2(150, 545, 112, 62), 20, 28)
@@ -3165,6 +3295,7 @@ func finish(win: bool, why: String) -> void:
 		button(overlay, "menu2", "Menu", Rect2(211, 545, 170, 62), 24)
 		rects["menu2"] = Rect2(211, 545, 170, 62)
 		rects.erase("avanti")
+	var is_free: bool = level_id in ["daily", "week", "tower"]
 	var n_st := int(stars[0]) + int(stars[1]) + int(stars[2])
 	var sv := ConfigFile.new()
 	sv.load("user://save.cfg")
@@ -3182,11 +3313,11 @@ func finish(win: bool, why: String) -> void:
 		if round_n <= 6:
 			Shared.stat_add("fast", 1)
 		Shared.stat_add("wx_" + weather, 1)
-		if diff == 2 and level_id != "daily":
+		if diff == 2 and not is_free:
 			sv = Shared.load_save()
 			sv.set_value("hard", level_id, 1)
 			sv.save(Shared.SAVE)
-		if goal_t == "boss" and prev_st == 0 and level_id != "daily":
+		if goal_t == "boss" and prev_st == 0 and not is_free:
 			Shared.stat_add("boss", 1)
 		if level_id == "daily":
 			var dv := Shared.load_save()
@@ -3197,18 +3328,120 @@ func finish(win: bool, why: String) -> void:
 				dv.set_value("wallet", "pearls", int(dv.get_value("wallet", "pearls", 0)) + dp)
 				dv.set_value("stats", "daily", int(dv.get_value("stats", "daily", 0)) + 1)
 				dv.save(Shared.SAVE)
-				label(overlay, "Sfida del giorno: +%d perle · serie %d" % [dp, sn], Rect2(46, 340, 319, 26), 17, Color(0.8, 0.93, 1))
+				var dtxt := "Sfida del giorno: +%d perle · serie %d" % [dp, sn]
+				if (sn - 1) % 7 == 6:
+					for ak in Shared.AIDS:
+						Shared.boost_add(ak, 1)
+					dtxt += " · +1 aiuto di ogni tipo"
+				label(overlay, dtxt, Rect2(30, 340, 351, 26), 15, Color(0.8, 0.93, 1))
 	sv = Shared.load_save()
-	if win and prev_st == 0:
+	if level_id == "week":
+		week_result(win)
+	if win and prev_st == 0 and not is_free:
 		var pr: int = int(round((50 + int(LV.get("rb", 0))) * PMULT[diff]))
 		sv.set_value("wallet", "pearls", int(sv.get_value("wallet", "pearls", 0)) + pr)
 		label(overlay, "Perle guadagnate: +%d" % pr, Rect2(46, 340, 319, 26), 18, Color(0.8, 0.93, 1))
 		sv.save("user://save.cfg")
-	if n_st > prev_st:
+	if n_st > prev_st and not is_free:
 		sv.set_value("stars", level_id, n_st)
 		sv.save("user://save.cfg")
+	if win and not is_free:
+		campaign_extras(n_st, prev_st)
 	if win:
 		confetti()
+
+
+func campaign_extras(n_st: int, prev_st: int) -> void:
+	var sv := Shared.load_save()
+	var msg := ""
+	if n_st == 3 and prev_st < 3:
+		var k: String = Shared.AIDS[randi() % 3]
+		Shared.boost_add(k, 1)
+		msg = "Tre stelle! Ricevi un aiuto: %s" % Shared.AIDN[k]
+	var f := FileAccess.open("res://data/campagna.json", FileAccess.READ)
+	var d = JSON.parse_string(f.get_as_text())
+	var w := int(LV.world)
+	var all_done := true
+	for l in d.levels:
+		if int(l.world) == w and int(sv.get_value("stars", str(l.id), 0)) < 1:
+			all_done = false
+	if all_done and not bool(sv.get_value("wd", str(w), false)):
+		sv.set_value("wd", str(w), true)
+		sv.set_value("wallet", "pearls", int(sv.get_value("wallet", "pearls", 0)) + 100)
+		sv.save(Shared.SAVE)
+		for ak in Shared.AIDS:
+			Shared.boost_add(ak, 1)
+		msg = "Mondo completato! +100 perle e un aiuto di ogni tipo"
+	if msg != "":
+		label(overlay, msg, Rect2(30, 612, 351, 26), 14, Color(1, 0.92, 0.55))
+
+
+func week_result(win: bool) -> void:
+	var i := int(LV.get("wk", 0))
+	var T: Dictionary = Shared.week_trials(Shared.week_id())[i]
+	var surv: bool = str(LV.get("fk", "")) == "surv"
+	var ok: bool = win or (surv and round_n >= 12)
+	var c := Shared.load_save()
+	var st := Shared.week_state(c)
+	var done: Array = st.done
+	var txt := ""
+	if surv:
+		txt = "Round raggiunto: %d. La prova si supera arrivando al round 12." % mini(round_n, 20)
+	if ok and not bool(done[i]):
+		done[i] = true
+		var perle: int = int(T.rew)
+		var all: bool = done.all(func(x): return bool(x))
+		if all and not bool(st.bonus):
+			st.bonus = true
+			perle += 40
+			c.set_value("stats", "weeks", int(c.get_value("stats", "weeks", 0)) + 1)
+			txt += "\nSettimana completata: bonus incluso!"
+		c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + perle)
+		txt = "Prova superata: +%d perle\n" % perle + txt
+	elif ok:
+		txt = "Prova già completata: nessuna altra ricompensa.\n" + txt
+	c.set_value("week", "id", st.id)
+	c.set_value("week", "done", done)
+	c.set_value("week", "bonus", st.bonus)
+	c.save(Shared.SAVE)
+	label(overlay, txt, Rect2(30, 482, 351, 62), 14, Color(0.8, 0.93, 1))
+
+
+func tower_result(win: bool) -> String:
+	var c := Shared.load_save()
+	var run: Dictionary = c.get_value("tower", "run", {})
+	var f := int(LV.fl)
+	var best := int(c.get_value("tower", "best", 0))
+	var res := "again"
+	var txt := ""
+	var perle := 0
+	if win and not run.is_empty():
+		if f > best:
+			perle = 150 if f == 10 else 10 + f * 2
+			c.set_value("tower", "best", f)
+			best = f
+		if f >= 10:
+			c.set_value("tower", "run", {})
+			txt = "Hai conquistato la Torre delle Prove!"
+		else:
+			var army: Array = []
+			for u in units:
+				if u.o == 0 and not u.has("vip") and army.size() < 8:
+					army.append([u.t, mini(mhp(u), int(u.hp) + 3), int(u.get("bh", 0)), int(u.get("ba", 0))])
+			run["floor"] = f + 1
+			run["army"] = army
+			c.set_value("tower", "run", run)
+			txt = "Piano %d superato. Ti restano %d soldati." % [f, army.size()]
+			res = "next"
+	else:
+		c.set_value("tower", "run", {})
+		txt = "La scalata finisce al piano %d. Record: piano %d." % [f, best]
+	if perle > 0:
+		c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + perle)
+		txt += "\n+%d perle" % perle
+	c.save(Shared.SAVE)
+	label(overlay, txt, Rect2(30, 482, 351, 62), 15, Color(0.8, 0.93, 1))
+	return res
 
 
 func confetti() -> void:

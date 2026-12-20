@@ -853,6 +853,11 @@ const ACH := [
 	["up10", "Armaiolo", "Compra 10 potenziamenti", "upg", 10, 40],
 	["up30", "Maestro d'armi", "Compra 30 potenziamenti", "upg", 30, 80],
 	["up54", "Arsenale completo", "Compra tutti i potenziamenti", "upg", 54, 200],
+	["aid5", "Un aiutino", "Usa 5 aiuti", "aids", 5, 10],
+	["wk1", "Settimana perfetta", "Completa le 3 prove di una settimana", "weeks", 1, 50],
+	["wk5", "Costanza settimanale", "Completa 5 settimane di prove", "weeks", 5, 150],
+	["tw5", "Scalatore", "Raggiungi il piano 5 della Torre", "tbest", 5, 40],
+	["tw10", "Signore della Torre", "Conquista la Torre delle Prove", "tbest", 10, 150],
 	["d3", "Costanza", "Completa 3 sfide del giorno", "daily", 3, 20],
 	["d10", "Abitudinario", "Completa 10 sfide del giorno", "daily", 10, 60],
 	["w1", "Alba conquistata", "Completa il Mondo 1", "w1", 1, 50],
@@ -880,6 +885,21 @@ func ach_val(kind: String) -> int:
 			return total_stars()
 		"hard":
 			return save.get_section_keys("hard").size() if save.has_section("hard") else 0
+		"always":
+			return 1
+		"tbest":
+			return int(save.get_value("tower", "best", 0))
+		"wxall":
+			for w in ["pioggia", "nebbia", "gelo", "vento"]:
+				if int(save.get_value("stats", "wx_" + w, 0)) < 1:
+					return 0
+			return 1
+		"worlds":
+			var wn := 0
+			for wd in data.worlds:
+				if ach_val("w%d" % int(wd.id)) >= 1:
+					wn += 1
+			return wn
 		"upg":
 			var u := 0
 			for t in UNITS_UP.keys():
@@ -902,6 +922,9 @@ func ach_ready_count() -> int:
 	for a in ACH:
 		if not bool(save.get_value("ach", a[0], false)) and ach_val(a[3]) >= int(a[4]):
 			n += 1
+	n += col_ready("t", titles_on().size(), TITLES.size())
+	var bc := bs_count()
+	n += col_ready("b", bc.x, bc.y)
 	return n
 
 
@@ -917,9 +940,76 @@ func _claim_ach(id: String) -> void:
 			return
 
 
-func build_ach(s: Control) -> void:
+
+const TITLES := [
+	["mozzo", "Mozzo", "Ci sei dentro dal primo giorno", "always", 1],
+	["nav", "Navigatore", "Completa 10 livelli", "done", 10],
+	["stella", "Cacciatore di stelle", "Raccogli 30 stelle", "stars", 30],
+	["lampo", "Lampo", "Vinci un livello in 6 round o meno", "fast", 1],
+	["mieti", "Mietitore", "Sconfiggi 100 nemici", "kills", 100],
+	["tempo", "Domatore di tempeste", "Vinci almeno un livello con pioggia, nebbia, gelo e vento", "wxall", 1],
+	["boss", "Cacciatore di boss", "Sconfiggi un boss", "boss", 1],
+	["vulc", "Amico del vulcano", "Assisti a 10 eruzioni", "erupt", 10],
+	["scudo", "Scudo di ferro", "Vinci 8 livelli senza perdere unità", "perfect", 8],
+	["arma", "Armaiolo", "Compra 10 potenziamenti", "upg", 10],
+	["cond", "Condottiero", "Completa 40 livelli", "done", 40],
+	["costa", "Abitudinario", "Completa 10 sfide del giorno", "daily", 10],
+	["torre", "Signore della Torre", "Conquista la Torre delle Prove", "tbest", 10],
+	["sovr", "Sovrano dei boss", "Sconfiggi tutti i boss", "boss", 10],
+	["rosa", "Custode della Rosa", "Completa tutti i 10 mondi", "worlds", 10],
+	["alta", "Maestro del vento", "Vinci tutti i livelli in difficoltà Alta", "hard", 83],
+	["stAll", "Stella polare", "Raccogli tutte le stelle", "stars", 249],
+	["leg", "Leggenda dei Venti", "Completa tutti i livelli della Stagione 1", "done", 83],
+]
+const BSL := {
+	"O": ["Orso", "orso", true, "Quando è ferito non scappa: si arrabbia."],
+	"U": ["Lupo", "lupo", true, "Da solo è un'ombra. In branco è un problema."],
+	"Z": ["Goblin", "goblin", true, "Piccoli, rumorosi, tanti. Non contarli: spazzali via."],
+	"C": ["Orco", "orco", true, "Più grosso di un goblin, più furbo di un orso. Dopo ogni vittoria si rimette in piedi."],
+	"T": ["Troll", "troll", true, "Le ferite si richiudono da sole. Chi lo colpisce deve fare in fretta."],
+	"Q": ["Golem", "golem", true, "Roccia che cammina. Il fuoco non lo scalda, il vento non lo sposta."],
+	"D": ["Drago", "drago", true, "Vola sopra ogni ostacolo e scalda l'aria prima del soffio. Non farti trovare sulla striscia."],
+	"G": ["Guerriero", "guerriero", false, "Scudo alto e passo fermo: non ha mai fatto un passo indietro per scelta."],
+	"E": ["Esploratore", "esploratore", false, "Corre dove gli altri esitano. Piccolo, svelto, sempre il primo a vedere il pericolo."],
+	"A": ["Arciere", "arciere", false, "Sceglie il bersaglio con calma. Il vento lo conosce meglio di chiunque."],
+	"L": ["Lanciere", "lanciere", false, "Aspetta che ti avvicini. Poi ti ricorda perché non dovevi."],
+	"K": ["Cavaliere", "cavaliere", false, "Veloce come una burrasca, ma il bosco gli toglie il fiato."],
+	"W": ["Sciamano", "sciamano", false, "Parla con le correnti. A volte le correnti rispondono con una spinta."],
+	"H": ["Guaritore", "guaritore", false, "Cura chi gli sta vicino, e perdona più di quanto dovrebbe."],
+	"B": ["Balestriere", "balestriere", false, "Un colpo, da lontano e preciso. Si muove poco perché non ne ha bisogno."],
+	"R": ["Alfiere", "alfiere", false, "Non combatte per sé: porta la bandiera e il coraggio degli altri."],
+}
+const BSB := {
+	"Capitano Burrasca": ["burrasca", "1-8", "Mondo 1"], "Signora della Nebbia": ["nebbia", "2-8", "Mondo 2"],
+	"Il Gigante di cenere": ["gigante", "3-4", "«Io sono la cenere che resta quando tutto brucia. Non si torna indietro.»"],
+	"Re del Vulcano": ["vulcano", "3-8", "Mondo 3"], "Ammiraglio Fulmine": ["fulmine", "4-7", "Mondo 4"], "Druido Antico": ["druido", "5-8", "Mondo 5"],
+	"Regina del Gelo": ["gelo", "6-9", "Mondo 6"], "Signore dei Tuoni": ["tuoni", "7-8", "Mondo 7"], "Re delle Maree": ["maree", "8-9", "Mondo 8"],
+	"Titano di Magma": ["titano", "9-8", "Mondo 9"],
+	"Generale Bora": ["bora", "10-5", "«La Bora non chiede il permesso: passa e porta via tutto. Vediamo se resti in piedi.»"],
+	"Signore dei Venti": ["venti", "10-10", "Mondo 10"],
+}
+const BSS := {
+	"ladro": ["Ladro", "Sparisce dove la luce non arriva. Se lo senti, è già troppo tardi.", "Truppe nemiche"],
+	"sentinella": ["Sentinella", "Non dorme mai. Se ti vede, suona l'allarme e tutta l'isola lo sa.", "Truppe nemiche"],
+	"cinghiale": ["Cinghiale", "Corre dritto, senza chiedersi cosa c'è in mezzo.", "Creature"],
+	"lupo_alfa": ["Il Lupo Alfa", "Il branco non lo sceglie: lo segue. Quando ulula, nessuno resta indietro.", "Creature"],
+	"troll_ponte": ["Il Troll del ponte", "Il ponte è suo. Chi passa paga, e lui le ferite le ripaga con gli interessi.", "Creature"],
+	"re_orso": ["Il Re Orso", "Non porta corona: gli basta il ruggito. Quando si arrabbia, trema anche il ponte.", "Creature"],
+	"granchio": ["Granchio", "Cammina di lato ma colpisce di fronte. La marea è la sua alleata.", "Creature"],
+	"serpente_mare": ["Serpente di mare", "Vive dove l'acqua è più scura. Lo vedi solo quando è troppo vicino.", "Creature"],
+	"spirito_nebbia": ["Spirito della nebbia", "Non ha un volto: ha una nebbia. Chi lo insegue, si perde.", "Creature"],
+}
+var bs_tex := {}
+var lv_units := {}
+
+
+func hit(r: Rect2, cb: Callable) -> void:
+	ach_hits.append({"rect": r, "cb": cb})
+
+
+func scroll_box(s: Control, top: float) -> void:
 	ach_hits.clear()
-	list_clip = Rect2(14, 108, 383, 692)
+	list_clip = Rect2(14, top, 383, 800 - top)
 	var clip := Control.new()
 	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.position = list_clip.position
@@ -929,6 +1019,33 @@ func build_ach(s: Control) -> void:
 	world_list = Control.new()
 	world_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.add_child(world_list)
+
+
+func scroll_end(y: float) -> void:
+	list_max = maxf(0.0, y - list_clip.size.y)
+	list_off = 0.0
+
+
+func sub_pills(s: Control, tabs: Array) -> void:
+	var tw_ := 383.0 / tabs.size()
+	for i in tabs.size():
+		pill(s, Rect2(14 + i * tw_ + 3, 108, tw_ - 6, 38), str(tabs[i]), i == stub_tab, 14 if tabs.size() > 3 else 16, _tab_hub.bind(i))
+
+
+func build_ach(s: Control) -> void:
+	sub_pills(s, ["Imprese", "Titoli", "Bestiario"])
+	scroll_box(s, 154.0)
+	var y := 4.0
+	if stub_tab == 0:
+		y = _ach_rows()
+	elif stub_tab == 1:
+		y = _title_rows()
+	else:
+		y = _best_rows()
+	scroll_end(y)
+
+
+func _ach_rows() -> float:
 	var order: Array = []
 	for a in ACH:
 		var got: bool = bool(save.get_value("ach", a[0], false))
@@ -941,19 +1058,8 @@ func build_ach(s: Control) -> void:
 		var v: int = mini(ach_val(a[3]), int(a[4]))
 		ui_panel(world_list, Rect2(0, y, 383, 74), BLUE if o.k != 2 else ST.empty, GOLD if o.k == 0 else Color(GOLD.r, GOLD.g, GOLD.b, 0.5), 14, 3)
 		lab(world_list, str(a[1]), Rect2(12, y + 4, 250, 24), 17, GOLDF if o.k == 0 else Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-		lab(world_list, str(a[2]), Rect2(12, y + 28, 260, 20), 12, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
-		var bar := ColorRect.new()
-		bar.color = Color(0, 0.1, 0.2, 0.6)
-		bar.position = Vector2(12, y + 54)
-		bar.size = Vector2(200, 8)
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		world_list.add_child(bar)
-		var fill := ColorRect.new()
-		fill.color = Color(1.0, 0.85, 0.25)
-		fill.position = bar.position
-		fill.size = Vector2(200.0 * v / float(a[4]), 8)
-		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		world_list.add_child(fill)
+		lab(world_list, str(a[2]), Rect2(12, y + 28, 270, 20), 12, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
+		bar_at(Vector2(12, y + 54), 200.0, float(v) / float(a[4]))
 		lab(world_list, "%d/%d" % [v, int(a[4])], Rect2(216, y + 48, 60, 20), 12, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
 		if o.k == 2:
 			lab(world_list, "✓", Rect2(300, y + 20, 70, 34), 26, Color(0.55, 0.9, 0.6))
@@ -962,41 +1068,387 @@ func build_ach(s: Control) -> void:
 			pill(world_list, r, "+%d" % int(a[5]), o.k == 0, 18, func(): pass)
 			taps.pop_back()
 			if o.k == 0:
-				ach_hits.append({"rect": r, "id": a[0]})
+				hit(r, _claim_ach.bind(str(a[0])))
 		y += 82.0
-	list_max = maxf(0.0, y - list_clip.size.y)
-	list_off = 0.0
+	return y
+
+
+func bar_at(p: Vector2, w: float, f: float) -> void:
+	var bar := ColorRect.new()
+	bar.color = Color(0, 0.1, 0.2, 0.6)
+	bar.position = p
+	bar.size = Vector2(w, 8)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	world_list.add_child(bar)
+	var fill := ColorRect.new()
+	fill.color = Color(1.0, 0.85, 0.25)
+	fill.position = p
+	fill.size = Vector2(w * clampf(f, 0.0, 1.0), 8)
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	world_list.add_child(fill)
+
+
+func col_tiers(m: int) -> Array:
+	var t := [[5, 30], [10, 60], [15, 100], [m, 150]]
+	var out: Array = []
+	for i in t.size():
+		if int(t[i][0]) > m:
+			continue
+		if i == 3 and int(t[2][0]) >= m:
+			continue
+		out.append(t[i])
+	return out
+
+
+func col_ready(kind: String, n: int, m: int) -> int:
+	var c := 0
+	for x in col_tiers(m):
+		if not bool(save.get_value("col", "%s%d" % [kind, int(x[0])], false)) and n >= int(x[0]):
+			c += 1
+	return c
+
+
+func _claim_col(kind: String, need: int, pl: int, last: bool) -> void:
+	save.set_value("col", "%s%d" % [kind, need], true)
+	save.set_value("wallet", "pearls", int(save.get_value("wallet", "pearls", 0)) + pl)
+	if last:
+		var k: String = Shared.AIDS[randi() % 3]
+		save.set_value("boost", k, Shared.boost_get(save, k) + 1)
+	save.save("user://save.cfg")
+	play("tap")
+	say("+%d perle%s" % [pl, " e un aiuto" if last else ""])
+	go("hub", true)
+
+
+func _col_rows(kind: String, n: int, m: int, y: float) -> float:
+	lab(world_list, "Premi della collezione", Rect2(0, y, 383, 26), 18, GOLDF)
+	y += 30.0
+	for x in col_tiers(m):
+		var need: int = int(x[0])
+		var got: bool = bool(save.get_value("col", "%s%d" % [kind, need], false))
+		var ok: bool = n >= need
+		ui_panel(world_list, Rect2(0, y, 383, 58), BLUE if not got else ST.empty, GOLD if ok and not got else Color(GOLD.r, GOLD.g, GOLD.b, 0.5), 14, 3)
+		var last: bool = need == m
+		lab(world_list, ("Collezione completa" if last else "%d %s" % [need, "schede" if kind == "b" else "titoli"]), Rect2(12, y + 4, 250, 24), 16, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+		lab(world_list, "%d perle%s · %d/%d" % [int(x[1]), " e un aiuto" if last else "", mini(n, need), need], Rect2(12, y + 30, 270, 20), 12, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
+		if got:
+			lab(world_list, "✓", Rect2(300, y + 10, 70, 34), 24, Color(0.55, 0.9, 0.6))
+		else:
+			var r := Rect2(280, y + 9, 94, 40)
+			pill(world_list, r, "Ritira" if ok else "Bloccato", ok, 15, func(): pass)
+			taps.pop_back()
+			if ok:
+				hit(r, _claim_col.bind(kind, need, int(x[1]), last))
+		y += 66.0
+	return y
+
+
+func titles_on() -> Array:
+	var out: Array = []
+	for t in TITLES:
+		if ach_val(t[3]) >= int(t[4]):
+			out.append(t[0])
+	return out
+
+
+func cur_title() -> String:
+	var on := titles_on()
+	var pick := str(save.get_value("title", "cur", ""))
+	if on.has(pick):
+		return pick
+	return str(on[on.size() - 1])
+
+
+func title_name(id: String) -> String:
+	for t in TITLES:
+		if t[0] == id:
+			return str(t[1])
+	return ""
+
+
+func _use_title(id: String) -> void:
+	save.set_value("title", "cur", id)
+	save.save("user://save.cfg")
+	play("tap")
+	go("hub", true)
+
+
+func _title_rows() -> float:
+	var on := titles_on()
+	var cur := cur_title()
+	var y := 4.0
+	ui_panel(world_list, Rect2(0, y, 383, 84), BLUE, GOLD, 14, 3)
+	lab(world_list, "Il tuo titolo", Rect2(0, y + 4, 383, 22), 14, Color(1, 1, 1, 0.9))
+	lab(world_list, title_name(cur), Rect2(0, y + 26, 383, 34), 26, GOLDF)
+	lab(world_list, "%d su %d sbloccati: tocca Usa per sceglierne uno" % [on.size(), TITLES.size()], Rect2(0, y + 60, 383, 20), 12, Color(1, 1, 1, 0.85))
+	y += 96.0
+	y = _col_rows("t", on.size(), TITLES.size(), y) + 4.0
+	for t in TITLES:
+		var got: bool = on.has(t[0])
+		ui_panel(world_list, Rect2(0, y, 383, 66), BLUE if got else ST.lock, Color(GOLD.r, GOLD.g, GOLD.b, 1.0 if t[0] == cur else 0.5), 14, 3)
+		lab(world_list, str(t[1]) if got else "???", Rect2(12, y + 4, 260, 26), 17, GOLDF if got else Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_LEFT)
+		var d := lab(world_list, str(t[2]), Rect2(12, y + 30, 262, 34), 12, Color(1, 1, 1, 0.9 if got else 0.6), HORIZONTAL_ALIGNMENT_LEFT)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if t[0] == cur:
+			lab(world_list, "In uso", Rect2(290, y + 16, 84, 30), 15, Color(0.55, 0.9, 0.6))
+		elif got:
+			var r := Rect2(290, y + 13, 84, 40)
+			pill(world_list, r, "Usa", true, 17, func(): pass)
+			taps.pop_back()
+			hit(r, _use_title.bind(str(t[0])))
+		y += 74.0
+	return y
+
+
+func lv_types() -> Dictionary:
+	if lv_units.is_empty():
+		var f := FileAccess.open("res://data/levels.json", FileAccess.READ)
+		var all: Dictionary = JSON.parse_string(f.get_as_text())
+		for id in all:
+			var lv: Dictionary = all[id]
+			var set_ := {}
+			for d in lv.e:
+				set_[str(d[0])] = true
+			for w in lv.get("waves", []):
+				for u in w.u:
+					set_[str(u[0])] = true
+			lv_units[id] = set_
+	return lv_units
+
+
+func seen_type(t: String) -> bool:
+	if bool(save.get_value("bs", t, false)):
+		return true
+	var lt := lv_types()
+	for id in lt:
+		if lt[id].has(t) and stars_of(str(id)) >= 1:
+			return true
+	return false
+
+
+func seen_boss(n: String) -> bool:
+	var b: Array = BSB[n]
+	return bool(save.get_value("bs", "x:" + str(b[0]), false)) or stars_of(str(b[1])) >= 1
+
+
+func seen_spec(k: String) -> bool:
+	return bool(save.get_value("bs", "x:" + k, false))
+
+
+func bs_count() -> Vector2i:
+	var n := 0
+	for t in BSL:
+		if seen_type(t):
+			n += 1
+	for b in BSB:
+		if seen_boss(b):
+			n += 1
+	for k in BSS:
+		if seen_spec(k):
+			n += 1
+	return Vector2i(n, BSL.size() + BSB.size() + BSS.size())
+
+
+func bs_texture(path: String) -> Texture2D:
+	if not bs_tex.has(path):
+		bs_tex[path] = load(path) if ResourceLoader.exists(path) else null
+	return bs_tex[path]
+
+
+func _bs_open(name_: String, lore: String, seen: bool) -> void:
+	play("tap")
+	if seen:
+		say("%s: %s" % [name_, lore])
+	else:
+		say("Non l'hai ancora incontrato: lo scopri giocando la campagna.")
+
+
+func _bs_grid(title: String, items: Array, y: float) -> float:
+	lab(world_list, title, Rect2(0, y, 383, 26), 18, GOLDF)
+	y += 30.0
+	var i := 0
+	for it in items:
+		var cx: float = (i % 3) * 133.0
+		var r := Rect2(cx, y + (i / 3) * 136.0, 117, 126)
+		ui_panel(world_list, r, BLUE if it.seen else ST.lock, GOLD if it.seen else Color(GOLD.r, GOLD.g, GOLD.b, 0.4), 14, 3)
+		var tr := TextureRect.new()
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.texture = bs_texture(str(it.path))
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.position = r.position + Vector2(18, 8)
+		tr.size = Vector2(81, 81)
+		tr.modulate = Color(1, 1, 1) if it.seen else Color(0, 0, 0, 0.65)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		world_list.add_child(tr)
+		lab(world_list, str(it.name) if it.seen else "???", Rect2(r.position.x, r.position.y + 92, 117, 26), 13, Color(1, 1, 1))
+		hit(r, _bs_open.bind(str(it.name), str(it.lore), bool(it.seen)))
+		i += 1
+	return y + ceil(items.size() / 3.0) * 136.0 + 6.0
+
+
+func _best_rows() -> float:
+	var c := bs_count()
+	var y := 4.0
+	ui_panel(world_list, Rect2(0, y, 383, 64), BLUE, GOLD, 14, 3)
+	lab(world_list, "Hai incontrato %d creature su %d" % [c.x, c.y], Rect2(0, y + 6, 383, 24), 16, GOLDF)
+	bar_at(Vector2(40, y + 42), 303.0, float(c.x) / float(c.y))
+	y += 76.0
+	y = _col_rows("b", c.x, c.y, y) + 4.0
+	var wild: Array = []
+	var troops: Array = []
+	for t in BSL:
+		var d: Array = BSL[t]
+		var it := {"name": d[0], "lore": d[3], "seen": seen_type(t), "path": "res://art/%s_%s_normale.webp" % [d[1], "selvatico" if d[2] else "blu"]}
+		if d[2]:
+			wild.append(it)
+		else:
+			troops.append(it)
+	for k in BSS:
+		var d: Array = BSS[k]
+		var it := {"name": d[0], "lore": d[1], "seen": seen_spec(k), "path": "res://art/boss_%s_normale.webp" % k}
+		if d[2] == "Creature":
+			wild.append(it)
+		else:
+			troops.append(it)
+	var bosses: Array = []
+	for n in BSB:
+		var b: Array = BSB[n]
+		var lore: String = str(b[2]) if str(b[2]).begins_with("«") else "Boss del %s: lo affronti nel livello %s." % [str(b[2]), str(b[1])]
+		bosses.append({"name": n, "lore": lore, "seen": seen_boss(n), "path": "res://art/boss_%s_normale.webp" % b[0]})
+	y = _bs_grid("Creature selvatiche", wild, y)
+	y = _bs_grid("Truppe nemiche", troops, y)
+	y = _bs_grid("Boss", bosses, y)
+	return y
+
+
+func chal_open() -> bool:
+	return stars_of("1-4") >= 1 or unlock_all()
+
+
+func _locked_note(s: Control) -> void:
+	ui_panel(s, Rect2(14, 160, 383, 150), BLUE, GOLD, 16, 3)
+	lab(s, "Si apre con il livello 1-4", Rect2(26, 170, 359, 30), 20, GOLDF)
+	lab(s, "Completa il livello 1-4 della campagna per sbloccare questa sfida.", Rect2(30, 206, 351, 90), 16, Color(1, 1, 1))
 
 
 func build_daily(s: Control) -> void:
-	var open := stars_of("1-4") >= 1 or unlock_all()
+	sub_pills(s, ["Regalo", "Giornaliera", "Torre", "Settimanale"])
+	match stub_tab:
+		0:
+			_tab_gift(s)
+		1:
+			_tab_daily(s)
+		2:
+			_tab_tower(s)
+		_:
+			_tab_week(s)
+
+
+func _tab_gift(s: Control) -> void:
 	var st := Shared.streak_now(save)
 	var gift_ready: bool = str(save.get_value("daily", "gift", "")) != Shared.today()
-	ui_panel(s, Rect2(14, 108, 383, 130), BLUE, GOLD, 16, 3)
-	lab(s, "Regalo del giorno", Rect2(26, 114, 359, 28), 20, GOLDF)
+	ui_panel(s, Rect2(14, 160, 383, 134), BLUE, GOLD, 16, 3)
+	lab(s, "Regalo del giorno", Rect2(26, 166, 359, 28), 20, GOLDF)
 	var nextn: int = st + 1 if str(save.get_value("daily", "last", "")) != Shared.today() else st
 	var gv: int = int(Shared.GIFT[(maxi(1, nextn) - 1) % 7])
-	lab(s, "Serie: %d giorni · torna ogni giorno per più perle" % st, Rect2(26, 144, 359, 22), 13, Color(1, 1, 1, 0.9))
+	lab(s, "Serie: %d giorni · il 7° giorno è il più ricco" % st, Rect2(26, 196, 359, 22), 13, Color(1, 1, 1, 0.9))
 	if gift_ready:
-		gold_button(s, Rect2(90, 176, 231, 50), "", "Ritira +%d perle" % gv, _claim_gift)
+		gold_button(s, Rect2(90, 228, 231, 52), "", "Ritira +%d perle" % gv, _claim_gift)
 	else:
-		lab(s, "Ritirato oggi ✓", Rect2(26, 184, 359, 34), 20, Color(0.6, 0.92, 0.65))
-	var y := 252.0
-	ui_panel(s, Rect2(14, y, 383, 300), BLUE if open else ST.lock, GOLD, 16, 3)
-	if not open:
-		lab(s, "Sfida del giorno", Rect2(26, y + 8, 359, 30), 22, GOLDF)
-		lab(s, "Si apre quando completi il livello 1-4 della campagna.", Rect2(30, y + 50, 351, 60), 16, Color(1, 1, 1))
+		lab(s, "Ritirato oggi ✓", Rect2(26, 236, 359, 34), 20, Color(0.6, 0.92, 0.65))
+	ui_panel(s, Rect2(14, 308, 383, 296), BLUE, GOLD, 16, 3)
+	lab(s, "Scorte di aiuti", Rect2(26, 314, 359, 28), 20, GOLDF)
+	var y := 348.0
+	for k in Shared.AIDS:
+		lab(s, "%s  ×%d" % [Shared.AIDN[k], Shared.boost_get(save, k)], Rect2(28, y, 340, 24), 17, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+		var d := lab(s, str(Shared.AIDD[k]), Rect2(28, y + 24, 345, 34), 12, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		y += 66.0
+	var n := lab(s, "Li ricevi con 3 stelle in un livello, completando un mondo e al 7° giorno della sfida. Si usano nei livelli col tasto Aiuti.", Rect2(28, 546, 345, 54), 11, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func _tab_daily(s: Control) -> void:
+	if not chal_open():
+		_locked_note(s)
 		return
+	var st := Shared.streak_now(save)
 	var K: Dictionary = Shared.DAYK[(Shared.day_num(Shared.today()) + 4) % 7]
 	var done: bool = str(save.get_value("daily", "done", "")) == Shared.today()
-	lab(s, str(K.n), Rect2(26, y + 8, 359, 32), 24, GOLDF)
-	lab(s, str(K.d), Rect2(30, y + 48, 351, 70), 15, Color(1, 1, 1))
+	var nextn: int = st + 1 if str(save.get_value("daily", "last", "")) != Shared.today() else st
+	ui_panel(s, Rect2(14, 160, 383, 300), BLUE, GOLD, 16, 3)
+	lab(s, str(K.n), Rect2(26, 168, 359, 32), 24, GOLDF)
+	var d := lab(s, str(K.d), Rect2(30, 208, 351, 70), 15, Color(1, 1, 1))
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var pr: int = int(Shared.DREW[(maxi(1, nextn) - 1) % 7])
-	lab(s, "Un campo nuovo ogni giorno, uguale per tutti. Vinci per ricevere %d perle." % pr, Rect2(30, y + 126, 351, 60), 14, Color(0.85, 0.95, 1))
+	var d2 := lab(s, "Un campo nuovo ogni giorno, uguale per tutti. Vinci per ricevere %d perle%s." % [pr, " e un aiuto di ogni tipo" if (maxi(1, nextn) - 1) % 7 == 6 else ""], Rect2(30, 286, 351, 60), 14, Color(0.85, 0.95, 1))
+	d2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if done:
-		lab(s, "Completata · torna domani", Rect2(30, y + 214, 351, 40), 20, Color(0.6, 0.92, 0.65))
+		lab(s, "Completata · torna domani", Rect2(30, 362, 351, 30), 19, Color(0.6, 0.92, 0.65))
+		gold_button(s, Rect2(90, 398, 231, 50), "", "Rigioca per allenarti", _start_daily)
 	else:
-		gold_button(s, Rect2(90, y + 210, 231, 56), "", "Gioca la sfida", _start_daily)
+		gold_button(s, Rect2(90, 386, 231, 56), "", "Gioca la sfida", _start_daily)
+
+
+func _tab_tower(s: Control) -> void:
+	if not chal_open():
+		_locked_note(s)
+		return
+	var best := int(save.get_value("tower", "best", 0))
+	var run: Dictionary = save.get_value("tower", "run", {})
+	ui_panel(s, Rect2(14, 160, 383, 330), BLUE, GOLD, 16, 3)
+	lab(s, "Torre delle Prove", Rect2(26, 168, 359, 32), 24, GOLDF)
+	var d := lab(s, "Dieci piani di fila, uno più duro dell'altro. I soldati restano feriti da un piano all'altro (recuperano solo 3 vita) e quelli caduti non tornano. Se la squadra cade, la scalata finisce.", Rect2(30, 206, 351, 120), 14, Color(1, 1, 1))
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lab(s, "Record: piano %d" % best, Rect2(30, 332, 351, 28), 20, Color(1, 0.92, 0.55))
+	if not run.is_empty():
+		gold_button(s, Rect2(50, 372, 311, 50), "", "Continua dal piano %d · %d soldati" % [int(run.floor), (run.army as Array).size()], _start_tower.bind(false))
+		gold_button(s, Rect2(90, 430, 231, 44), "", "Abbandona e ricomincia", _start_tower.bind(true))
+	else:
+		gold_button(s, Rect2(90, 380, 231, 56), "", "Inizia la scalata", _start_tower.bind(true))
+
+
+func _tab_week(s: Control) -> void:
+	if not chal_open():
+		_locked_note(s)
+		return
+	var st := Shared.week_state(save)
+	var T := Shared.week_trials(st.id)
+	var nd := 0
+	for x in st.done:
+		if bool(x):
+			nd += 1
+	ui_panel(s, Rect2(14, 160, 383, 84), BLUE, GOLD, 16, 3)
+	lab(s, "Settimana di prove", Rect2(26, 164, 359, 28), 20, GOLDF)
+	var d := lab(s, "Tre prove nuove ogni settimana, uguali per tutti. Tutte e tre: bonus di 40 perle. Completate: %d/3" % nd, Rect2(26, 192, 359, 48), 13, Color(1, 1, 1))
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var y := 258.0
+	for i in 3:
+		var t: Dictionary = T[i]
+		var done: bool = bool(st.done[i])
+		ui_panel(s, Rect2(14, y, 383, 112), BLUE if not done else ST.empty, GOLD, 16, 3)
+		lab(s, "Prova %d · %s" % [i + 1, Shared.MISSN[t.miss]], Rect2(26, y + 6, 359, 26), 18, GOLDF)
+		var mn: Array = []
+		for k in t.mods:
+			mn.append(Shared.FMODN[k])
+		lab(s, " · ".join(mn), Rect2(26, y + 34, 359, 20), 13, Color(1, 1, 1, 0.9))
+		if done:
+			lab(s, "✓ Completata", Rect2(26, y + 66, 359, 30), 18, Color(0.6, 0.92, 0.65))
+		else:
+			gold_button(s, Rect2(90, y + 58, 231, 44), "", "Gioca · +%d perle" % int(t.rew), _start_week.bind(i))
+		y += 122.0
+
+
+func _start_week(i: int) -> void:
+	play("tap")
+	Engine.set_meta("level_def", Shared.week_def(i))
+	start_level("week")
+
+
+func _start_tower(fresh: bool) -> void:
+	play("tap")
+	Shared.tower_start(fresh)
+	start_level("tower")
 
 
 func _claim_gift() -> void:
@@ -1015,6 +1467,7 @@ func _start_daily() -> void:
 	play("tap")
 	Engine.set_meta("level_def", Shared.daily_def(Shared.today()))
 	start_level("daily")
+
 
 
 func build_hub_stub(s: Control) -> void:
@@ -1348,7 +1801,7 @@ func on_tap(pos: Vector2) -> void:
 		var c2 := Vector2(pos.x - list_clip.position.x, pos.y - list_clip.position.y - list_off)
 		for h in ach_hits:
 			if (h.rect as Rect2).has_point(c2):
-				_claim_ach(str(h.id))
+				(h.cb as Callable).call()
 				return
 		return
 	for t in taps:
