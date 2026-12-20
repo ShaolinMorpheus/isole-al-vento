@@ -521,3 +521,28 @@ static func chest_open(i: int) -> String:
 	c.set_value("stats", "chests", int(c.get_value("stats", "chests", 0)) + 1)
 	c.save(SAVE)
 	return "%s: +%d perle%s" % [T.n, perle, (" e " + ", ".join(parts)) if not parts.is_empty() else ""]
+
+
+# ---------------------------------------------------------------- gradi di esperienza
+const RKT := [15, 50, 120, 250, 500]
+const RKN := ["", "I", "II", "III", "IV", "V"]
+
+
+static func rank_of_xp(x: int) -> int:
+	var r := 0
+	for q in RKT:
+		if x >= q:
+			r += 1
+	return r
+
+
+static func rank_bonus(r: int) -> Vector2i:
+	var hp := 0
+	var atk := 0
+	if r >= 2:
+		hp += 1
+	if r >= 4:
+		atk += 1
+	if r >= 5:
+		hp += 1
+	return Vector2i(hp, atk)

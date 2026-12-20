@@ -806,8 +806,10 @@ func build_arsenal(s: Control) -> void:
 			lab(s, "???", Rect2(80, y + 3, 200, 26), 18, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
 			lab(s, "Si sblocca finendo il livello %s" % str(data.uopen.get(t, "?")), Rect2(80, y + 28, 300, 28), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
 		else:
-			lab(s, "%s  ·  Liv. %d%s" % [d[0], k + 1, " MAX" if k >= 6 else ""], Rect2(80, y + 3, 215, 26), 17, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-			lab(s, "Vita %d · Attacco %d · Passi %d · Gittata %d" % [d[1] + b.x, d[2] + b.y, d[3], d[4]], Rect2(80, y + 30, 225, 26), 12, Color(0.9, 0.97, 1), HORIZONTAL_ALIGNMENT_LEFT)
+			var xr := int(save.get_value("xp", t, 0))
+			var rr := Shared.rank_of_xp(xr)
+			lab(s, "%s · Liv. %d%s%s" % [d[0], k + 1, " MAX" if k >= 6 else "", " · Gr. " + Shared.RKN[rr] if rr > 0 else ""], Rect2(80, y + 3, 215, 26), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+			lab(s, "Vita %d · Attacco %d · Passi %d · Gittata %d" % [d[1] + b.x + Shared.rank_bonus(rr).x, d[2] + b.y + Shared.rank_bonus(rr).y, d[3], d[4]], Rect2(80, y + 30, 225, 26), 12, Color(0.9, 0.97, 1), HORIZONTAL_ALIGNMENT_LEFT)
 			if k < 6:
 				var gate: bool = world_open(UPW[k])
 				var can: bool = gate and pearls >= UPC[k]

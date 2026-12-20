@@ -72,6 +72,8 @@ var rf = null
 var rf_mode := false
 var aid_mode := false
 var relic_mode := false
+var xp_d: Dictionary = {}
+var kt: Dictionary = {}
 var rel_hp := 0
 var rel_atk := 0
 var rel_mv := 0
@@ -320,6 +322,11 @@ func load_level() -> void:
 	var sv := ConfigFile.new()
 	sv.load("user://settings.cfg")
 	diff = int(sv.get_value("game", "diff", 1))
+	var xs := Shared.load_save()
+	xp_d = {}
+	if xs.has_section("xp"):
+		for k in xs.get_section_keys("xp"):
+			xp_d[k] = int(xs.get_value("xp", k, 0))
 	LV = apply_diff((all[level_id] as Dictionary).duplicate(true), diff)
 	LEVEL_NAME = LV.name
 	LEVEL_DESC = LV.desc
@@ -821,6 +828,7 @@ func new_game() -> void:
 	rf_mode = false
 	rf = null
 	history.clear()
+	kt = {}
 	aid_n = 0
 	aid_used = {}
 	aid_mode = false
@@ -1058,7 +1066,7 @@ func update_pads(quiet := false) -> void:
 
 
 func spawn(t: String, o: int, x: int, y: int, ex := {}, drop := false, hp := -1, done := false, moved := false) -> void:
-	var u := {"t": t, "o": o, "x": x, "y": y, "done": done, "moved": moved, "id": ex.get("id", uid_n)}
+	var u := {"t": t, "o": o, "x": x, "y": y, "done": done, "moved": moved, "id": ex.get("id", uid_n), "rk": -1}
 	uid_n += 1
 	for k in ["bh", "ba", "mode", "anchor", "wake", "spr", "name", "boss", "rec", "vip", "follow", "abR", "arm", "shield", "bm", "tb", "stun", "pad", "padWhen", "vuln"]:
 		if ex.has(k):
@@ -1068,8 +1076,9 @@ func spawn(t: String, o: int, x: int, y: int, ex := {}, drop := false, hp := -1,
 	if not ex.has("id") and hp < 0:
 		if o == 0 and UPP.has(t):
 			var ub := upb(t, up_level(t))
-			u["bh"] = int(u.get("bh", 0)) + int(ub.hp)
-			u["ba"] = int(u.get("ba", 0)) + int(ub.atk)
+			var rbn := Shared.rank_bonus(Shared.rank_of_xp(int(xp_d.get(t, 0))))
+			u["bh"] = int(u.get("bh", 0)) + int(ub.hp) + rbn.x
+			u["ba"] = int(u.get("ba", 0)) + int(ub.atk) + rbn.y
 		elif o == 1 and int(LV.world) >= 2:
 			var wk := 0
 			for w in UPW:
@@ -1181,6 +1190,20 @@ func uname(u: Dictionary) -> String:
 	return UT[u.t].n
 
 
+var _rk_tex: ImageTexture
+
+
+func rank_tex() -> ImageTexture:
+	if _rk_tex == null:
+		var im := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+		for y in 16:
+			for x in 16:
+				var dd := Vector2(x - 7.5, y - 7.5).length()
+				im.set_pixel(x, y, Color(1, 1, 1, 1) if dd < 6.0 else (Color(0, 0, 0, 0.9) if dd < 7.6 else Color(0, 0, 0, 0)))
+		_rk_tex = ImageTexture.create_from_image(im)
+	return _rk_tex
+
+
 func update_unit_visual(u: Dictionary) -> void:
 	var n: Node3D = u.node
 	var s: Sprite3D = n.get_node("spr")
@@ -1202,6 +1225,20 @@ func update_unit_visual(u: Dictionary) -> void:
 	var lb: Label3D = n.get_node("num")
 	lb.text = str(u.hp)
 	lb.position = Vector3(0, hgt * 0.98, 0.19)
+	if u.o == 0 and not u.has("boss") and u.get("rk", -1) < 0:
+		var rk := Shared.rank_of_xp(int(xp_d.get(u.t, 0)))
+		u["rk"] = rk
+		for i in rk:
+			var d := Sprite3D.new()
+			d.texture = rank_tex()
+			d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			d.shaded = false
+			d.no_depth_test = true
+			d.render_priority = 7
+			d.modulate = Color(1, 0.82, 0.2)
+			d.pixel_size = 0.14 / 16.0
+			d.position = Vector3((i - (rk - 1) * 0.5) * 0.19, hgt * 0.98 + 0.22, 0.2)
+			n.add_child(d)
 
 
 func unit_at(x: int, y: int):
@@ -2269,6 +2306,8 @@ func do_attack(a: Dictionary, d: Dictionary) -> void:
 	await get_tree().create_timer(0.35).timeout
 	if d.hp <= 0:
 		kill(d)
+		if a.o == 0 and d.o == 1:
+			kt[a.t] = int(kt.get(a.t, 0)) + 1
 		if a.t == "C" and a.hp > 0:
 			var hn: int = mini(3, mhp(a) - a.hp)
 			if hn > 0:
@@ -2287,6 +2326,8 @@ func do_attack(a: Dictionary, d: Dictionary) -> void:
 			await get_tree().create_timer(0.35).timeout
 			if a.hp <= 0:
 				kill(a)
+				if d.o == 0 and a.o == 1:
+					kt[d.t] = int(kt.get(d.t, 0)) + 1
 			else:
 				update_unit_visual(a)
 	update_stations()
@@ -3428,10 +3469,32 @@ func finish(win: bool, why: String) -> void:
 	if n_st > prev_st and not is_free:
 		sv.set_value("stars", level_id, n_st)
 		sv.save("user://save.cfg")
+	if not is_free:
+		xp_apply()
 	if win and not is_free:
 		campaign_extras(n_st, prev_st)
 	if win:
 		confetti()
+
+
+func xp_apply() -> void:
+	if kt.is_empty():
+		return
+	var c := Shared.load_save()
+	var notes: Array = []
+	for t in kt:
+		var before := int(c.get_value("xp", t, 0))
+		var after: int = before + int(kt[t])
+		c.set_value("xp", t, after)
+		var r0 := Shared.rank_of_xp(before)
+		var r1 := Shared.rank_of_xp(after)
+		if r1 > r0:
+			var b := Shared.rank_bonus(r1) - Shared.rank_bonus(r1 - 1)
+			notes.append("%s sale a Grado %s%s" % [UT[t].n, Shared.RKN[r1], ": +1 vita per sempre" if b.x > 0 else (": +1 attacco per sempre" if b.y > 0 else "")])
+	c.save(Shared.SAVE)
+	if not notes.is_empty():
+		var l := label(overlay, "\n".join(notes), Rect2(30, 500, 351, 40), 12, Color(1, 0.92, 0.55))
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 
 
 func campaign_extras(n_st: int, prev_st: int) -> void:
