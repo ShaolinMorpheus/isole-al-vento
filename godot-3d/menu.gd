@@ -731,8 +731,11 @@ func build_hub(s: Control) -> void:
 			badges = {}
 			if ach_ready_count() > 0:
 				badges["imprese"] = ach_ready_count()
+			var sb := Shared.chest_ready_n(save)
 			if str(save.get_value("daily", "gift", "")) != Shared.today() and (stars_of("1-4") >= 1 or unlock_all()):
-				badges["sfida"] = 1
+				sb += 1
+			if sb > 0:
+				badges["sfida"] = sb
 			if badges.has(names[i]):
 				badge(s, Vector2(r.position.x + 68, r.position.y + 12), int(badges[names[i]]))
 			var nm: String = names[i]
@@ -857,6 +860,7 @@ const ACH := [
 	["wk1", "Settimana perfetta", "Completa le 3 prove di una settimana", "weeks", 1, 50],
 	["wk5", "Costanza settimanale", "Completa 5 settimane di prove", "weeks", 5, 150],
 	["tw5", "Scalatore", "Raggiungi il piano 5 della Torre", "tbest", 5, 40],
+	["inf30", "Inarrestabile", "Arriva al round 30 nella Sopravvivenza infinita", "infr", 30, 100],
 	["tw10", "Signore della Torre", "Conquista la Torre delle Prove", "tbest", 10, 150],
 	["d3", "Costanza", "Completa 3 sfide del giorno", "daily", 3, 20],
 	["d10", "Abitudinario", "Completa 10 sfide del giorno", "daily", 10, 60],
@@ -889,6 +893,8 @@ func ach_val(kind: String) -> int:
 			return 1
 		"tbest":
 			return int(save.get_value("tower", "best", 0))
+		"infr":
+			return int(save.get_value("inf", "bestR", 0))
 		"wxall":
 			for w in ["pioggia", "nebbia", "gelo", "vento"]:
 				if int(save.get_value("stats", "wx_" + w, 0)) < 1:
@@ -1029,19 +1035,21 @@ func scroll_end(y: float) -> void:
 func sub_pills(s: Control, tabs: Array) -> void:
 	var tw_ := 383.0 / tabs.size()
 	for i in tabs.size():
-		pill(s, Rect2(14 + i * tw_ + 3, 108, tw_ - 6, 38), str(tabs[i]), i == stub_tab, 14 if tabs.size() > 3 else 16, _tab_hub.bind(i))
+		pill(s, Rect2(14 + i * tw_ + 3, 108, tw_ - 6, 38), str(tabs[i]), i == stub_tab, 12 if tabs.size() > 4 else (14 if tabs.size() > 3 else 16), _tab_hub.bind(i))
 
 
 func build_ach(s: Control) -> void:
-	sub_pills(s, ["Imprese", "Titoli", "Bestiario"])
+	sub_pills(s, ["Imprese", "Titoli", "Bestiario", "Personaggi"])
 	scroll_box(s, 154.0)
 	var y := 4.0
 	if stub_tab == 0:
 		y = _ach_rows()
 	elif stub_tab == 1:
 		y = _title_rows()
-	else:
+	elif stub_tab == 2:
 		y = _best_rows()
+	else:
+		y = _pers_rows()
 	scroll_end(y)
 
 
@@ -1111,12 +1119,13 @@ func col_ready(kind: String, n: int, m: int) -> int:
 func _claim_col(kind: String, need: int, pl: int, last: bool) -> void:
 	save.set_value("col", "%s%d" % [kind, need], true)
 	save.set_value("wallet", "pearls", int(save.get_value("wallet", "pearls", 0)) + pl)
-	if last:
-		var k: String = Shared.AIDS[randi() % 3]
-		save.set_value("boost", k, Shared.boost_get(save, k) + 1)
 	save.save("user://save.cfg")
+	var cm := ""
+	if last:
+		cm = " e un forziere magico" if Shared.chest_give("magico") else " (forzieri pieni: niente forziere)"
+		save.load("user://save.cfg")
 	play("tap")
-	say("+%d perle%s" % [pl, " e un aiuto" if last else ""])
+	say("+%d perle%s" % [pl, cm])
 	go("hub", true)
 
 
@@ -1130,7 +1139,7 @@ func _col_rows(kind: String, n: int, m: int, y: float) -> float:
 		ui_panel(world_list, Rect2(0, y, 383, 58), BLUE if not got else ST.empty, GOLD if ok and not got else Color(GOLD.r, GOLD.g, GOLD.b, 0.5), 14, 3)
 		var last: bool = need == m
 		lab(world_list, ("Collezione completa" if last else "%d %s" % [need, "schede" if kind == "b" else "titoli"]), Rect2(12, y + 4, 250, 24), 16, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-		lab(world_list, "%d perle%s · %d/%d" % [int(x[1]), " e un aiuto" if last else "", mini(n, need), need], Rect2(12, y + 30, 270, 20), 12, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
+		lab(world_list, "%d perle%s · %d/%d" % [int(x[1]), " e un forziere magico" if last else "", mini(n, need), need], Rect2(12, y + 30, 270, 20), 12, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
 		if got:
 			lab(world_list, "✓", Rect2(300, y + 10, 70, 34), 24, Color(0.55, 0.9, 0.6))
 		else:
@@ -1286,6 +1295,33 @@ func _bs_grid(title: String, items: Array, y: float) -> float:
 	return y + ceil(items.size() / 3.0) * 136.0 + 6.0
 
 
+const BSA := {
+	"pescatore": ["Il Pescatore", "Conosce ogni corrente e ogni secca. Se lo porti al faro, ti ricorderà il tuo nome per sempre."],
+	"mercante": ["Il Mercante", "Ha visto più porti che tramonti. Non combatte: conta chi lo difende."],
+	"guardiano_faro": ["Il Guardiano del faro", "Vive solo da anni e parla con la lampada. Lei, a volte, risponde."],
+	"costruttore": ["Il Costruttore di ponti", "Porta con sé assi, corde e un martello vecchio quanto lui. Dove passa, un ponte rotto torna in piedi."],
+	"vulcanologo": ["Il Vulcanologo", "Misura il cratere con quaderno e termometro. Il fumo lo chiama per nome."],
+}
+
+
+func _pers_rows() -> float:
+	var n := 0
+	for k in BSA:
+		if seen_spec(k):
+			n += 1
+	var y := 4.0
+	ui_panel(world_list, Rect2(0, y, 383, 84), BLUE, GOLD, 14, 3)
+	lab(world_list, "Personaggi", Rect2(0, y + 4, 383, 26), 20, GOLDF)
+	var d := lab(world_list, "Gli alleati che incontri e scorti lungo il cammino: %d di %d. Tocca una scheda per scoprire di più." % [n, BSA.size()], Rect2(14, y + 30, 355, 36), 12, Color(1, 1, 1, 0.9))
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bar_at(Vector2(40, y + 70), 303.0, float(n) / float(BSA.size()))
+	y += 96.0
+	var items: Array = []
+	for k in BSA:
+		items.append({"name": BSA[k][0], "lore": BSA[k][1], "seen": seen_spec(k), "path": "res://art/boss_%s_normale.webp" % k})
+	return _bs_grid("Alleati", items, y)
+
+
 func _best_rows() -> float:
 	var c := bs_count()
 	var y := 4.0
@@ -1332,7 +1368,8 @@ func _locked_note(s: Control) -> void:
 
 
 func build_daily(s: Control) -> void:
-	sub_pills(s, ["Regalo", "Giornaliera", "Torre", "Settimanale"])
+	sub_pills(s, ["Regalo", "Del giorno", "Torre", "Settimana", "Infinita"])
+	chest_tl.clear()
 	match stub_tab:
 		0:
 			_tab_gift(s)
@@ -1340,32 +1377,136 @@ func build_daily(s: Control) -> void:
 			_tab_daily(s)
 		2:
 			_tab_tower(s)
-		_:
+		3:
 			_tab_week(s)
+		_:
+			_tab_inf(s)
+
+
+var chest_tl: Array = []
+var chest_acc := 0.0
 
 
 func _tab_gift(s: Control) -> void:
 	var st := Shared.streak_now(save)
 	var gift_ready: bool = str(save.get_value("daily", "gift", "")) != Shared.today()
-	ui_panel(s, Rect2(14, 160, 383, 134), BLUE, GOLD, 16, 3)
-	lab(s, "Regalo del giorno", Rect2(26, 166, 359, 28), 20, GOLDF)
+	ui_panel(s, Rect2(14, 160, 383, 104), BLUE, GOLD, 16, 3)
+	lab(s, "Regalo del giorno", Rect2(26, 164, 359, 26), 19, GOLDF)
 	var nextn: int = st + 1 if str(save.get_value("daily", "last", "")) != Shared.today() else st
 	var gv: int = int(Shared.GIFT[(maxi(1, nextn) - 1) % 7])
-	lab(s, "Serie: %d giorni · il 7° giorno è il più ricco" % st, Rect2(26, 196, 359, 22), 13, Color(1, 1, 1, 0.9))
+	lab(s, "Serie: %d giorni · il 7° giorno è il più ricco" % st, Rect2(26, 190, 359, 20), 12, Color(1, 1, 1, 0.9))
 	if gift_ready:
-		gold_button(s, Rect2(90, 228, 231, 52), "", "Ritira +%d perle" % gv, _claim_gift)
+		gold_button(s, Rect2(90, 212, 231, 44), "", "Ritira +%d perle" % gv, _claim_gift)
 	else:
-		lab(s, "Ritirato oggi ✓", Rect2(26, 236, 359, 34), 20, Color(0.6, 0.92, 0.65))
-	ui_panel(s, Rect2(14, 308, 383, 296), BLUE, GOLD, 16, 3)
-	lab(s, "Scorte di aiuti", Rect2(26, 314, 359, 28), 20, GOLDF)
-	var y := 348.0
+		lab(s, "Ritirato oggi ✓", Rect2(26, 220, 359, 30), 19, Color(0.6, 0.92, 0.65))
+	# forzieri
+	ui_panel(s, Rect2(14, 274, 383, 214), BLUE, GOLD, 16, 3)
+	lab(s, "Forzieri", Rect2(26, 278, 359, 24), 19, GOLDF)
+	var now := int(Time.get_unix_time_from_system())
+	for i in Shared.CHN:
+		var x := 22.0 + i * 92.0
+		var d := Shared.chest_get(save, i)
+		var pr := Rect2(x, 306, 86, 176)
+		ui_panel(s, pr, ST.empty if d.is_empty() else ST.bar, Color(GOLD.r, GOLD.g, GOLD.b, 0.35 if d.is_empty() else 0.9), 12, 2)
+		if d.is_empty():
+			lab(s, "Vuoto", Rect2(x, 350, 86, 24), 15, Color(1, 1, 1, 0.55))
+			var e := lab(s, "Vinci un livello", Rect2(x + 4, 376, 78, 36), 11, Color(1, 1, 1, 0.5))
+			e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			continue
+		var T: Dictionary = Shared.CHT[d.t]
+		_draw_chest(s, Vector2(x + 13, 314), T)
+		var nm := str(T.n).replace("Forziere ", "").replace("di ", "").replace("d'", "")
+		lab(s, nm, Rect2(x, 372, 86, 22), 14, Color(1, 1, 1))
+		var left: int = int(d.rt) - now
+		var tl := lab(s, _fmt_left(left), Rect2(x, 394, 86, 20), 12, Color(1, 0.92, 0.55))
+		chest_tl.append({"lbl": tl, "rt": int(d.rt)})
+		var br := Rect2(x + 6, 424, 74, 48)
+		if left <= 0:
+			pill(s, br, "Apri", true, 17, _open_chest.bind(i, false))
+		else:
+			var cost: int = maxi(1, int(ceil(left / 60.0 / 4.0)))
+			pill(s, br, "%d perle" % cost, int(save.get_value("wallet", "pearls", 0)) >= cost, 13, _open_chest.bind(i, true))
+	# scorte aiuti
+	ui_panel(s, Rect2(14, 498, 383, 150), BLUE, GOLD, 16, 3)
+	lab(s, "Scorte di aiuti", Rect2(26, 502, 359, 24), 18, GOLDF)
+	var y := 530.0
 	for k in Shared.AIDS:
-		lab(s, "%s  ×%d" % [Shared.AIDN[k], Shared.boost_get(save, k)], Rect2(28, y, 340, 24), 17, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-		var d := lab(s, str(Shared.AIDD[k]), Rect2(28, y + 24, 345, 34), 12, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		y += 66.0
-	var n := lab(s, "Li ricevi con 3 stelle in un livello, completando un mondo e al 7° giorno della sfida. Si usano nei livelli col tasto Aiuti.", Rect2(28, 546, 345, 54), 11, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
+		lab(s, "%s  ×%d" % [Shared.AIDN[k], Shared.boost_get(save, k)], Rect2(28, y, 340, 22), 16, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+		y += 28.0
+	var n := lab(s, "Li ricevi con 3 stelle, completando un mondo, dai forzieri e al 7° giorno della sfida. Si usano in livello col tasto Aiuti.", Rect2(28, 612, 345, 34), 10, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func _fmt_left(left: int) -> String:
+	if left <= 0:
+		return "Pronto!"
+	var h := left / 3600
+	var mi := (left % 3600) / 60
+	var se := left % 60
+	if h > 0:
+		return "%d h %02d min" % [h, mi]
+	if mi > 0:
+		return "%d min %02d s" % [mi, se]
+	return "%d s" % se
+
+
+func _draw_chest(s: Control, p: Vector2, T: Dictionary) -> void:
+	var dark := Color(0.18, 0.1, 0.03)
+	ui_panel(s, Rect2(p.x, p.y + 20, 60, 36), T.w, dark, 6, 2)
+	ui_panel(s, Rect2(p.x, p.y + 2, 60, 26), T.w, dark, 12, 2)
+	var band := ColorRect.new()
+	band.color = T.b
+	band.position = Vector2(p.x + 3, p.y + 32)
+	band.size = Vector2(54, 6)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	s.add_child(band)
+	var lock := ColorRect.new()
+	lock.color = T.b
+	lock.position = Vector2(p.x + 25, p.y + 25)
+	lock.size = Vector2(10, 14)
+	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	s.add_child(lock)
+
+
+func _open_chest(i: int, pay: bool) -> void:
+	var d := Shared.chest_get(save, i)
+	if d.is_empty():
+		return
+	if pay:
+		var left: int = int(d.rt) - int(Time.get_unix_time_from_system())
+		var cost: int = maxi(1, int(ceil(left / 60.0 / 4.0)))
+		var pe := int(save.get_value("wallet", "pearls", 0))
+		if pe < cost:
+			say("Perle insufficienti.")
+			return
+		save.set_value("wallet", "pearls", pe - cost)
+		save.save("user://save.cfg")
+	var txt := Shared.chest_open(i)
+	save.load("user://save.cfg")
+	play("tap")
+	say(txt)
+	go("hub", true)
+
+
+func _tab_inf(s: Control) -> void:
+	var best := int(save.get_value("inf", "best", 0))
+	var bestr := int(save.get_value("inf", "bestR", 0))
+	ui_panel(s, Rect2(14, 160, 383, 330), BLUE, GOLD, 16, 3)
+	lab(s, "Sopravvivenza infinita", Rect2(26, 168, 359, 32), 22, GOLDF)
+	var d := lab(s, "Un campo, la tua squadra e ondate di nemici sempre più forti, senza una fine. Ogni 4 round trovi una reliquia da scegliere tra tre. Tieni la base il più a lungo possibile: ogni round e ogni nemico sconfitto fa punti.", Rect2(30, 206, 351, 130), 14, Color(1, 1, 1))
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lab(s, "Record: %d punti · round più lontano: %d" % [best, bestr], Rect2(30, 340, 351, 26), 15, Color(1, 0.92, 0.55))
+	var nn := lab(s, "Perle per le prime 3 partite di ogni giorno.", Rect2(30, 368, 351, 22), 12, Color(1, 1, 1, 0.8))
+	if chal_open():
+		gold_button(s, Rect2(90, 410, 231, 56), "", "Inizia a resistere", _start_inf)
+	else:
+		lab(s, "Si apre con il livello 1-4", Rect2(30, 420, 351, 30), 17, Color(1, 1, 1, 0.8))
+
+
+func _start_inf() -> void:
+	play("tap")
+	Engine.set_meta("level_def", Shared.free_def("inf", [], {"seed": randi() % 900000 + 1000, "id": "inf", "name": "Sopravvivenza infinita"}))
+	start_level("inf")
 
 
 func _tab_daily(s: Control) -> void:
@@ -1700,6 +1841,17 @@ func build_settings(s: Control) -> void:
 
 # ------------------------------------------------------------------ input
 func _process(delta: float) -> void:
+	if cur == "hub" and hub_tab == "sfida" and not chest_tl.is_empty():
+		chest_acc += delta
+		if chest_acc >= 1.0:
+			chest_acc = 0.0
+			var now := int(Time.get_unix_time_from_system())
+			for c in chest_tl:
+				var left: int = int(c.rt) - now
+				if left <= 0:
+					go("hub", true)
+					return
+				(c.lbl as Label).text = _fmt_left(left)
 	if absf(list_vel) > 12.0 and not dragging and world_list != null:
 		scroll_list(list_vel * delta)
 		list_vel *= exp(-2.6 * delta)

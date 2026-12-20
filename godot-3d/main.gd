@@ -71,6 +71,12 @@ var ai_rec := 0.5
 var rf = null
 var rf_mode := false
 var aid_mode := false
+var relic_mode := false
+var rel_hp := 0
+var rel_atk := 0
+var rel_mv := 0
+var relic_ch: Array = []
+const RELICS := {"hp": ["Elmo del Capitano", "+1 vita a tutte le tue unità, anche a quelle che recluterai"], "atk": ["Spada affilata", "+1 attacco a tutte le tue unità"], "mv": ["Stivali di vento", "+1 passo a tutte le tue unità"], "gold": ["Borsa piena", "+6 monete subito"], "heal": ["Cuore antico", "Cura del tutto le tue unità"]}
 var aid_n := 0
 var aid_used := {}
 const DIFFN := ["Facile", "Medio", "Alta"]
@@ -307,7 +313,7 @@ func load_level() -> void:
 	level_id = str(Engine.get_meta("level", "1-1"))
 	var f := FileAccess.open("res://data/levels.json", FileAccess.READ)
 	var all: Dictionary = JSON.parse_string(f.get_as_text())
-	if level_id in ["daily", "week", "tower"] and Engine.has_meta("level_def"):
+	if level_id in ["daily", "week", "tower", "inf"] and Engine.has_meta("level_def"):
 		all = {level_id: Engine.get_meta("level_def")}
 	if not all.has(level_id):
 		level_id = "1-1"
@@ -818,6 +824,10 @@ func new_game() -> void:
 	aid_n = 0
 	aid_used = {}
 	aid_mode = false
+	relic_mode = false
+	rel_hp = 0
+	rel_atk = 0
+	rel_mv = 0
 	build_weather_seq()
 	set_weather(wx[0].t, false)
 	pick_on = LV.has("pick")
@@ -1132,11 +1142,11 @@ func bar_texture(fr: float) -> Texture2D:
 
 
 func mhp(u: Dictionary) -> int:
-	return maxi(1, int(UT[u.t].hp) + int(u.get("bh", 0)))
+	return maxi(1, int(UT[u.t].hp) + int(u.get("bh", 0)) + (rel_hp if u.o == 0 else 0))
 
 
 func atk_of(u: Dictionary) -> int:
-	var v: int = int(UT[u.t].atk) + int(u.get("ba", 0)) + int(u.get("tb", 0))
+	var v: int = int(UT[u.t].atk) + int(u.get("ba", 0)) + int(u.get("tb", 0)) + (rel_atk if u.o == 0 else 0)
 	if u.t == "O" and u.hp * 2 <= mhp(u):
 		v += 2
 	if u.t == "U":
@@ -1235,7 +1245,7 @@ func mv_eff(u: Dictionary) -> int:
 		m += 1
 	if u.t == "U" and u.get("howl", false):
 		m += 1
-	m += int(u.get("bm", 0))
+	m += int(u.get("bm", 0)) + (rel_mv if u.o == 0 else 0)
 	if u.t != "R":
 		for a in units:
 			if a.o == u.o and a.t == "R" and a.id != u.id and dist_u(a, u) <= 1:
@@ -1704,6 +1714,66 @@ func open_aids() -> void:
 	button(rec_layer, "aid_close", "Chiudi", Rect2(110, top + 386, 191, 44), 20, 22)
 
 
+func open_relic() -> void:
+	if over:
+		return
+	deselect()
+	rec_open = true
+	relic_mode = true
+	var ks: Array = RELICS.keys()
+	ks.shuffle()
+	relic_ch = ks.slice(0, 3)
+	if rec_layer != null:
+		rec_layer.queue_free()
+	rec_layer = Control.new()
+	rec_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(rec_layer)
+	var dim := ColorRect.new()
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.color = Color(0, 0.05, 0.08, 0.55)
+	dim.size = Vector2(411, 891)
+	rec_layer.add_child(dim)
+	var top := 220.0
+	panel(rec_layer, "ui_pannello_info", Rect2(16, top, 379, 400), 40)
+	label(rec_layer, "Reliquia antica!", Rect2(30, top + 12, 351, 40), 30, Color(1, 0.9, 0.5))
+	label(rec_layer, "Round %d: scegline una, resta con te." % round_n, Rect2(30, top + 52, 351, 24), 15, Color(0.85, 0.95, 1))
+	for i in 3:
+		var k: String = relic_ch[i]
+		var y := top + 90 + i * 98
+		button(rec_layer, "rel_%d" % i, str(RELICS[k][0]), Rect2(36, y, 339, 50), 20, 24)
+		var d := label(rec_layer, str(RELICS[k][1]), Rect2(40, y + 50, 331, 38), 12, Color(0.9, 0.97, 1))
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func relic_tap(pos: Vector2) -> void:
+	for i in 3:
+		if rects.has("rel_%d" % i) and (rects["rel_%d" % i] as Rect2).has_point(pos):
+			var k: String = relic_ch[i]
+			close_recruit()
+			match k:
+				"hp":
+					rel_hp += 1
+					for a in units:
+						if a.o == 0:
+							a.hp += 1
+							update_unit_visual(a)
+				"atk":
+					rel_atk += 1
+				"mv":
+					rel_mv += 1
+				"gold":
+					coins += 6
+				"heal":
+					for a in units:
+						if a.o == 0:
+							a.hp = mhp(a)
+							update_unit_visual(a)
+			play("turn")
+			refresh()
+			lbl_info.text = "Reliquia: %s." % RELICS[k][0]
+			return
+
+
 func aid_tap(pos: Vector2) -> void:
 	if rects.has("aid_close") and (rects["aid_close"] as Rect2).has_point(pos):
 		play("tap")
@@ -1794,6 +1864,9 @@ func rf_tap(pos: Vector2) -> void:
 
 func close_recruit() -> void:
 	aid_mode = false
+	relic_mode = false
+	for i in 3:
+		rects.erase("rel_%d" % i)
 	for k in Shared.AIDS:
 		rects.erase("aid_" + k)
 	rects.erase("aid_close")
@@ -1811,6 +1884,9 @@ func close_recruit() -> void:
 
 
 func handle_recruit_tap(pos: Vector2) -> void:
+	if relic_mode:
+		relic_tap(pos)
+		return
 	if aid_mode:
 		aid_tap(pos)
 		return
@@ -2390,6 +2466,11 @@ func end_turn() -> void:
 	play("turn")
 	show_banner("Round %d" % round_n)
 	refresh_visibility()
+	if level_id == "inf":
+		rf = null
+	if level_id == "inf" and round_n % 4 == 0:
+		await get_tree().create_timer(0.9).timeout
+		open_relic()
 	if rf != null:
 		await get_tree().create_timer(0.9).timeout
 		open_rf()
@@ -3295,7 +3376,7 @@ func finish(win: bool, why: String) -> void:
 		button(overlay, "menu2", "Menu", Rect2(211, 545, 170, 62), 24)
 		rects["menu2"] = Rect2(211, 545, 170, 62)
 		rects.erase("avanti")
-	var is_free: bool = level_id in ["daily", "week", "tower"]
+	var is_free: bool = level_id in ["daily", "week", "tower", "inf"]
 	var n_st := int(stars[0]) + int(stars[1]) + int(stars[2])
 	var sv := ConfigFile.new()
 	sv.load("user://save.cfg")
@@ -3337,6 +3418,8 @@ func finish(win: bool, why: String) -> void:
 	sv = Shared.load_save()
 	if level_id == "week":
 		week_result(win)
+	if level_id == "inf":
+		inf_result()
 	if win and prev_st == 0 and not is_free:
 		var pr: int = int(round((50 + int(LV.get("rb", 0))) * PMULT[diff]))
 		sv.set_value("wallet", "pearls", int(sv.get_value("wallet", "pearls", 0)) + pr)
@@ -3358,6 +3441,19 @@ func campaign_extras(n_st: int, prev_st: int) -> void:
 		var k: String = Shared.AIDS[randi() % 3]
 		Shared.boost_add(k, 1)
 		msg = "Tre stelle! Ricevi un aiuto: %s" % Shared.AIDN[k]
+	var ct := ""
+	if goal_t == "boss" and prev_st == 0:
+		ct = "magico"
+	elif n_st >= 3:
+		ct = "oro"
+	elif n_st == 2:
+		ct = "argento"
+	elif prev_st == 0 or n_st > prev_st or randf() < 0.4:
+		ct = "legno"
+	if ct != "":
+		var cm: String = ("Hai ricevuto: %s" if Shared.chest_give(ct) else "Forzieri pieni: %s perso") % str(Shared.CHT[ct].n)
+		msg = (msg + "\n" if msg != "" else "") + cm
+	sv = Shared.load_save()
 	var f := FileAccess.open("res://data/campagna.json", FileAccess.READ)
 	var d = JSON.parse_string(f.get_as_text())
 	var w := int(LV.world)
@@ -3371,9 +3467,44 @@ func campaign_extras(n_st: int, prev_st: int) -> void:
 		sv.save(Shared.SAVE)
 		for ak in Shared.AIDS:
 			Shared.boost_add(ak, 1)
-		msg = "Mondo completato! +100 perle e un aiuto di ogni tipo"
+		msg += ("\n" if msg != "" else "") + "Mondo completato! +100 perle e un aiuto di ogni tipo"
 	if msg != "":
-		label(overlay, msg, Rect2(30, 612, 351, 26), 14, Color(1, 0.92, 0.55))
+		var ml := label(overlay, msg, Rect2(30, 606, 351, 34), 11, Color(1, 0.92, 0.55))
+		ml.autowrap_mode = TextServer.AUTOWRAP_OFF
+
+
+func inf_result() -> void:
+	var c := Shared.load_save()
+	var rd := maxi(1, round_n)
+	var score := (rd - 1) * 10 + kills * 3
+	var best := int(c.get_value("inf", "best", 0))
+	var newrec := score > best
+	if newrec:
+		c.set_value("inf", "best", score)
+	if rd > int(c.get_value("inf", "bestR", 0)):
+		c.set_value("inf", "bestR", rd)
+	var plays := int(c.get_value("inf", "plays", 0)) + 1
+	c.set_value("inf", "plays", plays)
+	var day := Shared.today()
+	if str(c.get_value("inf", "day", "")) != day:
+		c.set_value("inf", "day", day)
+		c.set_value("inf", "n", 0)
+	var n := int(c.get_value("inf", "n", 0))
+	var perle := 0
+	var txt := "%d punti · round %d · nemici %d" % [score, rd, kills]
+	if newrec:
+		txt += "\nNuovo record!"
+	else:
+		txt += "\nRecord: %d punti" % best
+	if n < 3:
+		c.set_value("inf", "n", n + 1)
+		perle = mini(60, int(rd * 1.2)) + (15 if newrec and plays > 1 else 0)
+		c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + perle)
+		txt += "\n+%d perle" % perle
+	else:
+		txt += "\nPerle già incassate oggi (3 partite)"
+	c.save(Shared.SAVE)
+	label(overlay, txt, Rect2(30, 470, 351, 74), 15, Color(0.8, 0.93, 1))
 
 
 func week_result(win: bool) -> void:

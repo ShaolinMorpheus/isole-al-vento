@@ -292,14 +292,33 @@ static func free_def(kind: String, mods: Array, o: Dictionary) -> Dictionary:
 		def["p"] = p
 	else:
 		def["p"] = mk.call(["G", "A", "E"], b0)
-	var miss: String = "surv" if kind == "surv" else str(o.get("miss", "elim"))
+	var miss: String = "surv" if kind == "surv" else ("inf" if kind == "inf" else str(o.get("miss", "elim")))
 	var wave_at := func() -> Array:
 		var out: Array = []
 		for q in [[b1.x, mini(h - 1, b1.y + 3)], [maxi(0, b1.x - 3), mini(h - 1, b1.y + 3)], [mini(10, b1.x + 3), mini(h - 1, b1.y + 3)]]:
 			if walkable(rows, q[0], q[1]):
 				out.append(q)
 		return out
-	if miss == "surv":
+	if kind == "inf":
+		miss = "inf"
+		def["name"] = "Sopravvivenza infinita"
+		def["desc"] = "Ondate sempre più forti, senza fine. Ogni 4 round trovi una reliquia da scegliere tra tre. Resisti più a lungo che puoi."
+		def["rounds"] = 60
+		def["coins"] = [7, 0]
+		def["goal"] = {"t": "survive"}
+		def["rules"] = {"eNoRec": true, "eNoRf": true, "baseFall": true}
+		def["lvl"] = "difficile"
+		var atw: Array = wave_at.call()
+		var iw: Array = []
+		for i in 29:
+			var cnt: int = mini(8, 2 + i / 2)
+			var pool: Array = ["G", "E"] if i < 2 else (["G", "A", "E"] if i < 4 else (["G", "A", "L", "K"] if i < 7 else ["G", "A", "L", "K", "W", "B"]))
+			var us: Array = []
+			for j in cnt:
+				us.append([pool[(i * 3 + j) % pool.size()], {"bh": i / 3}])
+			iw.append({"r": 2 + i * 2, "u": us, "at": atw.slice(0, mini(atw.size(), 1 + i / 4))})
+		def["waves"] = iw
+	elif miss == "surv":
 		def["name"] = "Sopravvivenza"
 		def["desc"] = "Ondate sempre più forti, fino al round 20. Resisti il più a lungo possibile."
 		def["rounds"] = 20
@@ -444,3 +463,61 @@ static func tower_start(fresh: bool) -> void:
 		c.save(SAVE)
 	Engine.set_meta("level", "tower")
 	Engine.set_meta("level_def", tower_def(run))
+
+
+# ---------------------------------------------------------------- forzieri
+const CHT := {
+	"legno": {"n": "Forziere di legno", "min": 5, "w": Color(0.61, 0.42, 0.21), "b": Color(0.85, 0.71, 0.42), "p": [15, 30], "aid": 0, "pa": 0.25},
+	"argento": {"n": "Forziere d'argento", "min": 30, "w": Color(0.49, 0.53, 0.58), "b": Color(0.87, 0.9, 0.93), "p": [35, 60], "aid": 0, "pa": 0.5},
+	"oro": {"n": "Forziere d'oro", "min": 120, "w": Color(0.71, 0.48, 0.11), "b": Color(1.0, 0.83, 0.35), "p": [80, 140], "aid": 1, "pa": 0.0},
+	"magico": {"n": "Forziere magico", "min": 240, "w": Color(0.36, 0.21, 0.69), "b": Color(0.79, 0.65, 1.0), "p": [200, 320], "aid": 2, "pa": 0.0},
+}
+const CHN := 4
+
+
+static func chest_get(c: ConfigFile, i: int) -> Dictionary:
+	var d = c.get_value("chest", str(i), {})
+	return d if d is Dictionary else {}
+
+
+# restituisce true se c'era posto
+static func chest_give(t: String) -> bool:
+	var c := load_save()
+	for i in CHN:
+		if chest_get(c, i).is_empty():
+			c.set_value("chest", str(i), {"t": t, "rt": int(Time.get_unix_time_from_system()) + int(CHT[t].min) * 60})
+			c.save(SAVE)
+			return true
+	return false
+
+
+static func chest_ready_n(c: ConfigFile) -> int:
+	var n := 0
+	for i in CHN:
+		var d := chest_get(c, i)
+		if not d.is_empty() and int(d.rt) <= int(Time.get_unix_time_from_system()):
+			n += 1
+	return n
+
+
+# apre il forziere i, restituisce il testo del premio
+static func chest_open(i: int) -> String:
+	var c := load_save()
+	var d := chest_get(c, i)
+	if d.is_empty():
+		return ""
+	var T: Dictionary = CHT[d.t]
+	var perle: int = randi_range(int(T.p[0]), int(T.p[1]))
+	var na: int = int(T.aid) + (1 if randf() < float(T.pa) else 0)
+	var parts: Array = []
+	if d.t == "magico":
+		perle += 100
+	for k in na:
+		var ak: String = AIDS[randi() % 3]
+		c.set_value("boost", ak, boost_get(c, ak) + 1)
+		parts.append(AIDN[ak])
+	c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + perle)
+	c.set_value("chest", str(i), {})
+	c.set_value("stats", "chests", int(c.get_value("stats", "chests", 0)) + 1)
+	c.save(SAVE)
+	return "%s: +%d perle%s" % [T.n, perle, (" e " + ", ".join(parts)) if not parts.is_empty() else ""]
