@@ -170,8 +170,8 @@ static func daily_def(ds: String) -> Dictionary:
 # ---------------------------------------------------------------- sfide libere (settimana, torre)
 const MODK := ["fog", "tough", "norec", "cur", "storm"]
 const FMODN := {"fog": "Nebbia di guerra", "tough": "Nemici coriacei", "norec": "Niente reclute", "cur": "Correnti", "storm": "Meteo impazzito"}
-const MISSN := {"elim": "Elimina i nemici", "tesoro": "Caccia al tesoro", "silenzio": "Silenzio", "stations": "Tieni le stazioni", "surv": "Sopravvivenza"}
-const TW_MISS := ["elim", "stations", "tesoro", "silenzio", "stations", "elim", "stations", "tesoro", "silenzio", "surv"]
+const MISSN := {"elim": "Elimina i nemici", "tesoro": "Caccia al tesoro", "silenzio": "Silenzio", "ostaggio": "Ostaggio", "stations": "Tieni le stazioni", "surv": "Sopravvivenza"}
+const TW_MISS := ["elim", "stations", "tesoro", "silenzio", "ostaggio", "elim", "stations", "tesoro", "silenzio", "surv"]
 const AIDS := ["sereno", "cura", "rinforzo"]
 const AIDN := {"sereno": "Cielo sereno", "cura": "Cura", "rinforzo": "Rinforzo"}
 const AIDD := {"sereno": "Azzera il meteo di questo round: niente vento, pioggia, nebbia o gelo.", "cura": "Le tue unità ferite recuperano fino a 3 punti vita ciascuna.", "rinforzo": "Un Guerriero in più compare subito sulla tua base."}
@@ -216,7 +216,7 @@ static func week_id() -> String:
 static func week_trials(id: String) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash_str(id)
-	var ms := shuf(["elim", "tesoro", "silenzio", "stations"], rng)
+	var ms := shuf(["elim", "tesoro", "silenzio", "ostaggio", "stations"], rng)
 	var out := [
 		{"miss": ms[0], "mods": shuf(MODK, rng).slice(0, 1), "rew": 25},
 		{"miss": ms[1], "mods": shuf(MODK, rng).slice(0, 2), "rew": 35},
@@ -364,6 +364,30 @@ static func free_def(kind: String, mods: Array, o: Dictionary) -> Dictionary:
 			def["mk"] = "tesoro"
 			def["rounds"] = 22
 			def["e"] = mk.call(["E", "E", "G"], b1)
+	elif miss == "ostaggio":
+		var oreach: Array = bfs_cells(rows, b0).filter(func(c): return c.y <= h * 0.45 and absi(c.x - b1.x) + absi(c.y - b1.y) >= 3 and rows[c.y][c.x] == ".")
+		oreach = shuf(oreach, rng)
+		var ring = null
+		for d in [[0, -1], [-1, 0], [1, 0], [0, -2], [-1, -1], [1, -1]]:
+			var rc := Vector2i(b0.x + d[0], b0.y + d[1])
+			if rc.x >= 0 and rc.y >= 0 and rc.y < h and walkable(rows, rc.x, rc.y) and rows[rc.y][rc.x] == ".":
+				var taken := false
+				for q in def["p"]:
+					if q[1] == rc.x and q[2] == rc.y:
+						taken = true
+				if not taken:
+					ring = rc
+					break
+		if oreach.is_empty() or ring == null:
+			miss = "elim"
+		else:
+			def["name"] = "Ostaggio"
+			def["desc"] = "Libera il prigioniero avvicinandoti con una tua unità, poi riportalo alla casella dorata vicino alla tua base. Se cade, perdi."
+			def["p"].append(["E", oreach[0].x, oreach[0].y, {"vip": true, "capt": true, "name": "Il prigioniero", "bh": 2}])
+			def["goal"] = {"t": "reach", "vip": true, "cells": [[ring.x, ring.y]]}
+			def["mk"] = "ostaggio"
+			def["rounds"] = 26
+			def["e"] = mk.call(["G", "A", "E"], b1)
 	if miss == "silenzio":
 		var e: Array = mk.call(["G", "A"], b1)
 		def["e"] = e
@@ -466,6 +490,18 @@ static func tower_start(fresh: bool) -> void:
 
 
 # ---------------------------------------------------------------- forzieri
+const SKINS := [["oro", "Oro", 0], ["onda", "Onda", 40], ["bosco", "Bosco", 40], ["fuoco", "Fuoco", 60], ["gelo", "Gelo", 60], ["tempesta", "Tempesta", 90], ["rosa", "Rosa dei Venti", 120], ["corona", "Corona del Signore dei Venti", 200]]
+
+
+static func skin_own(c: ConfigFile, id: String) -> bool:
+	return id == "oro" or bool(c.get_value("skin", "own_" + id, false))
+
+
+static func skin_cur(c: ConfigFile) -> String:
+	var k := str(c.get_value("skin", "cur", "oro"))
+	return k if skin_own(c, k) else "oro"
+
+
 const CHT := {
 	"legno": {"n": "Forziere di legno", "min": 5, "w": Color(0.61, 0.42, 0.21), "b": Color(0.85, 0.71, 0.42), "p": [15, 30], "aid": 0, "pa": 0.25},
 	"argento": {"n": "Forziere d'argento", "min": 30, "w": Color(0.49, 0.53, 0.58), "b": Color(0.87, 0.9, 0.93), "p": [35, 60], "aid": 0, "pa": 0.5},
@@ -510,7 +546,15 @@ static func chest_open(i: int) -> String:
 	var perle: int = randi_range(int(T.p[0]), int(T.p[1]))
 	var na: int = int(T.aid) + (1 if randf() < float(T.pa) else 0)
 	var parts: Array = []
-	if d.t == "magico":
+	var got_skin := ""
+	var psk := 0.2 if d.t == "oro" else (0.5 if d.t == "magico" else 0.0)
+	if psk > 0.0 and randf() < psk:
+		var un: Array = SKINS.filter(func(q): return q[2] > 0 and not skin_own(c, q[0]) and (d.t == "magico" or q[2] <= 120))
+		if not un.is_empty():
+			var pk: Array = un[randi() % un.size()]
+			got_skin = pk[1]
+			c.set_value("skin", "own_" + pk[0], true)
+	if d.t == "magico" and got_skin == "":
 		perle += 100
 	for k in na:
 		var ak: String = AIDS[randi() % 3]
@@ -520,6 +564,8 @@ static func chest_open(i: int) -> String:
 	c.set_value("chest", str(i), {})
 	c.set_value("stats", "chests", int(c.get_value("stats", "chests", 0)) + 1)
 	c.save(SAVE)
+	if got_skin != "":
+		parts.append("stendardo " + got_skin)
 	return "%s: +%d perle%s" % [T.n, perle, (" e " + ", ".join(parts)) if not parts.is_empty() else ""]
 
 

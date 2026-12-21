@@ -557,6 +557,22 @@ func burn_tree(c: Vector2i) -> void:
 		trees.erase(c)
 
 
+func add_cover(x0: int, y0: int, x1: int, y1: int) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(x1 - x0 + 1, 2.6, y1 - y0 + 1)
+	mi.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0.74, 0.84, 0.92)
+	mi.material_override = m
+	var a := cp(x0, y0)
+	var b := cp(x1, y1)
+	mi.position = Vector3((a.x + b.x) / 2.0, 1.1, (a.z + b.z) / 2.0)
+	add_child(mi)
+	return mi
+
+
 func add_tide(cells: Array) -> void:
 	for c in cells:
 		var m := MeshInstance3D.new()
@@ -903,7 +919,34 @@ func make_water_mesh(cells: Array) -> ArrayMesh:
 	return st.commit()
 
 
+var flags: Array = []
+var skin := "oro"
+
+
+func add_flag(p: Vector3, sk: String) -> void:
+	var fr: Array = []
+	for i in [1, 2]:
+		var pth := "res://art/stend_%s_%d.webp" % [sk, i]
+		if ResourceLoader.exists(pth):
+			fr.append(load(pth))
+	if fr.is_empty():
+		return
+	var sp := Sprite3D.new()
+	sp.texture = fr[0]
+	sp.pixel_size = 0.0030
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.shaded = false
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sp.offset = Vector2(0, 160)
+	sp.position = p + Vector3(0, 0.02, 0)
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sp)
+	flags.append({"n": sp, "f": fr})
+
+
 func make_base(p: Vector3, gold: bool) -> void:
+	if gold:
+		add_flag(p, skin)
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.30
@@ -1244,6 +1287,10 @@ func set_weather(kind: String, dir: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	var fi := int(Time.get_ticks_msec() / 450) % 2
+	for fl in flags:
+		var ff: Array = fl.f
+		fl.n.texture = ff[mini(fi, ff.size() - 1)]
 	for sn in spin_nodes:
 		sn.rotation.y += delta * 1.6
 	var pt := Time.get_ticks_msec() / 1000.0

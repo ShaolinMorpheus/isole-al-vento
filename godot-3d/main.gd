@@ -28,6 +28,9 @@ var uid_n := 1
 var wx: Array = []
 var waves: Array = []
 var pads: Array = []
+var sectors: Array = []
+var vm := {}
+var sec_nodes: Array = []
 var bridge_down := {}
 var bases := {}
 var rec_open := false
@@ -66,6 +69,8 @@ var dlv := 0
 var carry_n := 1
 var crystal: Sprite3D = null
 var btn_abil: Control = null
+var btn_tame: Control = null
+const TAME_COST := 3
 var ai_skip := 0.0
 var ai_rec := 0.5
 var rf = null
@@ -374,6 +379,7 @@ func _ready() -> void:
 	cf.load("user://settings.cfg")
 	muted = cf.get_value("audio", "muted", false)
 	world = WorldScript.new()
+	world.skin = Shared.skin_cur(Shared.load_save())
 	add_child(world)
 	world.setup(VMAP, tex)
 	var bc := []
@@ -507,15 +513,43 @@ func clamp_cam() -> void:
 	cam_goal.z = clampf(cam_goal.z, 0.6 - rz, 0.6 + rz)
 
 
+func vis_rows() -> Vector2i:
+	if vm.is_empty():
+		return Vector2i(0, H - 1)
+	var ya := H
+	var yb := -1
+	for y in H:
+		for x in W:
+			if not vm.has(y * 100 + x):
+				ya = mini(ya, y)
+				yb = y
+				break
+	return Vector2i(0, H - 1) if yb < 0 else Vector2i(ya, yb)
+
+
+func view_rows_n() -> int:
+	if sectors.is_empty():
+		return H
+	var v := vis_rows()
+	return mini(int(LV.get("viewRows", 15)), v.y - v.x + 1)
+
+
 func cam_fit() -> float:
 	var d: float = maxf(12.0, (W + 0.8) / 0.63)
-	if H > 16:
-		d = maxf(d, H * 1.25 + 0.5)
+	var hh := view_rows_n()
+	if hh > 16:
+		d = maxf(d, hh * 1.25 + 0.5)
 	return d
 
 
 func reset_camera() -> void:
-	cam_goal = Vector3(0, 0, 0.6)
+	var cz := 0.0
+	if not sectors.is_empty():
+		var v := vis_rows()
+		var n := view_rows_n()
+		var ctr: float = v.y - (n - 1) / 2.0
+		cz = ctr - (H / 2.0 - 0.5)
+	cam_goal = Vector3(0, 0, 0.6 + cz)
 	cam_dist_goal = cam_fit()
 	active_until = t_all + 2.0
 
@@ -704,6 +738,8 @@ func build_ui() -> void:
 
 	btn_abil = button(ui, "abil", "Abilità", Rect2(150, 590, 140, 38), 17, 18)
 	btn_abil.visible = false
+	btn_tame = button(ui, "doma", "Doma · %d" % TAME_COST, Rect2(150, 546, 140, 38), 17, 18)
+	btn_tame.visible = false
 	if can_rec:
 		btn_rec = button(ui, "recluta", "Recluta", Rect2(301, 590, 100, 38), 18, 18)
 		panel(ui, "ui_pannello_meteo", Rect2(10, 586, 130, 44), 30)
@@ -771,6 +807,8 @@ func goal_text() -> String:
 				return "Trova i forzieri nascosti (%d)" % LV.goal.cells.size()
 			if not bool(LV.goal.get("vip", false)):
 				return "Raggiungi il faro"
+			if str(LV.get("mk", "")) == "ostaggio":
+				return "Libera il prigioniero e portalo alla casella dorata"
 			var vnm := vip_name if vip_name != "" else str(LV.p[0][3].get("name", "il protetto")) if LV.p.size() > 0 and LV.p[0].size() > 3 else vip_name
 			return "Porta %s al faro" % ("il " + vnm.substr(3) if vnm.begins_with("Il ") else vnm)
 		"boss":
@@ -828,6 +866,21 @@ func new_game() -> void:
 	rf_mode = false
 	rf = null
 	history.clear()
+	for n in sec_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	sec_nodes.clear()
+	sectors = []
+	vm = {}
+	for q in LV.get("sectors", []):
+		var cc: Array = q.cells
+		var sd := {"c": cc, "pad": int(q.get("pad", -1)), "txt": str(q.get("txt", "")), "open": false}
+		for yy in range(int(cc[1]), int(cc[3]) + 1):
+			for xx in range(int(cc[0]), int(cc[2]) + 1):
+				vm[yy * 100 + xx] = true
+		sd["node"] = world.add_cover(int(cc[0]), int(cc[1]), int(cc[2]), int(cc[3]))
+		sec_nodes.append(sd.node)
+		sectors.append(sd)
 	kt = {}
 	aid_n = 0
 	aid_used = {}
@@ -851,9 +904,14 @@ func new_game() -> void:
 			vip_name = str(d[3].get("name", "Il protetto"))
 	for d in LV.e:
 		spawn(d[0], 1, int(d[1]), int(d[2]), d[3] if d.size() > 3 else {}, true)
+	if level_id.contains("-"):
+		for pt in Shared.load_save().get_value("pets", "list", []):
+			var pc = free_near(bases[0])
+			if pc != null and UT.has(str(pt)):
+				spawn(str(pt), 0, pc.x, pc.y, {"pet": true}, true)
 	note_bestiary()
 	for fu in units:
-		if fu.has("follow"):
+		if fu.has("follow") or fu.has("capt"):
 			fu.done = true
 			fu.moved = true
 			update_unit_visual(fu)
@@ -1019,7 +1077,23 @@ func free_near(b: Vector2i):
 	return null
 
 
+func free_captives(quiet := false) -> void:
+	for c in units.duplicate():
+		if c.o != 0 or not c.has("capt"):
+			continue
+		for a in units:
+			if a.o == 0 and not a.has("capt") and absi(a.x - c.x) + absi(a.y - c.y) <= 1:
+				c.erase("capt")
+				if not quiet:
+					float_text("%s libero!" % uname(c), c.x, c.y, Color(0.75, 0.95, 0.75))
+					c.done = true
+					c.moved = true
+				update_unit_visual(c)
+				break
+
+
 func update_pads(quiet := false) -> void:
+	free_captives(quiet)
 	var need := {}
 	for p in pads:
 		var occ = unit_at(p.x, p.y)
@@ -1063,12 +1137,28 @@ func update_pads(quiet := false) -> void:
 			world.set_bridge(k, false)
 			if not quiet:
 				float_text("Si alza", k.x, k.y, Color(1, 0.9, 0.55))
+	for q in sectors:
+		if q.open or int(q.pad) < 0 or int(q.pad) >= pads.size():
+			continue
+		if pads[int(q.pad)].on:
+			q["open"] = true
+			for yy in range(int(q.c[1]), int(q.c[3]) + 1):
+				for xx in range(int(q.c[0]), int(q.c[2]) + 1):
+					vm.erase(yy * 100 + xx)
+			var cn: Node3D = q.node
+			var twc := cn.create_tween()
+			twc.tween_property(cn, "scale:y", 0.01, 0.9)
+			twc.tween_callback(cn.queue_free)
+			if not quiet:
+				show_banner("Nuova zona!")
+				reset_camera()
+			refresh_visibility()
 
 
 func spawn(t: String, o: int, x: int, y: int, ex := {}, drop := false, hp := -1, done := false, moved := false) -> void:
 	var u := {"t": t, "o": o, "x": x, "y": y, "done": done, "moved": moved, "id": ex.get("id", uid_n), "rk": -1}
 	uid_n += 1
-	for k in ["bh", "ba", "mode", "anchor", "wake", "spr", "name", "boss", "rec", "vip", "follow", "abR", "arm", "shield", "bm", "tb", "stun", "pad", "padWhen", "vuln"]:
+	for k in ["bh", "ba", "mode", "anchor", "wake", "spr", "name", "boss", "rec", "vip", "follow", "capt", "pet", "abR", "arm", "shield", "bm", "tb", "stun", "pad", "padWhen", "vuln"]:
 		if ex.has(k):
 			u[k] = ex[k]
 	if o == 0 and diff == 0 and not ex.has("id"):
@@ -1249,6 +1339,8 @@ func unit_at(x: int, y: int):
 
 
 func tile(x: int, y: int) -> String:
+	if not vm.is_empty() and vm.has(y * 100 + x):
+		return "L"
 	return MAP[y][x]
 
 
@@ -1277,6 +1369,8 @@ func step_cost(x: int, y: int, u = null) -> int:
 
 # ---------------------------------------------------------------- regole (meteo incluso)
 func mv_eff(u: Dictionary) -> int:
+	if u.has("capt"):
+		return 0
 	var m: int = int(UT[u.t].mv)
 	if tile(u.x, u.y) == "R" and not u.moved:
 		m += 1
@@ -1318,6 +1412,8 @@ func dist_u(a: Dictionary, b: Dictionary) -> int:
 
 
 func visible_to_player(u: Dictionary) -> bool:
+	if not vm.is_empty() and vm.has(u.y * 100 + u.x):
+		return false
 	var fr: int = fog_r if fog_r > 0 else (2 if weather == "nebbia" else 0)
 	if u.o == 0 or fr == 0:
 		return true
@@ -1532,6 +1628,9 @@ func handle_tap(pos: Vector2) -> void:
 		return
 	if (rects["meteo"] as Rect2).has_point(pos):
 		cycle_weather()
+		return
+	if btn_tame != null and btn_tame.visible and (rects["doma"] as Rect2).has_point(pos) and selected != null:
+		do_tame()
 		return
 	if btn_abil != null and btn_abil.visible and (rects["abil"] as Rect2).has_point(pos) and selected != null:
 		use_ab(selected)
@@ -2061,7 +2160,10 @@ func tap_cell(x: int, y: int) -> void:
 			else:
 				select(a2)
 			return
-	if u != null and u.o == 0 and u.has("follow"):
+	if u != null and u.o == 0 and u.has("capt"):
+		deselect()
+		lbl_info.text = "%s è prigioniero: avvicinati con una tua unità per liberarlo." % uname(u)
+	elif u != null and u.o == 0 and u.has("follow"):
 		deselect()
 		lbl_info.text = "%s ti segue da solo: apri la strada e non lasciarlo senza scorta." % uname(u)
 	elif u != null and u.o == 0 and not u.done:
@@ -2432,6 +2534,8 @@ func end_turn() -> void:
 			return
 		if e.o != 1 or not units.has(e) or e.done:
 			continue
+		if not vm.is_empty() and vm.has(e.y * 100 + e.x):
+			continue
 		if e.get("stun", false):
 			e.erase("stun")
 			float_text("Stordito", e.x, e.y, Color(0.8, 0.9, 1))
@@ -2485,8 +2589,8 @@ func end_turn() -> void:
 		return
 	round_n += 1
 	for u in units:
-		u.done = u.has("follow")
-		u.moved = u.has("follow")
+		u.done = u.has("follow") or u.has("capt")
+		u.moved = u.has("follow") or u.has("capt")
 		u["howl"] = round_n >= 4 and round_n % 4 == 0 and u.t == "U"
 		update_unit_visual(u)
 	for u in units:
@@ -2612,7 +2716,48 @@ func ab_can(u: Dictionary) -> bool:
 	return true
 
 
+func tame_target() -> Dictionary:
+	var u = selected
+	if u == null or busy or over or u.o != 0 or u.done or not units.has(u) or coins < TAME_COST:
+		return {}
+	for e in units:
+		if e.o == 1 and "OUZTQD".contains(e.t) and dist_u(u, e) == 1 and e.hp * 10 <= mhp(e) * 3 and visible_to_player(e):
+			return e
+	return {}
+
+
+func do_tame() -> void:
+	var e: Dictionary = tame_target()
+	if e.is_empty():
+		return
+	push_history()
+	coins -= TAME_COST
+	e.o = 0
+	e["pet"] = true
+	e.hp = maxi(e.hp, int(ceil(mhp(e) * 0.4)))
+	e.erase("flee")
+	e.erase("mode")
+	e.moved = true
+	e.done = true
+	selected.moved = true
+	selected.done = true
+	float_text("Domato!", e.x, e.y, Color(1, 0.85, 0.3))
+	play("turn")
+	Shared.stat_add("tamed", 1)
+	update_unit_visual(e)
+	update_unit_visual(selected)
+	deselect()
+	check_end()
+	refresh()
+	lbl_info.text = "%s ora combatte per te." % UT[e.t].n
+
+
 func update_abil() -> void:
+	if btn_tame != null:
+		var tt: Dictionary = tame_target()
+		btn_tame.visible = not tt.is_empty()
+		if not tt.is_empty():
+			set_btn(btn_tame, true)
 	if btn_abil == null:
 		return
 	var u = selected
@@ -3428,6 +3573,14 @@ func finish(win: bool, why: String) -> void:
 	if kills > 0:
 		Shared.stat_add("kills", kills)
 	sv = Shared.load_save()
+	if win and level_id.contains("-"):
+		var pnew: Array = []
+		for pu in units:
+			if pu.o == 0 and pu.has("pet") and pnew.size() < 2:
+				pnew.append(pu.t)
+		var cp := Shared.load_save()
+		cp.set_value("pets", "list", pnew)
+		cp.save(Shared.SAVE)
 	if win:
 		Shared.stat_add("wins", 1)
 		if lost == 0:

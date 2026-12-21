@@ -810,12 +810,60 @@ func build_arsenal(s: Control) -> void:
 			var rr := Shared.rank_of_xp(xr)
 			lab(s, "%s · Liv. %d%s%s" % [d[0], k + 1, " MAX" if k >= 6 else "", " · Gr. " + Shared.RKN[rr] if rr > 0 else ""], Rect2(80, y + 3, 215, 26), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
 			lab(s, "Vita %d · Attacco %d · Passi %d · Gittata %d" % [d[1] + b.x + Shared.rank_bonus(rr).x, d[2] + b.y + Shared.rank_bonus(rr).y, d[3], d[4]], Rect2(80, y + 30, 225, 26), 12, Color(0.9, 0.97, 1), HORIZONTAL_ALIGNMENT_LEFT)
+			var kl := "Uccisioni %d · Gr. massimo" % xr
+			if rr < Shared.RKT.size():
+				kl = "Uccisioni %d/%d · prossimo Gr. %s" % [xr, Shared.RKT[rr], Shared.RKN[rr + 1]]
+			lab(s, kl, Rect2(80, y + 48, 225, 14), 10, Color(1, 0.9, 0.55, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
 			if k < 6:
 				var gate: bool = world_open(UPW[k])
 				var can: bool = gate and pearls >= UPC[k]
 				var r := Rect2(306, y + 10, 80, 40)
 				pill(s, r, ("%d" % UPC[k]) if gate else "Mondo %d" % UPW[k], can, 14, _buy_up.bind(t))
 		y += 65.0
+	lab(s, "Stendardi della base", Rect2(14, y + 4, 383, 28), 20, Color(1, 0.9, 0.55))
+	y += 36.0
+	var curk := Shared.skin_cur(save)
+	for sk in Shared.SKINS:
+		var own := Shared.skin_own(save, sk[0])
+		ui_panel(s, Rect2(14, y, 383, 56), ST.bar, GOLD, 14, 3)
+		var ip := "res://art/stend_icona_%s.webp" % sk[0]
+		if ResourceLoader.exists(ip):
+			var ir := TextureRect.new()
+			ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ir.texture = load(ip)
+			ir.position = Vector2(20, y + 4)
+			ir.size = Vector2(48, 48)
+			ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			s.add_child(ir)
+		lab(s, str(sk[1]), Rect2(78, y + 4, 220, 48), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+		var rr := Rect2(306, y + 8, 80, 40)
+		if curk == sk[0]:
+			lab(s, "In uso", rr, 14, Color(1, 0.9, 0.55))
+		elif own:
+			pill(s, rr, "Usa", true, 14, _skin_use.bind(str(sk[0])))
+		else:
+			pill(s, rr, str(sk[2]), pearls >= int(sk[2]), 14, _skin_buy.bind(str(sk[0]), int(sk[2])))
+		y += 60.0
+
+
+func _skin_use(id: String) -> void:
+	save.set_value("skin", "cur", id)
+	save.save("user://save.cfg")
+	play("tap")
+	go("hub", true)
+
+
+func _skin_buy(id: String, cost: int) -> void:
+	var pearls := int(save.get_value("wallet", "pearls", 0))
+	if pearls < cost:
+		return
+	save.set_value("wallet", "pearls", pearls - cost)
+	save.set_value("skin", "own_" + id, true)
+	save.set_value("skin", "cur", id)
+	save.save("user://save.cfg")
+	play("tap")
+	go("hub", true)
 
 
 var ach_hits: Array = []
@@ -967,6 +1015,7 @@ const TITLES := [
 	["rosa", "Custode della Rosa", "Completa tutti i 10 mondi", "worlds", 10],
 	["alta", "Maestro del vento", "Vinci tutti i livelli in difficoltà Alta", "hard", 83],
 	["stAll", "Stella polare", "Raccogli tutte le stelle", "stars", 249],
+	["dom", "Domatore di creature", "Doma 5 creature selvatiche", "tamed", 5],
 	["leg", "Leggenda dei Venti", "Completa tutti i livelli della Stagione 1", "done", 83],
 ]
 const BSL := {
