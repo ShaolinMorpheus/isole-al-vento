@@ -32,6 +32,9 @@ var sectors: Array = []
 var vm := {}
 var sec_nodes: Array = []
 var bridge_down := {}
+var wind_br: Array = []
+var wf := {}
+var burnt := {}
 var bases := {}
 var rec_open := false
 var diff := 1
@@ -321,7 +324,7 @@ func load_level() -> void:
 	level_id = str(Engine.get_meta("level", "1-1"))
 	var f := FileAccess.open("res://data/levels.json", FileAccess.READ)
 	var all: Dictionary = JSON.parse_string(f.get_as_text())
-	if level_id in ["daily", "week", "tower", "inf", "sec"] and Engine.has_meta("level_def"):
+	if level_id in ["daily", "week", "tower", "inf", "sec", "lab"] and Engine.has_meta("level_def"):
 		all = {level_id: Engine.get_meta("level_def")}
 	if not all.has(level_id):
 		level_id = "1-1"
@@ -340,7 +343,7 @@ func load_level() -> void:
 	LEVEL_TIP = LV.tip
 	if bool(LV.rules.get("noUndo", false)):
 		LEVEL_TIP = "%s %s\n%s" % [LV.rules.noUndoTitle, LV.rules.noUndoShort, LV.tip]
-	MAP = LV.map
+	MAP = conv_map(LV.map)
 	ROUNDS = int(LV.rounds)
 	goal_t = LV.goal.t
 	HOLD_NEEDED = int(LV.goal.get("hold", 2))
@@ -946,7 +949,10 @@ func new_game() -> void:
 	fire_on = {}
 	for p in pads:
 		world.set_pad(Vector2i(p.x, p.y), false)
-	MAP = (LV.map as Array).duplicate()
+	MAP = conv_map((LV.map as Array).duplicate())
+	wf = {}
+	burnt = {}
+	world.clear_wf()
 	tide_done = {}
 	world.reset_tide()
 	fl_n = 0
@@ -2603,6 +2609,7 @@ func end_turn() -> void:
 		else:
 			finish(false, "Il tempo è scaduto.")
 		return
+	wildfire_end()
 	round_n += 1
 	for u in units:
 		u.done = u.has("follow") or u.has("capt")
@@ -2616,6 +2623,8 @@ func end_turn() -> void:
 	heal_side(0)
 	busy = false
 	apply_round_weather()
+	wind_round()
+	wildfire_round()
 	tide_round()
 	draw_round()
 	flood_round()
@@ -2951,6 +2960,130 @@ func flood_round() -> void:
 					u.y = dest.y
 					u.node.position = cp(dest.x, dest.y)
 	check_end()
+
+
+func conv_map(m: Array) -> Array:
+	wind_br = []
+	var out: Array = []
+	for y in m.size():
+		var row: String = m[y]
+		if row.contains("w"):
+			for x in row.length():
+				if row[x] == "w":
+					wind_br.append(Vector2i(x, y))
+			row = row.replace("w", "q")
+		out.append(row)
+	return out
+
+
+func wx_at(r: int) -> Dictionary:
+	return wx[clampi(r - 1, 0, wx.size() - 1)]
+
+
+func wind_round() -> void:
+	if wind_br.is_empty():
+		return
+	var windy: bool = wx_at(round_n).t == "vento"
+	var killed := false
+	for k in wind_br:
+		if not windy and not bridge_down.has(k):
+			bridge_down[k] = true
+			world.set_bridge(k, true)
+		elif windy and bridge_down.has(k):
+			bridge_down.erase(k)
+			world.set_bridge(k, false)
+			var u = unit_at(k.x, k.y)
+			if u != null and u.t != "D":
+				float_text("Il ponte crolla!", k.x, k.y, Color(1, 0.7, 0.5))
+				kill(u)
+				killed = true
+	if killed:
+		check_end()
+	var warn: Array = []
+	if wx_at(round_n + 1).t == "vento" and not windy:
+		warn = wind_br.duplicate()
+	world.set_wf_warn("w", warn)
+
+
+func wf_next(r: int) -> Array:
+	var out: Array = []
+	var w: Dictionary = wx_at(r)
+	if w.t == "pioggia":
+		return out
+	var dm := {"N": Vector2i(0, -1), "S": Vector2i(0, 1), "E": Vector2i(1, 0), "O": Vector2i(-1, 0)}
+	var wd = dm.get(str(w.d)) if w.t == "vento" else null
+	for k in wf.keys():
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = k + d
+			if n.x < 0 or n.y < 0 or n.x >= W or n.y >= H or wf.has(n) or burnt.has(n) or out.has(n):
+				continue
+			var t: String = MAP[n.y][n.x]
+			if t == "F" or (wd != null and d == wd and t == "."):
+				out.append(n)
+	return out
+
+
+func wf_ignite(k: Vector2i, life: int) -> void:
+	wf[k] = life
+	world.fire_cell(k, true)
+	float_text("Fuoco!", k.x, k.y, Color(1, 0.6, 0.3))
+
+
+func wf_out(k: Vector2i) -> void:
+	wf.erase(k)
+	burnt[k] = true
+	world.fire_cell(k, false)
+	world.mark_burnt(k)
+	if MAP[k.y][k.x] == "F":
+		MAP[k.y] = MAP[k.y].substr(0, k.x) + "." + MAP[k.y].substr(k.x + 1)
+		world.burn_tree(k)
+
+
+func wildfire_round() -> void:
+	var R: Dictionary = LV.rules.get("wildfire", {})
+	if R.is_empty():
+		return
+	var lf := int(R.get("life", 3))
+	if wx_at(round_n).t == "pioggia":
+		for k in wf.keys():
+			if (k.x + k.y) % 2 == 0:
+				wf.erase(k)
+				world.fire_cell(k, false)
+				float_text("Spento!", k.x, k.y, Color(0.6, 0.85, 1))
+			else:
+				wf[k] -= 1
+				if wf[k] <= 0:
+					wf_out(k)
+	else:
+		var nx := wf_next(round_n)
+		for k in wf.keys():
+			wf[k] -= 1
+			if wf[k] <= 0:
+				wf_out(k)
+		if round_n == int(R.get("from", 2)):
+			for c in R.get("start", []):
+				var k := Vector2i(int(c[0]), int(c[1]))
+				if not burnt.has(k) and not wf.has(k):
+					wf_ignite(k, lf)
+		for k in nx:
+			if not burnt.has(k) and not wf.has(k):
+				wf_ignite(k, lf)
+	var warn: Array = []
+	for k in wf_next(round_n + 1):
+		warn.append(k)
+	if round_n + 1 == int(R.get("from", 2)):
+		for c in R.get("start", []):
+			warn.append(Vector2i(int(c[0]), int(c[1])))
+	world.set_wf_warn("f", warn)
+
+
+func wildfire_end() -> void:
+	var D := int(LV.rules.get("wildfire", {}).get("dmg", 2))
+	for k in wf.keys():
+		var u = unit_at(k.x, k.y)
+		if u != null and u.t != "D" and u.t != "Q":
+			float_text("Bruciato! -%d" % D, k.x, k.y, Color(1, 0.6, 0.3))
+			env_damage(u, D)
 
 
 func tide_round() -> void:
@@ -3630,7 +3763,7 @@ func finish(win: bool, why: String) -> void:
 		button(overlay, "menu2", "Menu", Rect2(211, 545, 170, 62), 24)
 		rects["menu2"] = Rect2(211, 545, 170, 62)
 		rects.erase("avanti")
-	var is_free: bool = level_id in ["daily", "week", "tower", "inf", "sec"]
+	var is_free: bool = level_id in ["daily", "week", "tower", "inf", "sec", "lab"]
 	var n_st := int(stars[0]) + int(stars[1]) + int(stars[2])
 	var sv := ConfigFile.new()
 	sv.load("user://save.cfg")
@@ -3684,6 +3817,8 @@ func finish(win: bool, why: String) -> void:
 		inf_result()
 	if level_id == "sec":
 		sec_result(win)
+	if level_id == "lab":
+		label(overlay, "Campo di prova: nessun premio. Riprova quando vuoi.", Rect2(30, 482, 351, 40), 14, Color(0.8, 0.93, 1))
 	if win and prev_st == 0 and not is_free:
 		var pr: int = int(round((50 + int(LV.get("rb", 0))) * PMULT[diff]))
 		sv.set_value("wallet", "pearls", int(sv.get_value("wallet", "pearls", 0)) + pr)

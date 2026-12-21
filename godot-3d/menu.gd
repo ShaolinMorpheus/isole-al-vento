@@ -1575,6 +1575,23 @@ func _tab_sec(s: Control) -> void:
 		dd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if open:
 			pill(s, Rect2(300, y + 16, 88, 40), "Rigioca" if done else "Gioca", true, 14, _start_sec.bind(i))
+	lab(s, "Laboratorio (nessun premio)", Rect2(14, 580, 383, 24), 15, GOLDF)
+	var ly := 608.0
+	var labs := Shared.lab_all()
+	for id in labs.keys():
+		var L: Dictionary = labs[id]
+		ui_panel(s, Rect2(14, ly, 383, 72), BLUE, GOLD, 14, 3)
+		lab(s, str(L.name), Rect2(24, ly + 4, 270, 26), 15, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
+		var ld := lab(s, str(L.blurb), Rect2(24, ly + 30, 270, 40), 11, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
+		ld.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pill(s, Rect2(300, ly + 16, 88, 40), "Gioca", true, 14, _start_lab.bind(str(id)))
+		ly += 78.0
+
+
+func _start_lab(id: String) -> void:
+	play("tap")
+	Engine.set_meta("level_def", Shared.lab_def(id))
+	start_level("lab")
 
 
 func _start_sec(i: int) -> void:

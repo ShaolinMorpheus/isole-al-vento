@@ -1340,3 +1340,52 @@ func _process(delta: float) -> void:
 	var sp := 2.0 + wind_strength() * 9.0
 	for h in spinners:
 		h.rotation.y += delta * sp
+
+
+var wf_nodes := {}
+var wf_burnt := {}
+var wf_warns := {}
+
+
+func fire_cell(c: Vector2i, on: bool) -> void:
+	if on:
+		if not fires.has(c):
+			add_fire(c)
+		set_fire(c, true)
+	elif fires.has(c) and wf_nodes.has(c):
+		pass
+	if on:
+		wf_nodes[c] = true
+	elif wf_nodes.has(c):
+		wf_nodes.erase(c)
+		if fires.has(c):
+			fires[c].s.queue_free()
+			fires.erase(c)
+
+
+func mark_burnt(c: Vector2i) -> void:
+	if not wf_burnt.has(c):
+		wf_burnt[c] = _flat_quad(c, Color(0.1, 0.08, 0.07, 0.55), 0.02)
+
+
+func set_wf_warn(kind: String, cells: Array) -> void:
+	for k in wf_warns.keys():
+		if str(k).begins_with(kind):
+			wf_warns[k].queue_free()
+			wf_warns.erase(k)
+	for c in cells:
+		wf_warns[kind + str(c)] = _flat_quad(c, Color(1.0, 0.55, 0.15, 0.4), 0.035)
+
+
+func clear_wf() -> void:
+	for c in wf_nodes.keys():
+		if fires.has(c):
+			fires[c].s.queue_free()
+			fires.erase(c)
+	wf_nodes = {}
+	for q in wf_burnt.values():
+		q.queue_free()
+	wf_burnt = {}
+	for q in wf_warns.values():
+		q.queue_free()
+	wf_warns = {}

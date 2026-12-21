@@ -625,3 +625,23 @@ static func sec_def(i: int) -> Dictionary:
 	var d := free_def(str(q.get("kind", "sorpresa")), q.get("mods", []), {"seed": q.seed, "id": "sec", "name": q.n, "miss": q.get("miss", "")})
 	d["sec"] = i
 	return d
+
+
+# ---------------------------------------------------------------- laboratorio
+static func lab_all() -> Dictionary:
+	var f := FileAccess.open("res://data/labs.json", FileAccess.READ)
+	return JSON.parse_string(f.get_as_text()) if f != null else {}
+
+
+static func lab_def(id: String) -> Dictionary:
+	var f := FileAccess.open("res://data/levels.json", FileAccess.READ)
+	var all: Dictionary = JSON.parse_string(f.get_as_text())
+	var d: Dictionary = (all["1-1"] as Dictionary).duplicate(true)
+	d.merge((lab_all()[id] as Dictionary).duplicate(true), true)
+	d["world"] = 0
+	d["n"] = 0
+	d["pads"] = []
+	d["erupt"] = 0
+	d["stars"] = {}
+	d["lab"] = id
+	return d
