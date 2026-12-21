@@ -564,8 +564,23 @@ func add_cover(x0: int, y0: int, x1: int, y1: int) -> MeshInstance3D:
 	mi.mesh = bm
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.74, 0.84, 0.92)
+	if _mist_tex == null:
+		var nz := FastNoiseLite.new()
+		nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		nz.frequency = 0.02
+		nz.fractal_octaves = 3
+		_mist_tex = NoiseTexture2D.new()
+		_mist_tex.noise = nz
+		_mist_tex.width = 128
+		_mist_tex.height = 128
+		_mist_tex.seamless = true
+		_mist_tex.color_ramp = Gradient.new()
+		_mist_tex.color_ramp.colors = PackedColorArray([Color(0.62, 0.74, 0.86), Color(0.93, 0.97, 1.0)])
+	m.albedo_texture = _mist_tex
+	m.texture_repeat = true
+	m.uv1_scale = Vector3(float(x1 - x0 + 1) / 3.0, float(y1 - y0 + 1) / 3.0, 1)
 	mi.material_override = m
+	mists.append(m)
 	var a := cp(x0, y0)
 	var b := cp(x1, y1)
 	mi.position = Vector3((a.x + b.x) / 2.0, 1.1, (a.z + b.z) / 2.0)
@@ -920,6 +935,8 @@ func make_water_mesh(cells: Array) -> ArrayMesh:
 
 
 var flags: Array = []
+var mists: Array = []
+var _mist_tex: NoiseTexture2D = null
 var skin := "oro"
 
 
@@ -1287,6 +1304,9 @@ func set_weather(kind: String, dir: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	for mm in mists:
+		if mm != null:
+			mm.uv1_offset.x += delta * 0.02
 	var fi := int(Time.get_ticks_msec() / 450) % 2
 	for fl in flags:
 		var ff: Array = fl.f

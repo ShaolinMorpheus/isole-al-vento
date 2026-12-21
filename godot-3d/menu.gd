@@ -192,7 +192,7 @@ func lab(parent: Node, txt: String, r: Rect2, size_: int, col: Color, align := H
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.text = txt
 	l.add_theme_font_override("font", font)
-	l.add_theme_font_size_override("font_size", size_)
+	l.add_theme_font_size_override("font_size", int(round(size_ * (1.12 if bool(cfg.get_value("ui", "big", false)) else 1.0))))
 	l.add_theme_color_override("font_color", col)
 	if outline:
 		l.add_theme_color_override("font_outline_color", Color(0.25, 0.14, 0.03, 0.95))
@@ -412,6 +412,8 @@ func go(name_: String, instant := false) -> void:
 	if busy:
 		return
 	cur = name_
+	if name_ != "settings":
+		set_mode = 0
 	set_bg(world_sel if name_ == "hub" else 0)
 	taps.clear()
 	for k in screens.keys():
@@ -1419,7 +1421,7 @@ func _locked_note(s: Control) -> void:
 
 
 func build_daily(s: Control) -> void:
-	sub_pills(s, ["Regalo", "Del giorno", "Torre", "Settimana", "Infinita"])
+	sub_pills(s, ["Regalo", "Giorno", "Torre", "Settim.", "Infinita", "Segreti"])
 	chest_tl.clear()
 	match stub_tab:
 		0:
@@ -1430,8 +1432,10 @@ func build_daily(s: Control) -> void:
 			_tab_tower(s)
 		3:
 			_tab_week(s)
-		_:
+		4:
 			_tab_inf(s)
+		_:
+			_tab_sec(s)
 
 
 var chest_tl: Array = []
@@ -1552,6 +1556,31 @@ func _tab_inf(s: Control) -> void:
 		gold_button(s, Rect2(90, 410, 231, 56), "", "Inizia a resistere", _start_inf)
 	else:
 		lab(s, "Si apre con il livello 1-4", Rect2(30, 420, 351, 30), 17, Color(1, 1, 1, 0.8))
+
+
+func _tab_sec(s: Control) -> void:
+	if not chal_open():
+		_locked_note(s)
+		return
+	lab(s, "Cinque campi nascosti: si aprono con un'impresa.", Rect2(20, 156, 371, 24), 13, Color(1, 1, 1, 0.9))
+	for i in Shared.SEC.size():
+		var q: Dictionary = Shared.SEC[i]
+		var y := 184.0 + i * 78.0
+		var open := Shared.sec_ok(save, i) or unlock_all()
+		var done := bool(save.get_value("sec", q.id, false))
+		ui_panel(s, Rect2(14, y, 383, 72), BLUE, GOLD, 14, 3)
+		lab(s, str(q.n) if open else "Livello segreto", Rect2(24, y + 4, 260, 28), 17, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
+		var sub: String = ("Completato · rigioca per allenarti" if done else "Premio: %d perle e un forziere" % q.perle) if open else "Si apre: " + str(q.hint)
+		var dd := lab(s, sub, Rect2(24, y + 34, 270, 34), 12, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
+		dd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if open:
+			pill(s, Rect2(300, y + 16, 88, 40), "Rigioca" if done else "Gioca", true, 14, _start_sec.bind(i))
+
+
+func _start_sec(i: int) -> void:
+	play("tap")
+	Engine.set_meta("level_def", Shared.sec_def(i))
+	start_level("sec")
 
 
 func _start_inf() -> void:
@@ -1861,7 +1890,64 @@ func _tab(i: int) -> void:
 	go("stub", true)
 
 
+var set_mode := 0
+
+
+func _set_mode(i: int) -> void:
+	play("tap")
+	set_mode = i
+	go("settings", true)
+
+
+func build_help(s: Control) -> void:
+	header(s, "Come si gioca", "", "home")
+	var txt := "• Tocca una tua unità, poi una casella chiara per muoverti e una nemica per attaccare. Poi «Fine turno».\n• Il meteo cambia vento, pioggia e nebbia: guarda la previsione in alto a sinistra.\n• Tieni le stazioni, raggiungi il faro o sconfiggi i nemici: l'obiettivo è nella barra sopra.\n• Aiuti: Cielo sereno, Cura e Rinforzo si usano dal tasto «Aiuti».\n• Ostaggio: libera il prigioniero avvicinandoti e portalo alla casella dorata.\n• Doma: con una bestia quasi sconfitta accanto, 3 monete e diventa tua alleata.\n• Missioni silenziose: «?» guardia vicina, «!» ti scopre al prossimo passo.\n• Le unità salgono di grado con le uccisioni: lo vedi in Arsenale.\n• Sfida: forzieri, giornaliera, Torre, Settimana, Infinita e livelli segreti."
+	var d := lab(s, txt, Rect2(30, 170, 351, 560), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT, true)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func build_backup(s: Control) -> void:
+	header(s, "Salvataggio", "", "home")
+	var d := lab(s, "Copia il codice e conservalo (un messaggio a te stesso, ad esempio). Per ripristinare su un altro telefono, copia il codice e premi «Incolla codice».", Rect2(30, 180, 351, 150), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gold_button(s, Rect2(70, 350, 271, 56), "", "Copia codice", _backup_copy)
+	gold_button(s, Rect2(70, 420, 271, 56), "", "Incolla codice", _backup_paste)
+
+
+func _backup_copy() -> void:
+	play("tap")
+	var f := FileAccess.open("user://save.cfg", FileAccess.READ)
+	if f == null:
+		say("Nessun salvataggio da copiare.")
+		return
+	DisplayServer.clipboard_set("ISOLE1:" + Marshalls.utf8_to_base64(f.get_as_text()))
+	say("Codice copiato negli appunti.")
+
+
+func _backup_paste() -> void:
+	play("tap")
+	var cb := DisplayServer.clipboard_get().strip_edges()
+	if not cb.begins_with("ISOLE1:"):
+		say("Negli appunti non c'è un codice valido.")
+		return
+	var txt := Marshalls.base64_to_utf8(cb.substr(7))
+	var test := ConfigFile.new()
+	if txt == "" or test.parse(txt) != OK:
+		say("Codice rovinato: ripristino annullato.")
+		return
+	var f := FileAccess.open("user://save.cfg", FileAccess.WRITE)
+	f.store_string(txt)
+	f.close()
+	say("Salvataggio ripristinato.")
+
+
 func build_settings(s: Control) -> void:
+	if set_mode == 1:
+		build_help(s)
+		return
+	if set_mode == 2:
+		build_backup(s)
+		return
 	header(s, "Impostazioni", "", "home")
 	var snd := gold_button(s, Rect2(70, 190, 271, 60), "", "Suoni: sì" if not muted else "Suoni: no", func(): pass)
 	taps.pop_back()
@@ -1877,15 +1963,20 @@ func build_settings(s: Control) -> void:
 		go("settings", true), "node": snd})
 	lab(s, "Effetti sonori e musica.", Rect2(40, 244, 331, 18), 12, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
 	gold_button(s, Rect2(70, 262, 271, 52), "", "Stile grafico: " + style_name, _next_style)
-	gold_button(s, Rect2(70, 328, 271, 52), "", "Come si gioca", _soon.bind("Come si gioca"))
-	gold_button(s, Rect2(70, 392, 271, 52), "", "Salvataggio", _soon.bind("Il salvataggio con codice"))
+	gold_button(s, Rect2(70, 328, 271, 52), "", "Come si gioca", _set_mode.bind(1))
+	gold_button(s, Rect2(70, 392, 271, 52), "", "Salvataggio", _set_mode.bind(2))
 	var ua := gold_button(s, Rect2(70, 520, 271, 52), "", "Sblocca tutto (prova): " + ("sì" if unlock_all() else "no"), func(): pass)
 	taps.pop_back()
 	taps.append({"rect": Rect2(70, 520, 271, 52), "cb": func():
 		cfg.set_value("dev", "unlock_all", not unlock_all())
 		cfg.save("user://settings.cfg")
 		go("settings", true), "node": ua})
-	gold_button(s, Rect2(70, 456, 271, 52), "", "Segnala un problema", _soon.bind("La segnalazione"))
+	var bg := gold_button(s, Rect2(70, 456, 271, 52), "", "Testi grandi: " + ("sì" if bool(cfg.get_value("ui", "big", false)) else "no"), func(): pass)
+	taps.pop_back()
+	taps.append({"rect": Rect2(70, 456, 271, 52), "cb": func():
+		cfg.set_value("ui", "big", not bool(cfg.get_value("ui", "big", false)))
+		cfg.save("user://settings.cfg")
+		go("settings", true), "node": bg})
 	lab(s, "Questa è la versione in Godot (3D) del gioco: la sto costruendo un livello alla volta. I progressi di questa versione si salvano a parte dal gioco normale.", Rect2(40, 590, 331, 140), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
 	lab(s, VERSION, Rect2(40, 740, 331, 24), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 

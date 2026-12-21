@@ -52,6 +52,7 @@ var mud_c := []
 var pick_sel := {}
 var pick_on := false
 var stealth_n := 0
+var big_ui := false
 var spk := {}
 var draws := {}
 var draw_open := {}
@@ -320,13 +321,14 @@ func load_level() -> void:
 	level_id = str(Engine.get_meta("level", "1-1"))
 	var f := FileAccess.open("res://data/levels.json", FileAccess.READ)
 	var all: Dictionary = JSON.parse_string(f.get_as_text())
-	if level_id in ["daily", "week", "tower", "inf"] and Engine.has_meta("level_def"):
+	if level_id in ["daily", "week", "tower", "inf", "sec"] and Engine.has_meta("level_def"):
 		all = {level_id: Engine.get_meta("level_def")}
 	if not all.has(level_id):
 		level_id = "1-1"
 	var sv := ConfigFile.new()
 	sv.load("user://settings.cfg")
 	diff = int(sv.get_value("game", "diff", 1))
+	big_ui = bool(sv.get_value("ui", "big", false))
 	var xs := Shared.load_save()
 	xp_d = {}
 	if xs.has_section("xp"):
@@ -627,6 +629,12 @@ func _make_audio() -> void:
 		p.volume_db = -4.0
 		add_child(p)
 		sfx[n] = p
+	for n in ["tame", "free", "open", "rank", "alarm"]:
+		var p2 := AudioStreamPlayer.new()
+		p2.stream = load("res://audio/%s.wav" % n)
+		p2.volume_db = -5.0
+		add_child(p2)
+		sfx[n] = p2
 	music = AudioStreamPlayer.new()
 	var ms: AudioStreamMP3 = load("res://audio/musica.mp3")
 	ms.loop = true
@@ -672,7 +680,7 @@ func label(parent: Node, txt: String, r: Rect2, size: int, col: Color, align := 
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.text = txt
 	l.add_theme_font_override("font", font)
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", int(round(size * (1.12 if big_ui else 1.0))))
 	l.add_theme_color_override("font_color", col)
 	l.horizontal_alignment = align
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -910,6 +918,12 @@ func new_game() -> void:
 			if pc != null and UT.has(str(pt)):
 				spawn(str(pt), 0, pc.x, pc.y, {"pet": true}, true)
 	note_bestiary()
+	if units.any(func(u): return u.has("capt")):
+		tip_once("capt", "Ostaggio: avvicinati al prigioniero con una tua unità per liberarlo, poi portalo alla casella dorata.")
+	elif not sectors.is_empty():
+		tip_once("sect", "Le zone coperte si aprono premendo le pedane o avvicinandoti: i nemici dentro restano fermi.")
+	elif stealth_n > 0:
+		tip_once("stealth", "Missione silenziosa: '?' = guardia vicina, '!' = sei a un passo dall'allarme. Stai lontano.")
 	for fu in units:
 		if fu.has("follow") or fu.has("capt"):
 			fu.done = true
@@ -1086,6 +1100,7 @@ func free_captives(quiet := false) -> void:
 				c.erase("capt")
 				if not quiet:
 					float_text("%s libero!" % uname(c), c.x, c.y, Color(0.75, 0.95, 0.75))
+					play("free")
 					c.done = true
 					c.moved = true
 				update_unit_visual(c)
@@ -1151,6 +1166,7 @@ func update_pads(quiet := false) -> void:
 			twc.tween_callback(cn.queue_free)
 			if not quiet:
 				show_banner("Nuova zona!")
+				play("open")
 				reset_camera()
 			refresh_visibility()
 
@@ -2742,7 +2758,7 @@ func do_tame() -> void:
 	selected.moved = true
 	selected.done = true
 	float_text("Domato!", e.x, e.y, Color(1, 0.85, 0.3))
-	play("turn")
+	play("tame")
 	Shared.stat_add("tamed", 1)
 	update_unit_visual(e)
 	update_unit_visual(selected)
@@ -2757,6 +2773,7 @@ func update_abil() -> void:
 		var tt: Dictionary = tame_target()
 		btn_tame.visible = not tt.is_empty()
 		if not tt.is_empty():
+			tip_once("tame", "Doma: costa 3 monete; una bestia con poca vita passa dalla tua parte e ti segue nel livello dopo.")
 			set_btn(btn_tame, true)
 	if btn_abil == null:
 		return
@@ -3443,7 +3460,58 @@ func nearest_station(e: Dictionary):
 
 
 # ---------------------------------------------------------------- HUD e fine partita
+func tip_once(key: String, text: String) -> void:
+	var c := Shared.load_save()
+	if bool(c.get_value("tut", key, false)):
+		return
+	c.set_value("tut", key, true)
+	c.save(Shared.SAVE)
+	lbl_info.text = text
+
+
+func stealth_marks() -> void:
+	if stealth_n <= 0:
+		return
+	for e in units:
+		if e.o != 1 or not e.has("node"):
+			continue
+		var n: Node3D = e.node
+		var al: Label3D = n.get_node_or_null("alert")
+		var dmin := 99
+		for p in units:
+			if p.o == 0:
+				dmin = mini(dmin, dist_u(p, e))
+		var txt := ""
+		var col := Color(1, 0.9, 0.3)
+		if dmin <= stealth_n + 1:
+			txt = "!"
+			col = Color(1, 0.25, 0.2)
+			if al == null or al.text != "!" or not al.visible:
+				play("alarm")
+		elif dmin <= stealth_n + 3:
+			txt = "?"
+		if txt == "":
+			if al != null:
+				al.visible = false
+			continue
+		if al == null:
+			al = Label3D.new()
+			al.name = "alert"
+			al.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			al.no_depth_test = true
+			al.render_priority = 9
+			al.font_size = 90
+			al.pixel_size = 0.008
+			al.outline_size = 18
+			al.position = Vector3(0, 1.9, 0.2)
+			n.add_child(al)
+		al.visible = true
+		al.text = txt
+		al.modulate = col
+
+
 func refresh() -> void:
+	stealth_marks()
 	update_hazard_label()
 	lbl_round.text = "Round %d di %d" % [round_n, ROUNDS]
 	match goal_t:
@@ -3562,7 +3630,7 @@ func finish(win: bool, why: String) -> void:
 		button(overlay, "menu2", "Menu", Rect2(211, 545, 170, 62), 24)
 		rects["menu2"] = Rect2(211, 545, 170, 62)
 		rects.erase("avanti")
-	var is_free: bool = level_id in ["daily", "week", "tower", "inf"]
+	var is_free: bool = level_id in ["daily", "week", "tower", "inf", "sec"]
 	var n_st := int(stars[0]) + int(stars[1]) + int(stars[2])
 	var sv := ConfigFile.new()
 	sv.load("user://save.cfg")
@@ -3614,6 +3682,8 @@ func finish(win: bool, why: String) -> void:
 		week_result(win)
 	if level_id == "inf":
 		inf_result()
+	if level_id == "sec":
+		sec_result(win)
 	if win and prev_st == 0 and not is_free:
 		var pr: int = int(round((50 + int(LV.get("rb", 0))) * PMULT[diff]))
 		sv.set_value("wallet", "pearls", int(sv.get_value("wallet", "pearls", 0)) + pr)
@@ -3644,6 +3714,7 @@ func xp_apply() -> void:
 		if r1 > r0:
 			var b := Shared.rank_bonus(r1) - Shared.rank_bonus(r1 - 1)
 			notes.append("%s sale a Grado %s%s" % [UT[t].n, Shared.RKN[r1], ": +1 vita per sempre" if b.x > 0 else (": +1 attacco per sempre" if b.y > 0 else "")])
+			play("rank")
 	c.save(Shared.SAVE)
 	if not notes.is_empty():
 		var l := label(overlay, "\n".join(notes), Rect2(30, 500, 351, 40), 12, Color(1, 0.92, 0.55))
@@ -3822,3 +3893,24 @@ func confetti() -> void:
 	p.color_initial_ramp = g
 	fx_layer.add_child(p)
 	p.emitting = true
+
+
+func sec_result(win: bool) -> void:
+	var i := int(LV.get("sec", 0))
+	var q: Dictionary = Shared.SEC[i]
+	var ok: bool = win or (str(LV.get("fk", "")) == "surv" and round_n >= 12)
+	var c := Shared.load_save()
+	var txt := ""
+	if ok and not bool(c.get_value("sec", q.id, false)):
+		c.set_value("sec", q.id, true)
+		c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + int(q.perle))
+		c.save(Shared.SAVE)
+		var got := Shared.chest_give(str(q.chest))
+		txt = "%s superato: +%d perle" % [q.n, q.perle]
+		txt += " e un forziere (%s)" % q.chest if got else "\nForzieri pieni: il forziere non è stato dato."
+	elif ok:
+		txt = "Premio già ritirato: questo era allenamento."
+	else:
+		txt = "Puoi riprovare quante volte vuoi."
+	label(overlay, txt, Rect2(30, 482, 351, 62), 14, Color(0.8, 0.93, 1))
+

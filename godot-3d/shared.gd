@@ -592,3 +592,36 @@ static func rank_bonus(r: int) -> Vector2i:
 	if r >= 5:
 		hp += 1
 	return Vector2i(hp, atk)
+
+
+# ---------------------------------------------------------------- livelli segreti
+const SEC := [
+	{"id": "sec1", "n": "Isola del Tesoro", "miss": "tesoro", "seed": 4711, "hint": "Raccogli 30 stelle", "perle": 80, "chest": "argento"},
+	{"id": "sec2", "n": "Sentiero Silenzioso", "miss": "silenzio", "seed": 2203, "hint": "Vinci 5 livelli senza perdere unità", "perle": 80, "chest": "argento"},
+	{"id": "sec3", "n": "Ostaggio del Cratere", "miss": "ostaggio", "seed": 3090, "hint": "Completa il mondo 3", "perle": 100, "chest": "oro"},
+	{"id": "sec4", "n": "Assedio Segreto", "kind": "surv", "seed": 9001, "hint": "Sconfiggi 4 boss", "perle": 120, "chest": "magico"},
+	{"id": "sec5", "n": "Arena dei Venti", "miss": "elim", "mods": ["tough"], "seed": 777, "hint": "Completa il mondo 10", "perle": 200, "chest": "magico"},
+]
+
+
+static func sec_ok(c: ConfigFile, i: int) -> bool:
+	match i:
+		0:
+			var n := 0
+			for k in c.get_section_keys("stars") if c.has_section("stars") else []:
+				n += int(c.get_value("stars", k, 0))
+			return n >= 30
+		1:
+			return int(c.get_value("stats", "perfect", 0)) >= 5
+		2:
+			return bool(c.get_value("wd", "3", false))
+		3:
+			return int(c.get_value("stats", "boss", 0)) >= 4
+	return bool(c.get_value("wd", "10", false))
+
+
+static func sec_def(i: int) -> Dictionary:
+	var q: Dictionary = SEC[i]
+	var d := free_def(str(q.get("kind", "sorpresa")), q.get("mods", []), {"seed": q.seed, "id": "sec", "name": q.n, "miss": q.get("miss", "")})
+	d["sec"] = i
+	return d
