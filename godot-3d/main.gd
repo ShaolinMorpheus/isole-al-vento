@@ -375,6 +375,7 @@ func load_level() -> void:
 
 
 func _ready() -> void:
+	TrEN.apply()
 	load_level()
 	font = load("res://font/fredoka.ttf")
 	for f in ART:
@@ -1289,7 +1290,7 @@ func sprite_name(u: Dictionary) -> String:
 		bk = BOSSN[spr]
 	if bk != "":
 		return "boss_%s_%s" % [bk, pose]
-	if u.o == 1 and (u.t == "Z" or u.t == "U" or u.t == "O" or u.t == "T" or u.t == "Q" or u.t == "D" or u.t == "C"):
+	if (u.o == 1 or u.has("pet")) and (u.t == "Z" or u.t == "U" or u.t == "O" or u.t == "T" or u.t == "Q" or u.t == "D" or u.t == "C"):
 		return "%s_selvatico_%s" % [UT[u.t].img, pose]
 	var team := "oro" if u.o == 0 else "blu"
 	return "%s_%s_%s" % [UT[u.t].img, team, pose]
@@ -1321,6 +1322,7 @@ func update_unit_visual(u: Dictionary) -> void:
 	var n: Node3D = u.node
 	var s: Sprite3D = n.get_node("spr")
 	s.texture = tx(sprite_name(u))
+	s.modulate = Color(1.0, 0.93, 0.6) if u.has("pet") else Color(1, 1, 1)
 	var big := 1.18
 	if u.has("boss") or u.get("name", "") == "Il Mercante" or str(u.get("spr", "")) == "Il Re Orso":
 		big = 1.55

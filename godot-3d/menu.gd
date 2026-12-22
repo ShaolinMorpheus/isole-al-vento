@@ -69,6 +69,7 @@ var sun_world: Node2D
 
 
 func _ready() -> void:
+	TrEN.apply()
 	if OS.has_feature("web"):
 		var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('lvl') || ''")
 		if q is String and q != "":
@@ -513,7 +514,7 @@ func build_home(s: Control) -> void:
 	make_sparkles(s, Rect2(35, 60, 340, 80), 9)
 	lab(s, "Meteo e strategia a turni", Rect2(20, 140, 371, 26), 17, Color(1, 0.96, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 	var st := total_stars()
-	gold_button(s, Rect2(55, 640, 301, 62), "m_menu_t_gioca" if Sty.classic() else "", "Gioca", _hub.bind("camp"))
+	gold_button(s, Rect2(55, 640, 301, 62), "m_menu_t_gioca" if Sty.classic() and TrEN.cur != "en" else "", "Gioca", _hub.bind("camp"))
 	gold_button(s, Rect2(55, 712, 301, 50), "", "Partita libera", _hub.bind("free"))
 	gold_button(s, Rect2(55, 772, 301, 48), "", "Impostazioni", _to.bind("settings"))
 	s.add_child(star_poly(Vector2(32, 842), 13, true))
@@ -1955,6 +1956,7 @@ func _backup_paste() -> void:
 	var f := FileAccess.open("user://save.cfg", FileAccess.WRITE)
 	f.store_string(txt)
 	f.close()
+	save.load("user://save.cfg")
 	say("Salvataggio ripristinato.")
 
 
@@ -1994,7 +1996,14 @@ func build_settings(s: Control) -> void:
 		cfg.set_value("ui", "big", not bool(cfg.get_value("ui", "big", false)))
 		cfg.save("user://settings.cfg")
 		go("settings", true), "node": bg})
-	lab(s, "Questa è la versione in Godot (3D) del gioco: la sto costruendo un livello alla volta. I progressi di questa versione si salvano a parte dal gioco normale.", Rect2(40, 590, 331, 140), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+	var lg := gold_button(s, Rect2(70, 584, 271, 52), "", "Lingua: " + ("English" if TrEN.cur == "en" else "Italiano"), func(): pass)
+	taps.pop_back()
+	taps.append({"rect": Rect2(70, 584, 271, 52), "cb": func():
+		cfg.set_value("ui", "lang", "it" if TrEN.cur == "en" else "en")
+		cfg.save("user://settings.cfg")
+		TrEN.apply(true)
+		go("settings", true), "node": lg})
+	lab(s, "Questa è la versione in Godot (3D) del gioco: la sto costruendo un livello alla volta. I progressi di questa versione si salvano a parte dal gioco normale.", Rect2(40, 650, 331, 90), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
 	lab(s, VERSION, Rect2(40, 740, 331, 24), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 
 
