@@ -668,6 +668,82 @@ func add_cover(x0: int, y0: int, x1: int, y1: int) -> MeshInstance3D:
 	return mi
 
 
+func add_pickup(c: Vector2i, kind: String) -> Node3D:
+	var n := Node3D.new()
+	n.position = cp(c.x, c.y) + Vector3(0, 0.34, 0)
+	var mi := MeshInstance3D.new()
+	var m := StandardMaterial3D.new()
+	m.emission_enabled = true
+	if kind == "c":
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.17
+		cm.bottom_radius = 0.17
+		cm.height = 0.05
+		cm.radial_segments = 14
+		cm.rings = 1
+		mi.mesh = cm
+		mi.rotation_degrees = Vector3(90, 0, 0)
+		m.albedo_color = Color(1.0, 0.82, 0.2)
+		m.metallic = 0.5
+		m.roughness = 0.4
+		m.emission = Color(0.9, 0.6, 0.05)
+		m.emission_energy_multiplier = 0.7
+	else:
+		var sm := SphereMesh.new()
+		sm.radius = 0.15
+		sm.height = 0.3
+		sm.radial_segments = 10
+		sm.rings = 6
+		mi.mesh = sm
+		m.albedo_color = Color(0.45, 1.0, 0.55)
+		m.emission = Color(0.2, 0.8, 0.3)
+		m.emission_energy_multiplier = 0.9
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(mi)
+	var tw := n.create_tween().set_loops()
+	tw.tween_property(n, "rotation:y", TAU, 2.6).from(0.0)
+	var tb := mi.create_tween().set_loops()
+	tb.tween_property(mi, "position:y", 0.08, 0.9).set_trans(Tween.TRANS_SINE)
+	tb.tween_property(mi, "position:y", -0.04, 0.9).set_trans(Tween.TRANS_SINE)
+	add_child(n)
+	return n
+
+
+var _fog_mm: MultiMeshInstance3D = null
+
+
+func set_fog(cells: Dictionary, w: int, h: int) -> void:
+	if _fog_mm == null:
+		_fog_mm = MultiMeshInstance3D.new()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(1.0, 1.0)
+		mm.mesh = pm
+		mm.instance_count = w * h
+		_fog_mm.multimesh = mm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.vertex_color_use_as_albedo = true
+		m.albedo_color = Color(0.02, 0.05, 0.1)
+		_fog_mm.material_override = m
+		_fog_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_fog_mm)
+	var mm2: MultiMesh = _fog_mm.multimesh
+	if mm2.instance_count != w * h:
+		mm2.instance_count = w * h
+	for y in h:
+		for x in w:
+			var a: float = cells.get(Vector2i(x, y), 0.0)
+			var i := y * w + x
+			var t := Transform3D(Basis().scaled(Vector3.ONE * (1.0 if a > 0.0 else 0.0)), cp(x, y) + Vector3(0, 0.16, 0))
+			mm2.set_instance_transform(i, t)
+			mm2.set_instance_color(i, Color(1, 1, 1, a))
+
+
 func add_tide(cells: Array) -> void:
 	for c in cells:
 		var m := MeshInstance3D.new()

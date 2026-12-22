@@ -232,6 +232,25 @@ static func week_def(i: int) -> Dictionary:
 	return free_def(str(T.get("kind", "sorpresa")), T.mods, {"seed": int(T.seed), "miss": T.miss, "wk": i, "id": "week", "name": "Prova %d" % (i + 1)})
 
 
+const CAPN := {"vento": "Vento sempre forte", "pioggia": "Pioggia senza fine", "nebbia": "Nebbia perenne", "gelo": "Gelo eterno", "veloci": "Tutti più veloci"}
+const CAPD := {"vento": "Il vento soffia ogni round, in direzioni diverse. Usa i boschi e occhio ai bordi.", "pioggia": "Piove sempre: passi ridotti e archi più deboli per tutti.", "nebbia": "Una nebbia fitta copre il campo: vedi i nemici solo da vicino.", "gelo": "I laghi restano ghiacciati: puoi attraversare l'acqua.", "veloci": "Tutte le unità, tue e nemiche, hanno +1 passo."}
+
+
+static func cap_kind(id: String) -> String:
+	var ks := ["vento", "pioggia", "nebbia", "gelo", "veloci"]
+	return ks[hash_str(id + "#cap") % ks.size()]
+
+
+static func cap_def() -> Dictionary:
+	var id := week_id()
+	var k := cap_kind(id)
+	var d := free_def("sorpresa", [], {"seed": hash_str(id + "#capseed"), "miss": "elim", "id": "cap", "name": "Campo capriccioso"})
+	d["cap"] = k
+	d["desc"] = CAPD[k]
+	d["lvl"] = "normale"
+	return d
+
+
 static func tower_def(run: Dictionary) -> Dictionary:
 	var f: int = int(run.floor)
 	var rng := RandomNumberGenerator.new()

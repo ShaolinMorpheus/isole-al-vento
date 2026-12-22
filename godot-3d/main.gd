@@ -101,6 +101,14 @@ const RFW := {
 var next_level := ""
 const LEVEL_ORDER := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "2-1", "2-2", "2-3", "2-4", "2-5", "2-6", "2-7", "2-8", "3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-7", "3-8", "4-1", "4-2", "4-3", "4-4", "4-5", "4-6", "4-7", "5-1", "5-2", "5-3", "5-4", "5-5", "5-6", "5-7", "5-8", "6-1", "6-2", "6-3", "6-4", "6-5", "6-6", "6-7", "6-8", "6-9", "7-1", "7-2", "7-3", "7-4", "7-5", "7-6", "7-7", "7-8", "8-1", "8-2", "8-3", "8-4", "8-5", "8-6", "8-7", "8-8", "8-9", "9-1", "9-2", "9-3", "9-4", "9-5", "9-6", "9-7", "9-8", "10-1", "10-2", "10-3", "10-4", "10-5", "10-6", "10-7", "10-8", "10-9", "10-10"]
 var vip_id := 0
+var pickups: Dictionary = {}
+var explored: Dictionary = {}
+var rep_log: Array = []
+var rep_on := false
+var rep_i := 0
+var rep_layer: Control = null
+var rep_timer: Timer = null
+var wxpick_used := false
 var vip_hit := 0
 var vip_name := ""
 const UT := {
@@ -324,7 +332,7 @@ func load_level() -> void:
 	level_id = str(Engine.get_meta("level", "1-1"))
 	var f := FileAccess.open("res://data/levels.json", FileAccess.READ)
 	var all: Dictionary = JSON.parse_string(f.get_as_text())
-	if level_id in ["daily", "week", "tower", "inf", "sec", "lab"] and Engine.has_meta("level_def"):
+	if level_id in ["daily", "week", "tower", "inf", "sec", "lab", "cap"] and Engine.has_meta("level_def"):
 		all = {level_id: Engine.get_meta("level_def")}
 	if not all.has(level_id):
 		level_id = "1-1"
@@ -897,6 +905,11 @@ func new_game() -> void:
 	kt = {}
 	aid_n = 0
 	aid_used = {}
+	wxpick_used = false
+	explored.clear()
+	rep_log.clear()
+	rep_stop()
+	clear_pickups()
 	aid_mode = false
 	relic_mode = false
 	rel_hp = 0
@@ -929,6 +942,8 @@ func new_game() -> void:
 		tip_once("sect", "Le zone coperte si aprono premendo le pedane o avvicinandoti: i nemici dentro restano fermi.")
 	elif stealth_n > 0:
 		tip_once("stealth", "Missione silenziosa: '?' = guardia vicina, '!' = sei a un passo dall'allarme. Stai lontano.")
+	elif units.any(func(u): return u.has("ch")):
+		tip_once("ch", "Lupi e goblin hanno carattere: quelli azzurrini sono prudenti, quelli rossicci audaci.")
 	for fu in units:
 		if fu.has("follow") or fu.has("capt"):
 			fu.done = true
@@ -999,6 +1014,8 @@ func new_game() -> void:
 		update_crystal()
 	update_pads(true)
 	world.set_tide_warn(tide, tide_done, round_n)
+	make_pickups()
+	rep_snap("Inizio")
 	refresh()
 	deselect()
 	reset_camera()
@@ -1017,6 +1034,10 @@ func build_weather_seq() -> void:
 	var pool: Array = wcfg.get("pool", ["sereno"])
 	if wx.is_empty():
 		wx.append({"t": "sereno", "d": "E"})
+	var capw := str(LV.get("cap", ""))
+	if capw in ["vento", "pioggia", "nebbia", "gelo"]:
+		pool = [capw]
+		wx = [{"t": capw, "d": "E"}]
 	while wx.size() < ROUNDS + 3:
 		var t: String = pool[rng.randi() % pool.size()]
 		var tr := 0
@@ -1182,9 +1203,13 @@ func update_pads(quiet := false) -> void:
 func spawn(t: String, o: int, x: int, y: int, ex := {}, drop := false, hp := -1, done := false, moved := false) -> void:
 	var u := {"t": t, "o": o, "x": x, "y": y, "done": done, "moved": moved, "id": ex.get("id", uid_n), "rk": -1}
 	uid_n += 1
-	for k in ["bh", "ba", "mode", "anchor", "wake", "spr", "name", "boss", "rec", "vip", "follow", "capt", "pet", "abR", "arm", "shield", "bm", "tb", "stun", "pad", "padWhen", "vuln"]:
+	for k in ["bh", "ba", "mode", "anchor", "wake", "spr", "name", "boss", "rec", "vip", "follow", "capt", "pet", "abR", "arm", "shield", "bm", "tb", "stun", "pad", "padWhen", "vuln", "p2", "ch"]:
 		if ex.has(k):
 			u[k] = ex[k]
+	if o == 1 and not ex.has("id") and (t == "Z" or t == "U") and not u.has("boss") and not u.has("vip") and not u.has("capt") and int(LV.world) >= 2:
+		var chv: int = (uid_n * 7 + int(LV.seed)) % 3
+		if chv > 0:
+			u["ch"] = chv
 	if o == 0 and diff == 0 and not ex.has("id"):
 		u["bh"] = int(u.get("bh", 0)) + 1
 	if not ex.has("id") and hp < 0:
@@ -1322,7 +1347,16 @@ func update_unit_visual(u: Dictionary) -> void:
 	var n: Node3D = u.node
 	var s: Sprite3D = n.get_node("spr")
 	s.texture = tx(sprite_name(u))
-	s.modulate = Color(1.0, 0.93, 0.6) if u.has("pet") else Color(1, 1, 1)
+	var tint := Color(1, 1, 1)
+	if u.has("pet"):
+		tint = Color(1.0, 0.93, 0.6)
+	elif u.get("p2", false):
+		tint = Color(1.0, 0.72, 0.66)
+	elif int(u.get("ch", 0)) == 1:
+		tint = Color(0.8, 0.9, 1.0)
+	elif int(u.get("ch", 0)) == 2:
+		tint = Color(1.0, 0.82, 0.78)
+	s.modulate = tint
 	var big := 1.18
 	if u.has("boss") or u.get("name", "") == "Il Mercante" or str(u.get("spr", "")) == "Il Re Orso":
 		big = 1.55
@@ -1402,6 +1436,8 @@ func mv_eff(u: Dictionary) -> int:
 	if u.t == "U" and u.get("howl", false):
 		m += 1
 	m += int(u.get("bm", 0)) + (rel_mv if u.o == 0 else 0)
+	if str(LV.get("cap", "")) == "veloci":
+		m += 1
 	if u.t != "R":
 		for a in units:
 			if a.o == u.o and a.t == "R" and a.id != u.id and dist_u(a, u) <= 1:
@@ -1590,7 +1626,15 @@ func pointer_up(id: int, pos: Vector2) -> void:
 
 
 func handle_tap(pos: Vector2) -> void:
+	if rep_on:
+		play("tap")
+		rep_stop()
+		return
 	if overlay.visible:
+		if over and rects.has("replay") and (rects["replay"] as Rect2).has_point(pos):
+			play("tap")
+			rep_start()
+			return
 		if over and rects.has("menu2") and (rects["menu2"] as Rect2).has_point(pos):
 			play("tap")
 			to_menu()
@@ -1858,8 +1902,8 @@ func open_aids() -> void:
 	dim.color = Color(0, 0.05, 0.08, 0.55)
 	dim.size = Vector2(411, 891)
 	rec_layer.add_child(dim)
-	var top := 200.0
-	panel(rec_layer, "ui_pannello_info", Rect2(16, top, 379, 440), 40)
+	var top := 150.0
+	panel(rec_layer, "ui_pannello_info", Rect2(16, top, 379, 540), 40)
 	label(rec_layer, "Aiuti", Rect2(30, top + 12, 351, 40), 30, Color(1, 0.9, 0.5))
 	label(rec_layer, "Ognuno una volta per livello.", Rect2(30, top + 50, 351, 24), 15, Color(0.85, 0.95, 1))
 	var sv := Shared.load_save()
@@ -1872,7 +1916,18 @@ func open_aids() -> void:
 		var used: bool = aid_used.has(k)
 		var have: bool = Shared.boost_get(sv, k) > 0
 		button(rec_layer, "aid_" + k, "Usato" if used else ("Usa" if have else "Finito"), Rect2(272, y + 12, 100, 52), 20, 24)
-	button(rec_layer, "aid_close", "Chiudi", Rect2(110, top + 386, 191, 44), 20, 22)
+	var scripted: bool = LV.weather.get("seq", []).size() > 0 or str(LV.get("cap", "")) != ""
+	if wxpick_used:
+		label(rec_layer, "Meteo del prossimo round: già scelto.", Rect2(30, top + 388, 351, 24), 14, Color(0.85, 0.95, 1))
+	elif scripted:
+		label(rec_layer, "Meteo fisso in questo livello.", Rect2(30, top + 388, 351, 24), 14, Color(0.85, 0.95, 1))
+	else:
+		label(rec_layer, "Scegli il meteo del prossimo round (una volta):", Rect2(30, top + 388, 351, 24), 14, Color(0.85, 0.95, 1))
+		var wi := 0
+		for wk in ["sereno", "vento", "pioggia", "nebbia", "gelo"]:
+			button(rec_layer, "wp_" + wk, str(WE[wk].n), Rect2(26 + wi * 72, top + 418, 68, 42), 13, 16)
+			wi += 1
+	button(rec_layer, "aid_close", "Chiudi", Rect2(110, top + 478, 191, 44), 20, 22)
 
 
 func open_relic() -> void:
@@ -1936,6 +1991,15 @@ func relic_tap(pos: Vector2) -> void:
 
 
 func aid_tap(pos: Vector2) -> void:
+	for wk in ["sereno", "vento", "pioggia", "nebbia", "gelo"]:
+		if rects.has("wp_" + wk) and (rects["wp_" + wk] as Rect2).has_point(pos):
+			var ix := mini(round_n, wx.size() - 1)
+			wx[ix] = {"t": wk, "d": ["N", "E", "S", "O"][randi() % 4]}
+			wxpick_used = true
+			close_recruit()
+			play("turn")
+			lbl_info.text = "Meteo del prossimo round: %s." % WE[wk].n
+			return
 	if rects.has("aid_close") and (rects["aid_close"] as Rect2).has_point(pos):
 		play("tap")
 		close_recruit()
@@ -2031,6 +2095,8 @@ func close_recruit() -> void:
 	for k in Shared.AIDS:
 		rects.erase("aid_" + k)
 	rects.erase("aid_close")
+	for wk in ["sereno", "vento", "pioggia", "nebbia", "gelo"]:
+		rects.erase("wp_" + wk)
 	rf_mode = false
 	rec_open = false
 	if rec_layer != null:
@@ -2112,8 +2178,110 @@ func refresh_visibility() -> void:
 		var n: Node3D = u.node
 		var tw := n.create_tween()
 		tw.tween_property(n, "visible", vis, 0.0)
+	for c in pickups.keys():
+		(pickups[c].node as Node3D).visible = not vm.has(c.y * 100 + c.x)
+	update_fog_mem()
 	if selected != null:
 		draw_highlights()
+
+
+func update_fog_mem() -> void:
+	if fog_r <= 0 or world == null:
+		return
+	var seen := {}
+	for p in units:
+		if p.o != 0:
+			continue
+		for dy in range(-fog_r, fog_r + 1):
+			for dx in range(-fog_r, fog_r + 1):
+				if abs(dx) + abs(dy) <= fog_r:
+					var c := Vector2i(p.x + dx, p.y + dy)
+					if c.x >= 0 and c.y >= 0 and c.x < W and c.y < H:
+						seen[c] = true
+						explored[c] = true
+	var m := {}
+	for y in H:
+		for x in W:
+			var c := Vector2i(x, y)
+			m[c] = 0.0 if seen.has(c) else (0.3 if explored.has(c) else 0.62)
+	world.set_fog(m, W, H)
+
+
+# ---------------------------------------------------------------- oggetti a terra
+func clear_pickups() -> void:
+	for c in pickups.keys():
+		if is_instance_valid(pickups[c].node):
+			pickups[c].node.queue_free()
+	pickups.clear()
+
+
+func rebuild_pickups(arr: Array) -> void:
+	clear_pickups()
+	for a in arr:
+		var c := Vector2i(int(a[0]), int(a[1]))
+		pickups[c] = {"k": str(a[2]), "node": world.add_pickup(c, str(a[2]))}
+
+
+func make_pickups() -> void:
+	clear_pickups()
+	if not level_id.contains("-") or level_id == "1-1" or W < 8 or H < 10:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(level_id) + int(LV.seed) * 3
+	var cand: Array = []
+	for y in range(int(H * 0.22), int(H * 0.78)):
+		for x in range(1, W - 1):
+			if tile(x, y) != "." or unit_at(x, y) != null or not vm.is_empty() and vm.has(y * 100 + x):
+				continue
+			var bad := false
+			for u in units:
+				if abs(u.x - x) + abs(u.y - y) <= 1:
+					bad = true
+			for s2 in stations:
+				if abs(s2.x - x) + abs(s2.y - y) <= 1:
+					bad = true
+			for pd in pads:
+				if abs(pd.x - x) + abs(pd.y - y) <= 1:
+					bad = true
+			for b in bases.values():
+				if abs(b.x - x) + abs(b.y - y) <= 2:
+					bad = true
+			if not bad:
+				cand.append(Vector2i(x, y))
+	var n := 3 if W * H >= 150 else 2
+	var kinds := ["c", "h", "c"]
+	for i in n:
+		if cand.is_empty():
+			break
+		var ix: int = rng.randi() % cand.size()
+		var c: Vector2i = cand[ix]
+		cand.remove_at(ix)
+		pickups[c] = {"k": kinds[i], "node": world.add_pickup(c, kinds[i])}
+
+
+func pick_up(u: Dictionary) -> void:
+	var c := Vector2i(u.x, u.y)
+	if u.o != 0 or not pickups.has(c):
+		return
+	var pk: Dictionary = pickups[c]
+	if pk.k == "h":
+		if u.hp >= mhp(u):
+			return
+		var add: int = mini(3, mhp(u) - int(u.hp))
+		u.hp += add
+		float_text("+%d" % add, u.x, u.y, Color(0.6, 1, 0.6))
+		update_unit_visual(u)
+	else:
+		coins += 1
+		float_text("+1 moneta", u.x, u.y, Color(1, 0.9, 0.4))
+	play("open")
+	var nd: Node3D = pk.node
+	var tw := nd.create_tween()
+	tw.tween_property(nd, "scale", Vector3(0.01, 0.01, 0.01), 0.18)
+	tw.tween_callback(nd.queue_free)
+	pickups.erase(c)
+	refresh()
+	tip_once("pk", "Monete e cure a terra: raccoglile passandoci sopra con una tua unità.")
 
 
 # ---------------------------------------------------------------- selezione e azioni del giocatore
@@ -2123,7 +2291,10 @@ func snapshot() -> Dictionary:
 		var c: Dictionary = u.duplicate()
 		c.erase("node")
 		arr.append(c)
-	return {"units": arr, "lost": lost, "coins": coins, "kills": kills, "vh": vip_hit}
+	var pk := []
+	for c in pickups.keys():
+		pk.append([c.x, c.y, pickups[c].k])
+	return {"units": arr, "lost": lost, "coins": coins, "kills": kills, "vh": vip_hit, "pk": pk}
 
 
 func push_history() -> void:
@@ -2146,6 +2317,7 @@ func undo() -> void:
 	coins = s.coins
 	kills = s.kills
 	vip_hit = s.vh
+	rebuild_pickups(s.get("pk", []))
 	deselect()
 	update_stations()
 	update_pads(true)
@@ -2175,6 +2347,7 @@ func tap_cell(x: int, y: int) -> void:
 			a2.moved = true
 			update_stations()
 			update_pads()
+			pick_up(a2)
 			check_end()
 			if over:
 				return
@@ -2443,6 +2616,7 @@ func do_attack(a: Dictionary, d: Dictionary) -> void:
 				update_unit_visual(a)
 	else:
 		update_unit_visual(d)
+		boss_phase(d)
 		if dist_u(a, d) <= rg_eff(d, a) and not nocounter:
 			var c: int = maxi(1, counter(d, a) - int(a.get("shield", 0)))
 			a.hp -= c
@@ -2457,10 +2631,34 @@ func do_attack(a: Dictionary, d: Dictionary) -> void:
 					kt[d.t] = int(kt.get(d.t, 0)) + 1
 			else:
 				update_unit_visual(a)
+				boss_phase(a)
 	update_stations()
 	update_pads()
 	hl_layer.visible = true
 	busy = false
+
+
+func boss_phase(b: Dictionary) -> void:
+	if not b.has("boss") or b.o != 1 or b.get("p2", false) or b.hp <= 0 or b.hp * 2 > mhp(b) or level_id == "1-1":
+		return
+	b["p2"] = true
+	b["ba"] = int(b.get("ba", 0)) + 1
+	b["bm"] = int(b.get("bm", 0)) + 1
+	float_text("Furia!", b.x, b.y, Color(1, 0.45, 0.35))
+	show_banner("Il boss si infuria!")
+	play("alarm")
+	var nm := str(b.get("name", b.get("spr", "")))
+	var k := "pioggia"
+	if nm.contains("Vent") or nm.contains("Bora") or nm.contains("Vulcan") or nm.contains("Magma") or nm.contains("Cenere"):
+		k = "vento"
+	elif nm.contains("Gelo"):
+		k = "gelo"
+	elif nm.contains("Nebbia"):
+		k = "nebbia"
+	var ix := mini(round_n, wx.size() - 1)
+	wx[ix] = {"t": k, "d": ["N", "E", "S", "O"][randi() % 4]}
+	update_unit_visual(b)
+	tip_once("p2", "A metà vita il boss si infuria: +1 attacco, +1 passo e il meteo del round dopo cambia.")
 
 
 func kill(u: Dictionary) -> void:
@@ -2535,6 +2733,7 @@ func update_stations() -> void:
 # ---------------------------------------------------------------- turno del computer
 func end_turn() -> void:
 	busy = true
+	rep_snap("Tuo turno")
 	history.clear()
 	set_btn(btn_undo, false)
 	deselect()
@@ -2613,6 +2812,7 @@ func end_turn() -> void:
 			finish(false, "Il tempo è scaduto.")
 		return
 	wildfire_end()
+	rep_snap("Turno nemico")
 	round_n += 1
 	for u in units:
 		u.done = u.has("follow") or u.has("capt")
@@ -3482,8 +3682,9 @@ func ai_unit(e: Dictionary) -> void:
 		return
 	var mode: String = str(e.get("mode", LV.ai.get("mode", "stations")))
 	var foes := units.filter(func(p): return p.o == 0)
+	var ch: int = int(e.get("ch", 0))
 	if mode == "guard":
-		var wk: int = int(e.get("wake", LV.ai.get("wake", 5)))
+		var wk: int = int(e.get("wake", LV.ai.get("wake", 5))) + (2 if ch == 2 else 0)
 		for p in foes:
 			if dist_u(p, e) <= wk:
 				mode = "hunt"
@@ -3491,6 +3692,11 @@ func ai_unit(e: Dictionary) -> void:
 			mode = "stations"
 	if mode == "stations" and stations.is_empty():
 		mode = "hunt"
+	if ch == 2 and mode == "stations":
+		for p in foes:
+			if dist_u(p, e) <= 6:
+				mode = "hunt"
+				break
 	var pad_stay := false
 	var hunt_to = null
 	var pad_goal = null
@@ -3571,6 +3777,8 @@ func ai_unit(e: Dictionary) -> void:
 		var bd: int = dm.get(bc, 999)
 		for c in rc.keys():
 			var dd: int = dm.get(c, 999)
+			if ch == 1 and c != Vector2i(e.x, e.y) and exposure(c, foes) >= 2:
+				continue
 			if dd < bd:
 				bd = dd
 				bc = c
@@ -3579,6 +3787,14 @@ func ai_unit(e: Dictionary) -> void:
 			update_stations()
 			update_pads()
 			await get_tree().create_timer(0.1).timeout
+
+
+func exposure(c: Vector2i, foes: Array) -> int:
+	var n := 0
+	for f in foes:
+		if abs(f.x - c.x) + abs(f.y - c.y) <= mv_eff(f) + int(UT[f.t].rg):
+			n += 1
+	return n
 
 
 func nearest_station(e: Dictionary):
@@ -3686,6 +3902,7 @@ func refresh() -> void:
 func finish(win: bool, why: String) -> void:
 	over = true
 	busy = false
+	rep_snap("Fine")
 	play("win" if win else "lose")
 	for c in overlay.get_children():
 		c.queue_free()
@@ -3766,7 +3983,12 @@ func finish(win: bool, why: String) -> void:
 		button(overlay, "menu2", "Menu", Rect2(211, 545, 170, 62), 24)
 		rects["menu2"] = Rect2(211, 545, 170, 62)
 		rects.erase("avanti")
-	var is_free: bool = level_id in ["daily", "week", "tower", "inf", "sec", "lab"]
+	if rep_log.size() > 2:
+		button(overlay, "replay", "Rivedi la partita", Rect2(110, 606, 191, 34), 15, 20)
+		rects["replay"] = Rect2(110, 606, 191, 34)
+	else:
+		rects.erase("replay")
+	var is_free: bool = level_id in ["daily", "week", "tower", "inf", "sec", "lab", "cap"]
 	var n_st := int(stars[0]) + int(stars[1]) + int(stars[2])
 	var sv := ConfigFile.new()
 	sv.load("user://save.cfg")
@@ -3820,6 +4042,8 @@ func finish(win: bool, why: String) -> void:
 		inf_result()
 	if level_id == "sec":
 		sec_result(win)
+	if level_id == "cap":
+		cap_result(win)
 	if level_id == "lab":
 		label(overlay, "Campo di prova: nessun premio. Riprova quando vuoi.", Rect2(30, 482, 351, 40), 14, Color(0.8, 0.93, 1))
 	if win and prev_st == 0 and not is_free:
@@ -4031,6 +4255,118 @@ func confetti() -> void:
 	p.color_initial_ramp = g
 	fx_layer.add_child(p)
 	p.emitting = true
+
+
+func cap_result(win: bool) -> void:
+	var c := Shared.load_save()
+	var wid := Shared.week_id()
+	var txt := ""
+	if win and str(c.get_value("week", "cap", "")) != wid:
+		c.set_value("week", "cap", wid)
+		c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + 30)
+		c.save(Shared.SAVE)
+		txt = "Campo capriccioso superato: +30 perle"
+	elif win:
+		txt = "Premio già ritirato: questo era allenamento."
+	else:
+		txt = "Puoi riprovare quante volte vuoi."
+	label(overlay, txt, Rect2(30, 482, 351, 62), 14, Color(0.8, 0.93, 1))
+
+
+# ---------------------------------------------------------------- replay
+func rep_snap(ph: String) -> void:
+	if rep_log.size() > 150:
+		return
+	var arr := []
+	for u in units:
+		arr.append([str(u.t), int(u.o), int(u.x), int(u.y), int(u.hp), mhp(u), u.has("boss"), u.has("vip") or u.has("pet")])
+	rep_log.append({"r": round_n, "ph": ph, "u": arr})
+
+
+func rep_start() -> void:
+	if rep_log.is_empty():
+		return
+	rep_on = true
+	rep_i = 0
+	if rep_layer != null:
+		rep_layer.queue_free()
+	rep_layer = Control.new()
+	rep_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rep_layer.size = Vector2(411, 891)
+	rep_layer.draw.connect(rep_draw)
+	ui.add_child(rep_layer)
+	if rep_timer == null:
+		rep_timer = Timer.new()
+		rep_timer.wait_time = 0.85
+		rep_timer.timeout.connect(rep_step)
+		add_child(rep_timer)
+	rep_timer.start()
+	rep_layer.queue_redraw()
+
+
+func rep_step() -> void:
+	rep_i += 1
+	if rep_i >= rep_log.size():
+		rep_i = 0
+	if rep_layer != null:
+		rep_layer.queue_redraw()
+
+
+func rep_stop() -> void:
+	rep_on = false
+	if rep_timer != null:
+		rep_timer.stop()
+	if rep_layer != null:
+		rep_layer.queue_free()
+		rep_layer = null
+
+
+func rep_draw() -> void:
+	if rep_layer == null or rep_log.is_empty():
+		return
+	var L := rep_layer
+	L.draw_rect(Rect2(0, 0, 411, 891), Color(0, 0.05, 0.08, 0.92))
+	var f := ThemeDB.fallback_font
+	var snap: Dictionary = rep_log[rep_i]
+	var title := "%s %d · %s" % [tr("Round"), int(snap.r), tr(str(snap.ph))]
+	if snap.ph == "Inizio" or snap.ph == "Fine":
+		title = tr(str(snap.ph))
+	L.draw_string(f, Vector2(0, 90), tr("Rivedi la partita"), HORIZONTAL_ALIGNMENT_CENTER, 411, 30, Color(1, 0.9, 0.5))
+	L.draw_string(f, Vector2(0, 126), title, HORIZONTAL_ALIGNMENT_CENTER, 411, 20, Color(0.85, 0.95, 1))
+	var cs: float = minf(360.0 / W, 560.0 / H)
+	var ox: float = (411.0 - cs * W) / 2.0
+	var oy := 160.0
+	for y in H:
+		for x in W:
+			var t := tile(x, y)
+			var col := Color(0.42, 0.45, 0.48)
+			if t == ".":
+				col = Color(0.36, 0.62, 0.3)
+			elif t == "F":
+				col = Color(0.18, 0.42, 0.22)
+			elif t == "V":
+				col = Color(0.15, 0.4, 0.62)
+			elif t == "R":
+				col = Color(0.62, 0.5, 0.32)
+			L.draw_rect(Rect2(ox + x * cs, oy + y * cs, cs - 1, cs - 1), col)
+	for st in stations:
+		L.draw_rect(Rect2(ox + st.x * cs + 2, oy + st.y * cs + 2, cs - 5, cs - 5), Color(1, 0.9, 0.4, 0.55), false, 2.0)
+	for u in snap.u:
+		var cx: float = ox + (int(u[2]) + 0.5) * cs
+		var cy: float = oy + (int(u[3]) + 0.5) * cs
+		var r: float = cs * (0.42 if bool(u[6]) else 0.33)
+		var c: Color = Color(0.35, 0.65, 1.0) if int(u[1]) == 0 else Color(0.95, 0.35, 0.3)
+		if bool(u[7]) and int(u[1]) == 0:
+			c = Color(1.0, 0.85, 0.35)
+		L.draw_circle(Vector2(cx, cy), r, c)
+		L.draw_arc(Vector2(cx, cy), r, 0, TAU, 20, Color(0, 0, 0, 0.6), 1.5)
+		L.draw_string(f, Vector2(cx - cs * 0.3, cy + cs * 0.13), str(UT[u[0]].n).substr(0, 1), HORIZONTAL_ALIGNMENT_CENTER, cs * 0.6, int(cs * 0.45), Color(1, 1, 1))
+		var fr: float = clampf(float(u[4]) / float(u[5]), 0.0, 1.0)
+		L.draw_rect(Rect2(cx - r, cy + r + 1, r * 2.0 * fr, 3), Color(0.5, 1, 0.5))
+	var py := oy + cs * H + 24.0
+	L.draw_rect(Rect2(40, py, 331, 8), Color(1, 1, 1, 0.2))
+	L.draw_rect(Rect2(40, py, 331.0 * float(rep_i + 1) / float(rep_log.size()), 8), Color(1, 0.85, 0.3))
+	L.draw_string(f, Vector2(0, py + 44), tr("Tocca per chiudere"), HORIZONTAL_ALIGNMENT_CENTER, 411, 18, Color(0.8, 0.93, 1))
 
 
 func sec_result(win: bool) -> void:

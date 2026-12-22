@@ -1676,6 +1676,23 @@ func _tab_week(s: Control) -> void:
 		else:
 			gold_button(s, Rect2(90, y + 58, 231, 44), "", "Gioca · +%d perle" % int(t.rew), _start_week.bind(i))
 		y += 122.0
+	var wid: String = st.id
+	var cdone: bool = str(save.get_value("week", "cap", "")) == wid
+	var ck: String = Shared.cap_kind(wid)
+	ui_panel(s, Rect2(14, y, 383, 112), BLUE if not cdone else ST.empty, GOLD, 16, 3)
+	lab(s, "Campo capriccioso · %s" % Shared.CAPN[ck], Rect2(26, y + 6, 359, 26), 17, GOLDF)
+	var cd := lab(s, str(Shared.CAPD[ck]), Rect2(26, y + 32, 359, 34), 12, Color(1, 1, 1, 0.9))
+	cd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if cdone:
+		lab(s, "✓ Completata", Rect2(26, y + 72, 359, 30), 18, Color(0.6, 0.92, 0.65))
+	else:
+		gold_button(s, Rect2(90, y + 66, 231, 40), "", "Gioca · +30 perle", _start_cap)
+
+
+func _start_cap() -> void:
+	play("tap")
+	Engine.set_meta("level_def", Shared.cap_def())
+	start_level("cap")
 
 
 func _start_week(i: int) -> void:
