@@ -386,6 +386,7 @@ func _ready() -> void:
 	world = WorldScript.new()
 	world.skin = Shared.skin_cur(Shared.load_save())
 	add_child(world)
+	world.biome = int(LV.get("world", 1))
 	world.setup(VMAP, tex)
 	var bc := []
 	var pc := []

@@ -80,6 +80,32 @@ void fragment(){
 }
 """
 
+const TREE3D_SHADER := """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform float wind = 0.15;
+uniform vec2 wdir = vec2(1.0, 0.0);
+uniform float wet = 0.0;
+varying vec3 col;
+void vertex(){
+	vec3 wpos = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	float h = max(VERTEX.y, 0.0);
+	float ph = wpos.x * 1.7 + wpos.z * 2.3;
+	float s = sin(TIME * (1.6 + wind * 2.5) + ph) * (0.01 + wind * 0.05) * h * h;
+	float s2 = sin(TIME * 2.9 + ph * 1.3) * (0.004 + wind * 0.025) * h;
+	VERTEX.x += s * wdir.x + s2;
+	VERTEX.z += s * wdir.y + s2 * 0.5;
+	col = COLOR.rgb;
+}
+void fragment(){
+	vec4 t = texture(tex, UV);
+	if (t.a < 0.45) discard;
+	ALBEDO = t.rgb * min(col * 1.7, vec3(1.25)) * (1.0 - 0.22 * wet);
+	ROUGHNESS = mix(0.95, 0.6, wet);
+}
+"""
+
 const WATER_SHADER := """
 shader_type spatial;
 render_mode cull_back, specular_schlick_ggx;
@@ -152,6 +178,47 @@ var pad_kind := {}
 var fires := {}
 var grass_mats: Array = []
 var tree_mat: ShaderMaterial
+var biome := 0
+var tree_defs := {}
+var tree_mats: Array = []
+const TREE_FILES := ["pino_1", "pino_2", "pino_3", "palma_1", "palma_2", "latifoglia_1", "latifoglia_2", "spoglio_1", "bruciato_1"]
+
+
+func tree_def(n: String) -> Dictionary:
+	if tree_defs.has(n):
+		return tree_defs[n]
+	var d := {}
+	var pth := "res://art/trees/albero_%s.glb" % n
+	if ResourceLoader.exists(pth):
+		var sc: Node = (load(pth) as PackedScene).instantiate()
+		var stack: Array = [sc]
+		while not stack.is_empty():
+			var nd: Node = stack.pop_back()
+			if nd is MeshInstance3D and d.is_empty():
+				var mesh: Mesh = (nd as MeshInstance3D).mesh
+				var om := mesh.surface_get_material(0) as BaseMaterial3D
+				var sm := shader_mat(TREE3D_SHADER)
+				if om != null and om.albedo_texture != null:
+					sm.set_shader_parameter("tex", om.albedo_texture)
+				tree_mats.append(sm)
+				d = {"mesh": mesh, "mat": sm}
+			stack.append_array(nd.get_children())
+		sc.queue_free()
+	tree_defs[n] = d
+	return d
+
+
+func tree_names() -> Array:
+	match biome:
+		6:
+			return ["pino_1", "pino_2", "pino_3", "pino_2", "spoglio_1", "spoglio_1"]
+		3:
+			return ["pino_3", "pino_2", "bruciato_1", "pino_3", "bruciato_1"]
+		9:
+			return ["bruciato_1", "bruciato_1", "spoglio_1", "pino_3"]
+		8:
+			return ["pino_1", "pino_3", "latifoglia_2", "palma_1", "palma_2"]
+	return ["pino_1", "pino_2", "pino_3", "pino_2", "latifoglia_1", "latifoglia_2"]
 var water_mat: ShaderMaterial
 var spinners: Array = []
 var station_discs := {}
@@ -550,10 +617,23 @@ func fire_breath(cells: Array) -> void:
 
 func burn_tree(c: Vector2i) -> void:
 	if trees.has(c):
+		var bd := tree_def("bruciato_1")
+		var first := true
 		for t in trees[c]:
 			var tw: Tween = t.create_tween()
 			tw.tween_property(t, "scale", Vector3(0.01, 0.01, 0.01), 0.6)
 			tw.tween_callback(t.queue_free)
+			if first and not bd.is_empty():
+				first = false
+				var bm2 := MeshInstance3D.new()
+				bm2.mesh = bd.mesh
+				bm2.material_override = bd.mat
+				bm2.position = t.position
+				bm2.rotation.y = t.rotation.y
+				bm2.scale = Vector3(0.01, 0.01, 0.01)
+				add_child(bm2)
+				var tw2 := bm2.create_tween()
+				tw2.tween_property(bm2, "scale", Vector3(0.85, 0.85, 0.85), 0.7)
 		trees.erase(c)
 
 
@@ -859,16 +939,22 @@ func _terrain() -> void:
 			if ch == "L":
 				lake_cells.append(Vector2i(x, y))
 			elif ch == "F":
-				var n := 4 + int(hash2(x, y, 1) * 3.0)
+				var n := 3 + int(hash2(x, y, 1) * 2.0)
+				var names := tree_names()
 				for i in n:
-					var tp := Vector3((hash2(x, y, 10 + i) - 0.5) * 0.72, 0, (hash2(x, y, 30 + i) - 0.5) * 0.72)
+					var tp := Vector3((hash2(x, y, 10 + i) - 0.5) * 0.62, 0, (hash2(x, y, 30 + i) - 0.5) * 0.62)
 					var tm := MeshInstance3D.new()
-					tm.mesh = make_pine(int(hash2(x, y, 50 + i) * 1000.0))
-					tm.material_override = tree_mat
+					var td := tree_def(names[int(hash2(x, y, 50 + i) * names.size()) % names.size()])
+					if td.is_empty():
+						tm.mesh = make_pine(int(hash2(x, y, 50 + i) * 1000.0))
+						tm.material_override = tree_mat
+					else:
+						tm.mesh = td.mesh
+						tm.material_override = td.mat
 					tm.position = p + tp
-					var sc := 0.72 + hash2(x, y, 70 + i) * 0.4
-					tm.scale = Vector3(sc, sc * (0.95 + hash2(x, y, 90 + i) * 0.4), sc)
-					tm.rotation.y = hash2(x, y, 110 + i) * TAU
+					var sc := 0.78 + hash2(x, y, 70 + i) * 0.3
+					tm.scale = Vector3(sc, sc, sc)
+					tm.rotation.y = (hash2(x, y, 110 + i) - 0.5) * 1.4
 					add_child(tm)
 					if not trees.has(Vector2i(x, y)):
 						trees[Vector2i(x, y)] = []
@@ -1272,6 +1358,10 @@ func _apply(p: Dictionary) -> void:
 	tree_mat.set_shader_parameter("wind", p.wind)
 	tree_mat.set_shader_parameter("wet", p.wet)
 	tree_mat.set_shader_parameter("wdir", wdir)
+	for tmm in tree_mats:
+		tmm.set_shader_parameter("wind", p.wind)
+		tmm.set_shader_parameter("wet", p.wet)
+		tmm.set_shader_parameter("wdir", wdir)
 	water_mat.set_shader_parameter("rain", p.rain)
 	water_mat.set_shader_parameter("wind", p.wind)
 	water_mat.set_shader_parameter("ice", p.get("ice", 0.0))
