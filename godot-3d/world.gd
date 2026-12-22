@@ -744,6 +744,128 @@ func set_fog(cells: Dictionary, w: int, h: int) -> void:
 			mm2.set_instance_color(i, Color(1, 1, 1, a))
 
 
+var crumb_nodes := {}
+
+
+func add_crumb(c: Vector2i) -> void:
+	var n := Node3D.new()
+	n.position = cp(c.x, c.y) + Vector3(0, 0.04, 0)
+	var q := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.96, 0.96)
+	q.mesh = qm
+	q.rotation.x = -PI / 2.0
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.42, 0.34, 0.25, 0.5)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 1.0
+	q.material_override = mat
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(q)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.1, 0.07, 0.04)
+	dark.roughness = 1.0
+	for i in 4:
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.28 + 0.3 * hash2(c.x, c.y, 60 + i), 0.012, 0.04)
+		b.mesh = bm
+		b.material_override = dark
+		b.position = Vector3((hash2(c.x, c.y, 70 + i) - 0.5) * 0.5, 0.01, (hash2(c.x, c.y, 80 + i) - 0.5) * 0.6)
+		b.rotation.y = hash2(c.x, c.y, 90 + i) * PI
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(b)
+	n.set_meta("mat", mat)
+	add_child(n)
+	crumb_nodes[c] = n
+
+
+func crumb_state(c: Vector2i, s: int) -> void:
+	if not crumb_nodes.has(c):
+		return
+	var mat: StandardMaterial3D = crumb_nodes[c].get_meta("mat")
+	mat.albedo_color = Color(0.9, 0.42, 0.12, 0.62) if s == 1 else Color(0.42, 0.34, 0.25, 0.5)
+
+
+func crumb_reset(c: Vector2i) -> void:
+	if not crumb_nodes.has(c):
+		return
+	var n: Node3D = crumb_nodes[c]
+	n.visible = true
+	n.scale = Vector3.ONE
+	n.position.y = 0.04
+	crumb_state(c, 0)
+
+
+func crumb_fall(c: Vector2i) -> void:
+	if not crumb_nodes.has(c):
+		return
+	var n: Node3D = crumb_nodes[c]
+	var tw := n.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(n, "scale", Vector3(0.2, 0.2, 0.2), 0.4)
+	tw.tween_property(n, "position:y", -0.25, 0.4)
+	tw.chain().tween_callback(func():
+		n.visible = false
+		flood(c))
+
+
+func add_ebb_deco(c: Vector2i) -> void:
+	_flat_quad(c, Color(0.9, 0.8, 0.52, 0.42), 0.03)
+
+
+func unflood(c: Vector2i) -> void:
+	if tide_nodes.has(c):
+		tide_nodes[c].visible = false
+
+
+func add_raft(c: Vector2i) -> Node3D:
+	var n := Node3D.new()
+	n.position = cp(c.x, c.y) + Vector3(0, 0.02, 0)
+	var body := Node3D.new()
+	n.add_child(body)
+	var w1 := StandardMaterial3D.new()
+	w1.albedo_color = Color(0.55, 0.37, 0.19)
+	w1.roughness = 0.9
+	var w2 := StandardMaterial3D.new()
+	w2.albedo_color = Color(0.42, 0.27, 0.13)
+	w2.roughness = 0.9
+	var rope := StandardMaterial3D.new()
+	rope.albedo_color = Color(0.78, 0.66, 0.42)
+	rope.roughness = 1.0
+	for i in 6:
+		var l := MeshInstance3D.new()
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.075
+		lm.bottom_radius = 0.075
+		lm.height = 0.9
+		l.mesh = lm
+		l.rotation.x = PI / 2.0
+		l.position = Vector3(-0.375 + i * 0.15, 0.0, 0)
+		l.material_override = w1 if i % 2 == 0 else w2
+		l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(l)
+	for sz in [-0.28, 0.28]:
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.92, 0.035, 0.07)
+		b.mesh = bm
+		b.position = Vector3(0, 0.08, sz)
+		b.material_override = rope
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(b)
+	add_child(n)
+	var tw := body.create_tween().set_loops()
+	tw.tween_property(body, "position:y", 0.025, 1.1).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(body, "position:y", -0.015, 1.1).set_trans(Tween.TRANS_SINE)
+	return n
+
+
+func move_raft(n: Node3D, c: Vector2i, dur: float) -> void:
+	var tw := n.create_tween()
+	tw.tween_property(n, "position", cp(c.x, c.y) + Vector3(0, 0.02, 0), dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
 func add_tide(cells: Array) -> void:
 	for c in cells:
 		var m := MeshInstance3D.new()

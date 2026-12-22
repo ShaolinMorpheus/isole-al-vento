@@ -102,6 +102,11 @@ var next_level := ""
 const LEVEL_ORDER := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "2-1", "2-2", "2-3", "2-4", "2-5", "2-6", "2-7", "2-8", "3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-7", "3-8", "4-1", "4-2", "4-3", "4-4", "4-5", "4-6", "4-7", "5-1", "5-2", "5-3", "5-4", "5-5", "5-6", "5-7", "5-8", "6-1", "6-2", "6-3", "6-4", "6-5", "6-6", "6-7", "6-8", "6-9", "7-1", "7-2", "7-3", "7-4", "7-5", "7-6", "7-7", "7-8", "8-1", "8-2", "8-3", "8-4", "8-5", "8-6", "8-7", "8-8", "8-9", "9-1", "9-2", "9-3", "9-4", "9-5", "9-6", "9-7", "9-8", "10-1", "10-2", "10-3", "10-4", "10-5", "10-6", "10-7", "10-8", "10-9", "10-10"]
 var vip_id := 0
 var pickups: Dictionary = {}
+# caselle mobili: zattere che scorrono, maree, terreno che crolla
+var rafts: Array = []
+var crumb: Dictionary = {}
+var ebb: Dictionary = {}
+var ebb_every := 2
 var explored: Dictionary = {}
 var rep_log: Array = []
 var rep_on := false
@@ -378,6 +383,12 @@ func load_level() -> void:
 		var row := ""
 		for x in W:
 			var ch: String = MAP[y][x]
+			if ebb.has(Vector2i(x, y)):
+				row += "."
+				continue
+			if raft_start(x, y):
+				row += "L"
+				continue
 			row += "L" if (ch == "q" or ch == "=") else ("." if (ch == "R" or ch == "T" or ch == "V" or ch == "B" or ch == "a" or ch == "b" or ch == "c") else ("L" if (ch == "d" or ch == "e") else ch))
 		VMAP.append(row)
 
@@ -458,6 +469,12 @@ func _ready() -> void:
 					fc.append(Vector2i(x, y))
 		world.add_tide(fc)
 	world.add_mud(mud_c)
+	world.add_tide(crumb.keys())
+	world.add_tide(ebb.keys())
+	for cc in crumb.keys():
+		world.add_crumb(cc)
+	for ec in ebb.keys():
+		world.add_ebb_deco(ec)
 	world.add_extras(bc, pc, rc)
 	world.add_ambience(bases[0], bases[1])
 	if vol != null:
@@ -944,6 +961,12 @@ func new_game() -> void:
 		tip_once("stealth", "Missione silenziosa: '?' = guardia vicina, '!' = sei a un passo dall'allarme. Stai lontano.")
 	elif units.any(func(u): return u.has("ch")):
 		tip_once("ch", "Lupi e goblin hanno carattere: quelli azzurrini sono prudenti, quelli rossicci audaci.")
+	elif LV.has("rafts"):
+		tip_once("raft", "Le zattere scorrono di una casella a ogni round: il riquadro dorato mostra dove andranno. Chi ci sta sopra viaggia con loro.")
+	elif not ebb.is_empty():
+		tip_once("ebb", "La marea sale e scende: le caselle azzurre lampeggianti si allagano al round dopo. Chi resta sopra finisce in mare.")
+	elif not crumb.is_empty():
+		tip_once("crumb", "Il terreno crepato cede dopo il tuo passaggio: appena una pedina lo lascia, a fine round diventa acqua.")
 	for fu in units:
 		if fu.has("follow") or fu.has("capt"):
 			fu.done = true
@@ -972,6 +995,7 @@ func new_game() -> void:
 	world.clear_wf()
 	tide_done = {}
 	world.reset_tide()
+	dyn_reset()
 	fl_n = 0
 	got = []
 	thawed_n = 0
@@ -2294,7 +2318,7 @@ func snapshot() -> Dictionary:
 	var pk := []
 	for c in pickups.keys():
 		pk.append([c.x, c.y, pickups[c].k])
-	return {"units": arr, "lost": lost, "coins": coins, "kills": kills, "vh": vip_hit, "pk": pk}
+	return {"units": arr, "lost": lost, "coins": coins, "kills": kills, "vh": vip_hit, "pk": pk, "cr": crumb.duplicate()}
 
 
 func push_history() -> void:
@@ -2318,6 +2342,10 @@ func undo() -> void:
 	kills = s.kills
 	vip_hit = s.vh
 	rebuild_pickups(s.get("pk", []))
+	for cc in s.get("cr", {}).keys():
+		if int(crumb.get(cc, 2)) < 2 and int(crumb[cc]) != int(s.cr[cc]):
+			crumb[cc] = int(s.cr[cc])
+			world.crumb_state(cc, int(s.cr[cc]))
 	deselect()
 	update_stations()
 	update_pads(true)
@@ -2463,6 +2491,11 @@ func move_unit(u: Dictionary, x: int, y: int, path: Array) -> void:
 	u["anim"] = true
 	u.x = x
 	u.y = y
+	if not crumb.is_empty() and u.t != "D":
+		for pc in path:
+			if crumb.has(pc) and int(crumb[pc]) == 0:
+				crumb[pc] = 1
+				world.crumb_state(pc, 1)
 	if int(LV.rules.get("crack", 0)) > 0:
 		for i in range(1, path.size()):
 			var wk: Vector2i = path[i]
@@ -2830,6 +2863,9 @@ func end_turn() -> void:
 	wildfire_round()
 	tide_round()
 	draw_round()
+	ebb_round()
+	crumble_round()
+	raft_round()
 	flood_round()
 	gelo_shore()
 	spawn_waves()
@@ -3165,17 +3201,165 @@ func flood_round() -> void:
 	check_end()
 
 
+func raft_start(x: int, y: int) -> bool:
+	for rd in LV.get("rafts", []):
+		if int(rd.x) == x and int(rd.y) == y:
+			return true
+	return false
+
+
+func set_map(c: Vector2i, ch: String) -> void:
+	MAP[c.y] = MAP[c.y].substr(0, c.x) + ch + MAP[c.y].substr(c.x + 1)
+
+
+func ebb_flooded(c: Vector2i, r: int) -> bool:
+	var ph: int = int(floor((r - 1) / float(ebb_every))) % 2
+	return ph == 1 if str(ebb[c]) == "m" else ph == 0
+
+
+func raft_cell(r: Dictionary, i: int) -> Vector2i:
+	return Vector2i(int(r.x0) + int(r.dx) * i, int(r.y0) + int(r.dy) * i)
+
+
+func raft_plan(r: Dictionary) -> Array:
+	var d: int = int(r.dir)
+	var i2: int = int(r.i) + d
+	if i2 < 0 or i2 > int(r.len):
+		d = -d
+		i2 = int(r.i) + d
+	if i2 < 0 or i2 > int(r.len):
+		return [int(r.i), d]
+	return [i2, d]
+
+
+func dyn_reset() -> void:
+	ebb_every = maxi(1, int(LV.rules.get("ebb", {}).get("every", 2)))
+	for c in crumb.keys():
+		crumb[c] = 0
+		world.crumb_reset(c)
+	for c in ebb.keys():
+		var fl := ebb_flooded(c, 1)
+		set_map(c, "L" if fl else ".")
+		if fl:
+			world.flood(c)
+	for r in rafts:
+		if is_instance_valid(r.node):
+			r.node.queue_free()
+	rafts = []
+	for d in LV.get("rafts", []):
+		var r := {"x0": int(d.x), "y0": int(d.y), "dx": int(d.dx), "dy": int(d.dy), "len": int(d.len), "i": 0, "dir": 1}
+		r["node"] = world.add_raft(Vector2i(r.x0, r.y0))
+		rafts.append(r)
+	dyn_marks()
+
+
+func dyn_marks() -> void:
+	var rm := []
+	for r in rafts:
+		var p := raft_plan(r)
+		if p[0] != int(r.i):
+			rm.append(raft_cell(r, p[0]))
+	world.set_mark("raft", rm, Color(1.0, 0.85, 0.4, 0.4))
+	var em := []
+	if not ebb.is_empty() and round_n % ebb_every == 0:
+		for c in ebb.keys():
+			if ebb_flooded(c, round_n + 1) and MAP[c.y][c.x] != "L":
+				em.append(c)
+	world.set_mark("ebbw", em, Color(0.25, 0.6, 1.0, 0.55))
+
+
+func ebb_round() -> void:
+	if ebb.is_empty():
+		return
+	var up := false
+	for c in ebb.keys():
+		var fl := ebb_flooded(c, round_n)
+		if fl == (MAP[c.y][c.x] == "L"):
+			continue
+		set_map(c, "L" if fl else ".")
+		if fl:
+			world.flood(c)
+			up = true
+			var u = unit_at(c.x, c.y)
+			if u != null and u.t != "D":
+				float_text("In mare!", c.x, c.y, Color(0.7, 0.85, 1))
+				kill(u)
+		else:
+			world.unflood(c)
+	if up:
+		check_end()
+
+
+func crumble_round() -> void:
+	var any := false
+	for c in crumb.keys():
+		if int(crumb[c]) != 1 or unit_at(c.x, c.y) != null:
+			continue
+		crumb[c] = 2
+		set_map(c, "L")
+		world.crumb_fall(c)
+		float_text("Crolla!", c.x, c.y, Color(1, 0.8, 0.5))
+		any = true
+	if any:
+		play("hit")
+
+
+func raft_round() -> void:
+	for r in rafts:
+		var p := raft_plan(r)
+		r.dir = p[1]
+		if p[0] == int(r.i):
+			continue
+		var from := raft_cell(r, int(r.i))
+		var to := raft_cell(r, p[0])
+		if unit_at(to.x, to.y) != null:
+			continue
+		var rider = unit_at(from.x, from.y)
+		set_map(from, "L")
+		set_map(to, ".")
+		r.i = p[0]
+		world.move_raft(r.node, to, 0.5)
+		if rider != null:
+			var rd: Dictionary = rider
+			rd.x = to.x
+			rd.y = to.y
+			rd["anim"] = true
+			var rn: Node3D = rd.node
+			var tw := create_tween()
+			tw.tween_property(rn, "position", cp(to.x, to.y), 0.5).set_trans(Tween.TRANS_SINE)
+			tw.tween_callback(func(): rd["anim"] = false)
+	dyn_marks()
+
+
 func conv_map(m: Array) -> Array:
 	wind_br = []
+	crumb = {}
+	ebb = {}
 	var out: Array = []
 	for y in m.size():
 		var row: String = m[y]
+		if row.contains("k") or row.contains("m") or row.contains("n"):
+			var nr := ""
+			for x in row.length():
+				var c1: String = row[x]
+				if c1 == "k":
+					crumb[Vector2i(x, y)] = 0
+					c1 = "."
+				elif c1 == "m" or c1 == "n":
+					ebb[Vector2i(x, y)] = c1
+					c1 = "."
+				nr += c1
+			row = nr
 		if row.contains("w"):
 			for x in row.length():
 				if row[x] == "w":
 					wind_br.append(Vector2i(x, y))
 			row = row.replace("w", "q")
 		out.append(row)
+	for rd in LV.get("rafts", []):
+		var rx: int = int(rd.x)
+		var ry: int = int(rd.y)
+		out[ry] = out[ry].substr(0, rx) + "." + out[ry].substr(rx + 1)
 	return out
 
 
@@ -4387,4 +4571,5 @@ func sec_result(win: bool) -> void:
 	else:
 		txt = "Puoi riprovare quante volte vuoi."
 	label(overlay, txt, Rect2(30, 482, 351, 62), 14, Color(0.8, 0.93, 1))
+
 
