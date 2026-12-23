@@ -1655,6 +1655,13 @@ func handle_tap(pos: Vector2) -> void:
 		rep_stop()
 		return
 	if overlay.visible:
+		if over and rects.has("share") and (rects["share"] as Rect2).has_point(pos):
+			play("tap")
+			var rr := Shared.share_text(share_msg)
+			if rr == 2:
+				lbl_info.text = "Testo copiato."
+				float_text("Testo copiato", 5, 5, Color(1, 0.9, 0.5))
+			return
 		if over and rects.has("replay") and (rects["replay"] as Rect2).has_point(pos):
 			play("tap")
 			rep_start()
@@ -4096,6 +4103,9 @@ func refresh() -> void:
 	update_stations()
 
 
+var share_msg := ""
+
+
 func finish(win: bool, why: String) -> void:
 	over = true
 	busy = false
@@ -4246,6 +4256,9 @@ func finish(win: bool, why: String) -> void:
 	if win and prev_st == 0 and not is_free:
 		var pr: int = int(round((50 + int(LV.get("rb", 0))) * PMULT[diff]))
 		sv.set_value("wallet", "pearls", int(sv.get_value("wallet", "pearls", 0)) + pr)
+		var pq: Array = sv.get_value("story", "pend", [])
+		pq.append(level_id)
+		sv.set_value("story", "pend", pq)
 		label(overlay, "Perle guadagnate: +%d" % pr, Rect2(46, 340, 319, 26), 18, Color(0.8, 0.93, 1))
 		sv.save("user://save.cfg")
 	if n_st > prev_st and not is_free:
@@ -4257,6 +4270,12 @@ func finish(win: bool, why: String) -> void:
 		campaign_extras(n_st, prev_st)
 	if win:
 		confetti()
+	if win and not is_free and (n_st >= 3 or str(LV.goal.t) == "boss"):
+		button(overlay, "share", "Condividi", Rect2(110, 646, 191, 34), 15, 20)
+		rects["share"] = Rect2(110, 646, 191, 34)
+		share_msg = "Ho completato «%s» (%s) %s in Isole al Vento! Riesci a fare meglio? %s" % [str(LV.name), level_id, "⭐".repeat(n_st), Shared.GAME_URL]
+	else:
+		rects.erase("share")
 
 
 func xp_apply() -> void:

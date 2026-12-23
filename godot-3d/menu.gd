@@ -88,6 +88,8 @@ func _ready() -> void:
 	var f := FileAccess.open("res://data/campagna.json", FileAccess.READ)
 	data = JSON.parse_string(f.get_as_text())
 	save.load("user://save.cfg")
+	var sf := FileAccess.open("res://data/storia.json", FileAccess.READ)
+	story = JSON.parse_string(sf.get_as_text())
 	cfg.load("user://settings.cfg")
 	muted = cfg.get_value("audio", "muted", false)
 	apply_style(str(cfg.get_value("ui", "style", "Classico")))
@@ -131,6 +133,7 @@ func _ready() -> void:
 		Engine.remove_meta("menu_to")
 		hub_tab = "camp"
 		go("hub", true)
+		story_pending.call_deferred()
 	else:
 		go("home", true)
 	var tw := fader.create_tween()
@@ -436,6 +439,8 @@ func go(name_: String, instant := false) -> void:
 			build_stub(s)
 		"hub":
 			build_hub(s)
+			if hub_tab == "camp":
+				world_story_check.call_deferred()
 	if not instant:
 		s.modulate.a = 0.0
 		s.position.y = 18
@@ -596,6 +601,12 @@ func world_tap(local_y: float) -> void:
 	play("tap")
 	if world_open(int(w.id)):
 		world_sel = int(w.id)
+		var k0 := "w%d" % int(w.id)
+		if not bool(save.get_value("story", k0, false)):
+			save.set_value("story", k0, true)
+			save.save("user://save.cfg")
+			story_show([{"tag": "Mondo %d" % int(w.id), "title": str(w.name), "text": str(w.story), "boss": "", "btn": "Avanti"}], func(): go("levels"))
+			return
 		go("levels")
 	else:
 		say("«%s»: serve finire il mondo prima e raccogliere %d stelle." % [str(w.name), int(w.need)])
@@ -1955,6 +1966,10 @@ func build_camp(s: Control) -> void:
 				make_sparkles(world_list, Rect2(p.x - 30, p.y - 32, 60, 56), 2)
 			lv_hits.append({"rect": Rect2(p.x - 48, p.y - 46, 96, 140), "l": l})
 		y += lv.size() * step + 36.0
+	ui_panel(world_list, Rect2(0, y, 383, 96), BLUE, GOLD, 18, 4)
+	lab(world_list, "Stagione 2", Rect2(14, y + 8, 355, 40), 28, GOLDF, HORIZONTAL_ALIGNMENT_CENTER, true)
+	lab(world_list, "Arriverà prossimamente", Rect2(14, y + 52, 355, 30), 16, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, true)
+	y += 120.0
 	list_max = maxf(0.0, y - list_clip.size.y)
 	list_off = 0.0
 	world_list.position.y = 0.0
@@ -1992,6 +2007,14 @@ func level_tap(l) -> void:
 	play("tap")
 	var id := str(l.id)
 	if PLAYABLE.has(id) and level_unlocked(id):
+		if is_boss_level(id) and not bool(save.get_value("story", "bq" + id, false)):
+			save.set_value("story", "bq" + id, true)
+			save.save("user://save.cfg")
+			var wn := int(id.split("-")[0])
+			var q: Array = story.bossq[str(wn)]
+			var bn := str(data.worlds[wn - 1].boss)
+			story_show([{"tag": "Il boss del mondo %d" % wn, "title": bn, "text": str(q[0]), "boss": bn, "btn": "Combatti!"}], func(): start_level(id))
+			return
 		start_level(id)
 	elif PLAYABLE.has(id):
 		say("Prima completa il livello precedente.")
@@ -2132,8 +2155,9 @@ func build_settings(s: Control) -> void:
 		cfg.save("user://settings.cfg")
 		TrEN.apply(true)
 		go("settings", true), "node": lg})
-	lab(s, "Questa è la versione in Godot (3D) del gioco: la sto costruendo un livello alla volta. I progressi di questa versione si salvano a parte dal gioco normale.", Rect2(40, 650, 331, 90), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
-	lab(s, VERSION, Rect2(40, 740, 331, 24), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
+	gold_button(s, Rect2(70, 648, 271, 52), "", "Invita un amico", _invite)
+	lab(s, "Questa è la versione in Godot (3D) del gioco: la sto costruendo un livello alla volta. I progressi di questa versione si salvano a parte dal gioco normale.", Rect2(40, 708, 331, 70), 13, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+	lab(s, VERSION, Rect2(40, 780, 331, 24), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 
 
 # ------------------------------------------------------------------ input
@@ -2236,6 +2260,9 @@ func scroll_list(dy: float) -> void:
 
 
 func on_tap(pos: Vector2) -> void:
+	if story_on:
+		story_tap(pos)
+		return
 	if cur == "worlds" and list_clip.has_point(pos):
 		world_tap(pos.y - list_clip.position.y - list_off)
 		return
@@ -2262,3 +2289,177 @@ func on_tap(pos: Vector2) -> void:
 				tw.tween_property(n, "scale", Vector2(1, 1), 0.1)
 			t.cb.call()
 			return
+
+
+# ------------------------------------------------------------------ schede di storia
+const BOSSK := {"Capitano Burrasca": "burrasca", "Signora della Nebbia": "nebbia", "Re del Vulcano": "vulcano", "Ammiraglio Fulmine": "fulmine", "Druido Antico": "druido", "Regina del Gelo": "gelo", "Signore dei Tuoni": "tuoni", "Re delle Maree": "maree", "Titano di Magma": "titano", "Signore dei Venti": "venti"}
+var story := {}
+var story_on := false
+var story_layer: Control
+var story_cards: Array = []
+var story_i := 0
+var story_done: Callable
+var story_btn := Rect2(96, 700, 219, 54)
+var lvj := {}
+
+
+func is_boss_level(id: String) -> bool:
+	if lvj.is_empty():
+		var f := FileAccess.open("res://data/levels.json", FileAccess.READ)
+		lvj = JSON.parse_string(f.get_as_text())
+	return lvj.has(id) and str(lvj[id].get("goal", {}).get("t", "")) == "boss"
+
+
+func story_show(cards: Array, done: Callable) -> void:
+	story_cards = cards
+	story_i = 0
+	story_done = done
+	story_on = true
+	_story_draw()
+
+
+func _story_draw() -> void:
+	if story_layer != null:
+		story_layer.queue_free()
+	story_layer = Control.new()
+	story_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story_layer.size = Vector2(411, 891)
+	add_child(story_layer)
+	move_child(story_layer, get_child_count() - 2)
+	var c: Dictionary = story_cards[story_i]
+	var dim := ColorRect.new()
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.color = Color(0.02, 0.05, 0.09, 0.82)
+	dim.size = Vector2(411, 891)
+	story_layer.add_child(dim)
+	var top := 120.0
+	var pn := ui_panel(story_layer, Rect2(26, top, 359, 640), BLUE, GOLD, 26, 4)
+	var y := top + 18.0
+	lab(story_layer, str(c.tag), Rect2(40, y, 331, 24), 16, GOLDF, HORIZONTAL_ALIGNMENT_CENTER, true)
+	y += 30.0
+	if c.has("choices"):
+		lab(story_layer, str(c.title), Rect2(40, y + 6, 331, 40), 28, Color(1, 0.93, 0.6), HORIZONTAL_ALIGNMENT_CENTER, true)
+		var tt := lab(story_layer, str(c.text), Rect2(46, y + 50, 319, 50), 15, Color(0.85, 0.95, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+		tt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		for i in 3:
+			var r := Rect2(44, y + 120 + i * 148, 323, 136)
+			var on := i == diff_now()
+			ui_panel(story_layer, r, Color(0.1, 0.32, 0.62) if on else Color(0.07, 0.22, 0.45), GOLD if on else Color(0.4, 0.55, 0.8), 18, 4)
+			lab(story_layer, str(c.choices[i].t), Rect2(r.position.x, r.position.y + 8, r.size.x, 34), 26, GOLDF, HORIZONTAL_ALIGNMENT_CENTER, true)
+			var dl := lab(story_layer, str(c.choices[i].d), Rect2(r.position.x + 12, r.position.y + 44, r.size.x - 24, 60), 15, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER, true)
+			dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lab(story_layer, "Perle ×%s" % ["0,6", "1", "1,5"][i], Rect2(r.position.x, r.position.y + 106, r.size.x, 24), 13, Color(0.8, 0.93, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+		return
+	var bk: String = str(BOSSK.get(str(c.get("boss", "")), ""))
+	var art := "boss_%s_%s" % [bk, str(c.get("mood", "normale"))]
+	if bk != "" and ResourceLoader.exists("res://art/%s.webp" % art):
+		var tr := TextureRect.new()
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tr.texture = load("res://art/%s.webp" % art)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.position = Vector2(88, y)
+		tr.size = Vector2(235, 235)
+		story_layer.add_child(tr)
+		y += 245.0
+	elif str(c.get("icon", "")) == "rosa":
+		var rs := star_poly(Vector2(205, y + 100), 90, true)
+		story_layer.add_child(rs)
+		y += 210.0
+	else:
+		y += 110.0
+	lab(story_layer, str(c.title), Rect2(40, y, 331, 40), 28, Color(1, 0.93, 0.6), HORIZONTAL_ALIGNMENT_CENTER, true)
+	y += 48.0
+	var th: float = 130.0 if str(c.get("text2", "")) != "" else 700.0 - y - 10.0
+	var tl := lab(story_layer, str(c.text), Rect2(46, y, 319, th), 17, Color(0.95, 0.98, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if str(c.get("text2", "")) != "":
+		var t2 := lab(story_layer, str(c.text2), Rect2(46, y + th + 4, 319, 80), 16, Color(1, 0.9, 0.7), HORIZONTAL_ALIGNMENT_CENTER, true)
+		t2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if c.has("choices"):
+		return
+	var b := gold_button(story_layer, story_btn, "", str(c.get("btn", "Avanti")), func(): pass)
+	taps.pop_back()
+
+
+func story_tap(pos: Vector2) -> void:
+	var cc: Dictionary = story_cards[story_i]
+	if cc.has("choices"):
+		for i in 3:
+			if Rect2(44, 288 + i * 148, 323, 136).has_point(pos):
+				cfg.set_value("game", "diff", i)
+				cfg.set_value("game", "diff_set", true)
+				cfg.save("user://settings.cfg")
+				play("tap")
+				story_i = story_cards.size()
+				story_on = false
+				if story_layer != null:
+					story_layer.queue_free()
+					story_layer = null
+				story_done.call()
+				go("hub", true)
+				return
+		return
+	if not story_btn.has_point(pos):
+		return
+	play("tap")
+	story_i += 1
+	if story_i < story_cards.size():
+		_story_draw()
+		return
+	story_on = false
+	if story_layer != null:
+		story_layer.queue_free()
+		story_layer = null
+	story_done.call()
+
+
+# schede dopo una vittoria: boss sconfitto, fine del mondo, cartello Stagione 2
+func story_pending() -> void:
+	var pend: Array = save.get_value("story", "pend", [])
+	if pend.is_empty():
+		return
+	save.set_value("story", "pend", [])
+	save.save("user://save.cfg")
+	var cards: Array = []
+	for id in pend:
+		var wn := int(str(id).split("-")[0])
+		if is_boss_level(str(id)) and not bool(save.get_value("story", "bd%d" % wn, false)):
+			save.set_value("story", "bd%d" % wn, true)
+			var bn := str(data.worlds[wn - 1].boss)
+			cards.append({"tag": "Boss sconfitto", "title": bn, "text": str(story.bossq[str(wn)][1]), "boss": bn, "mood": "stanca", "btn": "Continua"})
+		var all := true
+		for l in data.levels:
+			if int(l.world) == wn and stars_of(str(l.id)) < 1:
+				all = false
+		if all and not bool(save.get_value("story", "ew%d" % wn, false)):
+			save.set_value("story", "ew%d" % wn, true)
+			var e: Array = story.epi[str(wn)]
+			cards.append({"tag": "Mondo %d completato" % wn, "title": "%d/10 schegge della Rosa dei Venti" % wn, "text": str(e[0]), "text2": str(e[1]), "icon": "rosa", "btn": "Avanti" if wn < 10 else "Continua"})
+			if wn == 10:
+				cards.append({"tag": "Stagione 1 completata", "title": "Stagione 2", "text": "Arriverà prossimamente. Il vento ha ancora strade da mostrarci.", "icon": "rosa", "btn": "Ok"})
+	save.save("user://save.cfg")
+	if not cards.is_empty():
+		story_show(cards, func(): pass)
+
+
+func world_story_check() -> void:
+	if story_on or cur != "hub" or hub_tab != "camp" or Engine.has_meta("menu_to"):
+		return
+	var w = data.worlds[world_sel - 1]
+	var k0 := "w%d" % world_sel
+	if bool(save.get_value("story", k0, false)):
+		return
+	save.set_value("story", k0, true)
+	save.save("user://save.cfg")
+	var cl: Array = [{"tag": "Mondo %d" % world_sel, "title": str(w.name), "text": str(w.story), "boss": "", "btn": "Avanti"}]
+	if not bool(cfg.get_value("game", "diff_set", false)):
+		cl.append({"tag": "Prima di partire", "title": "Scegli la difficoltà", "text": "Vale per tutta la campagna. Potrai cambiarla dal menu.", "choices": [{"t": "Facile", "d": "Il nemico sbaglia di più e ti mostra le mosse che farà. Per imparare con calma."}, {"t": "Medio", "d": "La sfida di base: il nemico è attento ma non perfetto."}, {"t": "Alta", "d": "Nemici più forti, rinforzi e nessun errore. Per chi vuole davvero sfidarsi."}]})
+	story_show(cl, func(): pass)
+
+
+func _invite() -> void:
+	play("tap")
+	var r := Shared.share_text("Ti invito a giocare a Isole al Vento: un gioco di strategia a turni dove il meteo decide la battaglia! " + Shared.GAME_URL)
+	if r == 2:
+		say("Testo copiato: incollalo in un messaggio.")

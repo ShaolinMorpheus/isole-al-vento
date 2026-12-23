@@ -664,3 +664,16 @@ static func lab_def(id: String) -> Dictionary:
 	d["stars"] = {}
 	d["lab"] = id
 	return d
+
+
+const GAME_URL := "https://shaolinmorpheus.github.io/isole-al-vento/godot3d/"
+
+
+# Condivide un testo col menu di condivisione del telefono (0 = niente da fare, 1 = condiviso, 2 = copiato negli appunti)
+static func share_text(txt: String) -> int:
+	if not OS.has_feature("web"):
+		DisplayServer.clipboard_set(txt)
+		return 2
+	var js := "(function(t){if(navigator.share){navigator.share({text:t}).catch(function(){});return 1}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);return 2}return 0})(" + JSON.stringify(txt) + ")"
+	var r = JavaScriptBridge.eval(js)
+	return int(r) if r != null else 0

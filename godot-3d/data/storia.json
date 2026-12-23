@@ -1,0 +1,128 @@
+{
+ "bossq": {
+  "1": [
+   "«La Rosa è mia, ragazzo. Le isole le comando io, e il vento con loro!»",
+   "«Ahi… tieniti la scheggia. Il vento mi ha voltato le spalle.»"
+  ],
+  "2": [
+   "«Chi entra nella nebbia non esce. Io la scheggia non la mollo.»",
+   "«Ora vedi anche tu quanto è fredda la solitudine… prendila.»"
+  ],
+  "3": [
+   "«Il vulcano erutterà quando lo dico io. E nessuno mi ferma!»",
+   "«Il fuoco non obbedisce più a nessuno… la scheggia è tua.»"
+  ],
+  "4": [
+   "«Ogni tempesta è un mio ordine. Vediamo se il vento ti ascolta!»",
+   "«Il vento si è girato… avevi ragione tu. Prendi la scheggia.»"
+  ],
+  "5": [
+   "«Il bosco è il mio esercito. Ogni albero ti ascolta… e ti giudica.»",
+   "«La foresta si è calmata. La scheggia torni al suo posto.»"
+  ],
+  "6": [
+   "«Fermerò il tempo, e nessuno invecchierà più. Perché dovrei lasciarti la scheggia?»",
+   "«Il ghiaccio si scioglie… forse il tempo doveva scorrere davvero.»"
+  ],
+  "7": [
+   "«Il tuono parla per me. Un passo ancora e il fulmine ti trova.»",
+   "«Il menhir tace. Prendi la scheggia, e libera il drago.»"
+  ],
+  "8": [
+   "«I canali sono i miei confini. Nessuno passa senza il mio permesso.»",
+   "«La marea cala… i passaggi sono tuoi. Va’, la scheggia ti aspetta.»"
+  ],
+  "9": [
+   "«Dal cratere nascono i titani. Senza la scheggia mi spengo: non la darò!»",
+   "«Il fuoco… si spegne. Eri più forte della lava.»"
+  ],
+  "10": [
+   "«Non voglio il potere: ho preso la scheggia per non far sparire il vento. Ma tu non puoi capire.»",
+   "«Allora è vero: il vento può vivere libero. Prendi la scheggia, e libera il drago.»"
+  ]
+ },
+ "epi": {
+  "1": [
+   "La prima scheggia torna alla Rosa dei Venti e l’ago ricomincia a tremare. Per la prima volta il vento soffia dove vuoi tu.",
+   "«Una scheggia alla volta, la Rosa si ricomporrà. Oltre l’orizzonte ci aspettano i Monti della Nebbia.»"
+  ],
+  "2": [
+   "La nebbia si dirada piano, come un sipario. Tra le rocce ora si vede la strada, e la seconda scheggia brilla nella Rosa.",
+   "«Ho ritrovato un pezzo della mia mappa! Davanti a noi c’è il fuoco: le Terre di Fuoco.»"
+  ],
+  "3": [
+   "Il vulcano si assopisce e la cenere smette di salire. La terza scheggia scalda la Rosa come un piccolo sole.",
+   "«Hai le mani sporche di cenere, ma il passo leggero. Ora il Golfo delle Tempeste: tieni saldo il timone.»"
+  ],
+  "4": [
+   "Le onde si calmano e il vento si fa gentile. Con la quarta scheggia la Rosa gira più decisa, come se ricordasse la strada.",
+   "«Fidati dei cerchi tratteggiati, sempre. Adesso la Foresta dei Sussurri: parla piano.»"
+  ],
+  "5": [
+   "Gli alberi smettono di sussurrare e lasciano passare un raggio di luce. Con la quinta scheggia la Rosa è a metà.",
+   "«Metà della Rosa è con noi! Ma l’aria si fa fredda: sono gli Altopiani del Gelo.»"
+  ],
+  "6": [
+   "Il ghiaccio si scioglie con un lungo scricchiolio e sotto compare l’acqua limpida. La sesta scheggia porta la Rosa oltre la metà.",
+   "«La mia bussola non è più congelata: indica avanti! Dopo il gelo, la Valle dei Tuoni.»"
+  ],
+  "7": [
+   "Il tuono si allontana e la pioggia lava via la polvere. Con la settima scheggia la Rosa luccica anche sotto le nuvole.",
+   "«Sento ancora l’eco, ma ormai è lontana. Ci aspetta l’Arcipelago Spezzato: ogni isola è una piccola guerra.»"
+  ],
+  "8": [
+   "I canali sono di nuovo liberi e le isole si salutano da una riva all’altra. Con l’ottava scheggia ne mancano solo due.",
+   "«Ne mancano due! Il Cratere Antico è vicino: lo senti, il calore?»"
+  ],
+  "9": [
+   "Il cratere si spegne con un lungo respiro e la lava si fa roccia. Con la nona scheggia la Rosa è quasi intera.",
+   "«Ultima tappa: l’Occhio del Ciclone. Dopo, la Rosa sarà completa.»"
+  ],
+  "10": [
+   "Il ciclone si apre e al centro c’è il silenzio. La decima scheggia chiude la Rosa dei Venti: il vento torna libero, e con lui le isole.",
+   "«Ce l’hai fatta. La Stagione 1 è finita… ma il vento ha ancora strade da mostrarci.»"
+  ]
+ },
+ "miraq": {
+  "1": [
+   "«La mia bussola è rotta, ma i tuoi occhi vedono lontano. Guidami tu!»",
+   "«Una scheggia alla volta: la Rosa si ricomporrà.»"
+  ],
+  "2": [
+   "«La nebbia ha cancellato la mia mappa… ora disegno a memoria.»",
+   "«Se vedi una lanterna, seguila: è un amico.»"
+  ],
+  "3": [
+   "«Quel drago è legato alla scheggia, lo sento. Non è lui il nemico.»",
+   "«La cenere è calda: guarda dove metti i piedi!»"
+  ],
+  "4": [
+   "«Il vento cambia ogni minuto. Per fortuna so segnarmelo sulla mappa.»",
+   "«I cerchi tratteggiati ti dicono dove soffierà: fidati di loro.»"
+  ],
+  "5": [
+   "«Shh… gli alberi ripetono tutto. Parla piano.»",
+   "«Qui conviene scegliere dove combattere, non farsi trovare.»"
+  ],
+  "6": [
+   "«La mia bussola si è ghiacciata a metà. Sembra indicare… il nulla.»",
+   "«Quando il gelo finisce i laghi si riaprono: occhio al ghiaccio!»"
+  ],
+  "7": [
+   "«Questa valle è piena di fulmini. Resta in movimento!»",
+   "«Ho visto il drago nel cielo, prigioniero della scheggia.»"
+  ],
+  "8": [
+   "«Ogni canale è un confine, ormai. Teniamo i passaggi!»",
+   "«La mappa è tutta da rifare… ma noi andiamo avanti.»"
+  ],
+  "9": [
+   "«Il cratere erutta sempre più spesso. Controlla il ritmo delle eruzioni.»",
+   "«Il fuoco ferisce tutti, anche noi: usalo con giudizio.»"
+  ],
+  "10": [
+   "«Siamo arrivati all’occhio del ciclone. Manca solo l’ultima scheggia.»",
+   "«Qualunque cosa accada, sono fiera di averti accompagnato.»"
+  ]
+ }
+}
