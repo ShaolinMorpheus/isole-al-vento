@@ -1037,5 +1037,17 @@
 "Le zattere scorrono di una casella a ogni round: il riquadro dorato mostra dove andranno. Chi ci sta sopra viaggia con loro.": "Rafts move one tile every round: the golden square shows where they will go. Whoever is on them travels along.",
 "La marea sale e scende: le caselle azzurre lampeggianti si allagano al round dopo. Chi resta sopra finisce in mare.": "The tide rises and falls: the flashing blue tiles flood next round. Whoever stays on them ends up in the sea.",
 "Il terreno crepato cede dopo il tuo passaggio: appena una pedina lo lascia, a fine round diventa acqua.": "Cracked ground gives way after you pass: as soon as a unit leaves it, it turns to water at the end of the round.",
-"Sconfiggi almeno 10 nemici": "Defeat at least 10 enemies"
+"Sconfiggi almeno 10 nemici": "Defeat at least 10 enemies",
+"Vita": "Life",
+"Attacco": "Attack",
+"Passi": "Steps",
+"Gittata": "Range",
+"Liv. %d": "Lv. %d",
+"Nessun grado · %d/%d uccisioni": "No rank · %d/%d kills",
+"Grado %s · %d/%d uccisioni": "Rank %s · %d/%d kills",
+"Grado %s · %d uccisioni": "Rank %s · %d kills",
+"Prossimo: +1 vita": "Next: +1 life",
+"Prossimo: +1 attacco": "Next: +1 attack",
+"Potenziato al massimo": "Fully upgraded",
+"Spendi le perle per rendere le unità più forti. Valgono solo in campagna.": "Spend pearls to make your units stronger. They only apply in the campaign."
 }

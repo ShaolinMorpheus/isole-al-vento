@@ -2907,7 +2907,15 @@ func follow_step(u: Dictionary) -> void:
 	var r := dijkstra(u, true)
 	var best := Vector2i(u.x, u.y)
 	var bs := -1e9
+	# traguardo a portata e scorta vicina: ci entra (altrimenti si fermerebbe sempre una casella prima)
+	var gcell := Vector2i(int(g[0]), int(g[1]))
+	var finish_now: bool = r.dist.has(gcell) and unit_at(gcell.x, gcell.y) == null and front <= 2
+	if finish_now:
+		best = gcell
+		bs = 1e9
 	for c in r.dist.keys():
+		if finish_now:
+			break
 		var d: int = dm.get(c, 99)
 		var sc := -float(max(0, d - (front + 1))) * 1.5 - float(max(0, (front + 1) - d)) * 3.0
 		for p in pads:

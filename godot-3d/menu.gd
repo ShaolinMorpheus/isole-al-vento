@@ -779,81 +779,142 @@ func _buy_up(t: String) -> void:
 	save.set_value("up", t, k + 1)
 	save.save("user://save.cfg")
 	play("tap")
+	keep_off = list_off
 	go("hub", true)
 
 
+var keep_off := 0.0
+var ico_tex := {}
+
+
+func ico(n: String) -> Texture2D:
+	if not ico_tex.has(n):
+		ico_tex[n] = load(n)
+	return ico_tex[n]
+
+
+func tex_at(parent: Node, tex: Texture2D, r: Rect2, col := Color(1, 1, 1)) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.texture = tex
+	tr.position = r.position
+	tr.size = r.size
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.modulate = col
+	parent.add_child(tr)
+	return tr
+
+
 func build_arsenal(s: Control) -> void:
-	ui_panel(s, Rect2(14, 108, 383, 54), BLUE, GOLD, 16, 3)
-	lab(s, "Spendi le perle per potenziare le unità. Valgono solo in campagna.", Rect2(26, 110, 359, 50), 14, Color(1, 1, 1))
-	var y := 172.0
+	scroll_box(s, 104.0)
+	var wl := world_list
+	var y := 4.0
 	var pearls := int(save.get_value("wallet", "pearls", 0))
+	lab(wl, "Spendi le perle per rendere le unità più forti. Valgono solo in campagna.", Rect2(8, y, 367, 44), 14, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_LEFT)
+	y += 50.0
 	for t in UNITS_UP.keys():
 		var d: Array = UNITS_UP[t]
 		var open := unit_open(t)
 		var k := up_lv(t)
 		var b := up_bonus(t, k)
-		ui_panel(s, Rect2(14, y, 383, 60), ST.empty if not open else ST.bar, Color(GOLD.r, GOLD.g, GOLD.b, GOLD.a * (1.0 if open else 0.5)), 14, 3)
-		var path := "res://art/%s_blu_normale.webp" % d[5]
 		if not up_tex.has(t):
-			up_tex[t] = load(path)
-		var tr := TextureRect.new()
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.texture = up_tex[t]
-		tr.position = Vector2(20, y + 4)
-		tr.size = Vector2(52, 52)
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tr.modulate = Color(1, 1, 1) if open else Color(0, 0, 0, 0.6)
-		s.add_child(tr)
+			up_tex[t] = load("res://art/%s_blu_normale.webp" % d[5])
 		if not open:
-			lab(s, "???", Rect2(80, y + 3, 200, 26), 18, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-			lab(s, "Si sblocca finendo il livello %s" % str(data.uopen.get(t, "?")), Rect2(80, y + 28, 300, 28), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
+			ui_panel(wl, Rect2(0, y, 383, 78), ST.empty, Color(GOLD.r, GOLD.g, GOLD.b, GOLD.a * 0.5), 18, 3)
+			tex_at(wl, up_tex[t], Rect2(10, y + 6, 66, 66), Color(0, 0, 0, 0.6))
+			lab(wl, "???", Rect2(88, y + 8, 200, 28), 20, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+			lab(wl, "Si sblocca finendo il livello %s" % str(data.uopen.get(t, "?")), Rect2(88, y + 38, 285, 32), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
+			y += 88.0
+			continue
+		var xr := int(save.get_value("xp", t, 0))
+		var rr := Shared.rank_of_xp(xr)
+		var rb := Shared.rank_bonus(rr)
+		var vals := [d[1] + b.x + rb.x, d[2] + b.y + rb.y, d[3], d[4]]
+		var boosted := [b.x + rb.x > 0, b.y + rb.y > 0, false, false]
+		ui_panel(wl, Rect2(0, y, 383, 214), BLUE, GOLD, 20, 3)
+		# ritratto con ombra
+		var sh := Polygon2D.new()
+		var pts := PackedVector2Array()
+		for q in 24:
+			pts.append(Vector2(66 + cos(q * TAU / 24.0) * 48.0, y + 176 + sin(q * TAU / 24.0) * 9.0))
+		sh.polygon = pts
+		sh.color = Color(0, 0.08, 0.2, 0.35)
+		wl.add_child(sh)
+		tex_at(wl, up_tex[t], Rect2(8, y + 40, 116, 142))
+		lab(wl, str(d[0]), Rect2(132, y + 8, 170, 34), 25, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT, true)
+		var lv := Rect2(296, y + 12, 76, 28)
+		ui_panel(wl, lv, GOLDF, GOLD, 14, 2)
+		lab(wl, "MAX" if k >= 6 else "Liv. %d" % (k + 1), lv, 15, ST.seltxt)
+		var icons := ["vita", "attacco", "passi", "gittata"]
+		var names := ["Vita", "Attacco", "Passi", "Gittata"]
+		for q in 4:
+			var cx := 132.0 + (q % 2) * 112.0
+			var cy := y + 50.0 + (q / 2) * 58.0
+			tex_at(wl, ico("res://art/%s.webp" % icons[q]), Rect2(cx, cy, 36, 36))
+			lab(wl, str(vals[q]), Rect2(cx + 40, cy - 2, 60, 34), 28, Color(0.7, 1, 0.65) if boosted[q] else Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT, true)
+			lab(wl, names[q], Rect2(cx, cy + 36, 100, 16), 12, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
+		# tacche potenziamento
+		for q in 6:
+			var pr := Rect2(132 + q * 25, y + 170, 21, 9)
+			ui_panel(wl, pr, GOLDF if q < k else Color(0.05, 0.2, 0.32, 0.9), Color(0.03, 0.12, 0.2, 0.8) if q >= k else GOLD, 4, 1)
+		var rk: String = "Nessun grado" if rr == 0 else "Grado " + str(Shared.RKN[rr])
+		if rr < Shared.RKT.size():
+			rk += " · %d/%d uccisioni" % [xr, Shared.RKT[rr]]
 		else:
-			var xr := int(save.get_value("xp", t, 0))
-			var rr := Shared.rank_of_xp(xr)
-			lab(s, "%s · Liv. %d%s%s" % [d[0], k + 1, " MAX" if k >= 6 else "", " · Gr. " + Shared.RKN[rr] if rr > 0 else ""], Rect2(80, y + 3, 215, 26), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-			lab(s, "Vita %d · Attacco %d · Passi %d · Gittata %d" % [d[1] + b.x + Shared.rank_bonus(rr).x, d[2] + b.y + Shared.rank_bonus(rr).y, d[3], d[4]], Rect2(80, y + 30, 225, 26), 12, Color(0.9, 0.97, 1), HORIZONTAL_ALIGNMENT_LEFT)
-			var kl := "Uccisioni %d · Gr. massimo" % xr
-			if rr < Shared.RKT.size():
-				kl = "Uccisioni %d/%d · prossimo Gr. %s" % [xr, Shared.RKT[rr], Shared.RKN[rr + 1]]
-			lab(s, kl, Rect2(80, y + 48, 225, 14), 10, Color(1, 0.9, 0.55, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
-			if k < 6:
-				var gate: bool = world_open(UPW[k])
-				var can: bool = gate and pearls >= UPC[k]
-				var r := Rect2(306, y + 10, 80, 40)
-				pill(s, r, ("%d" % UPC[k]) if gate else "Mondo %d" % UPW[k], can, 14, _buy_up.bind(t))
-		y += 65.0
-	lab(s, "Stendardi della base", Rect2(14, y + 4, 383, 28), 20, Color(1, 0.9, 0.55))
-	y += 36.0
+			rk += " · %d uccisioni" % xr
+		lab(wl, rk, Rect2(132, y + 182, 240, 16), 12, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_LEFT)
+		var nx := "Potenziato al massimo"
+		if k < 6:
+			nx = "Prossimo: +1 " + ("vita" if str(d[6])[k] == "h" else "attacco")
+		lab(wl, nx, Rect2(132, y + 197, 150, 16), 12, Color(1, 0.9, 0.55), HORIZONTAL_ALIGNMENT_LEFT)
+		if k < 6:
+			var gate: bool = world_open(UPW[k])
+			var can: bool = gate and pearls >= UPC[k]
+			var br := Rect2(288, y + 156, 88, 44)
+			ui_panel(wl, br, GOLDF if can else ST.poff, GOLD, 22, 3)
+			if gate:
+				wl.add_child(circle_poly(Vector2(br.position.x + 22, br.position.y + 22), 10, Color(0.92, 0.96, 1.0)))
+				wl.add_child(circle_poly(Vector2(br.position.x + 19, br.position.y + 19), 4, Color(1, 1, 1)))
+				lab(wl, str(UPC[k]), Rect2(br.position.x + 38, br.position.y, 48, 44), 18, ST.seltxt if can else Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+			else:
+				lab(wl, "Mondo %d" % UPW[k], br, 14, Color(1, 1, 1))
+			hit(br, _buy_up.bind(t))
+		y += 224.0
+	lab(wl, "Stendardi della base", Rect2(0, y + 4, 383, 28), 20, Color(1, 0.9, 0.55))
+	y += 38.0
 	var curk := Shared.skin_cur(save)
 	for sk in Shared.SKINS:
 		var own := Shared.skin_own(save, sk[0])
-		ui_panel(s, Rect2(14, y, 383, 56), ST.bar, GOLD, 14, 3)
+		ui_panel(wl, Rect2(0, y, 383, 62), ST.bar, GOLD, 16, 3)
 		var ip := "res://art/stend_icona_%s.webp" % sk[0]
 		if ResourceLoader.exists(ip):
-			var ir := TextureRect.new()
-			ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			ir.texture = load(ip)
-			ir.position = Vector2(20, y + 4)
-			ir.size = Vector2(48, 48)
-			ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			ir.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			s.add_child(ir)
-		lab(s, str(sk[1]), Rect2(78, y + 4, 220, 48), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-		var rr := Rect2(306, y + 8, 80, 40)
+			tex_at(wl, load(ip), Rect2(8, y + 6, 50, 50))
+		lab(wl, str(sk[1]), Rect2(68, y + 4, 215, 54), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+		var rr2 := Rect2(292, y + 10, 82, 42)
 		if curk == sk[0]:
-			lab(s, "In uso", rr, 14, Color(1, 0.9, 0.55))
+			lab(wl, "In uso", rr2, 14, Color(1, 0.9, 0.55))
 		elif own:
-			pill(s, rr, "Usa", true, 14, _skin_use.bind(str(sk[0])))
+			pill(wl, rr2, "Usa", true, 14, func(): pass)
+			taps.pop_back()
+			hit(rr2, _skin_use.bind(str(sk[0])))
 		else:
-			pill(s, rr, str(sk[2]), pearls >= int(sk[2]), 14, _skin_buy.bind(str(sk[0]), int(sk[2])))
-		y += 60.0
+			pill(wl, rr2, str(sk[2]), pearls >= int(sk[2]), 14, func(): pass)
+			taps.pop_back()
+			hit(rr2, _skin_buy.bind(str(sk[0]), int(sk[2])))
+		y += 68.0
+	scroll_end(y + 12.0)
+	if keep_off != 0.0:
+		list_off = clampf(keep_off, -list_max, 0.0)
+		world_list.position.y = list_off
+		keep_off = 0.0
 
 
 func _skin_use(id: String) -> void:
 	save.set_value("skin", "cur", id)
 	save.save("user://save.cfg")
 	play("tap")
+	keep_off = list_off
 	go("hub", true)
 
 
@@ -866,6 +927,7 @@ func _skin_buy(id: String, cost: int) -> void:
 	save.set_value("skin", "cur", id)
 	save.save("user://save.cfg")
 	play("tap")
+	keep_off = list_off
 	go("hub", true)
 
 
@@ -1107,6 +1169,47 @@ func build_ach(s: Control) -> void:
 	scroll_end(y)
 
 
+func ach_glyph(id: String, kind: String) -> String:
+	if kind.begins_with("wx_"):
+		return {"wx_pioggia": "rain", "wx_nebbia": "fog", "wx_gelo": "snow", "wx_vento": "wind"}.get(kind, "wind")
+	if id.begins_with("w") and id.substr(1).is_valid_int() and kind == id:
+		return "island"
+	match kind:
+		"wins", "done":
+			return "flag"
+		"stars":
+			return "star"
+		"kills":
+			return "swords"
+		"perfect":
+			return "shield"
+		"boss":
+			return "crown"
+		"erupt":
+			return "volcano"
+		"fast":
+			return "stopwatch"
+		"hard":
+			return "flame"
+		"upg":
+			return "anvil"
+		"aids":
+			return "heart"
+		"weeks":
+			return "calendar"
+		"tbest":
+			return "tower"
+		"infr":
+			return "infinity"
+		"daily":
+			return "sun"
+	return "star"
+
+
+func ach_medal(rew: int) -> String:
+	return "bronzo" if rew < 40 else ("argento" if rew < 120 else "oro")
+
+
 func _ach_rows() -> float:
 	var order: Array = []
 	for a in ACH:
@@ -1118,20 +1221,29 @@ func _ach_rows() -> float:
 	for o in order:
 		var a: Array = o.a
 		var v: int = mini(ach_val(a[3]), int(a[4]))
-		ui_panel(world_list, Rect2(0, y, 383, 74), BLUE if o.k != 2 else ST.empty, GOLD if o.k == 0 else Color(GOLD.r, GOLD.g, GOLD.b, 0.5), 14, 3)
-		lab(world_list, str(a[1]), Rect2(12, y + 4, 250, 24), 17, GOLDF if o.k == 0 else Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-		lab(world_list, str(a[2]), Rect2(12, y + 28, 270, 20), 12, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
-		bar_at(Vector2(12, y + 54), 200.0, float(v) / float(a[4]))
-		lab(world_list, "%d/%d" % [v, int(a[4])], Rect2(216, y + 48, 60, 20), 12, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
+		ui_panel(world_list, Rect2(0, y, 383, 80), BLUE if o.k != 2 else ST.empty, GOLD if o.k == 0 else Color(GOLD.r, GOLD.g, GOLD.b, 0.5), 14, 3)
+		var dim := Color(1, 1, 1) if o.k != 1 else Color(0.62, 0.68, 0.8)
+		if o.k == 0:
+			world_list.add_child(circle_poly(Vector2(42, y + 40), 38, Color(1, 0.88, 0.3, 0.35)))
+			world_list.add_child(circle_poly(Vector2(42, y + 40), 34, Color(1, 0.9, 0.4, 0.3)))
+		tex_at(world_list, ico("res://art/ach/medal_%s.png" % ach_medal(int(a[5]))), Rect2(10, y + 8, 64, 64), dim)
+		var gl := ach_glyph(str(a[0]), str(a[3]))
+		tex_at(world_list, ico("res://art/ach/%s.png" % gl), Rect2(22, y + 20, 40, 40), dim)
+		if gl == "island":
+			lab(world_list, str(a[0]).substr(1), Rect2(44, y + 46, 32, 28), 20, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+		lab(world_list, str(a[1]), Rect2(84, y + 5, 200, 24), 17, GOLDF if o.k == 0 else Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+		lab(world_list, str(a[2]), Rect2(84, y + 29, 200, 28), 12, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
+		bar_at(Vector2(84, y + 62), 130.0, float(v) / float(a[4]))
+		lab(world_list, "%d/%d" % [v, int(a[4])], Rect2(220, y + 56, 64, 20), 12, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
 		if o.k == 2:
-			lab(world_list, "✓", Rect2(300, y + 20, 70, 34), 26, Color(0.55, 0.9, 0.6))
+			tex_at(world_list, ico("res://art/ach/check.png"), Rect2(310, y + 20, 40, 40))
 		else:
-			var r := Rect2(290, y + 17, 82, 40)
+			var r := Rect2(292, y + 20, 82, 40)
 			pill(world_list, r, "+%d" % int(a[5]), o.k == 0, 18, func(): pass)
 			taps.pop_back()
 			if o.k == 0:
 				hit(r, _claim_ach.bind(str(a[0])))
-		y += 82.0
+		y += 88.0
 	return y
 
 
@@ -2098,7 +2210,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		press_pos = pos
 		dragging = false
 		list_vel = 0.0
-		press_list = (cur == "worlds" or (cur == "hub" and (hub_tab == "camp" or hub_tab == "imprese"))) and list_clip.has_point(pos)
+		press_list = (cur == "worlds" or (cur == "hub" and (hub_tab == "camp" or hub_tab == "imprese" or hub_tab == "arsenale"))) and list_clip.has_point(pos)
 	elif mv:
 		if pos.distance_to(press_pos) > 12.0:
 			dragging = true
@@ -2134,7 +2246,7 @@ func on_tap(pos: Vector2) -> void:
 				level_tap(h.l)
 				return
 		return
-	if cur == "hub" and hub_tab == "imprese" and list_clip.has_point(pos):
+	if cur == "hub" and (hub_tab == "imprese" or hub_tab == "arsenale") and list_clip.has_point(pos):
 		var c2 := Vector2(pos.x - list_clip.position.x, pos.y - list_clip.position.y - list_off)
 		for h in ach_hits:
 			if (h.rect as Rect2).has_point(c2):
