@@ -14,7 +14,90 @@ static func load_save() -> ConfigFile:
 static func stat_add(k: String, n: int) -> void:
 	var c := load_save()
 	c.set_value("stats", k, int(c.get_value("stats", k, 0)) + n)
+	if k in ["plays", "kills", "wins", "perfect"]:
+		dm_add(c, k, n)
 	c.save(SAVE)
+
+
+# ---------------------------------------------------------------- missioni del giorno (tre, nuove ogni giorno)
+const MPOOL := [
+	{"id": "p3", "k": "plays", "t": 3, "r": 4, "x": "Gioca 3 partite", "g": 0},
+	{"id": "k12", "k": "kills", "t": 12, "r": 4, "x": "Sconfiggi 12 nemici", "g": 0},
+	{"id": "w2", "k": "wins", "t": 2, "r": 5, "x": "Vinci 2 livelli della campagna", "g": 1},
+	{"id": "pf", "k": "perfect", "t": 1, "r": 6, "x": "Vinci un livello senza perdere unità", "g": 1},
+	{"id": "dc", "k": "daily", "t": 1, "r": 6, "x": "Completa la sfida del giorno", "g": 2},
+	{"id": "up", "k": "upg", "t": 1, "r": 6, "x": "Potenzia un'unità nell'Arsenale", "g": 2},
+	{"id": "w3", "k": "wins", "t": 3, "r": 6, "x": "Vinci 3 livelli della campagna", "g": 2},
+]
+const MBONUS := 5
+
+
+static func dm_ensure(c: ConfigFile) -> Dictionary:
+	var ds := today()
+	if str(c.get_value("dm", "day", "")) != ds:
+		var h := 0
+		for i in ds.length():
+			h = (h * 31 + ds.unicode_at(i) * (i + 7)) & 0xFFFFFFFF
+		var ids := []
+		for g in 3:
+			var pool := MPOOL.filter(func(m): return int(m.g) == g)
+			ids.append(str(pool[(h >> g) % pool.size()].id))
+		c.set_value("dm", "day", ds)
+		c.set_value("dm", "ids", ids)
+		c.set_value("dm", "p", {})
+		c.set_value("dm", "c", [0, 0, 0])
+		c.set_value("dm", "b", 0)
+	return {"ids": c.get_value("dm", "ids", []), "p": c.get_value("dm", "p", {}), "c": c.get_value("dm", "c", [0, 0, 0]), "b": int(c.get_value("dm", "b", 0))}
+
+
+static func dm_add(c: ConfigFile, k: String, n: int) -> void:
+	dm_ensure(c)
+	var p: Dictionary = c.get_value("dm", "p", {})
+	p[k] = int(p.get(k, 0)) + n
+	c.set_value("dm", "p", p)
+
+
+static func dm_def(id: String) -> Dictionary:
+	for m in MPOOL:
+		if str(m.id) == id:
+			return m
+	return {}
+
+
+static func dm_ready(c: ConfigFile, i: int) -> bool:
+	var d := dm_ensure(c)
+	var m := dm_def(str(d.ids[i]))
+	return int(d.c[i]) == 0 and int(d.p.get(str(m.k), 0)) >= int(m.t)
+
+
+static func dm_ready_n(c: ConfigFile) -> int:
+	var n := 0
+	for i in 3:
+		if dm_ready(c, i):
+			n += 1
+	return n
+
+
+# ritira la missione i; restituisce le perle ottenute (0 = niente)
+static func dm_claim(c: ConfigFile, i: int) -> int:
+	if not dm_ready(c, i):
+		return 0
+	var d := dm_ensure(c)
+	var m := dm_def(str(d.ids[i]))
+	var cl: Array = d.c.duplicate()
+	cl[i] = 1
+	c.set_value("dm", "c", cl)
+	var r := int(m.r)
+	var all := true
+	for x in cl:
+		if int(x) == 0:
+			all = false
+	if all and int(d.b) == 0:
+		c.set_value("dm", "b", 1)
+		r += MBONUS
+	c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + r)
+	c.save(SAVE)
+	return r
 
 
 static func today() -> String:
@@ -677,3 +760,70 @@ static func share_text(txt: String) -> int:
 	var js := "(function(t){if(navigator.share){navigator.share({text:t}).catch(function(){});return 1}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);return 2}return 0})(" + JSON.stringify(txt) + ")"
 	var r = JavaScriptBridge.eval(js)
 	return int(r) if r != null else 0
+
+
+# ---------------------------------------------------------------- promemoria (notifiche locali, solo nell'app Android)
+const NMSG := ["Il regalo di oggi ti aspetta: passa a ritirarlo e tieni viva la serie.", "La sfida del giorno è pronta: un campo nuovo, uguale per tutti.", "Le missioni di oggi ti aspettano: poche mosse e qualche perla in più.", "Il vento è cambiato: torna a guidare i Custodi della Rosa."]
+
+
+static func notif_available() -> bool:
+	if not OS.has_feature("web"):
+		return false
+	var r = JavaScriptBridge.eval("(function(){var C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.LocalNotifications;return P?1:0})()")
+	return r != null and int(r) == 1
+
+
+# chiede il permesso (se serve) e poi programma; cb JS asincrono, non aspettiamo il risultato
+static func notif_enable() -> void:
+	if not notif_available():
+		return
+	JavaScriptBridge.eval("(async function(){var P=window.Capacitor.Plugins.LocalNotifications;try{var r=await P.checkPermissions();if(r.display!=='granted')r=await P.requestPermissions();window.__notifOk=(r.display==='granted')?1:0}catch(e){window.__notifOk=0}})()")
+
+
+static func notif_schedule(c: ConfigFile) -> void:
+	if not notif_available() or not bool(c.get_value("notif", "on", false)):
+		return
+	var claimed: bool = str(c.get_value("daily", "gift", "")) == today() or str(c.get_value("daily", "done", "")) == today()
+	var st := streak_now(c)
+	var list := []
+	var dd := Time.get_date_dict_from_system()
+	for d in 7:
+		if d == 0 and claimed:
+			continue
+		list.append({"id": 2000 + d, "day": d, "h": 19, "m": 0, "body": NMSG[(int(dd.day) + d) % NMSG.size()], "title": "Isole al Vento"})
+		if st >= 2 and (d == 0 or (d == 1 and claimed)):
+			list.append({"id": 2100 + d, "day": d, "h": 21, "m": 30, "body": "Hai una serie di %d giorni: ritira il regalo di oggi per non perderla!" % st, "title": "La tua serie è a rischio"})
+	var now := int(Time.get_unix_time_from_system())
+	for i in CHN:
+		var ch := chest_get(c, i)
+		if not ch.is_empty() and int(ch.rt) > now:
+			list.append({"id": 3000 + i, "at": int(ch.rt) * 1000, "body": "Il tuo %s è pronto da aprire!" % str(CHT[ch.t].n).to_lower(), "title": "Isole al Vento"})
+	if list.is_empty():
+		return
+	var js := "(async function(list){var P=window.Capacitor.Plugins.LocalNotifications;try{var g=await P.checkPermissions();if(g.display!=='granted')g=await P.requestPermissions();if(g.display!=='granted')return;var q=await P.getPending();if(q&&q.notifications&&q.notifications.length)await P.cancel({notifications:q.notifications.map(function(n){return {id:n.id}})});var now=new Date(),out=[];list.forEach(function(x){var at;if(x.at){at=new Date(x.at)}else{at=new Date(now.getFullYear(),now.getMonth(),now.getDate()+x.day,x.h,x.m,0)}if(at>now)out.push({id:x.id,title:x.title,body:x.body,schedule:{at:at,allowWhileIdle:true}})});if(out.length)await P.schedule({notifications:out})}catch(e){}})(" + JSON.stringify(list) + ")"
+	JavaScriptBridge.eval(js)
+
+
+static func notif_clear() -> void:
+	if not notif_available():
+		return
+	JavaScriptBridge.eval("(async function(){var P=window.Capacitor.Plugins.LocalNotifications;try{var q=await P.getPending();if(q&&q.notifications&&q.notifications.length)await P.cancel({notifications:q.notifications.map(function(n){return {id:n.id}})})}catch(e){}})()")
+
+
+# campo di prova guidato (tutorial)
+static func tut_def() -> Dictionary:
+	var f := FileAccess.open("res://data/levels.json", FileAccess.READ)
+	var all: Dictionary = JSON.parse_string(f.get_as_text())
+	var d: Dictionary = (all["1-1"] as Dictionary).duplicate(true)
+	d.merge({"id": "lab", "name": "Campo di prova", "desc": "Un campo tranquillo per imparare le basi, senza perdere niente.", "tip": "", "tut": true,
+		"map": ["LL...2...LL", "L..F...F..L", "L.........L", "LL.S...S.LL", "L.........L", "L.........L", "L...F.F...L", "L.........L", "L.........L", "L..F...F..L", "L.........L", "L.........L", "LL.......LL", "L.........L", "LLL..1..LLL"],
+		"seed": 7, "p": [["G", 4, 13], ["A", 6, 13], ["E", 5, 12]], "e": [["G", 5, 9, {"mode": "guard", "wake": 1, "anchor": [5, 9]}]],
+		"rules": {"eNoRec": true, "eNoRf": true, "norf": true}, "goal": {"t": "elim"}, "ai": {"mode": "guard", "wake": 1}, "coins": [4, 0], "rounds": 30, "maxu": 8,
+		"allow": ["G", "A", "E"], "weather": {"pool": ["sereno"]}, "stars": [], "rb": 0}, true)
+	d["world"] = 0
+	d["n"] = 0
+	d["pads"] = []
+	d["erupt"] = 0
+	d["lab"] = "tut"
+	d.erase("waves")
+	return d

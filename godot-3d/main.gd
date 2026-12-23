@@ -633,6 +633,8 @@ func zoom_by(f: float, at := Vector2(-1, -1)) -> void:
 
 func _process(delta: float) -> void:
 	t_all += delta
+	if tut_on:
+		tut_poll(delta)
 	cam_target = cam_target.lerp(cam_goal, clampf(delta * 8.0, 0.0, 1.0))
 	cam_dist = lerpf(cam_dist, cam_dist_goal, clampf(delta * 5.0, 0.0, 1.0))
 	shake = maxf(0.0, shake - delta * 0.9)
@@ -1650,6 +1652,8 @@ func pointer_up(id: int, pos: Vector2) -> void:
 
 
 func handle_tap(pos: Vector2) -> void:
+	if tut_on and tut_tap(pos):
+		return
 	if rep_on:
 		play("tap")
 		rep_stop()
@@ -1691,6 +1695,8 @@ func handle_tap(pos: Vector2) -> void:
 			started = true
 			play("turn")
 			show_banner("Round 1")
+			if bool(LV.get("tut", false)):
+				tut_begin()
 		return
 	if not started or over:
 		return
@@ -2724,6 +2730,8 @@ func kill(u: Dictionary) -> void:
 
 func check_end() -> void:
 	if over:
+		return
+	if tut_on and tut_i < TUT.size() - 2:
 		return
 	carry_check()
 	if over:
@@ -4107,6 +4115,9 @@ var share_msg := ""
 
 
 func finish(win: bool, why: String) -> void:
+	var was_tut := tut_on
+	if tut_on:
+		tut_end()
 	over = true
 	busy = false
 	rep_snap("Fine")
@@ -4235,6 +4246,7 @@ func finish(win: bool, why: String) -> void:
 				dv.set_value("daily", "done", Shared.today())
 				dv.set_value("wallet", "pearls", int(dv.get_value("wallet", "pearls", 0)) + dp)
 				dv.set_value("stats", "daily", int(dv.get_value("stats", "daily", 0)) + 1)
+				Shared.dm_add(dv, "daily", 1)
 				dv.save(Shared.SAVE)
 				var dtxt := "Sfida del giorno: +%d perle · serie %d" % [dp, sn]
 				if (sn - 1) % 7 == 6:
@@ -4253,6 +4265,8 @@ func finish(win: bool, why: String) -> void:
 		cap_result(win)
 	if level_id == "lab":
 		label(overlay, "Campo di prova: nessun premio. Riprova quando vuoi.", Rect2(30, 482, 351, 40), 14, Color(0.8, 0.93, 1))
+	if bool(LV.get("tut", false)):
+		label(overlay, "Hai visto tutto! Nella campagna sbloccherai nuovi personaggi strada facendo. Buona fortuna!", Rect2(30, 482, 351, 60), 15, Color(0.8, 0.93, 1))
 	if win and prev_st == 0 and not is_free:
 		var pr: int = int(round((50 + int(LV.get("rb", 0))) * PMULT[diff]))
 		sv.set_value("wallet", "pearls", int(sv.get_value("wallet", "pearls", 0)) + pr)
@@ -4605,3 +4619,170 @@ func sec_result(win: bool) -> void:
 	label(overlay, txt, Rect2(30, 482, 351, 62), 14, Color(0.8, 0.93, 1))
 
 
+
+
+# ---------------------------------------------------------------- campo di prova guidato
+var tut_on := false
+var tut_i := 0
+var tut_layer: Control
+var tut_wait := 0.0
+var tut_hp0 := 0
+const TUT := [
+	{"t": "Benvenuto! Questo è un campo di prova: qui non perdi niente. Ti mostro le basi in un minuto; tocca «Avanti».", "k": "none"},
+	{"t": "Questi sono i tuoi tre personaggi, color oro: Guerriero, Arciere ed Esploratore.", "k": "mine"},
+	{"t": "Questo è un nemico, con i colori blu. Il computer muove le sue unità quando finisci il turno.", "k": "foes"},
+	{"t": "Le due caselle con la torre sono le stazioni meteo. Per conquistarle porta una tua pedina sopra e restaci per qualche round: servono due pedine, una per stazione.", "k": "stations"},
+	{"t": "GUERRIERO: prima linea. Vita 10, attacco 4, colpisce solo da vicino. Tocca il Guerriero per sceglierlo.", "k": "G", "inter": true},
+	{"t": "Le caselle chiare sono dove può andare: tocca una per muoverlo. Un albero costa 2 passi invece di 1.", "k": "G", "inter": true},
+	{"t": "ARCIERE: colpisce da 2 caselle di distanza (vita 6, attacco 4). Tocca l'Arciere.", "k": "A", "inter": true},
+	{"t": "Avvicina l'Arciere finché il nemico è a tiro, poi toccalo per attaccare. Da 2 caselle non può contrattaccare!", "k": "foes", "inter": true},
+	{"t": "ESPLORATORE: velocissimo (4 passi) ma fragile. Ottimo per arrivare per primo alle stazioni. Tocca l'Esploratore e muovilo dove vuoi.", "k": "E", "inter": true},
+	{"t": "Hai cambiato idea? «Annulla» riporta l'unità dov'era, finché non attacca.", "k": "none"},
+	{"t": "In alto a sinistra c'è il meteo del round: il vento spinge, la pioggia rallenta e indebolisce chi tira da lontano, la nebbia nasconde, il gelo apre i laghi. Toccalo per vedere il prossimo.", "k": "none"},
+	{"t": "Le monete arrivano ogni round. Con «Recluta» (dal 2° round) scegli nuove unità, che compaiono sulla tua base e agiscono dal turno dopo. Ogni 3 round c'è anche un rinforzo gratuito.", "k": "none"},
+	{"t": "Quando hai finito di muovere, tocca «Fine turno»: poi gioca il computer. Provaci!", "k": "none", "inter": true},
+	{"t": "Ora gioca tu! Sono arrivati altri due nemici: sconfiggili tutti. Muovi, attacca e tocca «Fine turno».", "k": "foes", "inter": true},
+	{"t": "Hai visto tutto! Nella campagna sbloccherai nuovi personaggi strada facendo. Buona fortuna!", "k": "none"},
+]
+
+
+func tut_begin() -> void:
+	tut_on = true
+	tut_i = 0
+	tut_draw()
+
+
+func tut_cells(k: String) -> Array:
+	var out := []
+	match k:
+		"mine":
+			for u in units:
+				if u.o == 0:
+					out.append(Vector2i(u.x, u.y))
+		"foes":
+			for u in units:
+				if u.o == 1:
+					out.append(Vector2i(u.x, u.y))
+		"stations":
+			for c in stations:
+				out.append(c)
+		"G", "A", "E":
+			for u in units:
+				if u.o == 0 and u.t == k:
+					out.append(Vector2i(u.x, u.y))
+	return out
+
+
+func tut_unit(t: String):
+	for u in units:
+		if u.o == 0 and u.t == t:
+			return u
+	return null
+
+
+func tut_draw() -> void:
+	if tut_layer != null:
+		tut_layer.queue_free()
+	tut_layer = Control.new()
+	tut_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(tut_layer)
+	var st: Dictionary = TUT[tut_i]
+	world.set_warn(tut_cells(str(st.k)))
+	panel(tut_layer, "ui_pannello_info", Rect2(14, 626, 383, 178), 40)
+	var tl := label(tut_layer, str(st.t), Rect2(34, 640, 343, 96), 15, Color(1, 1, 1))
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rects.erase("tut_next")
+	if not bool(st.get("inter", false)):
+		var last: bool = tut_i == TUT.size() - 1
+		button(tut_layer, "tut_next", "Fine" if last else "Avanti", Rect2(110, 748, 191, 44), 22, 24)
+		rects["tut_next"] = Rect2(110, 748, 191, 44)
+	var sk := label(tut_layer, "Salta", Rect2(318, 634, 70, 24), 13, Color(1, 0.9, 0.6))
+	rects["tut_skip"] = Rect2(318, 632, 70, 28)
+	if tut_i == 7:
+		tut_hp0 = 0
+		for u in units:
+			if u.o == 1:
+				tut_hp0 += int(u.hp)
+
+
+func tut_end() -> void:
+	tut_on = false
+	world.clear_warn()
+	if tut_layer != null:
+		tut_layer.queue_free()
+		tut_layer = null
+	rects.erase("tut_next")
+	rects.erase("tut_skip")
+	var c := Shared.load_save()
+	c.set_value("tut", "prova", true)
+	c.save(Shared.SAVE)
+
+
+func tut_next() -> void:
+	tut_i += 1
+	if tut_i >= TUT.size():
+		tut_end()
+		if not over:
+			finish(true, "Hai finito il campo di prova.")
+		return
+	if tut_i == 13:
+		spawn("A", 1, 4, 6, {"mode": "guard", "wake": 1, "anchor": [4, 6]}, true)
+		spawn("E", 1, 7, 5, {"mode": "guard", "wake": 1, "anchor": [7, 5]}, true)
+	tut_draw()
+	play("tap")
+
+
+func tut_tap(pos: Vector2) -> bool:
+	if over:
+		return false
+	if rects.has("tut_skip") and (rects["tut_skip"] as Rect2).has_point(pos):
+		tut_end()
+		if not over:
+			finish(true, "Campo di prova finito.")
+		return true
+	var st: Dictionary = TUT[tut_i]
+	if rects.has("tut_next") and (rects["tut_next"] as Rect2).has_point(pos):
+		tut_next()
+		return true
+	if not bool(st.get("inter", false)):
+		# solo «Avanti»: il resto è bloccato
+		return true
+	return false
+
+
+func tut_poll(delta: float) -> void:
+	if over or busy or tut_i >= TUT.size():
+		return
+	var st: Dictionary = TUT[tut_i]
+	if not bool(st.get("inter", false)):
+		return
+	var ok := false
+	match tut_i:
+		4:
+			ok = selected != null and selected.t == "G"
+		5:
+			var g = tut_unit("G")
+			ok = g == null or g.moved
+		6:
+			ok = selected != null and selected.t == "A"
+		7:
+			var hp := 0
+			for u in units:
+				if u.o == 1:
+					hp += int(u.hp)
+			ok = hp < tut_hp0 or kills > 0
+		8:
+			var e = tut_unit("E")
+			ok = e == null or e.moved
+		12:
+			ok = round_n >= 2
+		13:
+			ok = false
+	if ok:
+		tut_wait += delta
+		if tut_wait > 0.5:
+			tut_wait = 0.0
+			tut_next()
+	else:
+		tut_wait = 0.0

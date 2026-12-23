@@ -136,6 +136,7 @@ func _ready() -> void:
 		story_pending.call_deferred()
 	else:
 		go("home", true)
+	Shared.notif_schedule(save)
 	var tw := fader.create_tween()
 	tw.tween_property(fader, "modulate:a", 0.0, 0.5)
 
@@ -605,7 +606,7 @@ func world_tap(local_y: float) -> void:
 		if not bool(save.get_value("story", k0, false)):
 			save.set_value("story", k0, true)
 			save.save("user://save.cfg")
-			story_show([{"tag": "Mondo %d" % int(w.id), "title": str(w.name), "text": str(w.story), "boss": "", "btn": "Avanti"}], func(): go("levels"))
+			story_show([{"tag": "Mondo %d" % int(w.id), "title": str(w.name), "text": str(w.story), "boss": "", "art": "storia_mondo_%d" % int(w.id), "btn": "Avanti"}], func(): go("levels"))
 			return
 		go("levels")
 	else:
@@ -748,6 +749,7 @@ func build_hub(s: Control) -> void:
 			var sb := Shared.chest_ready_n(save)
 			if str(save.get_value("daily", "gift", "")) != Shared.today() and (stars_of("1-4") >= 1 or unlock_all()):
 				sb += 1
+			sb += Shared.dm_ready_n(save)
 			if sb > 0:
 				badges["sfida"] = sb
 			if badges.has(names[i]):
@@ -788,6 +790,7 @@ func _buy_up(t: String) -> void:
 		return
 	save.set_value("wallet", "pearls", pearls - UPC[k])
 	save.set_value("up", t, k + 1)
+	Shared.dm_add(save, "upg", 1)
 	save.save("user://save.cfg")
 	play("tap")
 	keep_off = list_off
@@ -1614,6 +1617,7 @@ func _tab_gift(s: Control) -> void:
 		y += 28.0
 	var n := lab(s, "Li ricevi con 3 stelle, completando un mondo, dai forzieri e al 7° giorno della sfida. Si usano in livello col tasto Aiuti.", Rect2(28, 612, 345, 34), 10, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_gift_missions(s)
 
 
 func _fmt_left(left: int) -> String:
@@ -1839,6 +1843,16 @@ func _claim_gift() -> void:
 	c.save("user://save.cfg")
 	play("tap")
 	say("Regalo ritirato: +%d perle · serie di %d" % [gv, n])
+	if not bool(c.get_value("notif", "asked", false)) and Shared.notif_available():
+		c.set_value("notif", "asked", true)
+		c.save("user://save.cfg")
+		story_show([{"tag": "Promemoria", "title": "Vuoi un promemoria?", "text": "Ti avviso una volta al giorno, la sera, quando il regalo e la sfida ti aspettano, e se la tua serie sta per finire. Puoi spegnerlo dalle Impostazioni.", "boss": "", "btn": "Sì, avvisami"}], func():
+			c.set_value("notif", "on", true)
+			c.save("user://save.cfg")
+			Shared.notif_schedule(c)
+			go("hub", true))
+		return
+	Shared.notif_schedule(c)
 	go("hub", true)
 
 
@@ -2074,6 +2088,7 @@ func build_help(s: Control) -> void:
 	var txt := "• Tocca una tua unità, poi una casella chiara per muoverti e una nemica per attaccare. Poi «Fine turno».\n• Il meteo cambia vento, pioggia e nebbia: guarda la previsione in alto a sinistra.\n• Tieni le stazioni, raggiungi il faro o sconfiggi i nemici: l'obiettivo è nella barra sopra.\n• Aiuti: Cielo sereno, Cura e Rinforzo si usano dal tasto «Aiuti».\n• Ostaggio: libera il prigioniero avvicinandoti e portalo alla casella dorata.\n• Doma: con una bestia quasi sconfitta accanto, 3 monete e diventa tua alleata.\n• Missioni silenziose: «?» guardia vicina, «!» ti scopre al prossimo passo.\n• Le unità salgono di grado con le uccisioni: lo vedi in Arsenale.\n• Sfida: forzieri, giornaliera, Torre, Settimana, Infinita e livelli segreti."
 	var d := lab(s, txt, Rect2(30, 170, 351, 560), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT, true)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gold_button(s, Rect2(70, 740, 271, 52), "", "Campo di prova guidato", start_tut)
 
 
 func build_backup(s: Control) -> void:
@@ -2156,8 +2171,12 @@ func build_settings(s: Control) -> void:
 		TrEN.apply(true)
 		go("settings", true), "node": lg})
 	gold_button(s, Rect2(70, 648, 271, 52), "", "Invita un amico", _invite)
-	lab(s, "Questa è la versione in Godot (3D) del gioco: la sto costruendo un livello alla volta. I progressi di questa versione si salvano a parte dal gioco normale.", Rect2(40, 708, 331, 70), 13, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
-	lab(s, VERSION, Rect2(40, 780, 331, 24), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
+	if Shared.notif_available():
+		var nb := gold_button(s, Rect2(70, 710, 271, 52), "", "Promemoria: " + ("sì" if bool(save.get_value("notif", "on", false)) else "no"), func(): pass)
+		taps.pop_back()
+		taps.append({"rect": Rect2(70, 710, 271, 52), "cb": _toggle_notif, "node": nb})
+	lab(s, "Questa è la versione in Godot (3D) del gioco: la sto costruendo un livello alla volta. I progressi di questa versione si salvano a parte dal gioco normale.", Rect2(40, 708 if not Shared.notif_available() else 768, 331, 50), 11, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+	lab(s, VERSION, Rect2(40, 780 if not Shared.notif_available() else 820, 331, 24), 13, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 
 
 # ------------------------------------------------------------------ input
@@ -2362,6 +2381,16 @@ func _story_draw() -> void:
 		tr.size = Vector2(235, 235)
 		story_layer.add_child(tr)
 		y += 245.0
+	elif str(c.get("art", "")) != "" and ResourceLoader.exists("res://art/%s.webp" % str(c.art)):
+		var tr2 := TextureRect.new()
+		tr2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tr2.texture = load("res://art/%s.webp" % str(c.art))
+		tr2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr2.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr2.position = Vector2(48, y)
+		tr2.size = Vector2(315, 235)
+		story_layer.add_child(tr2)
+		y += 245.0
 	elif str(c.get("icon", "")) == "rosa":
 		var rs := star_poly(Vector2(205, y + 100), 90, true)
 		story_layer.add_child(rs)
@@ -2397,6 +2426,9 @@ func story_tap(pos: Vector2) -> void:
 					story_layer.queue_free()
 					story_layer = null
 				story_done.call()
+				if not bool(save.get_value("tut", "prova", false)):
+					start_tut()
+					return
 				go("hub", true)
 				return
 		return
@@ -2435,7 +2467,7 @@ func story_pending() -> void:
 		if all and not bool(save.get_value("story", "ew%d" % wn, false)):
 			save.set_value("story", "ew%d" % wn, true)
 			var e: Array = story.epi[str(wn)]
-			cards.append({"tag": "Mondo %d completato" % wn, "title": "%d/10 schegge della Rosa dei Venti" % wn, "text": str(e[0]), "text2": str(e[1]), "icon": "rosa", "btn": "Avanti" if wn < 10 else "Continua"})
+			cards.append({"tag": "Mondo %d completato" % wn, "title": "%d/10 schegge della Rosa dei Venti" % wn, "text": str(e[0]), "text2": str(e[1]), "icon": "rosa", "art": "storia_rosa", "btn": "Avanti" if wn < 10 else "Continua"})
 			if wn == 10:
 				cards.append({"tag": "Stagione 1 completata", "title": "Stagione 2", "text": "Arriverà prossimamente. Il vento ha ancora strade da mostrarci.", "icon": "rosa", "btn": "Ok"})
 	save.save("user://save.cfg")
@@ -2452,7 +2484,7 @@ func world_story_check() -> void:
 		return
 	save.set_value("story", k0, true)
 	save.save("user://save.cfg")
-	var cl: Array = [{"tag": "Mondo %d" % world_sel, "title": str(w.name), "text": str(w.story), "boss": "", "btn": "Avanti"}]
+	var cl: Array = [{"tag": "Mondo %d" % world_sel, "title": str(w.name), "text": str(w.story), "boss": "", "art": "storia_mondo_%d" % int(w.id), "btn": "Avanti"}]
 	if not bool(cfg.get_value("game", "diff_set", false)):
 		cl.append({"tag": "Prima di partire", "title": "Scegli la difficoltà", "text": "Vale per tutta la campagna. Potrai cambiarla dal menu.", "choices": [{"t": "Facile", "d": "Il nemico sbaglia di più e ti mostra le mosse che farà. Per imparare con calma."}, {"t": "Medio", "d": "La sfida di base: il nemico è attento ma non perfetto."}, {"t": "Alta", "d": "Nemici più forti, rinforzi e nessun errore. Per chi vuole davvero sfidarsi."}]})
 	story_show(cl, func(): pass)
@@ -2463,3 +2495,65 @@ func _invite() -> void:
 	var r := Shared.share_text("Ti invito a giocare a Isole al Vento: un gioco di strategia a turni dove il meteo decide la battaglia! " + Shared.GAME_URL)
 	if r == 2:
 		say("Testo copiato: incollalo in un messaggio.")
+
+
+func _gift_missions(s: Control) -> void:
+	var d := Shared.dm_ensure(save)
+	ui_panel(s, Rect2(14, 654, 383, 150), BLUE, GOLD, 16, 3)
+	lab(s, "Missioni di oggi", Rect2(26, 656, 230, 22), 16, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
+	lab(s, "3 su 3: bonus +%d perle" % Shared.MBONUS, Rect2(200, 658, 190, 20), 11, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_RIGHT)
+	for i in 3:
+		var mdf := Shared.dm_def(str(d.ids[i]))
+		var got := mini(int(d.p.get(str(mdf.k), 0)), int(mdf.t))
+		var y := 682.0 + i * 38.0
+		var done: bool = int(d.c[i]) == 1
+		var ready := Shared.dm_ready(save, i)
+		lab(s, str(mdf.x), Rect2(24, y, 250, 20), 13, Color(1, 1, 1, 0.5 if done else 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+		var bb := ColorRect.new()
+		bb.color = Color(0, 0.1, 0.2, 0.6)
+		bb.position = Vector2(24, y + 22)
+		bb.size = Vector2(160, 8)
+		bb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		s.add_child(bb)
+		var bf := ColorRect.new()
+		bf.color = Color(1.0, 0.85, 0.25)
+		bf.position = bb.position
+		bf.size = Vector2(160.0 * float(got) / float(mdf.t), 8)
+		bf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		s.add_child(bf)
+		lab(s, "%d/%d" % [got, int(mdf.t)], Rect2(190, y + 17, 60, 18), 11, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
+		var br := Rect2(290, y + 1, 96, 32)
+		if done:
+			lab(s, "✓ Ritirata", br, 13, Color(0.6, 0.92, 0.65))
+		elif ready:
+			pill(s, br, "Ritira +%d" % int(mdf.r), true, 13, _claim_dm.bind(i))
+		else:
+			lab(s, "+%d perle" % int(mdf.r), br, 13, Color(1, 0.92, 0.55))
+
+
+func _claim_dm(i: int) -> void:
+	var r := Shared.dm_claim(save, i)
+	if r > 0:
+		play("tap")
+		say("Missione completata: +%d perle" % r)
+		go("hub", true)
+
+
+func _toggle_notif() -> void:
+	play("tap")
+	var on := not bool(save.get_value("notif", "on", false))
+	save.set_value("notif", "on", on)
+	save.set_value("notif", "asked", true)
+	save.save("user://save.cfg")
+	if on:
+		Shared.notif_schedule(save)
+	else:
+		Shared.notif_clear()
+	go("settings", true)
+
+
+func start_tut() -> void:
+	save.set_value("tut", "prova", true)
+	save.save("user://save.cfg")
+	Engine.set_meta("level_def", Shared.tut_def())
+	start_level("lab")
