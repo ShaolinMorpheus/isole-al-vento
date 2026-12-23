@@ -2589,6 +2589,8 @@ func fx_sprite(tname: String, p: Vector3, size: float, dur: float, grow := 1.6) 
 
 
 func hit_anim(u: Dictionary) -> void:
+	if not is_instance_valid(u.node):
+		return
 	var n: Node3D = u.node
 	var s: Sprite3D = n.get_node("spr")
 	var tw := s.create_tween()
@@ -2695,6 +2697,8 @@ func boss_phase(b: Dictionary) -> void:
 
 
 func kill(u: Dictionary) -> void:
+	if not units.has(u):
+		return
 	if u.o == 0:
 		lost += 1
 	else:
@@ -3721,13 +3725,14 @@ func dragon_end() -> void:
 		return
 	if dr.warn != null and int(dr.warn.r) == round_n:
 		show_banner("Soffio di fuoco!")
-		world.fire_breath(dr.warn.cells)
+		var wcells: Array = dr.warn.cells
+		world.fire_breath(wcells)
 		play("kill")
 		await get_tree().create_timer(0.8).timeout
 		for u in units.duplicate():
-			if u.t != "Q" and u.t != "D" and dr.warn.cells.has(Vector2i(u.x, u.y)):
+			if u.t != "Q" and u.t != "D" and wcells.has(Vector2i(u.x, u.y)):
 				env_damage(u, int(dr.dmg))
-		for c in dr.warn.cells:
+		for c in wcells:
 			var ch := tile(c.x, c.y)
 			if ch == "." or ch == "F":
 				if ch == "F":
