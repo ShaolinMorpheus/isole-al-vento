@@ -90,6 +90,7 @@ var relic_ch: Array = []
 const RELICS := {"hp": ["Elmo del Capitano", "+1 vita a tutte le tue unità, anche a quelle che recluterai"], "atk": ["Spada affilata", "+1 attacco a tutte le tue unità"], "mv": ["Stivali di vento", "+1 passo a tutte le tue unità"], "gold": ["Borsa piena", "+6 monete subito"], "heal": ["Cuore antico", "Cura del tutto le tue unità"]}
 var aid_n := 0
 var aid_used := {}
+var aid_video := false
 const DIFFN := ["Facile", "Medio", "Alta"]
 const RFW := {
 	"sereno": {"G": 1, "A": 1, "E": 1, "K": 1, "W": 1, "L": 1, "H": 1, "B": 1, "R": 1},
@@ -99,7 +100,7 @@ const RFW := {
 	"gelo": {"G": 2, "A": 1, "E": 0.8, "K": 1.5, "W": 0.8, "L": 1.5, "H": 1.4, "B": 0.8, "R": 1},
 }
 var next_level := ""
-const LEVEL_ORDER := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "2-1", "2-2", "2-3", "2-4", "2-5", "2-6", "2-7", "2-8", "3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-7", "3-8", "4-1", "4-2", "4-3", "4-4", "4-5", "4-6", "4-7", "5-1", "5-2", "5-3", "5-4", "5-5", "5-6", "5-7", "5-8", "6-1", "6-2", "6-3", "6-4", "6-5", "6-6", "6-7", "6-8", "6-9", "7-1", "7-2", "7-3", "7-4", "7-5", "7-6", "7-7", "7-8", "8-1", "8-2", "8-3", "8-4", "8-5", "8-6", "8-7", "8-8", "8-9", "9-1", "9-2", "9-3", "9-4", "9-5", "9-6", "9-7", "9-8", "10-1", "10-2", "10-3", "10-4", "10-5", "10-6", "10-7", "10-8", "10-9", "10-10"]
+var LEVEL_ORDER: Array = []
 var vip_id := 0
 var pickups: Dictionary = {}
 # caselle mobili: zattere che scorrono, maree, terreno che crolla
@@ -107,6 +108,15 @@ var rafts: Array = []
 var crumb: Dictionary = {}
 var ebb: Dictionary = {}
 var ebb_every := 2
+# macchine e altezze: barili di polvere, baliste (cella -> round in cui è di nuovo carica), torri di guardia
+var barrels: Dictionary = {}
+var bal: Dictionary = {}
+var towers: Dictionary = {}
+const TOWER_H := 0.42
+const BARREL_DMG := 4
+const BAL_DMG := 5
+const BAL_MIN := 2
+const BAL_MAX := 5
 var explored: Dictionary = {}
 var rep_log: Array = []
 var rep_on := false
@@ -186,7 +196,7 @@ const WE := {
 }
 const WCYCLE := ["sereno", "pioggia", "vento", "nebbia"]
 const WDIRS := {"E": Vector2i(1, 0), "O": Vector2i(-1, 0), "N": Vector2i(0, -1), "S": Vector2i(0, 1)}
-const DIRN := {"E": "(est)", "O": "(ovest)", "N": "(nord)", "S": "(sud)"}
+const DIRN := {"E": "(E)", "O": "(O)", "N": "(N)", "S": "(S)"}
 const TERRAIN := {
 	"P": ["Prato", "Nessun effetto."],
 	"F": ["Bosco", "Costa 2 passi, −1 ai colpi ricevuti, ripara dal vento."],
@@ -350,6 +360,8 @@ func load_level() -> void:
 	if xs.has_section("xp"):
 		for k in xs.get_section_keys("xp"):
 			xp_d[k] = int(xs.get_value("xp", k, 0))
+	var cf := FileAccess.open("res://data/campagna.json", FileAccess.READ)
+	LEVEL_ORDER = (JSON.parse_string(cf.get_as_text()).levels as Array).map(func(l): return str(l.id))
 	LV = apply_diff((all[level_id] as Dictionary).duplicate(true), diff)
 	LEVEL_NAME = LV.name
 	LEVEL_DESC = LV.desc
@@ -397,6 +409,7 @@ func _ready() -> void:
 	TrEN.apply()
 	load_level()
 	font = load("res://font/fredoka.ttf")
+	font.fallbacks = [load("res://font/simboli.ttf")]
 	for f in ART:
 		tex[f.get_basename()] = load("res://art/" + f)
 	Sty.init_from_cfg()
@@ -433,7 +446,7 @@ func _ready() -> void:
 			elif ch == "a" or ch == "b" or ch == "c":
 				tide[Vector2i(x, y)] = ch.unicode_at(0) - 96
 			elif ch == "T" and goal_t != "carry":
-				world.add_goal(Vector2i(x, y))
+				world.add_goal(Vector2i(x, y), "forziere" if bool(LV.goal.get("all", false)) else "faro")
 			elif ch == "1":
 				bases[0] = Vector2i(x, y)
 			elif ch == "2":
@@ -476,7 +489,15 @@ func _ready() -> void:
 	for ec in ebb.keys():
 		world.add_ebb_deco(ec)
 	world.add_extras(bc, pc, rc)
+	for c in LV.get("towers", []):
+		towers[Vector2i(int(c[0]), int(c[1]))] = true
+		world.put("torre", cp(int(c[0]), int(c[1])))
+	for c in LV.get("baliste", []):
+		bal[Vector2i(int(c[0]), int(c[1]))] = 0
+		world.add_balista(Vector2i(int(c[0]), int(c[1])))
 	world.add_ambience(bases[0], bases[1])
+	world.add_decor(decor_skip())
+	world.add_cliffs()
 	if vol != null:
 		world.add_volcano(vol)
 	board = Node3D.new()
@@ -491,6 +512,29 @@ func _ready() -> void:
 	build_ui()
 	new_game()
 	show_intro()
+
+
+# caselle con qualcosa di importante: niente fiori o sassi sopra
+func decor_skip() -> Dictionary:
+	var r := {}
+	for d in [draws, tide, crumb, ebb, spk, curs]:
+		for k in d.keys():
+			r[k] = true
+	for p in LV.get("pads", []):
+		r[Vector2i(int(p.at[0]), int(p.at[1]))] = true
+		for c in p.cells:
+			r[Vector2i(int(c[0]), int(c[1]))] = true
+	for rd in LV.get("rafts", []):
+		for i in int(rd.len) + 1:
+			r[Vector2i(int(rd.x) + int(rd.dx) * i, int(rd.y) + int(rd.dy) * i)] = true
+	for l in [LV.goal.get("cells", []), LV.get("towers", []), LV.get("baliste", []), LV.get("barili", [])]:
+		for c in l:
+			r[Vector2i(int(c[0]), int(c[1]))] = true
+	for y in H:
+		for x in W:
+			if MAP[y][x] != "." and MAP[y][x] != "L":
+				r[Vector2i(x, y)] = true
+	return r
 
 
 func tx(n: String) -> Texture2D:
@@ -661,7 +705,7 @@ func _make_audio() -> void:
 		p.volume_db = -4.0
 		add_child(p)
 		sfx[n] = p
-	for n in ["tame", "free", "open", "rank", "alarm"]:
+	for n in ["tame", "free", "open", "rank", "alarm", "boom", "bal"]:
 		var p2 := AudioStreamPlayer.new()
 		p2.stream = load("res://audio/%s.wav" % n)
 		p2.volume_db = -5.0
@@ -756,7 +800,7 @@ func build_ui() -> void:
 	lbl_wsub = label(ui, "Tocca per provare" if level_id == "1-1" else "Tocca: previsione", Rect2(40, 48, 150, 22), 14, soft)
 	panel(ui, "ui_pannello_meteo", Rect2(211, 12, 190, 78), 40)
 	lbl_round = label(ui, "Round 1", Rect2(215, 22, 182, 30), 22, white)
-	label(ui, LEVEL_NAME, Rect2(215, 48, 182, 22), 15, soft)
+	label(ui, LEVEL_NAME, Rect2(215, 48, 182, 22), 15 if LEVEL_NAME.length() < 21 else (13 if LEVEL_NAME.length() < 26 else 11), soft)
 
 	button(ui, "centra", "Centra", Rect2(10, 98, 88, 36), 16, 18)
 	var ba_ := button(ui, "aiuti", "Aiuti", Rect2(110, 98, 88, 36), 16, 18)
@@ -765,7 +809,7 @@ func build_ui() -> void:
 	button(ui, "menu", "Menu", Rect2(211, 98, 88, 36), 16, 18)
 
 	panel(ui, "ui_hud_obiettivo", Rect2(10, 636, 391, 64), 36)
-	label(ui, goal_text(), Rect2(34, 640, 290, 56), 14, white, HORIZONTAL_ALIGNMENT_LEFT)
+	label(ui, goal_text(), Rect2(34, 640, 290, 56), 14 if goal_text().length() < 40 else 11, white, HORIZONTAL_ALIGNMENT_LEFT)
 	lbl_goal = label(ui, "0/2", Rect2(322, 640, 68, 56), 22, white)
 
 	panel(ui, "ui_pannello_info", Rect2(10, 710, 391, 96), 40)
@@ -923,6 +967,7 @@ func new_game() -> void:
 		sectors.append(sd)
 	kt = {}
 	aid_n = 0
+	aid_video = false
 	aid_used = {}
 	wxpick_used = false
 	explored.clear()
@@ -954,6 +999,11 @@ func new_game() -> void:
 			var pc = free_near(bases[0])
 			if pc != null and UT.has(str(pt)):
 				spawn(str(pt), 0, pc.x, pc.y, {"pet": true}, true)
+	if extra_unit:
+		extra_unit = false
+		var xc = free_near(bases[0])
+		if xc != null:
+			spawn("G", 0, xc.x, xc.y, {}, true)
 	note_bestiary()
 	if units.any(func(u): return u.has("capt")):
 		tip_once("capt", "Ostaggio: avvicinati al prigioniero con una tua unità per liberarlo, poi portalo alla casella dorata.")
@@ -967,6 +1017,12 @@ func new_game() -> void:
 		tip_once("raft", "Le zattere scorrono di una casella a ogni round: il riquadro dorato mostra dove andranno. Chi ci sta sopra viaggia con loro.")
 	elif not ebb.is_empty():
 		tip_once("ebb", "La marea sale e scende: le caselle azzurre lampeggianti si allagano al round dopo. Chi resta sopra finisce in mare.")
+	elif not bal.is_empty():
+		tip_once("bal", "Balista: porta una pedina sul basamento e tocca un nemico tra 2 e 5 caselle. Fa 5 danni, poi si ricarica per un round.")
+	elif not barrels.is_empty():
+		tip_once("barrel", "Barili di polvere: seleziona chi ha il barile a tiro e toccalo. Scoppia su tutte le caselle intorno: 4 danni, anche ai tuoi.")
+	elif not towers.is_empty():
+		tip_once("tower", "Torre di guardia: chi ci sale tira 1 casella più lontano e subisce 1 danno in meno. Salire costa 2 passi.")
 	elif not crumb.is_empty():
 		tip_once("crumb", "Il terreno crepato cede dopo il tuo passaggio: appena una pedina lo lascia, a fine round diventa acqua.")
 	for fu in units:
@@ -999,7 +1055,13 @@ func new_game() -> void:
 	world.reset_tide()
 	dyn_reset()
 	fl_n = 0
+	set_barrels(LV.get("barili", []).map(func(c): return Vector2i(int(c[0]), int(c[1]))))
+	for k in bal.keys():
+		bal[k] = 0
+		world.bal_load(k, true)
 	got = []
+	if goal_t == "reach" and bool(LV.goal.get("all", false)) and not bool(LV.goal.get("hidden", false)):
+		world.reset_goals(LV.goal.cells.map(func(c): return Vector2i(int(c[0]), int(c[1]))), "forziere")
 	thawed_n = 0
 	held_all = false
 	rec_n = 0
@@ -1370,6 +1432,8 @@ func rank_tex() -> ImageTexture:
 
 
 func update_unit_visual(u: Dictionary) -> void:
+	if not is_instance_valid(u.node):
+		return
 	var n: Node3D = u.node
 	var s: Sprite3D = n.get_node("spr")
 	s.texture = tx(sprite_name(u))
@@ -1390,16 +1454,21 @@ func update_unit_visual(u: Dictionary) -> void:
 		big = 1.35
 	elif u.t == "Z":
 		big = 1.0
-	s.position = Vector3(0, 0, 0.16)
+	var lift: float = TOWER_H if towers.has(Vector2i(u.x, u.y)) and u.t != "D" else 0.0
+	s.position = Vector3(0, lift, 0.16)
+	(n.get_node("shadow") as Node3D).position.y = 0.02 + lift
 	s.pixel_size = big / float(s.texture.get_width())
 	s.offset = Vector2(0, s.texture.get_height() * 0.5)
 	var hgt: float = s.texture.get_height() * s.pixel_size
 	var bar: Sprite3D = n.get_node("bar")
 	bar.texture = bar_texture(float(u.hp) / float(mhp(u)))
-	bar.position = Vector3(0, hgt * 0.98, 0.18)
+	bar.position = Vector3(0, hgt * 0.98 + lift, 0.18)
 	var lb: Label3D = n.get_node("num")
 	lb.text = str(u.hp)
-	lb.position = Vector3(0, hgt * 0.98, 0.19)
+	lb.position = Vector3(0, hgt * 0.98 + lift, 0.19)
+	for rd in n.get_children():
+		if rd.has_meta("rank"):
+			rd.position.y = hgt * 0.98 + 0.22 + lift
 	if u.o == 0 and not u.has("boss") and u.get("rk", -1) < 0:
 		var rk := Shared.rank_of_xp(int(xp_d.get(u.t, 0)))
 		u["rk"] = rk
@@ -1412,7 +1481,8 @@ func update_unit_visual(u: Dictionary) -> void:
 			d.render_priority = 7
 			d.modulate = Color(1, 0.82, 0.2)
 			d.pixel_size = 0.14 / 16.0
-			d.position = Vector3((i - (rk - 1) * 0.5) * 0.19, hgt * 0.98 + 0.22, 0.2)
+			d.set_meta("rank", true)
+			d.position = Vector3((i - (rk - 1) * 0.5) * 0.19, hgt * 0.98 + 0.22 + lift, 0.2)
 			n.add_child(d)
 
 
@@ -1435,7 +1505,7 @@ func walkable(x: int, y: int) -> bool:
 	var ch := tile(x, y)
 	if ch == "q":
 		return bridge_down.has(Vector2i(x, y))
-	if fire_on.has(Vector2i(x, y)):
+	if fire_on.has(Vector2i(x, y)) or barrels.has(Vector2i(x, y)):
 		return false
 	if ch == "L":
 		return weather == "gelo"
@@ -1445,7 +1515,7 @@ func walkable(x: int, y: int) -> bool:
 func step_cost(x: int, y: int, u = null) -> int:
 	if u != null and u.t == "D":
 		return 1
-	if tile(x, y) == "B":
+	if tile(x, y) == "B" or towers.has(Vector2i(x, y)):
 		return 2
 	if tile(x, y) == "F":
 		return 3 if (u != null and u.t == "K") else 2
@@ -1480,6 +1550,8 @@ func rg_eff(a: Dictionary, d: Dictionary) -> int:
 	var r: int = int(UT[a.t].rg)
 	if weather == "nebbia":
 		return 1
+	if r > 1 and towers.has(Vector2i(a.x, a.y)):
+		r += 1
 	if a.t != "A":
 		return r
 	if weather == "vento":
@@ -1525,6 +1597,8 @@ func dijkstra(u: Dictionary, ignore_moved := false) -> Dictionary:
 		var c: Vector2i = open.pop_at(bi)
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var nb: Vector2i = c + d
+			if barrels.has(nb):
+				continue
 			if not walkable(nb.x, nb.y) and not (u.t == "D" and nb.x >= 0 and nb.y >= 0 and nb.x < W and nb.y < H and tile(nb.x, nb.y) != "V"):
 				continue
 			var o = unit_at(nb.x, nb.y)
@@ -1548,14 +1622,141 @@ func dijkstra(u: Dictionary, ignore_moved := false) -> Dictionary:
 func targets_of(u: Dictionary) -> Array:
 	var r := []
 	for e in units:
-		if e.o != u.o and dist_u(u, e) <= rg_eff(u, e) and visible_to_player(e):
+		if e.o != u.o and (dist_u(u, e) <= rg_eff(u, e) or bal_hits(u, e)) and visible_to_player(e):
 			r.append(e)
 	return r
 
 
+# ---------------------------------------------------------------- balista e barili
+func bal_ready(c: Vector2i) -> bool:
+	return bal.has(c) and round_n >= int(bal[c])
+
+
+func bal_hits(u: Dictionary, d: Dictionary) -> bool:
+	return bal_ready(Vector2i(u.x, u.y)) and dist_u(u, d) >= BAL_MIN and dist_u(u, d) <= BAL_MAX
+
+
+func bal_fire(a: Dictionary, to: Vector2i) -> void:
+	busy = true
+	hl_layer.visible = false
+	var c := Vector2i(a.x, a.y)
+	play("bal")
+	await world.bal_shot(c, to)
+	bal[c] = round_n + 2
+	world.bal_load(c, false)
+	hl_layer.visible = true
+	busy = false
+
+
+# attacco normale se è a tiro, altrimenti con la balista
+func attack_any(a: Dictionary, d: Dictionary) -> void:
+	if dist_u(a, d) <= rg_eff(a, d) or not bal_hits(a, d):
+		await do_attack(a, d)
+		return
+	await bal_fire(a, Vector2i(d.x, d.y))
+	if d.has("vip") and d.o == 0:
+		vip_hit += 1
+	env_damage(d, maxi(1, BAL_DMG - int(d.get("shield", 0))))
+	if units.has(d):
+		boss_phase(d)
+	elif a.o == 0:
+		kt[a.t] = int(kt.get(a.t, 0)) + 1
+	busy = true
+	await get_tree().create_timer(0.35).timeout
+	busy = false
+	update_stations()
+	update_pads()
+
+
+func set_barrels(cells: Array) -> void:
+	for c in barrels.keys():
+		if is_instance_valid(barrels[c]):
+			barrels[c].queue_free()
+	barrels = {}
+	for c in cells:
+		barrels[c] = world.add_barrel(c)
+
+
+func blast_cells(c: Vector2i) -> Array:
+	var out := []
+	for dy in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			var k := c + Vector2i(dx, dy)
+			if k.x >= 0 and k.y >= 0 and k.x < W and k.y < H:
+				out.append(k)
+	return out
+
+
+# tutte le caselle colpite, barili vicini compresi
+func blast_all(c: Vector2i) -> Dictionary:
+	var out := {}
+	var q := [c]
+	var seen := {c: true}
+	while not q.is_empty():
+		for k in blast_cells(q.pop_front()):
+			out[k] = true
+			if barrels.has(k) and not seen.has(k):
+				seen[k] = true
+				q.append(k)
+	return out
+
+
+func barrel_targets(u: Dictionary) -> Array:
+	var out := []
+	for c in barrels.keys():
+		var d := {"x": c.x, "y": c.y}
+		if dist_u(u, d) <= rg_eff(u, d) or bal_hits(u, d):
+			out.append(c)
+	return out
+
+
+# vale la pena restare attivi solo se lo scoppio prende un nemico
+func barrel_worth(u: Dictionary) -> bool:
+	for c in barrel_targets(u):
+		var a := blast_all(c)
+		if units.any(func(e): return e.o != u.o and a.has(Vector2i(e.x, e.y)) and visible_to_player(e)):
+			return true
+	return false
+
+
+func shoot_barrel(a: Dictionary, c: Vector2i) -> void:
+	var d := {"x": c.x, "y": c.y}
+	if dist_u(a, d) > rg_eff(a, d) and bal_hits(a, d):
+		await bal_fire(a, c)
+	busy = true
+	hl_layer.visible = false
+	var q := [c]
+	while not q.is_empty():
+		var k: Vector2i = q.pop_front()
+		if not barrels.has(k):
+			continue
+		barrels[k].queue_free()
+		barrels.erase(k)
+		world.boom(k)
+		play("boom")
+		shake = 0.3
+		for u in units.duplicate():
+			if u.t != "Q" and absi(u.x - k.x) <= 1 and absi(u.y - k.y) <= 1:
+				if u.has("vip") and u.o == 0:
+					vip_hit += 1
+				env_damage(u, maxi(1, BARREL_DMG - int(u.get("shield", 0))))
+				if units.has(u):
+					boss_phase(u)
+				elif a.o == 0 and u.o == 1:
+					kt[a.t] = int(kt.get(a.t, 0)) + 1
+		for n in blast_cells(k):
+			if barrels.has(n) and not q.has(n):
+				q.append(n)
+		await get_tree().create_timer(0.32).timeout
+	update_stations()
+	update_pads()
+	hl_layer.visible = true
+	busy = false
+
+
 func dmg(a: Dictionary, d: Dictionary) -> int:
 	var v: int = atk_of(a)
-	if tile(d.x, d.y) == "F":
+	if tile(d.x, d.y) == "F" or towers.has(Vector2i(d.x, d.y)):
 		v -= 1
 	if weather == "pioggia" and dist_u(a, d) >= 2:
 		v -= 1
@@ -1568,7 +1769,7 @@ func dmg(a: Dictionary, d: Dictionary) -> int:
 
 func counter(d: Dictionary, a: Dictionary) -> int:
 	var v: int = atk_of(d) - (0 if d.t == "L" else 1)
-	if tile(a.x, a.y) == "F":
+	if tile(a.x, a.y) == "F" or towers.has(Vector2i(a.x, a.y)):
 		v -= 1
 	if weather == "pioggia" and dist_u(a, d) >= 2:
 		v -= 1
@@ -1672,14 +1873,18 @@ func handle_tap(pos: Vector2) -> void:
 			return
 		if over and rects.has("menu2") and (rects["menu2"] as Rect2).has_point(pos):
 			play("tap")
-			to_menu()
+			Ads.inter(self, to_menu)
 		elif over and rects.has("avanti") and (rects["avanti"] as Rect2).has_point(pos):
 			play("tap")
 			if level_id == "tower":
 				Shared.tower_start(false)
 			else:
 				Engine.set_meta("level", next_level)
-			get_tree().change_scene_to_file("res://main.tscn")
+			rects.erase("avanti")
+			Ads.inter(self, func(): get_tree().change_scene_to_file("res://main.tscn"))
+		elif over and rects.has("adv") and (rects["adv"] as Rect2).has_point(pos):
+			play("tap")
+			ad_reward()
 		elif over and rects.has("rigioca") and (rects["rigioca"] as Rect2).has_point(pos):
 			play("tap")
 			new_game()
@@ -1695,6 +1900,9 @@ func handle_tap(pos: Vector2) -> void:
 			started = true
 			play("turn")
 			show_banner("Round 1")
+			if tip_msg != "":
+				lbl_info.text = tip_msg
+				tip_msg = ""
 			if bool(LV.get("tut", false)):
 				tut_begin()
 		return
@@ -1952,7 +2160,7 @@ func open_aids() -> void:
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var used: bool = aid_used.has(k)
 		var have: bool = Shared.boost_get(sv, k) > 0
-		button(rec_layer, "aid_" + k, "Usato" if used else ("Usa" if have else "Finito"), Rect2(272, y + 12, 100, 52), 20, 24)
+		button(rec_layer, "aid_" + k, "Usato" if used else ("Usa" if have else ("▶ Video" if Ads.on() and not aid_video else "Finito")), Rect2(272, y + 12, 100, 52), 20, 24)
 	var scripted: bool = LV.weather.get("seq", []).size() > 0 or str(LV.get("cap", "")) != ""
 	if wxpick_used:
 		label(rec_layer, "Meteo del prossimo round: già scelto.", Rect2(30, top + 388, 351, 24), 14, Color(0.85, 0.95, 1))
@@ -2044,6 +2252,13 @@ func aid_tap(pos: Vector2) -> void:
 	for k in Shared.AIDS:
 		if rects.has("aid_" + k) and (rects["aid_" + k] as Rect2).has_point(pos):
 			var sv := Shared.load_save()
+			if not aid_used.has(k) and Shared.boost_get(sv, k) < 1 and Ads.on() and not aid_video:
+				play("tap")
+				Ads.video(self, "Premio: 1 aiuto «%s»" % Shared.AIDN[k], func():
+					aid_video = true
+					Shared.boost_add(k, 1)
+					open_aids())
+				return
 			if aid_used.has(k) or Shared.boost_get(sv, k) < 1:
 				play("tap")
 				return
@@ -2331,7 +2546,7 @@ func snapshot() -> Dictionary:
 	var pk := []
 	for c in pickups.keys():
 		pk.append([c.x, c.y, pickups[c].k])
-	return {"units": arr, "lost": lost, "coins": coins, "kills": kills, "vh": vip_hit, "pk": pk, "cr": crumb.duplicate()}
+	return {"br": barrels.keys(), "bl": bal.duplicate(), "units": arr, "lost": lost, "coins": coins, "kills": kills, "vh": vip_hit, "pk": pk, "cr": crumb.duplicate()}
 
 
 func push_history() -> void:
@@ -2355,6 +2570,10 @@ func undo() -> void:
 	kills = s.kills
 	vip_hit = s.vh
 	rebuild_pickups(s.get("pk", []))
+	set_barrels(s.get("br", []))
+	bal = s.get("bl", {}).duplicate()
+	for k in bal.keys():
+		world.bal_load(k, bal_ready(k))
 	for cc in s.get("cr", {}).keys():
 		if int(crumb.get(cc, 2)) < 2 and int(crumb[cc]) != int(s.cr[cc]):
 			crumb[cc] = int(s.cr[cc])
@@ -2373,11 +2592,22 @@ func tap_cell(x: int, y: int) -> void:
 		if u != null and u.o == 1 and targets_of(selected).has(u):
 			push_history()
 			var a: Dictionary = selected
-			await do_attack(a, u)
+			await attack_any(a, u)
 			a.done = true
 			a.moved = true
 			if units.has(a):
 				update_unit_visual(a)
+			deselect()
+			check_end()
+			return
+		if u == null and barrel_targets(selected).has(Vector2i(x, y)):
+			push_history()
+			var ab: Dictionary = selected
+			await shoot_barrel(ab, Vector2i(x, y))
+			ab.done = true
+			ab.moved = true
+			if units.has(ab):
+				update_unit_visual(ab)
 			deselect()
 			check_end()
 			return
@@ -2392,7 +2622,7 @@ func tap_cell(x: int, y: int) -> void:
 			check_end()
 			if over:
 				return
-			if targets_of(a2).is_empty():
+			if targets_of(a2).is_empty() and not barrel_worth(a2):
 				a2.done = true
 				update_unit_visual(a2)
 				deselect()
@@ -2413,6 +2643,16 @@ func tap_cell(x: int, y: int) -> void:
 		lbl_info.text = "Nemico: %s · vita %d/%d · attacco %d · passi %d · gittata %d.%s" % [uname(u), u.hp, mhp(u), atk_of(u), mv_eff(u), UT[u.t].rg, (" " + UDESC[u.t]) if UDESC.has(u.t) else ""]
 	else:
 		deselect()
+		var pc := Vector2i(x, y)
+		if barrels.has(pc):
+			lbl_info.text = "Barile di polvere. Colpiscilo con una pedina che lo ha a tiro: 4 danni a chi sta intorno."
+			return
+		if bal.has(pc):
+			lbl_info.text = "Balista carica. Chi ci sale colpisce da 2 a 5 caselle: 5 danni." if bal_ready(pc) else "Balista in ricarica: sarà pronta al prossimo round."
+			return
+		if towers.has(pc):
+			lbl_info.text = "Torre di guardia. Costa 2 passi, +1 gittata a chi tira da lontano, −1 ai colpi ricevuti."
+			return
 		var t := tile(x, y)
 		var key := "P" if t == "." else t
 		var info: Array = TERRAIN[key]
@@ -2488,6 +2728,12 @@ func draw_highlights() -> void:
 	var rt := ring.create_tween().set_loops()
 	rt.tween_property(ring, "scale", Vector3(1.08, 1, 1.08), 0.55).set_trans(Tween.TRANS_SINE)
 	rt.tween_property(ring, "scale", Vector3(0.96, 1, 0.96), 0.55).set_trans(Tween.TRANS_SINE)
+	for c in barrel_targets(selected):
+		var bt := quad_tex(cp(c.x, c.y) + Vector3(0, 0.045, 0), 1.05, tx("ui_casella_attacco"))
+		hl_layer.add_child(bt)
+		for k in blast_all(c).keys():
+			if k != c:
+				hl_layer.add_child(quad_tex(cp(k.x, k.y) + Vector3(0, 0.042, 0), 0.96, tx("ui_casella_pericolo"), Color(1, 1, 1, 0.45)))
 	for e in targets_of(selected):
 		var t := quad_tex(cp(e.x, e.y) + Vector3(0, 0.045, 0), 1.05, tx("ui_casella_attacco"))
 		hl_layer.add_child(t)
@@ -2543,13 +2789,20 @@ func move_unit(u: Dictionary, x: int, y: int, path: Array) -> void:
 	var n: Node3D = u.node
 	var spr: Sprite3D = n.get_node("spr")
 	spr.scale = Vector3.ONE
+	if spr.position.y > 0.1 and not towers.has(Vector2i(u.x, u.y)):
+		update_unit_visual(u)
 	for i in range(1, path.size()):
 		var a: Vector3 = cp(path[i - 1].x, path[i - 1].y)
 		var b: Vector3 = cp(path[i].x, path[i].y)
 		var tw := create_tween()
 		tw.tween_method(func(t: float):
-			n.position = a.lerp(b, t) + Vector3(0, sin(t * PI) * 0.18, 0), 0.0, 1.0, 0.17)
+			if is_instance_valid(u.node):
+				u.node.position = a.lerp(b, t) + Vector3(0, sin(t * PI) * 0.18, 0), 0.0, 1.0, 0.17)
 		await tw.finished
+		if not is_instance_valid(u.node):
+			hl_layer.visible = true
+			busy = false
+			return
 		n.position = b
 	if vor_to != null:
 		u.x = vor_to.x
@@ -2558,6 +2811,8 @@ func move_unit(u: Dictionary, x: int, y: int, path: Array) -> void:
 		float_text("Vortice!", vor_to.x, vor_to.y, Color(0.85, 0.72, 1))
 		await get_tree().create_timer(0.25).timeout
 	u["anim"] = false
+	if towers.has(Vector2i(u.x, u.y)):
+		update_unit_visual(u)
 	hl_layer.visible = true
 	busy = false
 
@@ -2615,6 +2870,8 @@ func hit_anim(u: Dictionary) -> void:
 
 
 func do_attack(a: Dictionary, d: Dictionary) -> void:
+	if not is_instance_valid(a.node) or not is_instance_valid(d.node):
+		return
 	busy = true
 	hl_layer.visible = false
 	var an: Node3D = a.node
@@ -2760,7 +3017,9 @@ func check_end() -> void:
 							if not got.has(gk):
 								got.append(gk)
 								float_text("Forziere %d/%d" % [got.size(), LV.goal.cells.size()], u.x, u.y, Color(1, 0.9, 0.5))
-								world.add_goal(Vector2i(u.x, u.y))
+								if bool(LV.goal.get("hidden", false)):
+									world.add_goal(Vector2i(u.x, u.y), "forziere")
+								world.take_goal(Vector2i(u.x, u.y))
 						else:
 							finish(true, (vip_name if vip_id != 0 else "La squadra") + " è arrivato a destinazione.")
 							return
@@ -3859,6 +4118,9 @@ func wind_push() -> void:
 		float_text("Vento!", nx, ny, Color(0.85, 0.95, 1))
 	if moved_any:
 		await get_tree().create_timer(0.5).timeout
+		if not towers.is_empty():
+			for u in units:
+				update_unit_visual(u)
 	update_stations()
 
 
@@ -3876,7 +4138,7 @@ func dist_map(target: Vector2i) -> Dictionary:
 			if nb.x < 0 or nb.y < 0 or nb.x >= W or nb.y >= H:
 				continue
 			var ch := tile(nb.x, nb.y)
-			if ch == "M" or ch == "V" or ch == "L" or (ch == "q" and not bridge_down.has(nb)):
+			if ch == "M" or ch == "V" or ch == "L" or (ch == "q" and not bridge_down.has(nb)) or barrels.has(nb):
 				continue
 			var nd: int = d[c] + (2 if ch == "F" else 1)
 			if not d.has(nb) or nd < d[nb]:
@@ -3957,11 +4219,51 @@ func ai_unit(e: Dictionary) -> void:
 					best_score = sc
 					best_cell = c
 					best_target = p
+	# macchine: un barile vicino ai tuoi o una balista carica possono valere più di un colpo normale
+	var best_barrel = null
+	var use_bal := false
+	if not barrels.is_empty() or not bal.is_empty():
+		for c in rc.keys():
+			var pb: Dictionary = e.duplicate()
+			pb.x = c.x
+			pb.y = c.y
+			if bal_ready(c) and weather != "nebbia":
+				for p in foes:
+					if bal_hits(pb, p):
+						var s2 := BAL_DMG * 3.0 + (10.0 if BAL_DMG >= p.hp else 0.0) + (4.0 if p.has("vip") else 0.0)
+						if s2 > best_score:
+							best_score = s2
+							best_cell = c
+							best_target = p
+							best_barrel = null
+							use_bal = true
+			for bc2 in barrel_targets(pb):
+				var area := blast_all(bc2)
+				var s3 := 0.0
+				for q in units:
+					var qc := Vector2i(c.x, c.y) if q.id == e.id else Vector2i(q.x, q.y)
+					if area.has(qc):
+						s3 += (1.0 if q.o == 0 else -1.4) * (BARREL_DMG * 3.0 + (10.0 if BARREL_DMG >= q.hp else 0.0))
+				if s3 > 0.0 and s3 > best_score:
+					best_score = s3
+					best_cell = c
+					best_target = null
+					best_barrel = bc2
+	if best_barrel != null:
+		if best_cell != Vector2i(e.x, e.y):
+			await move_unit(e, best_cell.x, best_cell.y, path_to(r.prev, Vector2i(e.x, e.y), best_cell))
+			update_pads()
+		await shoot_barrel(e, best_barrel)
+		check_end()
+		return
 	if best_target != null:
 		if best_cell != Vector2i(e.x, e.y):
 			await move_unit(e, best_cell.x, best_cell.y, path_to(r.prev, Vector2i(e.x, e.y), best_cell))
 			update_pads()
-		await do_attack(e, best_target)
+		if use_bal:
+			await attack_any(e, best_target)
+		else:
+			await do_attack(e, best_target)
 		await get_tree().create_timer(0.15).timeout
 		check_end()
 		return
@@ -4024,6 +4326,9 @@ func nearest_station(e: Dictionary):
 
 
 # ---------------------------------------------------------------- HUD e fine partita
+var tip_msg := ""
+
+
 func tip_once(key: String, text: String) -> void:
 	var c := Shared.load_save()
 	if bool(c.get_value("tut", key, false)):
@@ -4031,6 +4336,7 @@ func tip_once(key: String, text: String) -> void:
 	c.set_value("tut", key, true)
 	c.save(Shared.SAVE)
 	lbl_info.text = text
+	tip_msg = text
 
 
 func stealth_marks() -> void:
@@ -4077,6 +4383,8 @@ func stealth_marks() -> void:
 func refresh() -> void:
 	stealth_marks()
 	update_hazard_label()
+	for k in bal.keys():
+		world.bal_load(k, bal_ready(k))
 	lbl_round.text = "Round %d di %d" % [round_n, ROUNDS]
 	match goal_t:
 		"stations":
@@ -4112,6 +4420,28 @@ func refresh() -> void:
 
 
 var share_msg := ""
+var ad_kind := ""
+var ad_n := 0
+var ad_btn: Control = null
+var extra_unit := false
+
+
+# premi dei video (di prova) a fine partita
+func ad_reward() -> void:
+	var k := ad_kind
+	rects.erase("adv")
+	Ads.video(self, "Premio: +1 Guerriero in questa partita" if k == "unit" else "Premio: +%d perle" % ad_n, func():
+		if k == "unit":
+			extra_unit = true
+			new_game()
+			show_intro()
+			return
+		var c := Shared.load_save()
+		c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + ad_n)
+		c.save(Shared.SAVE)
+		play("turn")
+		ad_btn.queue_free()
+		label(overlay, "+%d perle dal video!" % ad_n, Rect2(60, 652, 291, 50), 18, Color(1, 0.9, 0.5)))
 
 
 func finish(win: bool, why: String) -> void:
@@ -4201,6 +4531,11 @@ func finish(win: bool, why: String) -> void:
 		button(overlay, "menu2", "Menu", Rect2(211, 545, 170, 62), 24)
 		rects["menu2"] = Rect2(211, 545, 170, 62)
 		rects.erase("avanti")
+	rects.erase("adv")
+	if Ads.on() and not win and level_id.contains("-") and LV.allow.size() > 0:
+		ad_kind = "unit"
+		ad_btn = button(overlay, "adv", "▶ Riprova con +1 Guerriero", Rect2(60, 652, 291, 50), 18, 24)
+		rects["adv"] = Rect2(60, 652, 291, 50)
 	if rep_log.size() > 2:
 		button(overlay, "replay", "Rivedi la partita", Rect2(110, 606, 191, 34), 15, 20)
 		rects["replay"] = Rect2(110, 606, 191, 34)
@@ -4213,7 +4548,8 @@ func finish(win: bool, why: String) -> void:
 	var prev_st := int(sv.get_value("stars", level_id, 0))
 	if level_id != "daily":
 		pass
-	Shared.stat_add("plays", 1)
+	if not bool(LV.get("tut", false)):
+		Shared.stat_add("plays", 1)
 	if kills > 0:
 		Shared.stat_add("kills", kills)
 	sv = Shared.load_save()
@@ -4225,7 +4561,7 @@ func finish(win: bool, why: String) -> void:
 		var cp := Shared.load_save()
 		cp.set_value("pets", "list", pnew)
 		cp.save(Shared.SAVE)
-	if win:
+	if win and not bool(LV.get("tut", false)):
 		Shared.stat_add("wins", 1)
 		if lost == 0:
 			Shared.stat_add("perfect", 1)
@@ -4254,6 +4590,11 @@ func finish(win: bool, why: String) -> void:
 						Shared.boost_add(ak, 1)
 					dtxt += " · +1 aiuto di ogni tipo"
 				label(overlay, dtxt, Rect2(30, 340, 351, 26), 15, Color(0.8, 0.93, 1))
+				if Ads.on():
+					ad_kind = "daily"
+					ad_n = dp
+					ad_btn = button(overlay, "adv", "▶ Raddoppia: +%d perle" % dp, Rect2(60, 652, 291, 50), 18, 24)
+					rects["adv"] = Rect2(60, 652, 291, 50)
 	sv = Shared.load_save()
 	if level_id == "week":
 		week_result(win)
@@ -4263,7 +4604,7 @@ func finish(win: bool, why: String) -> void:
 		sec_result(win)
 	if level_id == "cap":
 		cap_result(win)
-	if level_id == "lab":
+	if level_id == "lab" and not bool(LV.get("tut", false)):
 		label(overlay, "Campo di prova: nessun premio. Riprova quando vuoi.", Rect2(30, 482, 351, 40), 14, Color(0.8, 0.93, 1))
 	if bool(LV.get("tut", false)):
 		label(overlay, "Hai visto tutto! Nella campagna sbloccherai nuovi personaggi strada facendo. Buona fortuna!", Rect2(30, 482, 351, 60), 15, Color(0.8, 0.93, 1))

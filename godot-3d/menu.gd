@@ -4,7 +4,7 @@ extends Control
 
 const MART := ["m_sfondo_menu", "m_logo_titolo", "m_menu_bottone_oro_normale", "m_menu_bottone_oro_premuto", "m_menu_bottone_oro_disattivo", "m_menu_bottone_vetro_normale", "m_menu_t_gioca", "m_menu_t_impostazioni", "m_menu_sezione", "m_menu_sezione_aperta", "m_menu_pannello", "m_menu_pannello_piccolo", "m_menu_simbolo", "m_medaglia_oro", "m_medaglia_grigia", "m_medaglia_verde", "m_medaglia_boss", "eff_scintilla", "eff_foglia_a", "eff_foglia_b", "eff_fumo"]
 const Sty := preload("res://sty.gd")
-const PLAYABLE := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "2-1", "2-2", "2-3", "2-4", "2-5", "2-6", "2-7", "2-8", "3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-7", "3-8", "3-9", "4-1", "4-2", "4-3", "4-4", "4-5", "4-6", "4-7", "4-8", "5-1", "5-2", "5-3", "5-4", "5-5", "5-6", "5-7", "5-8", "5-9", "6-1", "6-2", "6-3", "6-4", "6-5", "6-6", "6-7", "6-8", "6-9", "6-10", "7-1", "7-2", "7-3", "7-4", "7-5", "7-6", "7-7", "7-8", "7-9", "8-1", "8-2", "8-3", "8-4", "8-5", "8-6", "8-7", "8-8", "8-9", "8-10", "9-1", "9-2", "9-3", "9-4", "9-5", "9-6", "9-7", "9-8", "10-1", "10-2", "10-3", "10-4", "10-5", "10-6", "10-7", "10-8", "10-9", "10-10"]
+const PLAYABLE := ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "1-9", "2-1", "2-2", "2-3", "2-4", "2-5", "2-6", "2-7", "2-8", "2-9", "3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-7", "3-8", "3-9", "4-1", "4-2", "4-3", "4-4", "4-5", "4-6", "4-7", "4-8", "4-9", "5-1", "5-2", "5-3", "5-4", "5-5", "5-6", "5-7", "5-8", "5-9", "6-1", "6-2", "6-3", "6-4", "6-5", "6-6", "6-7", "6-8", "6-9", "6-10", "7-1", "7-2", "7-3", "7-4", "7-5", "7-6", "7-7", "7-8", "7-9", "7-10", "8-1", "8-2", "8-3", "8-4", "8-5", "8-6", "8-7", "8-8", "8-9", "8-10", "9-1", "9-2", "9-3", "9-4", "9-5", "9-6", "9-7", "9-8", "9-9", "10-1", "10-2", "10-3", "10-4", "10-5", "10-6", "10-7", "10-8", "10-9", "10-10"]
 const VERSION := "Isole al Vento 3D · prova"
 
 var tex := {}
@@ -83,6 +83,7 @@ func _ready() -> void:
 			get_tree().change_scene_to_file.call_deferred("res://main.tscn")
 			return
 	font = load("res://font/fredoka.ttf")
+	font.fallbacks = [load("res://font/simboli.ttf")]
 	for n in MART:
 		tex[n] = load("res://art/%s.webp" % n) if ResourceLoader.exists("res://art/%s.webp" % n) else null
 	var f := FileAccess.open("res://data/campagna.json", FileAccess.READ)
@@ -124,6 +125,10 @@ func _ready() -> void:
 	toast.size = Vector2(351, 60)
 	toast.modulate.a = 0.0
 	add_child(toast)
+	ad_box = Control.new()
+	ad_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(ad_box)
+	Ads.banner(ad_box)
 	fader = ColorRect.new()
 	fader.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fader.color = Color(0.03, 0.08, 0.1, 1)
@@ -427,6 +432,12 @@ func go(name_: String, instant := false) -> void:
 			c.queue_free()
 	var s: Control = screens[name_]
 	s.visible = true
+	# con la striscia pubblicitaria le schermate si restringono un po': niente finisce mai sotto l'annuncio
+	var ads: bool = ads_on() and name_ in ["hub", "levels"]
+	ad_box.visible = ads
+	ui_k = (891.0 - Ads.BANNER_H) / 891.0 if ads else 1.0
+	s.scale = Vector2(ui_k, ui_k)
+	s.position.x = 411.0 * (1.0 - ui_k) / 2.0
 	match name_:
 		"home":
 			build_home(s)
@@ -448,6 +459,65 @@ func go(name_: String, instant := false) -> void:
 		var tw := s.create_tween().set_parallel(true)
 		tw.tween_property(s, "modulate:a", 1.0, 0.22)
 		tw.tween_property(s, "position:y", 0.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+var ad_box: Control
+var ui_k := 1.0
+
+
+func ads_on() -> bool:
+	return bool(cfg.get_value("ads", "test", true))
+
+
+func _toggle_ads() -> void:
+	play("tap")
+	cfg.set_value("ads", "test", not ads_on())
+	cfg.save("user://settings.cfg")
+	go("settings", true)
+
+
+# perle in più: tre video al giorno
+func _free_pearls() -> void:
+	play("tap")
+	var n := Ads.DAY_PEARLS - Ads.used_today(save, "pearl")
+	if n <= 0:
+		say("Per oggi hai finito i video: torna domani.")
+		return
+	Ads.ask(self, "Perle gratis", "Guarda un breve video e ricevi %d perle. Oggi ne restano %d." % [Ads.PEARLS, n], "Guarda: +%d perle" % Ads.PEARLS, func():
+		Ads.video(self, "Premio: %d perle" % Ads.PEARLS, func():
+			save.load("user://save.cfg")
+			Ads.use_today(save, "pearl")
+			save.set_value("wallet", "pearls", int(save.get_value("wallet", "pearls", 0)) + Ads.PEARLS)
+			save.save("user://save.cfg")
+			play("tap")
+			go("hub", true)
+			say("+%d perle!" % Ads.PEARLS)))
+
+
+# un forziere al giorno si apre subito con un video
+func _chest_video(i: int) -> void:
+	play("tap")
+	Ads.video(self, "Premio: il forziere si apre subito", func():
+		save.load("user://save.cfg")
+		Ads.use_today(save, "chest")
+		save.save("user://save.cfg")
+		_open_chest(i, false))
+
+
+# stendardi (solo aspetto): si comprano con le perle oppure con tre video
+func _skin_video(id: String) -> void:
+	play("tap")
+	var n := int(save.get_value("ads", "skin_" + id, 0)) + 1
+	Ads.video(self, "Stendardo: video %d di %d" % [n, Ads.SKIN_VIDEOS], func():
+		save.load("user://save.cfg")
+		save.set_value("ads", "skin_" + id, n)
+		if n >= Ads.SKIN_VIDEOS:
+			save.set_value("skin", "own_" + id, true)
+			save.set_value("skin", "cur", id)
+		save.save("user://save.cfg")
+		keep_off = list_off
+		go("hub", true)
+		say("Stendardo sbloccato!" if n >= Ads.SKIN_VIDEOS else "Ancora %d video per lo stendardo." % (Ads.SKIN_VIDEOS - n)))
 
 
 func _to(name_: String) -> void:
@@ -507,7 +577,12 @@ func world_open(w: int) -> bool:
 	for l in data.levels:
 		if int(l.world) == w - 1 and (last == null or int(l.n) > int(last.n)):
 			last = l
-	return w <= 10 and last != null and stars_of(str(last.id)) >= 1 and total_stars() >= int(data.worlds[w - 1].need)
+	# basta il boss: i livelli aggiunti dopo di lui sono in più, non richiudono i mondi già aperti
+	var ok: bool = last != null and stars_of(str(last.id)) >= 1
+	for l in data.levels:
+		if not ok and int(l.world) == w - 1 and int(l.n) >= 7 and stars_of(str(l.id)) >= 1 and is_boss_level(str(l.id)):
+			ok = true
+	return w <= 10 and ok and total_stars() >= int(data.worlds[w - 1].need)
 
 
 # ------------------------------------------------------------------ schermate
@@ -715,6 +790,12 @@ func build_hub(s: Control) -> void:
 	s.add_child(circle_poly(Vector2(332, 64), 10, Color(0.92, 0.96, 1.0)))
 	s.add_child(circle_poly(Vector2(329, 61), 4, Color(1, 1, 1)))
 	lab(s, str(int(save.get_value("wallet", "pearls", 0))), Rect2(346, 46, 48, 36), 20, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
+	if ads_on() and Ads.used_today(save, "pearl") < Ads.DAY_PEARLS:
+		s.add_child(circle_poly(Vector2(398, 46), 11, Color(0.15, 0.45, 0.12)))
+		s.add_child(circle_poly(Vector2(398, 46), 9, Color(0.4, 0.8, 0.3)))
+		lab(s, "+", Rect2(388, 33, 20, 24), 19, Color(1, 1, 1))
+	if ads_on():
+		taps.append({"rect": Rect2(306, 32, 105, 56), "cb": _free_pearls, "node": null})
 	var line := ColorRect.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.color = ST.line
@@ -904,7 +985,7 @@ func build_arsenal(s: Control) -> void:
 		var ip := "res://art/stend_icona_%s.webp" % sk[0]
 		if ResourceLoader.exists(ip):
 			tex_at(wl, load(ip), Rect2(8, y + 6, 50, 50))
-		lab(wl, str(sk[1]), Rect2(68, y + 4, 215, 54), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+		lab(wl, str(sk[1]), Rect2(68, y + 4, 215 if own or not ads_on() else 134, 54), 15 if own or not ads_on() else 13, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
 		var rr2 := Rect2(292, y + 10, 82, 42)
 		if curk == sk[0]:
 			lab(wl, "In uso", rr2, 14, Color(1, 0.9, 0.55))
@@ -913,6 +994,11 @@ func build_arsenal(s: Control) -> void:
 			taps.pop_back()
 			hit(rr2, _skin_use.bind(str(sk[0])))
 		else:
+			if ads_on():
+				var rv := Rect2(204, y + 10, 82, 42)
+				pill(wl, rv, "▶ %d/%d" % [int(save.get_value("ads", "skin_" + str(sk[0]), 0)), Ads.SKIN_VIDEOS], true, 14, func(): pass)
+				taps.pop_back()
+				hit(rv, _skin_video.bind(str(sk[0])))
 			pill(wl, rr2, str(sk[2]), pearls >= int(sk[2]), 14, func(): pass)
 			taps.pop_back()
 			hit(rr2, _skin_buy.bind(str(sk[0]), int(sk[2])))
@@ -1603,6 +1689,9 @@ func _tab_gift(s: Control) -> void:
 		var tl := lab(s, _fmt_left(left), Rect2(x, 394, 86, 20), 12, Color(1, 0.92, 0.55))
 		chest_tl.append({"lbl": tl, "rt": int(d.rt)})
 		var br := Rect2(x + 6, 424, 74, 48)
+		if left > 0 and ads_on() and Ads.used_today(save, "chest") < 1:
+			pill(s, Rect2(x + 6, 450, 74, 28), "▶ Subito", true, 12, _chest_video.bind(i))
+			br = Rect2(x + 6, 416, 74, 30)
 		if left <= 0:
 			pill(s, br, "Apri", true, 17, _open_chest.bind(i, false))
 		else:
@@ -2157,6 +2246,7 @@ func build_settings(s: Control) -> void:
 		cfg.set_value("dev", "unlock_all", not unlock_all())
 		cfg.save("user://settings.cfg")
 		go("settings", true), "node": ua})
+	gold_button(s, Rect2(70, 134, 271, 46), "", "Pubblicità di prova: " + ("sì" if ads_on() else "no"), _toggle_ads)
 	var bg := gold_button(s, Rect2(70, 456, 271, 52), "", "Testi grandi: " + ("sì" if bool(cfg.get_value("ui", "big", false)) else "no"), func(): pass)
 	taps.pop_back()
 	taps.append({"rect": Rect2(70, 456, 271, 52), "cb": func():
@@ -2247,6 +2337,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			scroll_list(-40.0)
 		return
+	if ui_k != 1.0 and not story_on:
+		pos = (pos - Vector2(411.0 * (1.0 - ui_k) / 2.0, 0)) / ui_k
+		rel /= ui_k
 	if down:
 		if not music.playing and not muted:
 			music.play()
