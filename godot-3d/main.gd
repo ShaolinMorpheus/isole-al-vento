@@ -318,6 +318,10 @@ func apply_diff(o: Dictionary, d: int) -> Dictionary:
 				u[1]["bh"] = int(u[1].get("bh", 0)) + abh
 				if aba != 0:
 					u[1]["ba"] = int(u[1].get("ba", 0)) + aba
+	if d == 2:
+		for u in o.e:
+			if u[3].has("boss"):
+				u[3]["bh"] = roundi(float(u[3].get("bh", 0)) * 1.25) + 2
 	if d == 1:
 		o.coins[0] = int(o.coins[0]) + 2
 	if d == 0:
@@ -1135,6 +1139,7 @@ func new_game() -> void:
 	selected = null
 	enemy_turn = false
 	busy = false
+	boss_clear()
 	over = false
 	rec_open = false
 	rf_mode = false
@@ -1481,7 +1486,7 @@ func update_pads(quiet := false) -> void:
 func spawn(t: String, o: int, x: int, y: int, ex := {}, drop := false, hp := -1, done := false, moved := false) -> void:
 	var u := {"t": t, "o": o, "x": x, "y": y, "done": done, "moved": moved, "id": ex.get("id", uid_n), "rk": -1}
 	uid_n += 1
-	for k in ["bh", "ba", "mode", "anchor", "wake", "spr", "name", "boss", "rec", "vip", "follow", "capt", "pet", "abR", "arm", "shield", "bm", "tb", "stun", "pad", "padWhen", "vuln", "p2", "ch"]:
+	for k in ["bh", "ba", "mode", "anchor", "wake", "spr", "name", "boss", "rec", "vip", "follow", "capt", "pet", "abR", "arm", "shield", "bm", "tb", "stun", "pad", "padWhen", "vuln", "p2", "ch", "bcd"]:
 		if ex.has(k):
 			u[k] = ex[k]
 	if o == 1 and not ex.has("id") and (t == "Z" or t == "U") and not u.has("boss") and not u.has("vip") and not u.has("capt") and int(LV.world) >= 2:
@@ -2922,7 +2927,7 @@ func tap_cell(x: int, y: int) -> void:
 		play("sel")
 	elif u != null and u.o == 1:
 		deselect()
-		show_card(u, str(UDESC[u.t]) if UDESC.has(u.t) else "Rosso: dove può arrivare e colpire.")
+		show_card(u, boss_hint(u) if u.has("boss") else (str(UDESC[u.t]) if UDESC.has(u.t) else "Rosso: dove può arrivare e colpire."))
 		draw_threat(u)
 		play("sel")
 	else:
@@ -3309,6 +3314,152 @@ func do_attack(a: Dictionary, d: Dictionary) -> void:
 	busy = enemy_turn
 
 
+# ---------------------------------------------------------------- mosse dei boss
+# Ogni boss ha la sua: le caselle viola si vedono un turno prima, così c'è tempo di spostarsi.
+# giro = intorno a lui; mira = sulle tue pedine; fila = righe o colonne intere
+const BOSSM := {
+	"Capitano Burrasca": ["Spazzata", "giro", 1, 2],
+	"Il Troll del ponte": ["Colpo a terra", "giro", 1, 3],
+	"Signora della Nebbia": ["Maledizione", "mira", 2, 2],
+	"Il Gigante di cenere": ["Colpo a terra", "giro", 1, 3],
+	"Re del Vulcano": ["Pioggia di lava", "mira", 3, 3],
+	"Ammiraglio Fulmine": ["Fulmini", "mira", 3, 3],
+	"Druido Antico": ["Radici", "mira", 3, 2],
+	"Regina del Gelo": ["Lama di ghiaccio", "fila", 1, 3],
+	"Signore dei Tuoni": ["Tuoni", "mira", 4, 3],
+	"Il Principe delle Maree": ["Onda", "fila", 1, 3],
+	"Re delle Maree": ["Onda", "fila", 2, 3],
+	"Il Gigante dei tizzoni": ["Colpo a terra", "giro", 1, 4],
+	"Titano di Magma": ["Terremoto", "giro", 2, 3],
+	"Generale Bora": ["Raffica", "fila", 2, 3],
+	"Signore dei Venti": ["Tempesta", "tutto", 2, 3],
+}
+const BOSSC := Color(0.78, 0.2, 0.95, 0.55)
+var bm_now := {}
+
+
+func the_boss() -> Variant:
+	for u in units:
+		if u.o == 1 and u.has("boss"):
+			return u
+	return null
+
+
+func boss_cells(b: Dictionary, kind: String, n: int) -> Array:
+	var out := []
+	var mine := units.filter(func(u): return u.o == 0)
+	if mine.is_empty():
+		return out
+	if kind == "tutto":
+		kind = ["fila", "mira", "giro"][(round_n / 3) % 3]
+		n = {"fila": 2, "mira": 4, "giro": 2}[kind]
+	match kind:
+		"giro":
+			for dy in range(-n, n + 1):
+				for dx in range(-n, n + 1):
+					if (dx != 0 or dy != 0) and (n == 1 or absi(dx) + absi(dy) <= n + 1):
+						out.append(Vector2i(b.x + dx, b.y + dy))
+		"mira":
+			mine.sort_custom(func(p, q): return dist_u(p, b) < dist_u(q, b))
+			for i in mini(n, mine.size()):
+				var c := Vector2i(mine[i].x, mine[i].y)
+				var add := [c]
+				if int(LV.world) >= 4:
+					add.append_array([c + Vector2i(1, 0), c + Vector2i(-1, 0), c + Vector2i(0, 1), c + Vector2i(0, -1)])
+				for k in add:
+					if not out.has(k):
+						out.append(k)
+		"fila":
+			var cnt := {}
+			for u in mine:
+				cnt[["r", u.y]] = int(cnt.get(["r", u.y], 0)) + 1
+				cnt[["c", u.x]] = int(cnt.get(["c", u.x], 0)) + 1
+			var ks := cnt.keys()
+			ks.sort_custom(func(p, q): return cnt[p] > cnt[q])
+			for i in mini(n, ks.size()):
+				for j in (W if ks[i][0] == "r" else H):
+					var c2 := Vector2i(j, ks[i][1]) if ks[i][0] == "r" else Vector2i(ks[i][1], j)
+					if not out.has(c2):
+						out.append(c2)
+	return out.filter(func(c): return c.x >= 0 and c.y >= 0 and c.x < W and c.y < H and not tile(c.x, c.y) in ["M", "V"])
+
+
+func boss_clear() -> void:
+	bm_now = {}
+	world.set_mark("boss", [], BOSSC)
+
+
+func boss_end() -> void:
+	if goal_t != "boss" or over:
+		return
+	var bv: Variant = the_boss()
+	var b: Dictionary = bv if bv != null else {}
+	if b.is_empty() or not BOSSM.has(str(b.get("name", ""))):
+		if not bm_now.is_empty():
+			boss_clear()
+		return
+	var mv: Array = BOSSM[str(b.name)]
+	if not bm_now.is_empty():
+		var cells: Array = bm_now.cells
+		boss_clear()
+		show_banner(str(mv[0]) + "!")
+		play("alarm")
+		world.strike(cells)
+		shake_cam()
+		await get_tree().create_timer(0.55).timeout
+		var hits := 0
+		for u in units.duplicate():
+			if u.o == 0 and cells.has(Vector2i(u.x, u.y)):
+				hits += 1
+				env_damage(u, maxi(1, int(mv[3]) + (1 if diff == 2 else 0) - (1 if diff == 0 else 0) - int(u.get("shield", 0))))
+		if str(b.name) == "Druido Antico" and hits > 0:
+			b.hp = mini(mhp(b), b.hp + hits * 2)
+			float_text("+%d" % (hits * 2), b.x, b.y, Color(0.6, 1, 0.6))
+			update_unit_visual(b)
+		if hits == 0:
+			float_text("Schivato!", b.x, b.y, Color(0.75, 1, 0.75))
+		check_end()
+		b["bcd"] = round_n + (1 if b.get("p2", false) else 2)
+		return
+	# si prepara: solo se la battaglia con lui è cominciata
+	if round_n < int(b.get("bcd", 0)):
+		return
+	var wk := int(b.get("wake", 4)) + 1
+	if b.hp >= mhp(b) and not units.any(func(u): return u.o == 0 and dist_u(u, b) <= wk):
+		return
+	var cl := boss_cells(b, str(mv[1]), int(mv[2]))
+	if cl.is_empty():
+		return
+	bm_now = {"cells": cl}
+	world.set_mark("boss", cl, BOSSC)
+	float_text(str(mv[0]) + "...", b.x, b.y, Color(0.95, 0.7, 1))
+	play("alarm")
+	tip_once("bossm", "Il boss prepara una mossa: spostati dalle caselle viola prima di finire il turno.")
+
+
+func boss_hint(u: Dictionary) -> String:
+	if BOSSM.has(str(u.get("name", ""))):
+		return "Mossa: %s. Spostati dalle caselle viola!" % str(BOSSM[str(u.name)][0])
+	return "Rosso: dove può arrivare e colpire."
+
+
+# a metà vita chiama rinforzi accanto a sé
+func boss_call(b: Dictionary) -> void:
+	var w := int(LV.world)
+	var n := (0 if w == 1 else (1 if w <= 4 else 2)) + (1 if diff == 2 else 0) - (1 if diff == 0 else 0)
+	var kinds := []
+	for q in LV.e:
+		if not (q.size() > 3 and q[3].has("boss")) and str(q[0]) != "H" and not kinds.has(q[0]):
+			kinds.append(q[0])
+	if kinds.is_empty():
+		return
+	for i in n:
+		var c = free_near(Vector2i(b.x, b.y))
+		if c == null or dist_u(b, {"x": c.x, "y": c.y}) > 4:
+			return
+		spawn(str(kinds[i % kinds.size()]), 1, c.x, c.y, {"mode": "hunt"}, true, -1, true, true)
+
+
 func boss_phase(b: Dictionary) -> void:
 	if not b.has("boss") or b.o != 1 or b.get("p2", false) or b.hp <= 0 or b.hp * 2 > mhp(b) or level_id == "1-1":
 		return
@@ -3329,7 +3480,8 @@ func boss_phase(b: Dictionary) -> void:
 	var ix := mini(round_n, wx.size() - 1)
 	wx[ix] = {"t": k, "d": ["N", "E", "S", "O"][randi() % 4]}
 	update_unit_visual(b)
-	tip_once("p2", "A metà vita il boss si infuria: +1 attacco, +1 passo e il meteo del round dopo cambia.")
+	boss_call(b)
+	tip_once("p2", "A metà vita il boss si infuria: +1 attacco, +1 passo, chiama le guardie e cambia il meteo.")
 
 
 func kill(u: Dictionary) -> void:
@@ -3457,6 +3609,9 @@ func end_turn() -> void:
 	update_pads()
 	await volcano_end()
 	await dragon_end()
+	await boss_end()
+	if over:
+		return
 	crack_end()
 	if base_fall:
 		var bu = unit_at(bases[0].x, bases[0].y)

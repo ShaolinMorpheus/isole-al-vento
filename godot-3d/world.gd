@@ -1869,3 +1869,27 @@ func slash(p: Vector3, dir: Vector3, col := Color(1, 0.97, 0.85)) -> void:
 	tw.tween_property(mi, "rotation:y", ry + 0.7, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(m, "albedo_color:a", 0.0, 0.14).set_delay(0.12)
 	tw.chain().tween_callback(mi.queue_free)
+
+
+# mossa del boss: un lampo su ogni casella segnata
+func strike(cells: Array, col := Color(0.9, 0.55, 1.0)) -> void:
+	for i in cells.size():
+		var c: Vector2i = cells[i]
+		var s := Sprite3D.new()
+		s.texture = _soft_tex()
+		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		s.shaded = false
+		s.no_depth_test = true
+		s.render_priority = 6
+		s.modulate = Color(col.r, col.g, col.b, 0.0)
+		s.pixel_size = 1.5 / 64.0
+		s.position = cp(c.x, c.y) + Vector3(0, 0.35, 0)
+		s.scale = Vector3(0.5, 1.7, 0.5)
+		add_child(s)
+		var tw := s.create_tween()
+		tw.tween_interval((i % 7) * 0.03)
+		tw.tween_property(s, "modulate:a", 0.95, 0.06)
+		tw.set_parallel(true)
+		tw.tween_property(s, "modulate:a", 0.0, 0.35).set_delay(0.08)
+		tw.tween_property(s, "scale", Vector3(1.1, 0.5, 1.1), 0.35)
+		tw.chain().tween_callback(s.queue_free)
