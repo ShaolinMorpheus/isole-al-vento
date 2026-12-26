@@ -416,6 +416,7 @@ func _ready() -> void:
 	var cf := ConfigFile.new()
 	cf.load("user://settings.cfg")
 	muted = cf.get_value("audio", "muted", false)
+	get_viewport().scaling_3d_scale = clampf(float(cf.get_value("gfx", "scale", 1.0)), 0.6, 1.0)
 	world = WorldScript.new()
 	world.skin = Shared.skin_cur(Shared.load_save())
 	add_child(world)
@@ -628,6 +629,22 @@ func reset_camera() -> void:
 	cam_goal = Vector3(0, 0, 0.6 + cz)
 	cam_dist_goal = cam_fit()
 	active_until = t_all + 2.0
+	# centra il campo nello spazio libero tra obiettivo e riquadro in basso
+	if cam.is_inside_tree() and view_rows_n() <= 16:
+		var t0 := cam_target
+		var d0 := cam_dist
+		cam_target = cam_goal
+		cam_dist = cam_dist_goal
+		_place_camera()
+		var z1 := cz - view_rows_n() / 2.0
+		var y1 := cam.unproject_position(Vector3(0, 0.6, z1)).y
+		var y2 := cam.unproject_position(Vector3(0, 0, -z1 + cz * 2.0)).y
+		var ppu := cam.unproject_position(Vector3(0, 0, cam_goal.z + 0.5)).y - cam.unproject_position(Vector3(0, 0, cam_goal.z - 0.5)).y
+		if ppu > 1.0:
+			cam_goal.z += clampf(((y1 + y2) / 2.0 - 396.0) / ppu, -3.0, 3.0)
+		cam_target = t0
+		cam_dist = d0
+		_place_camera()
 
 
 func ground_at(pos: Vector2) -> Vector3:
@@ -680,6 +697,7 @@ func _process(delta: float) -> void:
 	if tut_on:
 		tut_poll(delta)
 	hud_tick()
+	perf_tick(delta)
 	cam_target = cam_target.lerp(cam_goal, clampf(delta * 8.0, 0.0, 1.0))
 	cam_dist = lerpf(cam_dist, cam_dist_goal, clampf(delta * 5.0, 0.0, 1.0))
 	shake = maxf(0.0, shake - delta * 0.9)
@@ -852,7 +870,7 @@ func build_ui() -> void:
 	ico_weather = icon_at(ui, "res://art/icona_meteo_sereno.webp", Rect2(14, 17, 38, 38))
 	lbl_weather = outline(label(ui, "Sereno", Rect2(54, 13, 98, 26), 17, white, HORIZONTAL_ALIGNMENT_LEFT))
 	lbl_wsub = label(ui, "Tocca!" if level_id == "1-1" else "poi", Rect2(55, 36, 60, 20), 12, soft, HORIZONTAL_ALIGNMENT_LEFT)
-	ico_next = icon_at(ui, "res://art/icona_meteo_sereno.webp", Rect2(78, 36, 21, 21))
+	ico_next = icon_at(ui, "res://art/icona_meteo_sereno.webp", Rect2(84, 36, 21, 21))
 	ico_next.visible = level_id != "1-1"
 	panel(ui, "ui_pannello_meteo", Rect2(160, 10, 119, 52), 40)
 	lbl_round = outline(label(ui, "Round 1", Rect2(162, 13, 115, 28), 18, white))
@@ -926,6 +944,8 @@ var bar_round: ColorRect = null
 
 # scheda con ritratto, vita e statistiche; sparisce da sola quando il riquadro cambia testo
 func show_card(u: Dictionary, hint: String) -> void:
+	if not is_instance_valid(u.node):
+		return
 	for c in card.get_children():
 		c.queue_free()
 	card.visible = true
@@ -1069,7 +1089,7 @@ func show_intro() -> void:
 	var y := top + 198.0
 	Sty.panel(overlay, Rect2(34, y, 343, 52), Color(0.04, 0.17, 0.33, 0.85), Color(1, 0.85, 0.4, 0.5), 14, 2)
 	icon_at(overlay, "res://art/hud/ob_%s.png" % (goal_t if goal_t in ["stations", "elim", "survive", "boss", "reach", "carry"] else "elim"), Rect2(44, y + 7, 38, 38))
-	label(overlay, goal_text(), Rect2(92, y + 2, 276, 48), 16 if goal_text().length() < 44 else 14, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+	label(overlay, goal_text(), Rect2(92, y + 2, 276, 48), 16 if goal_text().length() < 32 else 14, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
 	y += 66.0
 	if not free:
 		var sv := Shared.load_save()
@@ -1113,6 +1133,7 @@ func new_game() -> void:
 	coins = int(LV.coins[0])
 	ecoins = int(LV.coins[1])
 	selected = null
+	enemy_turn = false
 	busy = false
 	over = false
 	rec_open = false
@@ -1814,7 +1835,7 @@ func bal_fire(a: Dictionary, to: Vector2i) -> void:
 	bal[c] = round_n + 2
 	world.bal_load(c, false)
 	hl_layer.visible = true
-	busy = false
+	busy = enemy_turn
 
 
 # attacco normale se è a tiro, altrimenti con la balista
@@ -1832,7 +1853,7 @@ func attack_any(a: Dictionary, d: Dictionary) -> void:
 		kt[a.t] = int(kt.get(a.t, 0)) + 1
 	busy = true
 	await get_tree().create_timer(0.35).timeout
-	busy = false
+	busy = enemy_turn
 	update_stations()
 	update_pads()
 
@@ -1920,7 +1941,7 @@ func shoot_barrel(a: Dictionary, c: Vector2i) -> void:
 	update_stations()
 	update_pads()
 	hl_layer.visible = true
-	busy = false
+	busy = enemy_turn
 
 
 func dmg(a: Dictionary, d: Dictionary) -> int:
@@ -2095,7 +2116,17 @@ func handle_tap(pos: Vector2) -> void:
 		play("tap")
 		open_pause()
 		return
+	if enemy_turn:
+		if (rects["fine"] as Rect2).has_point(pos):
+			play("tap")
+			fast = not fast
+			Engine.time_scale = FAST_K if fast else 1.0
+			end_label()
+		return
 	if busy:
+		return
+	# un tocco su «Veloce» arrivato tardi non deve chiudere il turno appena iniziato
+	if (rects["fine"] as Rect2).has_point(pos) and Time.get_ticks_msec() - turn_ms < 800:
 		return
 	if (rects["fine"] as Rect2).has_point(pos):
 		play("tap")
@@ -2891,7 +2922,9 @@ func tap_cell(x: int, y: int) -> void:
 		play("sel")
 	elif u != null and u.o == 1:
 		deselect()
-		show_card(u, str(UDESC[u.t]) if UDESC.has(u.t) else "Nemico.")
+		show_card(u, str(UDESC[u.t]) if UDESC.has(u.t) else "Rosso: dove può arrivare e colpire.")
+		draw_threat(u)
+		play("sel")
 	else:
 		deselect()
 		var pc := Vector2i(x, y)
@@ -2922,6 +2955,9 @@ func path_to(prev: Dictionary, from: Vector2i, to: Vector2i) -> Array:
 
 
 func select(u: Dictionary) -> void:
+	if not units.has(u) or not is_instance_valid(u.node):
+		deselect()
+		return
 	selected = u
 	var r := dijkstra(u)
 	reach = r.dist
@@ -3009,6 +3045,44 @@ func draw_highlights() -> void:
 		tw2.tween_property(t.material_override, "albedo_color:a", 1.0, 0.4)
 
 
+static var tile_tex: ImageTexture = null
+
+
+# casella bianca con bordo più forte, da colorare
+func _tile_tex() -> ImageTexture:
+	if tile_tex == null:
+		var im := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		im.fill(Color(1, 1, 1, 0.62))
+		for i in 32:
+			for k in 2:
+				for q in [Vector2i(i, k), Vector2i(i, 31 - k), Vector2i(k, i), Vector2i(31 - k, i)]:
+					im.set_pixel(q.x, q.y, Color(1, 1, 1, 1))
+		tile_tex = ImageTexture.create_from_image(im)
+	return tile_tex
+
+
+# dove può muoversi (rosso pieno) e colpire (rosso chiaro) il nemico toccato
+func draw_threat(e: Dictionary) -> void:
+	var rc: Dictionary = dijkstra(e, true).dist
+	var hit := {}
+	for c in rc.keys():
+		var pb := {"x": c.x, "y": c.y, "t": e.t, "o": e.o}
+		var mr := int(UT[e.t].rg) + 1
+		for dy in range(-mr, mr + 1):
+			for dx in range(-mr, mr + 1):
+				var k := Vector2i(c.x + dx, c.y + dy)
+				if rc.has(k) or hit.has(k) or k.x < 0 or k.y < 0 or k.x >= W or k.y >= H or tile(k.x, k.y) in ["M", "V", "L"]:
+					continue
+				if absi(dx) + absi(dy) <= rg_eff(pb, {"x": k.x, "y": k.y}):
+					hit[k] = true
+	for k in rc.keys():
+		if k != Vector2i(e.x, e.y):
+			hl_layer.add_child(quad_tex(cp(k.x, k.y) + Vector3(0, 0.036, 0), 0.94, _tile_tex(), Color(0.95, 0.16, 0.1, 0.62)))
+	for k in hit.keys():
+		hl_layer.add_child(quad_tex(cp(k.x, k.y) + Vector3(0, 0.036, 0), 0.94, _tile_tex(), Color(1, 0.5, 0.35, 0.3)))
+	hl_layer.add_child(quad_tex(cp(e.x, e.y) + Vector3(0, 0.04, 0), 1.1, tx("ui_anello_selezione"), Color(1, 0.45, 0.4)))
+
+
 # ---------------------------------------------------------------- animazioni di azione
 func move_unit(u: Dictionary, x: int, y: int, path: Array) -> void:
 	busy = true
@@ -3068,7 +3142,7 @@ func move_unit(u: Dictionary, x: int, y: int, path: Array) -> void:
 		await tw.finished
 		if not is_instance_valid(u.node):
 			hl_layer.visible = true
-			busy = false
+			busy = enemy_turn
 			return
 		n.position = b
 	if vor_to != null:
@@ -3081,7 +3155,7 @@ func move_unit(u: Dictionary, x: int, y: int, path: Array) -> void:
 	if towers.has(Vector2i(u.x, u.y)):
 		update_unit_visual(u)
 	hl_layer.visible = true
-	busy = false
+	busy = enemy_turn
 
 
 func float_text(txt: String, x: int, y: int, col: Color) -> void:
@@ -3123,7 +3197,16 @@ func fx_sprite(tname: String, p: Vector3, size: float, dur: float, grow := 1.6) 
 	tw.chain().tween_callback(s.queue_free)
 
 
-func hit_anim(u: Dictionary) -> void:
+# il colpo a distanza si vede volare: frecce, dardi, magie, sassi
+func fire_shot(a: Dictionary, d: Dictionary) -> void:
+	if not is_instance_valid(a.node) or not is_instance_valid(d.node):
+		return
+	var up := Vector3(0, 0.55, 0)
+	var k: String = "freccia" if a.t in ["A", "B", "E", "G", "L"] else ("sasso" if a.t in ["Q", "T", "Z", "C"] else "magia")
+	await world.shot(a.node.position + up + Vector3(0, TOWER_H if towers.has(Vector2i(a.x, a.y)) else 0.0, 0), d.node.position + up, k)
+
+
+func hit_anim(u: Dictionary, push := Vector3.ZERO) -> void:
 	if not is_instance_valid(u.node):
 		return
 	var n: Node3D = u.node
@@ -3132,8 +3215,13 @@ func hit_anim(u: Dictionary) -> void:
 	tw.tween_property(s, "modulate", Color(1, 0.45, 0.4), 0.08)
 	tw.tween_property(s, "modulate", Color(1, 1, 1), 0.18)
 	fx_sprite("eff_colpo", cp(u.x, u.y) + Vector3(0, 0.55, 0), 0.9, 0.35)
-	shake = 0.12
+	shake = maxf(shake, 0.12)
 	play("hit")
+	if push != Vector3.ZERO and not u.get("anim", false):
+		var p0 := cp(u.x, u.y)
+		var kt2 := n.create_tween()
+		kt2.tween_property(n, "position", p0 + push * 0.2, 0.06).set_ease(Tween.EASE_OUT)
+		kt2.tween_property(n, "position", p0, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func do_attack(a: Dictionary, d: Dictionary) -> void:
@@ -3147,10 +3235,15 @@ func do_attack(a: Dictionary, d: Dictionary) -> void:
 	var far: bool = dist_u(a, d) > 1
 	var dirv := (cp(d.x, d.y) - from).normalized() * (0.08 if far else 0.24)
 	var tw := create_tween()
-	tw.tween_property(an, "position", from + dirv, 0.09)
+	tw.tween_property(an, "position", from - dirv * 0.5, 0.08)
+	tw.tween_property(an, "position", from + dirv, 0.07).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	if not far:
+		tw.tween_callback(func(): world.slash(from, dirv.normalized()))
 	tw.tween_property(an, "position", from, 0.12)
 	await tw.finished
 	a["anim"] = false
+	if far:
+		await fire_shot(a, d)
 	var dm := dmg(a, d)
 	var ak: String = str(a.get("arm", ""))
 	var nocounter := false
@@ -3174,7 +3267,9 @@ func do_attack(a: Dictionary, d: Dictionary) -> void:
 	if d.has("vip") and d.o == 0:
 		vip_hit += 1
 	float_text("−%d" % dm, d.x, d.y, Color(1, 0.55, 0.48))
-	hit_anim(d)
+	if d.hp <= 0:
+		shake = 0.22
+	hit_anim(d, dirv.normalized())
 	await get_tree().create_timer(0.35).timeout
 	if d.hp <= 0:
 		kill(d)
@@ -3191,11 +3286,15 @@ func do_attack(a: Dictionary, d: Dictionary) -> void:
 		boss_phase(d)
 		if dist_u(a, d) <= rg_eff(d, a) and not nocounter:
 			var c: int = maxi(1, counter(d, a) - int(a.get("shield", 0)))
+			if dist_u(a, d) > 1:
+				await fire_shot(d, a)
+			else:
+				world.slash(cp(d.x, d.y), -dirv.normalized(), Color(1, 0.8, 0.6))
 			a.hp -= c
 			if a.has("vip"):
 				vip_hit += 1
 			float_text("−%d" % c, a.x, a.y, Color(1, 0.75, 0.45))
-			hit_anim(a)
+			hit_anim(a, -dirv.normalized())
 			await get_tree().create_timer(0.35).timeout
 			if a.hp <= 0:
 				kill(a)
@@ -3207,7 +3306,7 @@ func do_attack(a: Dictionary, d: Dictionary) -> void:
 	update_stations()
 	update_pads()
 	hl_layer.visible = true
-	busy = false
+	busy = enemy_turn
 
 
 func boss_phase(b: Dictionary) -> void:
@@ -3241,6 +3340,8 @@ func kill(u: Dictionary) -> void:
 	else:
 		kills += 1
 	units.erase(u)
+	if selected != null and selected.id == u.id:
+		deselect()
 	play("kill")
 	var n: Node3D = u.node
 	var s: Sprite3D = n.get_node("spr")
@@ -3315,8 +3416,8 @@ func end_turn() -> void:
 	history.clear()
 	set_btn(btn_undo, false)
 	deselect()
-	set_btn(btn_end, false)
 	lbl_info.text = "Turno del computer. Guarda cosa fa, poi tocca a te."
+	set_enemy_turn(true)
 	show_banner("Turno del computer")
 	await get_tree().create_timer(0.7).timeout
 	for f in units.filter(func(u): return u.o == 0 and u.has("follow")):
@@ -3403,6 +3504,7 @@ func end_turn() -> void:
 				u.erase(k)
 	heal_side(0)
 	busy = false
+	set_enemy_turn(false)
 	apply_round_weather()
 	wind_round()
 	wildfire_round()
@@ -3428,6 +3530,59 @@ func end_turn() -> void:
 	if rf != null:
 		await get_tree().create_timer(0.9).timeout
 		open_rf()
+
+
+# durante il turno del computer «Fine turno» diventa «Veloce»: la scelta resta per i turni dopo
+const FAST_K := 2.4
+var enemy_turn := false
+var turn_ms := -10000
+static var fast := false
+
+
+func set_enemy_turn(on: bool) -> void:
+	if on == enemy_turn:
+		return
+	enemy_turn = on
+	if not on:
+		turn_ms = Time.get_ticks_msec()
+	if fast:
+		Engine.time_scale = FAST_K if on else 1.0
+	set_btn(btn_end, true)
+	end_label()
+
+
+func end_label() -> void:
+	(btn_end.get_node("txt") as Label).text = "Fine turno" if not enemy_turn else ("▶▶ Veloce" if fast else "▶ Normale")
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+
+# telefoni che faticano: si abbassa un po' solo la risoluzione del 3D, mai i menu e le scritte
+var perf_t := 0.0
+var perf_n := 0
+var perf_step := 0
+
+
+func perf_tick(delta: float) -> void:
+	if not started or Engine.max_fps != 60 or delta > 0.5 or perf_step >= 3:
+		return
+	perf_t += delta / maxf(0.01, Engine.time_scale)
+	perf_n += 1
+	if perf_t < 5.0:
+		return
+	var fps := perf_n / perf_t
+	perf_t = 0.0
+	perf_n = 0
+	if fps < 36.0:
+		perf_step += 1
+		var v := get_viewport()
+		v.scaling_3d_scale = maxf(0.6, v.scaling_3d_scale - 0.13)
+		var c := ConfigFile.new()
+		c.load("user://settings.cfg")
+		c.set_value("gfx", "scale", v.scaling_3d_scale)
+		c.save("user://settings.cfg")
 
 
 func follow_step(u: Dictionary) -> void:
@@ -4772,6 +4927,7 @@ func finish(win: bool, why: String) -> void:
 	over = true
 	busy = false
 	rep_snap("Fine")
+	set_enemy_turn(false)
 	if rec_open:
 		close_recruit()
 	pause_on = false
@@ -4784,7 +4940,7 @@ func finish(win: bool, why: String) -> void:
 	dim_bg(overlay)
 	var ffree := is_free_mode()
 	panel(overlay, "ui_pannello_info", Rect2(16, 110, 379, 592), 40)
-	var ttl := outline(label(overlay, "Vittoria!" if win else "Sconfitta", Rect2(20, 122, 371, 60), 44, Color(1, 0.88, 0.4) if win else Color(0.8, 0.88, 1)), 8)
+	var ttl := outline(label(overlay, "Vittoria!" if win else ("Fine corsa" if level_id == "inf" else "Sconfitta"), Rect2(20, 122, 371, 60), 44, Color(1, 0.88, 0.4) if win else Color(0.8, 0.88, 1)), 8)
 	ttl.pivot_offset = Vector2(185, 30)
 	ttl.scale = Vector2(0.4, 0.4)
 	ttl.create_tween().tween_property(ttl, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -4924,7 +5080,7 @@ func finish(win: bool, why: String) -> void:
 	if level_id == "cap":
 		cap_result(win)
 	if level_id == "lab" and not bool(LV.get("tut", false)):
-		label(overlay, "Campo di prova: nessun premio. Riprova quando vuoi.", Rect2(36, 330, 339, 80), 14, Color(0.8, 0.93, 1))
+		free_summary("Campo di prova: nessun premio. Riprova quando vuoi.")
 	if bool(LV.get("tut", false)):
 		label(overlay, "Hai visto tutto! Nella campagna sbloccherai nuovi personaggi strada facendo. Buona fortuna!", Rect2(36, 330, 339, 100), 15, Color(0.8, 0.93, 1))
 	if win and prev_st == 0 and not is_free:
@@ -5015,6 +5171,20 @@ func campaign_extras(n_st: int, prev_st: int) -> void:
 		ml.autowrap_mode = TextServer.AUTOWRAP_OFF
 
 
+# modalità libere: tre numeri della partita e il testo dell'esito
+func free_summary(txt: String) -> void:
+	var top := 236.0 if LV.stars.is_empty() else 330.0
+	if LV.stars.is_empty():
+		var d := [["Round", round_n], ["Nemici battuti", kills], ["Unità perse", lost]]
+		for i in 3:
+			var x := 34.0 + i * 116.0
+			Sty.panel(overlay, Rect2(x, top, 111, 74), Color(0.04, 0.17, 0.33, 0.85), Color(1, 0.85, 0.4, 0.45), 16, 2)
+			outline(label(overlay, str(d[i][1]), Rect2(x, top + 4, 111, 42), 30, Color(1, 0.92, 0.55)))
+			label(overlay, str(d[i][0]), Rect2(x, top + 46, 111, 22), 12, Color(0.85, 0.95, 1))
+		top += 88.0
+	label(overlay, txt.strip_edges(), Rect2(36, top, 339, 450.0 - top), 16, Color(0.9, 0.96, 1))
+
+
 func inf_result() -> void:
 	var c := Shared.load_save()
 	var rd := maxi(1, round_n)
@@ -5042,11 +5212,11 @@ func inf_result() -> void:
 		c.set_value("inf", "n", n + 1)
 		perle = mini(60, int(rd * 1.2)) + (15 if newrec and plays > 1 else 0)
 		c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + perle)
-		txt += "\n+%d perle" % perle
+		rew.append(["perla", perle, "Premio"])
 	else:
 		txt += "\nPerle già incassate oggi (3 partite)"
 	c.save(Shared.SAVE)
-	label(overlay, txt, Rect2(36, 330, 339, 120), 15, Color(0.8, 0.93, 1))
+	free_summary(txt)
 
 
 func week_result(win: bool) -> void:
@@ -5070,14 +5240,15 @@ func week_result(win: bool) -> void:
 			c.set_value("stats", "weeks", int(c.get_value("stats", "weeks", 0)) + 1)
 			txt += "\nSettimana completata: bonus incluso!"
 		c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + perle)
-		txt = "Prova superata: +%d perle\n" % perle + txt
+		txt = "Prova superata!\n" + txt
+		rew.append(["perla", perle, "Prova"])
 	elif ok:
 		txt = "Prova già completata: nessuna altra ricompensa.\n" + txt
 	c.set_value("week", "id", st.id)
 	c.set_value("week", "done", done)
 	c.set_value("week", "bonus", st.bonus)
 	c.save(Shared.SAVE)
-	label(overlay, txt, Rect2(36, 330, 339, 120), 14, Color(0.8, 0.93, 1))
+	free_summary(txt)
 
 
 func tower_result(win: bool) -> String:
@@ -5111,9 +5282,9 @@ func tower_result(win: bool) -> String:
 		txt = "La scalata finisce al piano %d. Record: piano %d." % [f, best]
 	if perle > 0:
 		c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + perle)
-		txt += "\n+%d perle" % perle
+		rew.append(["perla", perle, "Torre"])
 	c.save(Shared.SAVE)
-	label(overlay, txt, Rect2(36, 330, 339, 120), 15, Color(0.8, 0.93, 1))
+	free_summary(txt)
 	return res
 
 
@@ -5158,12 +5329,13 @@ func cap_result(win: bool) -> void:
 		c.set_value("week", "cap", wid)
 		c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + 30)
 		c.save(Shared.SAVE)
-		txt = "Campo capriccioso superato: +30 perle"
+		txt = "Campo capriccioso superato!"
+		rew.append(["perla", 30, "Premio"])
 	elif win:
 		txt = "Premio già ritirato: questo era allenamento."
 	else:
 		txt = "Puoi riprovare quante volte vuoi."
-	label(overlay, txt, Rect2(36, 330, 339, 120), 14, Color(0.8, 0.93, 1))
+	free_summary(txt)
 
 
 # ---------------------------------------------------------------- replay
@@ -5273,13 +5445,17 @@ func sec_result(win: bool) -> void:
 		c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + int(q.perle))
 		c.save(Shared.SAVE)
 		var got := Shared.chest_give(str(q.chest))
-		txt = "%s superato: +%d perle" % [q.n, q.perle]
-		txt += " e un forziere (%s)" % q.chest if got else "\nForzieri pieni: il forziere non è stato dato."
+		txt = "Campo segreto superato!"
+		rew.append(["perla", int(q.perle), "Premio"])
+		if got:
+			rew.append(["forziere_" + str(q.chest), 1, "Forziere"])
+		else:
+			txt += "\nForzieri pieni: il forziere non è stato dato."
 	elif ok:
 		txt = "Premio già ritirato: questo era allenamento."
 	else:
 		txt = "Puoi riprovare quante volte vuoi."
-	label(overlay, txt, Rect2(36, 330, 339, 120), 14, Color(0.8, 0.93, 1))
+	free_summary(txt)
 
 
 

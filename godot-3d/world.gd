@@ -162,7 +162,7 @@ const BIOMES := {
 	3: ["54452c", "7d6a3a", "3f3323", "5c4c2c", "b59a4c", "4a3029", "2c1d1b", 0.25, "17303c", "3f8a92"],
 	4: ["2f6a4a", "5a9a5c", "20503a", "3f774a", "a8d08a", "8a7450", "5d4c36", 0.6, "06314f", "2b9cb8"],
 	5: ["1f4a1c", "3d6e26", "143614", "2a5320", "7aa53c", "4a3520", "2f2116", 1.0, "0e3a35", "3a8f78"],
-	6: ["7f97a8", "a9bdca", "6d8798", "90a9b8", "d5e6f0", "7f8b96", "56616d", 0.0, "1f5876", "8fd0e4"],
+	6: ["6d8697", "95aab9", "6d8798", "90a9b8", "d5e6f0", "7f8b96", "56616d", 0.0, "1f5876", "8fd0e4"],
 	7: ["3b5533", "647a45", "2c4329", "4b6138", "a0a85c", "5a4a52", "39303a", 0.5, "1d2c4a", "5273a4"],
 	8: ["82794a", "b49d68", "57683a", "7c8a4c", "d8c592", "c2a468", "8f7446", 0.8, "05506e", "35c0c6"],
 	9: ["3a322f", "57483f", "2a2423", "40352f", "8a5a3a", "3a2622", "1f1615", 0.0, "3a1c1a", "8a4a30"],
@@ -246,11 +246,11 @@ var weather := "sereno"
 var wdir := Vector2(1, 0)
 
 const WX := {
-	"sereno": {"sun": 0.95, "sun_col": Color(1.0, 0.96, 0.88), "amb": 0.5, "amb_col": Color(0.78, 0.86, 0.95), "bg": Color(0.16, 0.37, 0.42), "fog": 0.0, "fog_col": Color(0.8, 0.86, 0.9), "wet": 0.0, "wind": 0.15, "cloud": 0.7, "rain": 0.0, "leaves": 0.0, "ice": 0.0},
-	"pioggia": {"sun": 0.42, "sun_col": Color(0.74, 0.82, 0.95), "amb": 0.55, "amb_col": Color(0.6, 0.7, 0.82), "bg": Color(0.08, 0.19, 0.26), "fog": 0.02, "fog_col": Color(0.46, 0.56, 0.64), "wet": 1.0, "wind": 0.32, "cloud": 1.0, "rain": 1.0, "leaves": 0.0, "ice": 0.0},
-	"vento": {"sun": 0.92, "sun_col": Color(1.0, 0.97, 0.9), "amb": 0.52, "amb_col": Color(0.8, 0.88, 0.96), "bg": Color(0.18, 0.42, 0.48), "fog": 0.0, "fog_col": Color(0.8, 0.86, 0.9), "wet": 0.0, "wind": 1.0, "cloud": 0.9, "rain": 0.0, "leaves": 1.0, "ice": 0.0},
-	"nebbia": {"sun": 0.62, "sun_col": Color(0.95, 0.96, 0.98), "amb": 0.75, "amb_col": Color(0.82, 0.86, 0.9), "bg": Color(0.55, 0.64, 0.68), "fog": 0.085, "fog_col": Color(0.78, 0.84, 0.87), "wet": 0.25, "wind": 0.08, "cloud": 0.25, "rain": 0.0, "leaves": 0.0, "ice": 0.0},
-	"gelo": {"sun": 0.8, "sun_col": Color(0.88, 0.94, 1.0), "amb": 0.7, "amb_col": Color(0.82, 0.9, 1.0), "bg": Color(0.42, 0.55, 0.66), "fog": 0.012, "fog_col": Color(0.85, 0.92, 0.98), "wet": 0.1, "wind": 0.1, "cloud": 0.5, "rain": 0.0, "leaves": 0.0, "ice": 1.0},
+	"sereno": {"sun": 0.95, "sun_col": Color(1.0, 0.96, 0.88), "amb": 0.5, "amb_col": Color(0.78, 0.86, 0.95), "sky1": Color("9fd6e6"), "sky2": Color("2b7f98"), "bg": Color(0.16, 0.37, 0.42), "fog": 0.0, "fog_col": Color(0.8, 0.86, 0.9), "wet": 0.0, "wind": 0.15, "cloud": 0.7, "rain": 0.0, "leaves": 0.0, "ice": 0.0},
+	"pioggia": {"sun": 0.42, "sun_col": Color(0.74, 0.82, 0.95), "amb": 0.55, "amb_col": Color(0.6, 0.7, 0.82), "sky1": Color("5d7f92"), "sky2": Color("1c4257"), "bg": Color(0.08, 0.19, 0.26), "fog": 0.02, "fog_col": Color(0.46, 0.56, 0.64), "wet": 1.0, "wind": 0.32, "cloud": 1.0, "rain": 1.0, "leaves": 0.0, "ice": 0.0},
+	"vento": {"sun": 0.92, "sun_col": Color(1.0, 0.97, 0.9), "amb": 0.52, "amb_col": Color(0.8, 0.88, 0.96), "sky1": Color("a9dde2"), "sky2": Color("2f8b9c"), "bg": Color(0.18, 0.42, 0.48), "fog": 0.0, "fog_col": Color(0.8, 0.86, 0.9), "wet": 0.0, "wind": 1.0, "cloud": 0.9, "rain": 0.0, "leaves": 1.0, "ice": 0.0},
+	"nebbia": {"sun": 0.62, "sun_col": Color(0.95, 0.96, 0.98), "amb": 0.75, "amb_col": Color(0.82, 0.86, 0.9), "sky1": Color("c3d0d6"), "sky2": Color("8ba3ae"), "bg": Color(0.55, 0.64, 0.68), "fog": 0.085, "fog_col": Color(0.78, 0.84, 0.87), "wet": 0.25, "wind": 0.08, "cloud": 0.25, "rain": 0.0, "leaves": 0.0, "ice": 0.0},
+	"gelo": {"sun": 0.8, "sun_col": Color(0.88, 0.94, 1.0), "amb": 0.7, "amb_col": Color(0.82, 0.9, 1.0), "sky1": Color("d3e6f2"), "sky2": Color("6f9cba"), "bg": Color(0.42, 0.55, 0.66), "fog": 0.012, "fog_col": Color(0.85, 0.92, 0.98), "wet": 0.1, "wind": 0.1, "cloud": 0.5, "rain": 0.0, "leaves": 0.0, "ice": 1.0},
 }
 
 
@@ -386,6 +386,16 @@ func add_decor(skip: Dictionary) -> void:
 
 # scogliera sotto i bordi del campo e nuvole più in basso: l'isola sembra davvero in alto
 func add_cliffs() -> void:
+	# cielo sotto l'isola: un piano lontano con una sfumatura (una sola superficie, quasi gratis)
+	var sk := MeshInstance3D.new()
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(320, 320)
+	sk.mesh = pl
+	sky_mat = shader_mat(SKY_SHADER)
+	sk.material_override = sky_mat
+	sk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sk.position = Vector3(0, -9, 0)
+	add_child(sk)
 	var sets := {1: [], 2: [], 3: []}
 	for x in W:
 		var low := -0.2 if MAP[H - 1][x] == "L" else 0.0
@@ -405,8 +415,8 @@ func add_cliffs() -> void:
 	fm.albedo_color = Color(BIOMES[biome][1]) if BIOMES.has(biome) else Color(0.32, 0.55, 0.16)
 	_multi("frangia", all, false, fm)
 	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 0.55))
-	g.set_color(1, Color(1, 1, 1, 0))
+	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 0.62), Color(1, 1, 1, 0.4), Color(1, 1, 1, 0)])
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill = GradientTexture2D.FILL_RADIAL
@@ -424,13 +434,16 @@ func add_cliffs() -> void:
 	var qm := QuadMesh.new()
 	qm.orientation = PlaneMesh.FACE_Y
 	mm.mesh = qm
-	mm.instance_count = 30
-	for i in 30:
-		var grp := i / 5
-		var gx := (hash2(grp, 1, 310) - 0.5) * (W + 9.0)
-		var gz := -H * 0.5 - 1.0 + (grp + 0.5) / 6.0 * (H + 7.0)
-		var r := 2.0 + hash2(i, 2, 311) * 2.6
-		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(r, 1, r * 0.55)), Vector3(gx + (hash2(i, 3, 312) - 0.5) * 3.6, -3.4 - hash2(i, 4, 313) * 0.4, gz + (hash2(i, 5, 314) - 0.5) * 1.2)))
+	mm.instance_count = 63
+	for i in 63:
+		var grp := i / 7
+		var k := i % 7
+		var gx := (hash2(grp, 1, 310) - 0.5) * (W + 12.0)
+		var gz := -H * 0.5 - 6.0 + (grp + 0.5) / 9.0 * (H + 13.0)
+		# ogni nuvola: fila di batuffoli, più grandi al centro
+		var u := (k - 3) / 3.0
+		var r := (1.0 - absf(u) * 0.55) * (1.7 + hash2(i, 2, 311) * 1.1)
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(r * 1.3, 1, r)), Vector3(gx + u * 2.3, -3.4 - hash2(i, 4, 313) * 0.5, gz + (hash2(i, 5, 314) - 0.5) * 0.7 - (1.0 - absf(u)) * 0.35)))
 	clouds = MultiMeshInstance3D.new()
 	clouds.multimesh = mm
 	clouds.material_override = cloud_mat
@@ -438,6 +451,19 @@ func add_cliffs() -> void:
 	add_child(clouds)
 
 
+const SKY_TINT := {3: [Color("e0906a"), 0.55], 5: [Color("9fc9a0"), 0.35], 6: [Color("d6ecff"), 0.4], 7: [Color("8d86b8"), 0.55], 8: [Color("8fe0dc"), 0.4], 9: [Color("c25a3c"), 0.65], 10: [Color("8f86d8"), 0.6]}
+const SKY_SHADER := """
+shader_type spatial;
+render_mode unshaded, fog_disabled, shadows_disabled;
+uniform vec3 top : source_color = vec3(0.6, 0.85, 0.9);
+uniform vec3 bot : source_color = vec3(0.15, 0.45, 0.55);
+void fragment() {
+	float t = SCREEN_UV.y;
+	float d = distance(SCREEN_UV, vec2(0.5, 0.45));
+	ALBEDO = mix(top, bot, smoothstep(0.0, 0.85, t)) * (1.06 - d * 0.22);
+}
+"""
+var sky_mat: ShaderMaterial = null
 var clouds: MultiMeshInstance3D = null
 var cloud_mat: StandardMaterial3D = null
 var vanes: Array = []
@@ -1480,9 +1506,15 @@ func _apply(p: Dictionary) -> void:
 	env.ambient_light_energy = p.amb
 	env.ambient_light_color = p.amb_col
 	env.background_color = p.bg
+	if sky_mat != null:
+		var bt: Array = SKY_TINT.get(biome, [Color(1, 1, 1), 0.0])
+		var s1: Color = (p.sky1 as Color).lerp(bt[0], bt[1])
+		sky_mat.set_shader_parameter("top", s1)
+		sky_mat.set_shader_parameter("bot", (p.sky2 as Color).lerp((bt[0] as Color).darkened(0.55), bt[1]))
 	if cloud_mat != null:
-		var cc: Color = p.bg.lerp(Color(1, 1, 1), 0.55)
-		cloud_mat.albedo_color = Color(cc.r, cc.g, cc.b, 0.8)
+		var bc: Array = SKY_TINT.get(biome, [Color(1, 1, 1), 0.0])
+		var cc: Color = (p.sky1 as Color).lerp(bc[0], bc[1]).lerp(Color(1, 1, 1), 0.6)
+		cloud_mat.albedo_color = Color(cc.r, cc.g, cc.b, 1.0)
 	env.fog_enabled = p.fog > 0.002
 	env.fog_density = p.fog
 	env.fog_light_color = p.fog_col
@@ -1774,3 +1806,66 @@ func _soft_tex() -> GradientTexture2D:
 		_soft.width = 64
 		_soft.height = 64
 	return _soft
+
+
+# ---------------------------------------------------------------- colpi: frecce, sfere magiche, fendente
+func shot(from: Vector3, to: Vector3, kind: String) -> void:
+	var n: Node3D
+	if kind == "freccia":
+		n = mdl("dardo", false)
+		n.scale = Vector3.ONE * 1.5
+	else:
+		var s := Sprite3D.new()
+		s.texture = _soft_tex()
+		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		s.shaded = false
+		s.pixel_size = 0.55 / 64.0
+		s.modulate = Color(0.55, 0.9, 1.0) if kind == "magia" else Color(0.55, 0.5, 0.45)
+		s.render_priority = 7
+		n = s
+	add_child(n)
+	var arc := 0.28 + from.distance_to(to) * 0.1
+	var pos := func(t: float) -> Vector3: return from.lerp(to, t) + Vector3(0, sin(t * PI) * arc, 0)
+	var tw := n.create_tween()
+	tw.tween_method(func(t: float):
+		var here: Vector3 = pos.call(t)
+		var nx: Vector3 = pos.call(t + 0.03)
+		n.position = here
+		if kind == "freccia":
+			var sc := n.scale
+			n.look_at_from_position(here, here - (nx - here).normalized(), Vector3.UP)
+			n.scale = sc, 0.0, 1.0, 0.16 + from.distance_to(to) * 0.06)
+	await tw.finished
+	n.queue_free()
+
+
+func slash(p: Vector3, dir: Vector3, col := Color(1, 0.97, 0.85)) -> void:
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 15:
+		var t := i / 14.0
+		var a := lerpf(-1.25, 1.25, t)
+		var th := sin(t * PI) * 0.2
+		for r in [0.62, 0.62 - th]:
+			im.surface_set_color(Color(col.r, col.g, col.b, (0.25 + 0.75 * t) if r > 0.6 else 0.0))
+			im.surface_add_vertex(Vector3(sin(a) * r, 0, cos(a) * r))
+	im.surface_end()
+	var mi := MeshInstance3D.new()
+	mi.mesh = im
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.no_depth_test = true
+	m.render_priority = 7
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = p + Vector3(0, 0.55, 0) + dir * 0.15
+	var ry := atan2(dir.x, dir.z)
+	mi.rotation = Vector3(0.35, ry - 0.9, 0)
+	add_child(mi)
+	var tw := mi.create_tween().set_parallel(true)
+	tw.tween_property(mi, "rotation:y", ry + 0.7, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.14).set_delay(0.12)
+	tw.chain().tween_callback(mi.queue_free)
