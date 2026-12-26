@@ -566,7 +566,7 @@ func _make_camera() -> void:
 	cam.fov = 35.0
 	cam.near = 0.5
 	cam.far = 80.0
-	cam.v_offset = -1.5
+	cam.v_offset = -1.35
 	add_child(cam)
 	_place_camera()
 
@@ -679,6 +679,7 @@ func _process(delta: float) -> void:
 	t_all += delta
 	if tut_on:
 		tut_poll(delta)
+	hud_tick()
 	cam_target = cam_target.lerp(cam_goal, clampf(delta * 8.0, 0.0, 1.0))
 	cam_dist = lerpf(cam_dist, cam_dist_goal, clampf(delta * 5.0, 0.0, 1.0))
 	shake = maxf(0.0, shake - delta * 0.9)
@@ -733,21 +734,10 @@ func start_music() -> void:
 
 
 # ---------------------------------------------------------------- interfaccia
-func panel(parent: Node, n: String, r: Rect2, margin: int) -> Control:
-	if not Sty.classic():
-		var big: bool = n == "ui_pannello_info" and r.size.y > 150.0
-		var fill: Color = Sty.ST.blue
-		if n == "ui_bottone_oro_normale":
-			fill = Sty.ST.goldf
-		return Sty.panel(parent, r, fill, Sty.ST.gold, 24 if big else int(minf(r.size.y * 0.3, 20.0)), 3)
-	var p := NinePatchRect.new()
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.texture = tx(n)
-	p.position = r.position
-	p.size = r.size
-	for side in ["left", "top", "right", "bottom"]:
-		p.set("patch_margin_" + side, margin)
-	parent.add_child(p)
+func panel(parent: Node, n: String, r: Rect2, _margin: int) -> Control:
+	var big: bool = n == "ui_pannello_info" and r.size.y > 150.0
+	var p := Sty.panel(parent, r, Sty.ST.blue, Sty.ST.gold, 24 if big else int(minf(r.size.y * 0.32, 18.0)), 4 if big else 3)
+	Sty.gloss(p, r.size, 20 if big else int(minf(r.size.y * 0.26, 14.0)), 0.10)
 	return p
 
 
@@ -768,18 +758,87 @@ func label(parent: Node, txt: String, r: Rect2, size: int, col: Color, align := 
 	return l
 
 
-func button(parent: Node, name_: String, txt: String, r: Rect2, size: int, margin := 36) -> Control:
+func button(parent: Node, name_: String, txt: String, r: Rect2, size: int, _margin := 36, icon := "") -> Control:
 	var c := Control.new()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.position = r.position
 	c.size = r.size
+	c.pivot_offset = r.size / 2.0
 	parent.add_child(c)
-	var b := panel(c, "ui_bottone_oro_normale", Rect2(0, 0, r.size.x, r.size.y), margin)
+	var b: Control
+	if Sty.classic() and r.size.y >= 40.0 and r.size.x / r.size.y > 2.4:
+		var t := TextureRect.new()
+		t.texture = load("res://art/m_menu_bottone_oro_normale.webp")
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_SCALE
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.size = r.size
+		c.add_child(t)
+		b = t
+	else:
+		b = Sty.panel(c, Rect2(Vector2.ZERO, r.size), Sty.ST.goldf, Color(0.72, 0.45, 0.1), int(minf(r.size.y * 0.3, 16.0)), 3)
+		Sty.gloss(b, r.size, int(minf(r.size.y * 0.24, 12.0)), 0.38)
 	b.name = "bg"
-	var l := label(c, txt, Rect2(0, 0, r.size.x, r.size.y), size, Color(0.16, 0.11, 0.02) if Sty.classic() else Sty.ST.seltxt)
+	var ix := 0.0
+	if icon != "":
+		var iz := minf(r.size.y * 0.62, 40.0)
+		var only := txt == ""
+		ix = 0.0 if only else iz + 4.0
+		icon_at(c, "res://art/hud/%s.png" % icon, Rect2((r.size.x - iz) / 2.0 if only else 10.0, (r.size.y - iz) / 2.0 - 1.0, iz, iz)).name = "ico"
+	var l := label(c, txt, Rect2(ix, -1, r.size.x - ix, r.size.y), size, Color(0.2, 0.12, 0.02) if Sty.classic() else Sty.ST.seltxt)
 	l.name = "txt"
 	rects[name_] = r
 	return c
+
+
+# pulsante blu con sola icona (barra in alto)
+func icon_button(parent: Node, name_: String, icon: String, r: Rect2) -> Control:
+	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.position = r.position
+	c.size = r.size
+	c.pivot_offset = r.size / 2.0
+	parent.add_child(c)
+	var b := Sty.panel(c, Rect2(Vector2.ZERO, r.size), Sty.ST.toff, Sty.ST.gold, 14, 3)
+	Sty.gloss(b, r.size, 11, 0.16)
+	b.name = "bg"
+	var iz := minf(r.size.x, r.size.y) * 0.66
+	icon_at(c, "res://art/hud/%s.png" % icon, Rect2((r.size - Vector2(iz, iz)) / 2.0, Vector2(iz, iz))).name = "ico"
+	rects[name_] = r
+	return c
+
+
+var ico_cache := {}
+
+
+func icon_at(parent: Node, path: String, r: Rect2, col := Color(1, 1, 1)) -> TextureRect:
+	if not ico_cache.has(path):
+		ico_cache[path] = load(path)
+	var t := TextureRect.new()
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.texture = ico_cache[path]
+	t.modulate = col
+	parent.add_child(t)
+	t.position = r.position
+	t.size = r.size
+	return t
+
+
+func outline(l: Label, w := 5, col := Color(0.03, 0.12, 0.24, 0.9)) -> Label:
+	l.add_theme_color_override("font_outline_color", col)
+	l.add_theme_constant_override("outline_size", w)
+	return l
+
+
+func dim_bg(parent: Node, a := 0.6) -> void:
+	var dim := ColorRect.new()
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.color = Color(0, 0.05, 0.1, a)
+	dim.position = Vector2(-20, -20)
+	dim.size = Vector2(451, 931)
+	parent.add_child(dim)
 
 
 func build_ui() -> void:
@@ -787,54 +846,67 @@ func build_ui() -> void:
 	add_child(ui)
 	var white := Color(1, 1, 1)
 	var soft := Color(0.85, 0.95, 1)
-	panel(ui, "ui_pannello_meteo", Rect2(10, 12, 190, 78), 40)
-	rects["meteo"] = Rect2(10, 12, 190, 78)
-	ico_weather = TextureRect.new()
-	ico_weather.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ico_weather.texture = tx("icona_meteo_sereno")
-	ico_weather.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ico_weather.size = Vector2(34, 34)
-	ico_weather.position = Vector2(30, 28)
-	ui.add_child(ico_weather)
-	lbl_weather = label(ui, "Sereno", Rect2(66, 22, 120, 28), 22, white)
-	lbl_wsub = label(ui, "Tocca per provare" if level_id == "1-1" else "Tocca: previsione", Rect2(40, 48, 150, 22), 14, soft)
-	panel(ui, "ui_pannello_meteo", Rect2(211, 12, 190, 78), 40)
-	lbl_round = label(ui, "Round 1", Rect2(215, 22, 182, 30), 22, white)
-	label(ui, LEVEL_NAME, Rect2(215, 48, 182, 22), 15 if LEVEL_NAME.length() < 21 else (13 if LEVEL_NAME.length() < 26 else 11), soft)
-
-	button(ui, "centra", "Centra", Rect2(10, 98, 88, 36), 16, 18)
-	var ba_ := button(ui, "aiuti", "Aiuti", Rect2(110, 98, 88, 36), 16, 18)
+	# --- barra in alto: meteo (con quello del prossimo round), round, aiuti, pausa
+	panel(ui, "ui_pannello_meteo", Rect2(8, 10, 146, 52), 40)
+	rects["meteo"] = Rect2(8, 10, 146, 52)
+	ico_weather = icon_at(ui, "res://art/icona_meteo_sereno.webp", Rect2(14, 17, 38, 38))
+	lbl_weather = outline(label(ui, "Sereno", Rect2(54, 13, 98, 26), 17, white, HORIZONTAL_ALIGNMENT_LEFT))
+	lbl_wsub = label(ui, "Tocca!" if level_id == "1-1" else "poi", Rect2(55, 36, 60, 20), 12, soft, HORIZONTAL_ALIGNMENT_LEFT)
+	ico_next = icon_at(ui, "res://art/icona_meteo_sereno.webp", Rect2(78, 36, 21, 21))
+	ico_next.visible = level_id != "1-1"
+	panel(ui, "ui_pannello_meteo", Rect2(160, 10, 119, 52), 40)
+	lbl_round = outline(label(ui, "Round 1", Rect2(162, 13, 115, 28), 18, white))
+	var rb0 := ColorRect.new()
+	rb0.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rb0.color = Color(0.03, 0.14, 0.28, 0.85)
+	rb0.position = Vector2(174, 44)
+	rb0.size = Vector2(91, 7)
+	ui.add_child(rb0)
+	bar_round = ColorRect.new()
+	bar_round.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_round.color = Color(1, 0.82, 0.3)
+	bar_round.position = rb0.position
+	bar_round.size = Vector2(0, 7)
+	ui.add_child(bar_round)
+	var ba_ := icon_button(ui, "aiuti", "aiuti", Rect2(285, 10, 56, 52))
 	ba_.visible = level_id != "1-1"
-	button(ui, "suono", "Suono sì", Rect2(313, 98, 88, 36), 15, 18)
-	button(ui, "menu", "Menu", Rect2(211, 98, 88, 36), 16, 18)
-
-	panel(ui, "ui_hud_obiettivo", Rect2(10, 636, 391, 64), 36)
-	label(ui, goal_text(), Rect2(34, 640, 290, 56), 14 if goal_text().length() < 40 else 11, white, HORIZONTAL_ALIGNMENT_LEFT)
-	lbl_goal = label(ui, "0/2", Rect2(322, 640, 68, 56), 22, white)
-
-	panel(ui, "ui_pannello_info", Rect2(10, 710, 391, 96), 40)
-	rects["info"] = Rect2(10, 710, 391, 96)
-	lbl_info = label(ui, HELP, Rect2(38, 722, 335, 70), 14, white, HORIZONTAL_ALIGNMENT_LEFT)
-
-	btn_undo = button(ui, "annulla", "Annulla", Rect2(10, 818, 140, 64), 24)
+	icon_button(ui, "menu", "pausa", Rect2(347, 10, 56, 52))
+	# --- obiettivo
+	panel(ui, "ui_hud_obiettivo", Rect2(8, 68, 395, 42), 36)
+	icon_at(ui, "res://art/hud/ob_%s.png" % (goal_t if goal_t in ["stations", "elim", "survive", "boss", "reach", "carry"] else "elim"), Rect2(16, 73, 32, 32))
+	label(ui, goal_text(), Rect2(54, 69, 262, 38), 15 if goal_text().length() < 36 else 12, white, HORIZONTAL_ALIGNMENT_LEFT)
+	Sty.panel(ui, Rect2(322, 74, 74, 30), Color(0.04, 0.17, 0.33, 0.9), Color(1, 1, 1, 0.16), 12, 1)
+	lbl_goal = label(ui, "0/2", Rect2(322, 74, 74, 30), 19, Color(1, 0.9, 0.5))
+	lbl_goal.pivot_offset = Vector2(37, 15)
+	icon_button(ui, "centra", "centra", Rect2(359, 116, 44, 40)).modulate.a = 0.85
+	rects["suono"] = Rect2(-500, -500, 1, 1)
+	# --- riquadro informazioni / scheda della pedina scelta
+	panel(ui, "ui_pannello_info", Rect2(8, 716, 395, 90), 40)
+	rects["info"] = Rect2(8, 716, 395, 90)
+	card = Control.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.visible = false
+	ui.add_child(card)
+	lbl_info = label(ui, HELP, Rect2(24, 722, 363, 78), 15, white)
+	# --- azioni
+	btn_undo = icon_button(ui, "annulla", "annulla", Rect2(8, 814, 70, 66))
+	(btn_undo.get_node("ico") as Control).position.y -= 7
+	outline(label(btn_undo, "Annulla", Rect2(0, 43, 70, 18), 12, white), 4)
 	btn_undo.visible = not no_undo
-	btn_end = button(ui, "fine", "Fine turno", Rect2(160, 818, 241, 64), 28)
-
-	btn_abil = button(ui, "abil", "Abilità", Rect2(150, 590, 140, 38), 17, 18)
-	btn_abil.visible = false
-	btn_tame = button(ui, "doma", "Doma · %d" % TAME_COST, Rect2(150, 546, 140, 38), 17, 18)
-	btn_tame.visible = false
+	var ex := 84.0 if btn_undo.visible else 8.0
 	if can_rec:
-		btn_rec = button(ui, "recluta", "Recluta", Rect2(301, 590, 100, 38), 18, 18)
-		panel(ui, "ui_pannello_meteo", Rect2(10, 586, 130, 44), 30)
-		var ic := TextureRect.new()
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ic.texture = tx("icona_moneta")
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.size = Vector2(26, 26)
-		ic.position = Vector2(28, 595)
-		ui.add_child(ic)
-		lbl_coins = label(ui, "0", Rect2(58, 592, 76, 32), 22, Color(1, 0.92, 0.55))
+		btn_rec = icon_button(ui, "recluta", "recluta", Rect2(ex, 814, 112, 66))
+		(btn_rec.get_node("ico") as Control).position = Vector2(8, 2)
+		icon_at(btn_rec, "res://art/icona_moneta.webp", Rect2(54, 13, 24, 24))
+		outline(label(btn_rec, "Recluta", Rect2(0, 43, 112, 18), 12, white), 4)
+		lbl_coins = outline(label(btn_rec, "0", Rect2(76, 9, 34, 32), 21, Color(1, 0.92, 0.55)))
+		ex += 118.0
+	btn_end = button(ui, "fine", "Fine turno", Rect2(ex, 814, 403 - ex, 66), 25)
+
+	btn_abil = button(ui, "abil", "Abilità", Rect2(243, 668, 160, 42), 16, 18, "abil")
+	btn_abil.visible = false
+	btn_tame = button(ui, "doma", "Doma · %d" % TAME_COST, Rect2(76, 668, 160, 42), 16, 18)
+	btn_tame.visible = false
 	banner = label(ui, "", Rect2(0, 330, 411, 80), 40, Color(1, 0.95, 0.7))
 	banner.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0, 0.9))
 	banner.add_theme_constant_override("outline_size", 12)
@@ -844,6 +916,88 @@ func build_ui() -> void:
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.visible = false
 	ui.add_child(overlay)
+
+
+var card: Control = null
+var card_txt := ""
+var ico_next: TextureRect = null
+var bar_round: ColorRect = null
+
+
+# scheda con ritratto, vita e statistiche; sparisce da sola quando il riquadro cambia testo
+func show_card(u: Dictionary, hint: String) -> void:
+	for c in card.get_children():
+		c.queue_free()
+	card.visible = true
+	card_txt = hint
+	var foe: bool = u.o == 1
+	Sty.panel(card, Rect2(16, 723, 74, 76), Color(0.45, 0.16, 0.18, 0.95) if foe else Color(0.05, 0.2, 0.38, 0.95), Color(1, 0.6, 0.5, 0.8) if foe else Sty.ST.gold, 14, 2)
+	var spr: Sprite3D = u.node.get_node("spr")
+	var pt := TextureRect.new()
+	pt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt.texture = spr.texture
+	card.add_child(pt)
+	pt.position = Vector2(19, 725)
+	pt.size = Vector2(68, 72)
+	outline(label(card, uname(u), Rect2(98, 719, 168, 26), 18 if uname(u).length() < 16 else 14, Color(1, 0.72, 0.62) if foe else Color(1, 0.9, 0.5), HORIZONTAL_ALIGNMENT_LEFT))
+	# barra della vita
+	var mx: int = maxi(1, mhp(u))
+	Sty.panel(card, Rect2(272, 725, 122, 17), Color(0.03, 0.12, 0.22, 0.95), Color(0, 0, 0, 0), 8, 0)
+	var k: float = clampf(float(u.hp) / mx, 0.0, 1.0)
+	if k > 0.0:
+		Sty.panel(card, Rect2(274, 727, maxf(10.0, 118.0 * k), 13), Color(0.3, 0.8, 0.36) if k > 0.5 else (Color(0.95, 0.75, 0.2) if k > 0.25 else Color(0.92, 0.3, 0.25)), Color(0, 0, 0, 0), 6, 0)
+	outline(label(card, "%d/%d" % [u.hp, mx], Rect2(272, 723, 122, 20), 13, Color(1, 1, 1)), 4)
+	var rg := int(UT[u.t].rg)
+	if rg > 1 and towers.has(Vector2i(u.x, u.y)):
+		rg += 1
+	var vals := [["attacco", atk_of(u)], ["passi", mv_eff(u)], ["gittata", rg]]
+	for i in 3:
+		icon_at(card, "res://art/%s.webp" % vals[i][0], Rect2(98 + i * 66, 746, 25, 25))
+		outline(label(card, str(vals[i][1]), Rect2(126 + i * 66, 745, 34, 26), 18, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT))
+	if towers.has(Vector2i(u.x, u.y)):
+		label(card, "In torre", Rect2(300, 746, 94, 24), 13, Color(0.75, 1, 0.7))
+	elif tile(u.x, u.y) == "F":
+		label(card, "Al riparo", Rect2(300, 746, 94, 24), 13, Color(0.75, 1, 0.7))
+	lbl_info.text = hint
+	place_info(Rect2(98, 772, 296, 32), 13 if hint.length() < 48 else 11, HORIZONTAL_ALIGNMENT_LEFT)
+
+
+func place_info(q: Rect2, fs: int, al: int) -> void:
+	lbl_info.add_theme_font_size_override("font_size", int(round(fs * (1.12 if big_ui else 1.0))))
+	lbl_info.horizontal_alignment = al
+	lbl_info.custom_minimum_size = Vector2(q.size.x, 0)
+	lbl_info.position = q.position
+	lbl_info.size = q.size
+
+
+func hide_card() -> void:
+	card.visible = false
+	card_txt = ""
+	place_info(Rect2(24, 722, 363, 78), 15, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+# controlli leggeri dell'interfaccia: scheda da chiudere, «Fine turno» che pulsa quando non resta niente da fare
+func hud_tick() -> void:
+	if card_txt != "" and lbl_info.text != card_txt:
+		hide_card()
+	hud_f += 1
+	if hud_f % 15 != 0:
+		return
+	var idle: bool = started and not over and not busy and units.any(func(u): return u.o == 0) and not units.any(func(u): return u.o == 0 and not u.done and not u.has("capt") and not u.has("follow"))
+	if idle and end_tw == null:
+		end_tw = btn_end.create_tween().set_loops()
+		end_tw.tween_property(btn_end, "scale", Vector2(1.045, 1.07), 0.42).set_trans(Tween.TRANS_SINE)
+		end_tw.tween_property(btn_end, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_SINE)
+	elif not idle and end_tw != null:
+		end_tw.kill()
+		end_tw = null
+		btn_end.scale = Vector2.ONE
+
+
+var hud_f := 0
+var end_tw: Tween = null
 
 
 func show_banner(txt: String) -> void:
@@ -860,12 +1014,7 @@ func show_banner(txt: String) -> void:
 
 
 func set_btn(c: Control, on: bool) -> void:
-	var bg: Control = c.get_node("bg")
-	if bg is NinePatchRect:
-		bg.texture = tx("ui_bottone_oro_normale" if on else "ui_bottone_oro_disattivo")
-	else:
-		var fill: Color = Sty.ST.goldf if on else Color(0.45, 0.5, 0.56, 0.9)
-		bg.add_theme_stylebox_override("panel", Sty.box(fill, Sty.ST.gold, int(bg.size.y * 0.3), 3))
+	c.modulate = Color(1, 1, 1) if on else Color(0.62, 0.68, 0.76, 0.9)
 
 
 func star_poly(center: Vector2, r: float, on: bool) -> Polygon2D:
@@ -908,18 +1057,38 @@ func show_intro() -> void:
 	for c in overlay.get_children():
 		c.queue_free()
 	overlay.visible = true
-	var dim := ColorRect.new()
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dim.color = Color(0, 0.05, 0.08, 0.55)
-	dim.size = Vector2(411, 891)
-	overlay.add_child(dim)
-	panel(overlay, "ui_pannello_info", Rect2(20, 200, 371, 440), 40)
-	label(overlay, ("Mondo %d · Livello %d" % [int(LV.world), int(LV.n)]) if level_id != "daily" else "Sfida del giorno", Rect2(30, 216, 351, 28), 17, Color(0.85, 0.95, 1))
-	label(overlay, LEVEL_NAME, Rect2(30, 242, 351, 56), 36 if LEVEL_NAME.length() < 17 else 30, Color(1, 0.9, 0.5))
-	label(overlay, LEVEL_DESC, Rect2(46, 306, 319, 130), 17, Color(1, 1, 1))
-	label(overlay, ("Consiglio: " + LEVEL_TIP) if LEVEL_TIP != "" else "Un campo nuovo ogni giorno, uguale per tutti.", Rect2(46, 440, 319, 100), 15, Color(0.85, 0.95, 1))
-	button(overlay, "inizia", "Inizia", Rect2(70, 550, 271, 62), 28)
-	rects["inizia"] = Rect2(70, 550, 271, 62)
+	dim_bg(overlay)
+	var free := is_free_mode()
+	var top := 120.0 if not free else 190.0
+	var hh := 610.0 if not free else 430.0
+	panel(overlay, "ui_pannello_info", Rect2(18, top, 375, hh), 40)
+	label(overlay, ("Mondo %d · Livello %d" % [int(LV.world), int(LV.n)]) if level_id != "daily" else "Sfida del giorno", Rect2(30, top + 10, 351, 26), 16, Color(0.85, 0.95, 1))
+	outline(label(overlay, LEVEL_NAME, Rect2(28, top + 34, 355, 48), 33 if LEVEL_NAME.length() < 17 else (27 if LEVEL_NAME.length() < 22 else 22), Color(1, 0.9, 0.5)), 6)
+	label(overlay, LEVEL_DESC, Rect2(38, top + 86, 335, 104), 16, Color(1, 1, 1))
+	# obiettivo
+	var y := top + 198.0
+	Sty.panel(overlay, Rect2(34, y, 343, 52), Color(0.04, 0.17, 0.33, 0.85), Color(1, 0.85, 0.4, 0.5), 14, 2)
+	icon_at(overlay, "res://art/hud/ob_%s.png" % (goal_t if goal_t in ["stations", "elim", "survive", "boss", "reach", "carry"] else "elim"), Rect2(44, y + 7, 38, 38))
+	label(overlay, goal_text(), Rect2(92, y + 2, 276, 48), 16 if goal_text().length() < 44 else 14, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+	y += 66.0
+	if not free:
+		var sv := Shared.load_save()
+		for i in 3:
+			overlay.add_child(star_poly(Vector2(44, y + 13 + i * 28), 11, i < int(sv.get_value("stars", level_id, 0))))
+		var tl := ["Vinci il livello"]
+		for sd in LV.stars:
+			tl.append(str(sd.txt))
+		for i in mini(3, tl.size()):
+			label(overlay, tl[i], Rect2(66, y + i * 28, 300, 26), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+		if int(sv.get_value("stars", level_id, 0)) == 0:
+			var pr: int = int(round((50 + int(LV.get("rb", 0))) * PMULT[diff]))
+			icon_at(overlay, "res://art/premi/perla.webp", Rect2(300, y + 2, 28, 28))
+			outline(label(overlay, "+%d" % pr, Rect2(328, y, 52, 32), 18, Color(1, 0.92, 0.55)))
+			label(overlay, "prima vittoria", Rect2(290, y + 32, 90, 18), 11, Color(0.85, 0.95, 1))
+		y += 94.0
+	label(overlay, ("Consiglio: " + LEVEL_TIP) if LEVEL_TIP != "" else "Un campo nuovo ogni giorno, uguale per tutti.", Rect2(38, y, 335, 130 if not free else 80), 14 if LEVEL_TIP.length() < 170 else 13, Color(0.85, 0.95, 1))
+	var br := Rect2(60, top + hh - 74, 291, 60)
+	button(overlay, "inizia", "Inizia", br, 28)
 
 
 # ---------------------------------------------------------------- partita
@@ -1908,6 +2077,9 @@ func handle_tap(pos: Vector2) -> void:
 		return
 	if not started or over:
 		return
+	if pause_on:
+		pause_tap(pos)
+		return
 	if rec_open:
 		handle_recruit_tap(pos)
 		return
@@ -1921,15 +2093,7 @@ func handle_tap(pos: Vector2) -> void:
 		return
 	if (rects["menu"] as Rect2).has_point(pos) and not busy:
 		play("tap")
-		to_menu()
-		return
-	if (rects["suono"] as Rect2).has_point(pos):
-		muted = not muted
-		if muted:
-			music.stop()
-		else:
-			music.play()
-		(btn_sound() as Label).text = "Suono no" if muted else "Suono sì"
+		open_pause()
 		return
 	if busy:
 		return
@@ -1974,11 +2138,71 @@ func to_menu() -> void:
 	tw.tween_callback(func(): get_tree().change_scene_to_file("res://menu.tscn"))
 
 
-func btn_sound() -> Node:
-	for ch in ui.get_children():
-		if ch is Control and ch.position == (rects["suono"] as Rect2).position:
-			return ch.get_node("txt")
-	return null
+var pause_on := false
+
+
+func star_lines(parent: Node, y: float, res: Array) -> float:
+	var txt := ["Vinci il livello"]
+	for sd in LV.stars:
+		txt.append(str(sd.txt))
+	for i in txt.size():
+		var ok: bool = i < res.size() and res[i]
+		icon_at(parent, "res://art/hud/%s.png" % ("ok" if ok else "no"), Rect2(58, y + i * 28, 23, 23))
+		label(parent, txt[i], Rect2(90, y + i * 28 - 2, 280, 27), 16, Color(1, 1, 1) if ok or res.is_empty() else Color(0.75, 0.85, 0.95), HORIZONTAL_ALIGNMENT_LEFT)
+	return y + txt.size() * 28
+
+
+func open_pause() -> void:
+	deselect()
+	pause_on = true
+	if rec_layer != null:
+		rec_layer.queue_free()
+	rec_layer = Control.new()
+	rec_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(rec_layer)
+	dim_bg(rec_layer)
+	panel(rec_layer, "ui_pannello_info", Rect2(30, 190, 351, 500), 40)
+	outline(label(rec_layer, "Pausa", Rect2(40, 200, 331, 42), 31, Color(1, 0.9, 0.5)))
+	label(rec_layer, LEVEL_NAME, Rect2(40, 240, 331, 26), 17, Color(0.85, 0.95, 1))
+	var y := star_lines(rec_layer, 282.0, []) if not is_free_mode() else 282.0
+	y = maxf(y + 14.0, 380.0)
+	button(rec_layer, "pz_play", "Riprendi", Rect2(56, y, 299, 58), 25)
+	button(rec_layer, "pz_re", "Ricomincia", Rect2(56, y + 68, 299, 48), 20)
+	button(rec_layer, "pz_snd", "Suono: no" if muted else "Suono: sì", Rect2(56, y + 124, 299, 48), 20)
+	button(rec_layer, "pz_out", "Esci dal livello", Rect2(56, y + 180, 299, 48), 20)
+
+
+func is_free_mode() -> bool:
+	return level_id in ["daily", "week", "tower", "inf", "sec", "lab", "cap"]
+
+
+func pause_tap(pos: Vector2) -> void:
+	var hit := ""
+	for k in ["pz_play", "pz_re", "pz_snd", "pz_out"]:
+		if (rects[k] as Rect2).has_point(pos):
+			hit = k
+	if hit == "" and Rect2(30, 190, 351, 500).has_point(pos):
+		return
+	play("tap")
+	if hit == "pz_snd":
+		muted = not muted
+		if muted:
+			music.stop()
+		else:
+			music.play()
+		open_pause()
+		return
+	pause_on = false
+	rec_layer.queue_free()
+	rec_layer = null
+	if hit == "pz_out":
+		to_menu()
+	elif hit == "pz_re":
+		if level_id in ["tower", "week", "cap"]:
+			lbl_info.text = "Questa prova non si può ricominciare a metà."
+			return
+		new_game()
+		show_intro()
 
 
 func pick_cell(pos: Vector2) -> Vector2i:
@@ -2037,18 +2261,42 @@ func open_recruit() -> void:
 	dim.size = Vector2(411, 891)
 	rec_layer.add_child(dim)
 	var n: int = allow.size()
-	var ph := 110 + n * 62
+	var ph := 130 + n * 62
 	var top := 250.0
 	panel(rec_layer, "ui_pannello_info", Rect2(20, top, 371, ph), 40)
 	label(rec_layer, "Recluta (monete: %d)" % coins, Rect2(30, top + 14, 351, 40), 26, Color(1, 0.9, 0.5))
 	var i := 0
 	for t in allow:
 		var r := Rect2(40, top + 62 + i * 62, 331, 54)
-		var bt := button(rec_layer, "rc_" + t, "%s · %d monete" % [UT[t].n, UT[t].cost], r, 20, 28)
-		set_btn(bt, coins >= int(UT[t].cost))
+		set_btn(unit_row(rec_layer, "rc_" + t, t, r, str(int(UT[t].cost))), coins >= int(UT[t].cost))
 		i += 1
 	var rc := Rect2(110, top + 70 + n * 62, 191, 44)
 	button(rec_layer, "rc_close", "Chiudi", rc, 20, 22)
+
+
+const UART := {"G": "guerriero", "A": "arciere", "E": "esploratore", "L": "lanciere", "K": "cavaliere", "W": "sciamano", "H": "guaritore", "R": "alfiere", "B": "balestriere"}
+
+
+# riga con ritratto, nome, statistiche e costo
+func unit_row(parent: Node, name_: String, t: String, r: Rect2, cost: String) -> Control:
+	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.position = r.position
+	c.size = r.size
+	parent.add_child(c)
+	var b := Sty.panel(c, Rect2(Vector2.ZERO, r.size), Sty.ST.toff, Sty.ST.gold, 16, 3)
+	Sty.gloss(b, r.size, 13, 0.14)
+	icon_at(c, "res://art/%s_oro_normale.webp" % UART.get(t, "guerriero"), Rect2(8, 3, 48, r.size.y - 6))
+	outline(label(c, UT[t].n, Rect2(64, 1, 170, 27), 18, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT))
+	var v := [["vita", UT[t].hp], ["attacco", UT[t].atk], ["passi", UT[t].mv], ["gittata", UT[t].rg]]
+	for i in 4:
+		icon_at(c, "res://art/%s.webp" % v[i][0], Rect2(64 + i * 46, 28, 20, 20))
+		label(c, str(int(v[i][1])), Rect2(86 + i * 46, 26, 22, 24), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+	if cost != "":
+		icon_at(c, "res://art/icona_moneta.webp", Rect2(r.size.x - 74, r.size.y / 2.0 - 15, 30, 30))
+		outline(label(c, cost, Rect2(r.size.x - 42, 0, 34, r.size.y), 23, Color(1, 0.92, 0.55)))
+	rects[name_] = r
+	return c
 
 
 func rf_make() -> void:
@@ -2129,7 +2377,7 @@ func open_rf() -> void:
 	for i in 2:
 		var t: String = rf.ch[i]
 		var r := Rect2(40, top + 84 + i * 62, 331, 54)
-		button(rec_layer, "rf_%d" % i, "%s" % UT[t].n, r, 22, 28)
+		unit_row(rec_layer, "rf_%d" % i, t, r, "")
 	button(rec_layer, "rf_skip", "Non ora", Rect2(110, top + 222, 191, 44), 20, 22)
 
 
@@ -2155,12 +2403,13 @@ func open_aids() -> void:
 	for i in 3:
 		var k: String = Shared.AIDS[i]
 		var y := top + 84 + i * 100
-		label(rec_layer, "%s  ×%d" % [Shared.AIDN[k], Shared.boost_get(sv, k)], Rect2(34, y, 230, 28), 20, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-		var d := label(rec_layer, str(Shared.AIDD[k]), Rect2(34, y + 28, 230, 60), 12, Color(0.85, 0.95, 1), HORIZONTAL_ALIGNMENT_LEFT)
+		icon_at(rec_layer, "res://art/premi/aiuto_%s.webp" % k, Rect2(28, y + 8, 62, 62))
+		outline(label(rec_layer, "%s  ×%d" % [Shared.AIDN[k], Shared.boost_get(sv, k)], Rect2(98, y, 180, 28), 18, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT))
+		var d := label(rec_layer, str(Shared.AIDD[k]), Rect2(98, y + 28, 172, 60), 12, Color(0.85, 0.95, 1), HORIZONTAL_ALIGNMENT_LEFT)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var used: bool = aid_used.has(k)
 		var have: bool = Shared.boost_get(sv, k) > 0
-		button(rec_layer, "aid_" + k, "Usato" if used else ("Usa" if have else ("▶ Video" if Ads.on() and not aid_video else "Finito")), Rect2(272, y + 12, 100, 52), 20, 24)
+		button(rec_layer, "aid_" + k, "Usato" if used else ("Usa" if have else ("▶ Video" if Ads.on() and not aid_video else "Finito")), Rect2(278, y + 14, 100, 46), 17, 24)
 	var scripted: bool = LV.weather.get("seq", []).size() > 0 or str(LV.get("cap", "")) != ""
 	if wxpick_used:
 		label(rec_layer, "Meteo del prossimo round: già scelto.", Rect2(30, top + 388, 351, 24), 14, Color(0.85, 0.95, 1))
@@ -2170,9 +2419,11 @@ func open_aids() -> void:
 		label(rec_layer, "Scegli il meteo del prossimo round (una volta):", Rect2(30, top + 388, 351, 24), 14, Color(0.85, 0.95, 1))
 		var wi := 0
 		for wk in ["sereno", "vento", "pioggia", "nebbia", "gelo"]:
-			button(rec_layer, "wp_" + wk, str(WE[wk].n), Rect2(26 + wi * 72, top + 418, 68, 42), 13, 16)
+			icon_button(rec_layer, "wp_" + wk, "no", Rect2(28 + wi * 72, top + 414, 66, 56)).get_node("ico").queue_free()
+			icon_at(rec_layer, "res://art/icona_meteo_%s.webp" % wk, Rect2(28 + wi * 72 + 17, top + 417, 32, 32))
+			label(rec_layer, str(WE[wk].n), Rect2(28 + wi * 72, top + 449, 66, 18), 12, Color(1, 1, 1))
 			wi += 1
-	button(rec_layer, "aid_close", "Chiudi", Rect2(110, top + 478, 191, 44), 20, 22)
+	button(rec_layer, "aid_close", "Chiudi", Rect2(110, top + 482, 191, 46), 20, 22)
 
 
 func open_relic() -> void:
@@ -2640,7 +2891,7 @@ func tap_cell(x: int, y: int) -> void:
 		play("sel")
 	elif u != null and u.o == 1:
 		deselect()
-		lbl_info.text = "Nemico: %s · vita %d/%d · attacco %d · passi %d · gittata %d.%s" % [uname(u), u.hp, mhp(u), atk_of(u), mv_eff(u), UT[u.t].rg, (" " + UDESC[u.t]) if UDESC.has(u.t) else ""]
+		show_card(u, str(UDESC[u.t]) if UDESC.has(u.t) else "Nemico.")
 	else:
 		deselect()
 		var pc := Vector2i(x, y)
@@ -2678,9 +2929,9 @@ func select(u: Dictionary) -> void:
 	draw_highlights()
 	update_abil()
 	if u.moved:
-		lbl_info.text = "%s: tocca il nemico in rosso per attaccarlo." % UT[u.t].n
+		show_card(u, "Tocca il nemico in rosso per attaccarlo.")
 	else:
-		lbl_info.text = "%s · vita %d/%d · attacco %d · passi %d · gittata %d. Tocca una casella chiara per muoverti." % [UT[u.t].n, u.hp, UT[u.t].hp, UT[u.t].atk, mv_eff(u), UT[u.t].rg]
+		show_card(u, "Tocca una casella chiara per muoverti." if targets_of(u).is_empty() else "Muoviti, o tocca un nemico in rosso.")
 
 
 func deselect() -> void:
@@ -2737,6 +2988,22 @@ func draw_highlights() -> void:
 	for e in targets_of(selected):
 		var t := quad_tex(cp(e.x, e.y) + Vector3(0, 0.045, 0), 1.05, tx("ui_casella_attacco"))
 		hl_layer.add_child(t)
+		var bow: bool = dist_u(selected, e) > rg_eff(selected, e) and bal_hits(selected, e)
+		var dv: int = BAL_DMG if bow else dmg(selected, e)
+		var dl := Label3D.new()
+		dl.text = "KO" if dv >= int(e.hp) else "−%d" % dv
+		dl.font = font
+		dl.font_size = 64
+		dl.pixel_size = 0.0075
+		dl.outline_size = 18
+		dl.modulate = Color(1, 0.86, 0.3) if dv >= int(e.hp) else Color(1, 0.55, 0.45)
+		dl.outline_modulate = Color(0.2, 0.03, 0.02)
+		dl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		dl.no_depth_test = true
+		dl.render_priority = 12
+		dl.outline_render_priority = 11
+		dl.position = cp(e.x, e.y) + Vector3(0, 1.45 + (TOWER_H if towers.has(Vector2i(e.x, e.y)) else 0.0), 0.2)
+		hl_layer.add_child(dl)
 		var tw2 := t.create_tween().set_loops()
 		tw2.tween_property(t.material_override, "albedo_color:a", 0.45, 0.4)
 		tw2.tween_property(t.material_override, "albedo_color:a", 1.0, 0.4)
@@ -3898,7 +4165,8 @@ func env_damage(u: Dictionary, dm: int, msg := "") -> void:
 
 func update_hazard_label() -> void:
 	if lbl_erupt == null:
-		lbl_erupt = label(ui, "", Rect2(10, 82, 391, 22), 14, Color(1, 0.75, 0.5))
+		lbl_erupt = outline(label(ui, "", Rect2(10, 112, 340, 24), 15, Color(1, 0.78, 0.45), HORIZONTAL_ALIGNMENT_LEFT), 6, Color(0.25, 0.05, 0, 0.95))
+		ui.move_child(lbl_erupt, overlay.get_index())
 	var t := ""
 	if vol != null and erupt_every > 0:
 		var n: int = int(ceil(float(round_n) / erupt_every)) * erupt_every - round_n
@@ -4385,7 +4653,12 @@ func refresh() -> void:
 	update_hazard_label()
 	for k in bal.keys():
 		world.bal_load(k, bal_ready(k))
-	lbl_round.text = "Round %d di %d" % [round_n, ROUNDS]
+	lbl_round.text = "Round %d/%d" % [round_n, ROUNDS]
+	bar_round.size.x = 91.0 * clampf(float(round_n) / maxf(1.0, ROUNDS), 0.0, 1.0)
+	bar_round.color = Color(1, 0.45, 0.3) if ROUNDS - round_n <= 2 and goal_t != "survive" else Color(1, 0.82, 0.3)
+	if ico_next.visible and wx.size() > 0:
+		ico_next.texture = tx("icona_meteo_" + str(wx[min(round_n, wx.size() - 1)].t))
+	var g0 := lbl_goal.text
 	match goal_t:
 		"stations":
 			lbl_goal.text = "%d/%d" % [hold_p, HOLD_NEEDED]
@@ -4412,11 +4685,59 @@ func refresh() -> void:
 			elif vu.size() > 0:
 				var dd: int = dist_map(Vector2i(int(gc[0]), int(gc[1]))).get(Vector2i(vu[0].x, vu[0].y), 99)
 				lbl_goal.text = "%d" % dd if dd < 99 else "?"
+	if g0 != lbl_goal.text and g0 != "0/2":
+		var gt := lbl_goal.create_tween()
+		gt.tween_property(lbl_goal, "scale", Vector2(1.4, 1.4), 0.12)
+		gt.tween_property(lbl_goal, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if lbl_coins != null:
 		lbl_coins.text = str(coins)
+		var cheap := 99
+		for t in allow:
+			cheap = mini(cheap, int(UT[t].cost))
+		set_btn(btn_rec, round_n >= 2 and coins >= cheap)
 	set_btn(btn_end, true)
 	set_btn(btn_undo, not history.is_empty())
 	update_stations()
+
+
+var rew: Array = []
+
+
+# premi del livello: compaiono uno alla volta, le perle contano fino al totale
+func draw_rewards() -> void:
+	if rew.is_empty():
+		if not is_free_mode():
+			var tip: String = LEVEL_TIP if LEVEL_TIP != "" else "Se è dura: potenzia le unità nell'Arsenale, usa gli aiuti, oppure abbassa la difficoltà dal menu Campagna."
+			Sty.panel(overlay, Rect2(30, 448, 351, 162), Color(0.04, 0.17, 0.33, 0.85), Color(1, 0.85, 0.4, 0.45), 18, 2)
+			label(overlay, "Consiglio", Rect2(30, 452, 351, 24), 15, Color(1, 0.9, 0.5))
+			label(overlay, tip, Rect2(42, 476, 327, 130), 14 if tip.length() < 200 else 12, Color(0.9, 0.96, 1))
+		return
+	Sty.panel(overlay, Rect2(30, 462, 351, 128), Color(0.04, 0.17, 0.33, 0.85), Color(1, 0.85, 0.4, 0.45), 18, 2)
+	label(overlay, "Premi", Rect2(30, 464, 351, 22), 14, Color(1, 0.9, 0.5))
+	var n := mini(rew.size(), 5)
+	var w := minf(86.0, 336.0 / n)
+	for i in n:
+		var d: Array = rew[i]
+		var h := Control.new()
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.position = Vector2(205.5 - n * w / 2.0 + i * w, 486)
+		h.size = Vector2(w, 100)
+		h.pivot_offset = Vector2(w / 2.0, 40)
+		overlay.add_child(h)
+		icon_at(h, "res://art/premi/%s.webp" % d[0], Rect2(w / 2.0 - 29, 0, 58, 58))
+		var nl := outline(label(h, "+%d" % int(d[1]), Rect2(0, 54, w, 24), 19, Color(1, 0.92, 0.55)))
+		label(h, str(d[2]), Rect2(0, 76, w, 24), 11, Color(0.85, 0.95, 1))
+		h.scale = Vector2(0.01, 0.01)
+		var tw := h.create_tween()
+		tw.tween_interval(1.1 + i * 0.28)
+		tw.tween_callback(play.bind("sel"))
+		tw.tween_property(h, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if d[0] == "perla":
+			var tot := int(d[1])
+			nl.text = "+0"
+			var t2 := nl.create_tween()
+			t2.tween_interval(1.3 + i * 0.28)
+			t2.tween_method(func(v: float): nl.text = "+%d" % int(round(v)), 0.0, float(tot), 0.7)
 
 
 var share_msg := ""
@@ -4441,7 +4762,7 @@ func ad_reward() -> void:
 		c.save(Shared.SAVE)
 		play("turn")
 		ad_btn.queue_free()
-		label(overlay, "+%d perle dal video!" % ad_n, Rect2(60, 652, 291, 50), 18, Color(1, 0.9, 0.5)))
+		label(overlay, "+%d perle dal video!" % ad_n, Rect2(50, 762, 311, 52), 18, Color(1, 0.9, 0.5)))
 
 
 func finish(win: bool, why: String) -> void:
@@ -4451,20 +4772,24 @@ func finish(win: bool, why: String) -> void:
 	over = true
 	busy = false
 	rep_snap("Fine")
+	if rec_open:
+		close_recruit()
+	pause_on = false
+	hide_card()
 	play("win" if win else "lose")
 	for c in overlay.get_children():
 		c.queue_free()
 	overlay.visible = true
-	var dim := ColorRect.new()
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dim.color = Color(0, 0.05, 0.08, 0.55)
-	dim.size = Vector2(411, 891)
-	overlay.add_child(dim)
-	panel(overlay, "ui_pannello_info", Rect2(20, 200, 371, 440), 40)
-	label(overlay, "Vittoria!" if win else "Sconfitta", Rect2(20, 216, 371, 60), 42, Color(1, 0.9, 0.5))
-	label(overlay, why, Rect2(46, 280, 319, 50), 18, Color(1, 1, 1))
+	rew = []
+	dim_bg(overlay)
+	var ffree := is_free_mode()
+	panel(overlay, "ui_pannello_info", Rect2(16, 110, 379, 592), 40)
+	var ttl := outline(label(overlay, "Vittoria!" if win else "Sconfitta", Rect2(20, 122, 371, 60), 44, Color(1, 0.88, 0.4) if win else Color(0.8, 0.88, 1)), 8)
+	ttl.pivot_offset = Vector2(185, 30)
+	ttl.scale = Vector2(0.4, 0.4)
+	ttl.create_tween().tween_property(ttl, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	label(overlay, why, Rect2(36, 184, 339, 40), 16, Color(1, 1, 1))
 	var stars := [win, false, false]
-	var lines := ["+ Vinci il livello" if win else "- Vinci il livello"]
 	var si := 1
 	for sd in LV.stars:
 		var ok := false
@@ -4490,19 +4815,21 @@ func finish(win: bool, why: String) -> void:
 		if si < 3:
 			stars[si] = ok
 		si += 1
-		lines.append(("+ " if ok else "- ") + str(sd.txt))
 	for i in 3:
-		var st := star_poly(Vector2(110 + i * 95, 375), 36, false)
+		if ffree and LV.stars.is_empty():
+			break
+		var st := star_poly(Vector2(110 + i * 95, (278 if i != 1 else 268)), 38, false)
 		overlay.add_child(st)
 		if stars[i]:
 			var on := star_poly(Vector2.ZERO, 36, true)
 			on.scale = Vector2(0.01, 0.01)
-			on.position = Vector2(110 + i * 95, 375)
+			on.position = Vector2(110 + i * 95, (278 if i != 1 else 268))
 			overlay.add_child(on)
 			var tw := on.create_tween()
 			tw.tween_interval(0.3 + i * 0.35)
 			tw.tween_property(on, "scale", Vector2(1, 1), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	label(overlay, "\n".join(lines), Rect2(46, 430, 319, 100), 17, Color(0.9, 0.97, 1))
+	if not ffree or not LV.stars.is_empty():
+		star_lines(overlay, 330.0, stars)
 	var nxt := ""
 	var li := LEVEL_ORDER.find(level_id)
 	if win and li >= 0 and li + 1 < LEVEL_ORDER.size():
@@ -4511,34 +4838,25 @@ func finish(win: bool, why: String) -> void:
 	if level_id == "tower":
 		tw_res = tower_result(win)
 	if tw_res != "":
-		button(overlay, "menu2", "Menu", Rect2(30, 545, 170, 62), 24)
-		rects["menu2"] = Rect2(30, 545, 170, 62)
-		button(overlay, "avanti", "Piano %d" % (int(LV.fl) + 1) if tw_res == "next" else "Nuova scalata", Rect2(211, 545, 170, 62), 22 if tw_res == "next" else 18)
-		rects["avanti"] = Rect2(211, 545, 170, 62)
+		button(overlay, "menu2", "Menu", Rect2(30, 628, 170, 58), 23)
+		button(overlay, "avanti", "Piano %d" % (int(LV.fl) + 1) if tw_res == "next" else "Nuova scalata", Rect2(211, 628, 170, 58), 22 if tw_res == "next" else 18)
 		rects.erase("rigioca")
 		next_level = "tower"
 	elif nxt != "":
-		button(overlay, "rigioca", "Rigioca", Rect2(26, 545, 112, 62), 20, 28)
-		rects["rigioca"] = Rect2(26, 545, 112, 62)
-		button(overlay, "menu2", "Menu", Rect2(150, 545, 112, 62), 20, 28)
-		rects["menu2"] = Rect2(150, 545, 112, 62)
-		button(overlay, "avanti", "Avanti", Rect2(274, 545, 112, 62), 20, 28)
-		rects["avanti"] = Rect2(274, 545, 112, 62)
+		button(overlay, "rigioca", "Rigioca", Rect2(26, 628, 112, 58), 19, 28)
+		button(overlay, "menu2", "Menu", Rect2(150, 628, 112, 58), 19, 28)
+		button(overlay, "avanti", "Avanti", Rect2(274, 628, 112, 58), 19, 28)
 		next_level = nxt
 	else:
-		button(overlay, "rigioca", "Rigioca", Rect2(30, 545, 170, 62), 24)
-		rects["rigioca"] = Rect2(30, 545, 170, 62)
-		button(overlay, "menu2", "Menu", Rect2(211, 545, 170, 62), 24)
-		rects["menu2"] = Rect2(211, 545, 170, 62)
+		button(overlay, "rigioca", "Rigioca", Rect2(30, 628, 170, 58), 23)
+		button(overlay, "menu2", "Menu", Rect2(211, 628, 170, 58), 23)
 		rects.erase("avanti")
 	rects.erase("adv")
 	if Ads.on() and not win and level_id.contains("-") and LV.allow.size() > 0:
 		ad_kind = "unit"
-		ad_btn = button(overlay, "adv", "▶ Riprova con +1 Guerriero", Rect2(60, 652, 291, 50), 18, 24)
-		rects["adv"] = Rect2(60, 652, 291, 50)
+		ad_btn = button(overlay, "adv", "▶ Riprova con +1 Guerriero", Rect2(50, 762, 311, 52), 18, 24)
 	if rep_log.size() > 2:
-		button(overlay, "replay", "Rivedi la partita", Rect2(110, 606, 191, 34), 15, 20)
-		rects["replay"] = Rect2(110, 606, 191, 34)
+		button(overlay, "replay", "Rivedi la partita", Rect2(16, 710, 185, 42), 15, 20, "play")
 	else:
 		rects.erase("replay")
 	var is_free: bool = level_id in ["daily", "week", "tower", "inf", "sec", "lab", "cap"]
@@ -4584,17 +4902,18 @@ func finish(win: bool, why: String) -> void:
 				dv.set_value("stats", "daily", int(dv.get_value("stats", "daily", 0)) + 1)
 				Shared.dm_add(dv, "daily", 1)
 				dv.save(Shared.SAVE)
-				var dtxt := "Sfida del giorno: +%d perle · serie %d" % [dp, sn]
 				if (sn - 1) % 7 == 6:
 					for ak in Shared.AIDS:
 						Shared.boost_add(ak, 1)
-					dtxt += " · +1 aiuto di ogni tipo"
-				label(overlay, dtxt, Rect2(30, 340, 351, 26), 15, Color(0.8, 0.93, 1))
+				label(overlay, "Serie di sfide: %d giorni" % sn, Rect2(30, 425, 351, 26), 16, Color(0.8, 0.93, 1))
+				rew.append(["perla", dp, "Sfida"])
+				if (sn - 1) % 7 == 6:
+					for ak in Shared.AIDS:
+						rew.append(["aiuto_" + ak, 1, Shared.AIDN[ak]])
 				if Ads.on():
 					ad_kind = "daily"
 					ad_n = dp
-					ad_btn = button(overlay, "adv", "▶ Raddoppia: +%d perle" % dp, Rect2(60, 652, 291, 50), 18, 24)
-					rects["adv"] = Rect2(60, 652, 291, 50)
+					ad_btn = button(overlay, "adv", "▶ Raddoppia: +%d perle" % dp, Rect2(50, 762, 311, 52), 18, 24)
 	sv = Shared.load_save()
 	if level_id == "week":
 		week_result(win)
@@ -4605,16 +4924,16 @@ func finish(win: bool, why: String) -> void:
 	if level_id == "cap":
 		cap_result(win)
 	if level_id == "lab" and not bool(LV.get("tut", false)):
-		label(overlay, "Campo di prova: nessun premio. Riprova quando vuoi.", Rect2(30, 482, 351, 40), 14, Color(0.8, 0.93, 1))
+		label(overlay, "Campo di prova: nessun premio. Riprova quando vuoi.", Rect2(36, 330, 339, 80), 14, Color(0.8, 0.93, 1))
 	if bool(LV.get("tut", false)):
-		label(overlay, "Hai visto tutto! Nella campagna sbloccherai nuovi personaggi strada facendo. Buona fortuna!", Rect2(30, 482, 351, 60), 15, Color(0.8, 0.93, 1))
+		label(overlay, "Hai visto tutto! Nella campagna sbloccherai nuovi personaggi strada facendo. Buona fortuna!", Rect2(36, 330, 339, 100), 15, Color(0.8, 0.93, 1))
 	if win and prev_st == 0 and not is_free:
 		var pr: int = int(round((50 + int(LV.get("rb", 0))) * PMULT[diff]))
 		sv.set_value("wallet", "pearls", int(sv.get_value("wallet", "pearls", 0)) + pr)
 		var pq: Array = sv.get_value("story", "pend", [])
 		pq.append(level_id)
 		sv.set_value("story", "pend", pq)
-		label(overlay, "Perle guadagnate: +%d" % pr, Rect2(46, 340, 319, 26), 18, Color(0.8, 0.93, 1))
+		rew.append(["perla", pr, "Vittoria"])
 		sv.save("user://save.cfg")
 	if n_st > prev_st and not is_free:
 		sv.set_value("stars", level_id, n_st)
@@ -4623,11 +4942,11 @@ func finish(win: bool, why: String) -> void:
 		xp_apply()
 	if win and not is_free:
 		campaign_extras(n_st, prev_st)
+	draw_rewards()
 	if win:
 		confetti()
 	if win and not is_free and (n_st >= 3 or str(LV.goal.t) == "boss"):
-		button(overlay, "share", "Condividi", Rect2(110, 646, 191, 34), 15, 20)
-		rects["share"] = Rect2(110, 646, 191, 34)
+		button(overlay, "share", "Condividi", Rect2(210, 710, 185, 42), 15, 20, "condividi")
 		share_msg = "Ho completato «%s» (%s) %s in Isole al Vento! Riesci a fare meglio? %s" % [str(LV.name), level_id, "⭐".repeat(n_st), Shared.GAME_URL]
 	else:
 		rects.erase("share")
@@ -4650,7 +4969,7 @@ func xp_apply() -> void:
 			play("rank")
 	c.save(Shared.SAVE)
 	if not notes.is_empty():
-		var l := label(overlay, "\n".join(notes), Rect2(30, 500, 351, 40), 12, Color(1, 0.92, 0.55))
+		var l := label(overlay, "\n".join(notes), Rect2(30, 592, 351, 32), 12, Color(1, 0.92, 0.55))
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 
 
@@ -4660,7 +4979,7 @@ func campaign_extras(n_st: int, prev_st: int) -> void:
 	if n_st == 3 and prev_st < 3:
 		var k: String = Shared.AIDS[randi() % 3]
 		Shared.boost_add(k, 1)
-		msg = "Tre stelle! Ricevi un aiuto: %s" % Shared.AIDN[k]
+		rew.append(["aiuto_" + k, 1, Shared.AIDN[k]])
 	var ct := ""
 	if goal_t == "boss" and prev_st == 0:
 		ct = "magico"
@@ -4671,8 +4990,10 @@ func campaign_extras(n_st: int, prev_st: int) -> void:
 	elif prev_st == 0 or n_st > prev_st or randf() < 0.4:
 		ct = "legno"
 	if ct != "":
-		var cm: String = ("Hai ricevuto: %s" if Shared.chest_give(ct) else "Forzieri pieni: %s perso") % str(Shared.CHT[ct].n)
-		msg = (msg + "\n" if msg != "" else "") + cm
+		if Shared.chest_give(ct):
+			rew.append(["forziere_" + ct, 1, Shared.CHT[ct].n])
+		else:
+			msg = "Forzieri pieni: aprine uno nel menu Sfida."
 	sv = Shared.load_save()
 	var f := FileAccess.open("res://data/campagna.json", FileAccess.READ)
 	var d = JSON.parse_string(f.get_as_text())
@@ -4687,9 +5008,10 @@ func campaign_extras(n_st: int, prev_st: int) -> void:
 		sv.save(Shared.SAVE)
 		for ak in Shared.AIDS:
 			Shared.boost_add(ak, 1)
-		msg += ("\n" if msg != "" else "") + "Mondo completato! +100 perle e un aiuto di ogni tipo"
+		rew.append(["perla", 100, "Mondo finito"])
+		msg = "Mondo completato! Un aiuto di ogni tipo in regalo."
 	if msg != "":
-		var ml := label(overlay, msg, Rect2(30, 606, 351, 34), 11, Color(1, 0.92, 0.55))
+		var ml := label(overlay, msg, Rect2(30, 434, 351, 26), 13, Color(1, 0.92, 0.55))
 		ml.autowrap_mode = TextServer.AUTOWRAP_OFF
 
 
@@ -4724,7 +5046,7 @@ func inf_result() -> void:
 	else:
 		txt += "\nPerle già incassate oggi (3 partite)"
 	c.save(Shared.SAVE)
-	label(overlay, txt, Rect2(30, 470, 351, 74), 15, Color(0.8, 0.93, 1))
+	label(overlay, txt, Rect2(36, 330, 339, 120), 15, Color(0.8, 0.93, 1))
 
 
 func week_result(win: bool) -> void:
@@ -4755,7 +5077,7 @@ func week_result(win: bool) -> void:
 	c.set_value("week", "done", done)
 	c.set_value("week", "bonus", st.bonus)
 	c.save(Shared.SAVE)
-	label(overlay, txt, Rect2(30, 482, 351, 62), 14, Color(0.8, 0.93, 1))
+	label(overlay, txt, Rect2(36, 330, 339, 120), 14, Color(0.8, 0.93, 1))
 
 
 func tower_result(win: bool) -> String:
@@ -4791,7 +5113,7 @@ func tower_result(win: bool) -> String:
 		c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + perle)
 		txt += "\n+%d perle" % perle
 	c.save(Shared.SAVE)
-	label(overlay, txt, Rect2(30, 482, 351, 62), 15, Color(0.8, 0.93, 1))
+	label(overlay, txt, Rect2(36, 330, 339, 120), 15, Color(0.8, 0.93, 1))
 	return res
 
 
@@ -4841,7 +5163,7 @@ func cap_result(win: bool) -> void:
 		txt = "Premio già ritirato: questo era allenamento."
 	else:
 		txt = "Puoi riprovare quante volte vuoi."
-	label(overlay, txt, Rect2(30, 482, 351, 62), 14, Color(0.8, 0.93, 1))
+	label(overlay, txt, Rect2(36, 330, 339, 120), 14, Color(0.8, 0.93, 1))
 
 
 # ---------------------------------------------------------------- replay
@@ -4957,7 +5279,7 @@ func sec_result(win: bool) -> void:
 		txt = "Premio già ritirato: questo era allenamento."
 	else:
 		txt = "Puoi riprovare quante volte vuoi."
-	label(overlay, txt, Rect2(30, 482, 351, 62), 14, Color(0.8, 0.93, 1))
+	label(overlay, txt, Rect2(36, 330, 339, 120), 14, Color(0.8, 0.93, 1))
 
 
 

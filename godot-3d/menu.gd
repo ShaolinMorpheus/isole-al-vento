@@ -595,11 +595,31 @@ func build_home(s: Control) -> void:
 	make_sparkles(s, Rect2(35, 60, 340, 80), 9)
 	lab(s, "Meteo e strategia a turni", Rect2(20, 140, 371, 26), 17, Color(1, 0.96, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 	var st := total_stars()
-	gold_button(s, Rect2(55, 640, 301, 62), "m_menu_t_gioca" if Sty.classic() and TrEN.cur != "en" else "", "Gioca", _hub.bind("camp"))
+	var nl := next_level_info()
+	var gb := gold_button(s, Rect2(45, 618, 321, 82), "", "", _hub.bind("camp"))
+	lab(gb, "Gioca", Rect2(0, 4, 321, 46), 33, Color(0.2, 0.12, 0.02))
+	lab(gb, nl, Rect2(8, 45, 305, 26), 15, Color(0.36, 0.22, 0.04))
+	var gtw := gb.create_tween().set_loops()
+	gtw.tween_property(gb, "scale", Vector2(1.03, 1.03), 0.9).set_trans(Tween.TRANS_SINE)
+	gtw.tween_property(gb, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_SINE)
+	# regalo pronto: scorciatoia che dondola
+	var gn := sfida_badge_n()
+	if gn > 0:
+		var gi := tex_at(s, ico("res://art/premi/regalo.webp"), Rect2(318, 520, 74, 74))
+		gi.pivot_offset = Vector2(37, 60)
+		var gt := gi.create_tween().set_loops()
+		gt.tween_interval(1.4)
+		for a in [0.14, -0.14, 0.1, -0.08, 0.0]:
+			gt.tween_property(gi, "rotation", a, 0.09)
+		badge(s, Vector2(384, 528), gn)
+		lab(s, "Premi pronti", Rect2(300, 590, 110, 20), 13, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+		taps.append({"rect": Rect2(306, 512, 98, 98), "cb": _hub.bind("sfida"), "node": null})
 	gold_button(s, Rect2(55, 712, 301, 50), "", "Partita libera", _hub.bind("free"))
 	gold_button(s, Rect2(55, 772, 301, 48), "", "Impostazioni", _to.bind("settings"))
-	s.add_child(star_poly(Vector2(32, 842), 13, true))
-	lab(s, "%d" % st, Rect2(50, 826, 100, 32), 22, Color(1, 0.9, 0.4), HORIZONTAL_ALIGNMENT_LEFT, true)
+	s.add_child(star_poly(Vector2(150, 843), 12, true))
+	lab(s, "%d" % st, Rect2(166, 827, 50, 32), 20, Color(1, 0.9, 0.4), HORIZONTAL_ALIGNMENT_LEFT, true)
+	tex_at(s, ico("res://art/premi/perla.webp"), Rect2(222, 832, 23, 23))
+	lab(s, str(int(save.get_value("wallet", "pearls", 0))), Rect2(249, 827, 80, 32), 20, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT, true)
 	lab(s, VERSION, Rect2(20, 862, 371, 22), 12, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, true)
 	make_sparkles(s, Rect2(60, 560, 290, 250), 7)
 
@@ -770,6 +790,80 @@ func hub_title() -> String:
 	return "Partita libera"
 
 
+# prossimo livello da giocare, per il pulsante «Gioca»
+func next_level_info() -> String:
+	for l in data.levels:
+		var id := str(l.id)
+		if stars_of(id) < 1 and PLAYABLE.has(id) and level_unlocked(id):
+			return "%s · %s" % [id, str(l.name)]
+	return "Campagna completata!"
+
+
+func sfida_badge_n() -> int:
+	var sb := Shared.chest_ready_n(save)
+	if str(save.get_value("daily", "gift", "")) != Shared.today() and (stars_of("1-4") >= 1 or unlock_all()):
+		sb += 1
+	return sb + Shared.dm_ready_n(save)
+
+
+# ---- forzieri di stelle: tre traguardi per ogni mondo
+const SCH := ["legno", "argento", "oro"]
+
+
+func world_stars(wid: int) -> Vector2i:
+	var g := 0
+	var n := 0
+	for l in data.levels:
+		if int(l.world) == wid:
+			g += stars_of(str(l.id))
+			n += 3
+	return Vector2i(g, n)
+
+
+func star_goal(mx: int, i: int) -> int:
+	return mx if i == 2 else int(round(mx * (i + 1) / 3.0))
+
+
+# 0 = da raggiungere, 1 = pronto, 2 = già preso
+func star_chest_state(wid: int, i: int) -> int:
+	if bool(save.get_value("wst", "%d_%d" % [wid, i], false)):
+		return 2
+	var ws := world_stars(wid)
+	return 1 if ws.x >= star_goal(ws.y, i) else 0
+
+
+func star_chests_n() -> int:
+	var n := 0
+	for w in data.worlds:
+		for i in 3:
+			if star_chest_state(int(w.id), i) == 1:
+				n += 1
+	return n
+
+
+func _claim_star_chest(wid: int, i: int) -> void:
+	var st := star_chest_state(wid, i)
+	var ws := world_stars(wid)
+	if st == 0:
+		say("Servono %d stelle in questo mondo: ne hai %d." % [star_goal(ws.y, i), ws.x])
+		return
+	if st == 2:
+		say("Premio già ritirato.")
+		return
+	play("tap")
+	save.set_value("wst", "%d_%d" % [wid, i], true)
+	var p: int = [30, 60, 120][i] + wid * [2, 4, 8][i]
+	save.set_value("wallet", "pearls", int(save.get_value("wallet", "pearls", 0)) + p)
+	var items := [["perla", p, "Perle"]]
+	for k in i:
+		var ak: String = Shared.AIDS[(wid + i + k) % 3]
+		save.set_value("boost", ak, Shared.boost_get(save, ak) + 1)
+		items.append(["aiuto_" + ak, 1, Shared.AIDN[ak]])
+	save.save("user://save.cfg")
+	keep_off = list_off
+	Premio.apri(self, "forziere_" + SCH[i], "Premio stelle!", items, func(): go("hub", true))
+
+
 func build_hub(s: Control) -> void:
 	# barra in alto
 	var bk := ui_panel(s, Rect2(14, 42, 44, 44), ST.back, GOLD, 12, 3)
@@ -787,8 +881,7 @@ func build_hub(s: Control) -> void:
 	s.add_child(star_poly(Vector2(236, 64), 11, true))
 	lab(s, str(total_stars()), Rect2(250, 46, 48, 36), 20, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
 	ui_panel(s, Rect2(310, 46, 88, 36), BLUE, GOLD, 12, 3)
-	s.add_child(circle_poly(Vector2(332, 64), 10, Color(0.92, 0.96, 1.0)))
-	s.add_child(circle_poly(Vector2(329, 61), 4, Color(1, 1, 1)))
+	tex_at(s, ico("res://art/premi/perla.webp"), Rect2(320, 52, 24, 24))
 	lab(s, str(int(save.get_value("wallet", "pearls", 0))), Rect2(346, 46, 48, 36), 20, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
 	if ads_on() and Ads.used_today(save, "pearl") < Ads.DAY_PEARLS:
 		s.add_child(circle_poly(Vector2(398, 46), 11, Color(0.15, 0.45, 0.12)))
@@ -827,12 +920,12 @@ func build_hub(s: Control) -> void:
 			badges = {}
 			if ach_ready_count() > 0:
 				badges["imprese"] = ach_ready_count()
-			var sb := Shared.chest_ready_n(save)
-			if str(save.get_value("daily", "gift", "")) != Shared.today() and (stars_of("1-4") >= 1 or unlock_all()):
-				sb += 1
-			sb += Shared.dm_ready_n(save)
+			var sb := sfida_badge_n()
 			if sb > 0:
 				badges["sfida"] = sb
+			var scn := star_chests_n()
+			if scn > 0:
+				badges["camp"] = scn
 			if badges.has(names[i]):
 				badge(s, Vector2(r.position.x + 68, r.position.y + 12), int(badges[names[i]]))
 			var nm: String = names[i]
@@ -1657,56 +1750,76 @@ var chest_acc := 0.0
 
 func _tab_gift(s: Control) -> void:
 	var st := Shared.streak_now(save)
+	var claimed: bool = str(save.get_value("daily", "last", "")) == Shared.today()
 	var gift_ready: bool = str(save.get_value("daily", "gift", "")) != Shared.today()
-	ui_panel(s, Rect2(14, 160, 383, 104), BLUE, GOLD, 16, 3)
-	lab(s, "Regalo del giorno", Rect2(26, 164, 359, 26), 19, GOLDF)
-	var nextn: int = st + 1 if str(save.get_value("daily", "last", "")) != Shared.today() else st
-	var gv: int = int(Shared.GIFT[(maxi(1, nextn) - 1) % 7])
-	lab(s, "Serie: %d giorni · il 7° giorno è il più ricco" % st, Rect2(26, 190, 359, 20), 12, Color(1, 1, 1, 0.9))
+	# calendario dei sette giorni
+	ui_panel(s, Rect2(14, 158, 383, 158), BLUE, GOLD, 16, 3)
+	lab(s, "Regalo del giorno", Rect2(26, 161, 220, 26), 19, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
+	lab(s, "Serie: %d giorni" % st, Rect2(250, 163, 134, 22), 14, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_RIGHT)
+	var nextn: int = maxi(1, st if claimed else st + 1)
+	var cur := (nextn - 1) % 7
+	for i in 7:
+		var r := Rect2(21 + i * 53, 190, 50, 74)
+		var got: bool = i < cur or (i == cur and not gift_ready)
+		var now_: bool = i == cur and gift_ready
+		ui_panel(s, r, GOLDF if now_ else (Color(0.1, 0.4, 0.3, 0.9) if got else ST.bar), Color(1, 0.95, 0.7) if now_ else Color(GOLD.r, GOLD.g, GOLD.b, 0.55), 10, 2)
+		var tc: Color = ST.seltxt if now_ else Color(1, 1, 1, 0.9)
+		lab(s, "G. %d" % (i + 1), Rect2(r.position.x, 191, 50, 17), 11, tc)
+		var gi := tex_at(s, ico("res://art/premi/%s.webp" % ("regalo" if i == 6 else "perla")), Rect2(r.position.x + (8 if i == 6 else 13), 207 if i == 6 else 211, 34 if i == 6 else 24, 34 if i == 6 else 24))
+		if got:
+			gi.modulate = Color(1, 1, 1, 0.45)
+			lab(s, "✓", Rect2(r.position.x, 240, 50, 22), 17, Color(0.65, 1, 0.7))
+		else:
+			lab(s, "+%d" % int(Shared.GIFT[i]), Rect2(r.position.x, 240, 50, 22), 15, tc)
 	if gift_ready:
-		gold_button(s, Rect2(90, 212, 231, 44), "", "Ritira +%d perle" % gv, _claim_gift)
+		gold_button(s, Rect2(90, 268, 231, 42), "", "Ritira +%d perle" % int(Shared.GIFT[cur]), _claim_gift)
 	else:
-		lab(s, "Ritirato oggi ✓", Rect2(26, 220, 359, 30), 19, Color(0.6, 0.92, 0.65))
+		lab(s, "Ritirato! Il prossimo arriva domani.", Rect2(26, 274, 359, 30), 15, Color(0.7, 0.97, 0.75))
 	# forzieri
-	ui_panel(s, Rect2(14, 274, 383, 214), BLUE, GOLD, 16, 3)
-	lab(s, "Forzieri", Rect2(26, 278, 359, 24), 19, GOLDF)
+	ui_panel(s, Rect2(14, 324, 383, 178), BLUE, GOLD, 16, 3)
+	lab(s, "Forzieri", Rect2(26, 327, 200, 24), 19, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
 	var now := int(Time.get_unix_time_from_system())
 	for i in Shared.CHN:
 		var x := 22.0 + i * 92.0
 		var d := Shared.chest_get(save, i)
-		var pr := Rect2(x, 306, 86, 176)
-		ui_panel(s, pr, ST.empty if d.is_empty() else ST.bar, Color(GOLD.r, GOLD.g, GOLD.b, 0.35 if d.is_empty() else 0.9), 12, 2)
+		var pr := Rect2(x, 354, 88, 142)
+		var left: int = 0 if d.is_empty() else int(d.rt) - now
+		ui_panel(s, pr, ST.empty if d.is_empty() else ST.bar, Color(GOLD.r, GOLD.g, GOLD.b, 0.3 if d.is_empty() else 0.9), 12, 2)
 		if d.is_empty():
-			lab(s, "Vuoto", Rect2(x, 350, 86, 24), 15, Color(1, 1, 1, 0.55))
-			var e := lab(s, "Vinci un livello", Rect2(x + 4, 376, 78, 36), 11, Color(1, 1, 1, 0.5))
+			tex_at(s, ico("res://art/premi/forziere_legno.webp"), Rect2(x + 16, 364, 56, 56), Color(0, 0.05, 0.12, 0.45))
+			var e := lab(s, "Vinci un livello", Rect2(x + 6, 426, 76, 50), 12, Color(1, 1, 1, 0.6))
 			e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			continue
 		var T: Dictionary = Shared.CHT[d.t]
-		_draw_chest(s, Vector2(x + 13, 314), T)
-		var nm := str(T.n).replace("Forziere ", "").replace("di ", "").replace("d'", "")
-		lab(s, nm, Rect2(x, 372, 86, 22), 14, Color(1, 1, 1))
-		var left: int = int(d.rt) - now
-		var tl := lab(s, _fmt_left(left), Rect2(x, 394, 86, 20), 12, Color(1, 0.92, 0.55))
-		chest_tl.append({"lbl": tl, "rt": int(d.rt)})
-		var br := Rect2(x + 6, 424, 74, 48)
-		if left > 0 and ads_on() and Ads.used_today(save, "chest") < 1:
-			pill(s, Rect2(x + 6, 450, 74, 28), "▶ Subito", true, 12, _chest_video.bind(i))
-			br = Rect2(x + 6, 416, 74, 30)
+		var ci := tex_at(s, ico("res://art/premi/forziere_%s.webp" % d.t), Rect2(x + 10, 354, 68, 68))
 		if left <= 0:
-			pill(s, br, "Apri", true, 17, _open_chest.bind(i, false))
+			ci.pivot_offset = Vector2(34, 60)
+			var tj := ci.create_tween().set_loops()
+			tj.tween_interval(0.7)
+			for a in [0.1, -0.1, 0.08, 0.0]:
+				tj.tween_property(ci, "rotation", a, 0.08)
+		var tl := lab(s, _fmt_left(left), Rect2(x, 416, 88, 20), 13, Color(1, 0.92, 0.55))
+		chest_tl.append({"lbl": tl, "rt": int(d.rt)})
+		if left <= 0:
+			pill(s, Rect2(x + 7, 440, 74, 48), "Apri", true, 18, _open_chest.bind(i, false))
 		else:
 			var cost: int = maxi(1, int(ceil(left / 60.0 / 4.0)))
-			pill(s, br, "%d perle" % cost, int(save.get_value("wallet", "pearls", 0)) >= cost, 13, _open_chest.bind(i, true))
-	# scorte aiuti
-	ui_panel(s, Rect2(14, 498, 383, 150), BLUE, GOLD, 16, 3)
-	lab(s, "Scorte di aiuti", Rect2(26, 502, 359, 24), 18, GOLDF)
-	var y := 530.0
-	for k in Shared.AIDS:
-		lab(s, "%s  ×%d" % [Shared.AIDN[k], Shared.boost_get(save, k)], Rect2(28, y, 340, 22), 16, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-		y += 28.0
-	var n := lab(s, "Li ricevi con 3 stelle, completando un mondo, dai forzieri e al 7° giorno della sfida. Si usano in livello col tasto Aiuti.", Rect2(28, 612, 345, 34), 10, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
-	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var vid: bool = ads_on() and Ads.used_today(save, "chest") < 1
+			var br := Rect2(x + 7, 438, 74, 27) if vid else Rect2(x + 7, 440, 74, 48)
+			pill(s, br, "%d perle" % cost, int(save.get_value("wallet", "pearls", 0)) >= cost, 12, _open_chest.bind(i, true))
+			if vid:
+				pill(s, Rect2(x + 7, 467, 74, 27), "▶ Subito", true, 12, _chest_video.bind(i))
 	_gift_missions(s)
+	# scorte aiuti
+	ui_panel(s, Rect2(14, 672, 383, 126), BLUE, GOLD, 16, 3)
+	lab(s, "Scorte di aiuti", Rect2(26, 675, 200, 24), 17, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
+	for i in 3:
+		var k: String = Shared.AIDS[i]
+		var x := 24.0 + i * 123.0
+		tex_at(s, ico("res://art/premi/aiuto_%s.webp" % k), Rect2(x, 702, 50, 50))
+		lab(s, "×%d" % Shared.boost_get(save, k), Rect2(x + 52, 704, 60, 28), 22, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT, true)
+		lab(s, Shared.AIDN[k], Rect2(x + 52, 732, 70, 18), 10, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
+	lab(s, "Li ricevi con 3 stelle, dai forzieri e dalla serie di sfide. In livello: tasto con la boccetta.", Rect2(26, 757, 359, 34), 11, Color(1, 1, 1, 0.8))
 
 
 func _fmt_left(left: int) -> String:
@@ -1753,11 +1866,10 @@ func _open_chest(i: int, pay: bool) -> void:
 			return
 		save.set_value("wallet", "pearls", pe - cost)
 		save.save("user://save.cfg")
-	var txt := Shared.chest_open(i)
+	var items := Shared.chest_open(i)
 	save.load("user://save.cfg")
 	play("tap")
-	say(txt)
-	go("hub", true)
+	Premio.apri(self, "forziere_" + str(d.t), str(Shared.CHT[d.t].n), items, func(): go("hub", true))
 
 
 func _tab_inf(s: Control) -> void:
@@ -1931,7 +2043,7 @@ func _claim_gift() -> void:
 	c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + gv)
 	c.save("user://save.cfg")
 	play("tap")
-	say("Regalo ritirato: +%d perle · serie di %d" % [gv, n])
+	Premio.apri(self, "regalo", "Giorno %d" % n, [["perla", gv, "Perle"]], func(): pass)
 	if not bool(c.get_value("notif", "asked", false)) and Shared.notif_available():
 		c.set_value("notif", "asked", true)
 		c.save("user://save.cfg")
@@ -2000,7 +2112,8 @@ func build_camp(s: Control) -> void:
 	world_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.add_child(world_list)
 	lv_hits.clear()
-	var step := 126.0
+	var focus_y := -1.0
+	var step := 138.0
 	var y := 6.0
 	for wd in data.worlds:
 		var wid := int(wd.id)
@@ -2013,13 +2126,37 @@ func build_camp(s: Control) -> void:
 			got += stars_of(str(l.id))
 		var acc := Color(str(wd.accent))
 		var open := world_open(wid)
-		ui_panel(world_list, Rect2(0, y, 383, 74), BLUE if open else ST.lock, acc if open else GOLD, 18, 4)
+		ui_panel(world_list, Rect2(0, y, 383, 138 if open else 74), BLUE if open else ST.lock, acc if open else GOLD, 18, 4)
 		lab(world_list, "Mondo %d · %s" % [wid, str(wd.name)], Rect2(14, y + 4, 290, 32), 19, GOLDF if open else Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_LEFT, true)
 		lab(world_list, str(wd.sub), Rect2(14, y + 38, 290, 30), 13, Color(1, 1, 1, 0.9 if open else 0.5), HORIZONTAL_ALIGNMENT_LEFT, true)
 		world_list.add_child(star_poly(Vector2(326, y + 22), 10, open))
 		lab(world_list, "%d/%d" % [got, lv.size() * 3], Rect2(336, y + 10, 44, 24), 14, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
 		if not open:
 			lab(world_list, "Serve finire il mondo prima", Rect2(250, y + 40, 128, 30), 10, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_RIGHT)
+		else:
+			var mx: int = lv.size() * 3
+			var x0 := 22.0
+			var bw := 318.0
+			ui_panel(world_list, Rect2(x0, y + 96, bw, 14), Color(0.03, 0.14, 0.28, 0.95), Color(1, 1, 1, 0.2), 7, 1)
+			var fw: float = (bw - 4.0) * got / mx
+			if fw > 6.0:
+				ui_panel(world_list, Rect2(x0 + 2, y + 98, fw, 10), Color(1, 0.8, 0.25), Color(1, 0.95, 0.6), 5, 1)
+			for i in 3:
+				var g := star_goal(mx, i)
+				var cx: float = x0 + bw * g / mx
+				var cst := star_chest_state(wid, i)
+				var ct := tex_at(world_list, ico("res://art/premi/forziere_%s%s.webp" % [SCH[i], "_aperto" if cst == 2 else ""]), Rect2(cx - 25, y + 70, 50, 50), Color(1, 1, 1) if cst > 0 else Color(0.62, 0.68, 0.8))
+				if cst == 2:
+					ct.modulate = Color(1, 1, 1, 0.55)
+				elif cst == 1:
+					ct.pivot_offset = Vector2(25, 40)
+					var tj := ct.create_tween().set_loops()
+					tj.tween_property(ct, "scale", Vector2(1.18, 1.18), 0.35).set_trans(Tween.TRANS_SINE)
+					tj.tween_property(ct, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_SINE)
+					make_sparkles(world_list, Rect2(cx - 22, y + 70, 44, 40), 2)
+				lab(world_list, "Preso" if cst == 2 else str(g), Rect2(cx - 25, y + 116, 50, 18), 12, Color(1, 0.92, 0.55) if cst != 2 else Color(0.7, 0.95, 0.75))
+				lv_hits.append({"rect": Rect2(cx - 32, y + 66, 64, 70), "cb": _claim_star_chest.bind(wid, i)})
+			y += 64.0
 		y += 86.0
 		var pos := []
 		for i in lv.size():
@@ -2062,6 +2199,8 @@ func build_camp(s: Control) -> void:
 				world_list.add_child(ck)
 			stars_row(world_list, p.x, p.y + 52, st, 3, 8.0)
 			lab(world_list, str(l.name), Rect2(p.x - 70, p.y + 62, 140, 40), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+			if playable and st == 0 and focus_y < 0.0 and i + wid > 1:
+				focus_y = p.y
 			if playable and st == 0:
 				var tw := med.create_tween().set_loops()
 				tw.tween_property(med, "scale", Vector2(1.08, 1.08), 0.7).set_trans(Tween.TRANS_SINE)
@@ -2074,8 +2213,12 @@ func build_camp(s: Control) -> void:
 	lab(world_list, "Arriverà prossimamente", Rect2(14, y + 52, 355, 30), 16, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, true)
 	y += 120.0
 	list_max = maxf(0.0, y - list_clip.size.y)
-	list_off = 0.0
-	world_list.position.y = 0.0
+	# si apre sul prossimo livello da giocare
+	if keep_off == 0.0 and focus_y > 360.0:
+		keep_off = 300.0 - focus_y
+	list_off = clampf(keep_off, -list_max, 0.0)
+	keep_off = 0.0
+	world_list.position.y = list_off
 
 
 const DIFFN := ["Facile", "Medio", "Alta"]
@@ -2382,7 +2525,10 @@ func on_tap(pos: Vector2) -> void:
 		var c := Vector2(pos.x - list_clip.position.x, pos.y - list_clip.position.y - list_off)
 		for h in lv_hits:
 			if (h.rect as Rect2).has_point(c):
-				level_tap(h.l)
+				if h.has("cb"):
+					(h.cb as Callable).call()
+				else:
+					level_tap(h.l)
 				return
 		return
 	if cur == "hub" and (hub_tab == "imprese" or hub_tab == "arsenale") and list_clip.has_point(pos):
@@ -2592,13 +2738,13 @@ func _invite() -> void:
 
 func _gift_missions(s: Control) -> void:
 	var d := Shared.dm_ensure(save)
-	ui_panel(s, Rect2(14, 654, 383, 150), BLUE, GOLD, 16, 3)
-	lab(s, "Missioni di oggi", Rect2(26, 656, 230, 22), 16, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
-	lab(s, "3 su 3: bonus +%d perle" % Shared.MBONUS, Rect2(200, 658, 190, 20), 11, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_RIGHT)
+	ui_panel(s, Rect2(14, 510, 383, 154), BLUE, GOLD, 16, 3)
+	lab(s, "Missioni di oggi", Rect2(26, 513, 230, 22), 16, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
+	lab(s, "3 su 3: bonus +%d perle" % Shared.MBONUS, Rect2(196, 515, 190, 20), 11, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in 3:
 		var mdf := Shared.dm_def(str(d.ids[i]))
 		var got := mini(int(d.p.get(str(mdf.k), 0)), int(mdf.t))
-		var y := 682.0 + i * 38.0
+		var y := 540.0 + i * 40.0
 		var done: bool = int(d.c[i]) == 1
 		var ready := Shared.dm_ready(save, i)
 		lab(s, str(mdf.x), Rect2(24, y, 250, 20), 13, Color(1, 1, 1, 0.5 if done else 1.0), HORIZONTAL_ALIGNMENT_LEFT)
@@ -2621,7 +2767,8 @@ func _gift_missions(s: Control) -> void:
 		elif ready:
 			pill(s, br, "Ritira +%d" % int(mdf.r), true, 13, _claim_dm.bind(i))
 		else:
-			lab(s, "+%d perle" % int(mdf.r), br, 13, Color(1, 0.92, 0.55))
+			tex_at(s, ico("res://art/premi/perla.webp"), Rect2(br.position.x + 16, br.position.y + 5, 22, 22))
+			lab(s, "+%d" % int(mdf.r), Rect2(br.position.x + 42, br.position.y, 44, 32), 16, Color(1, 0.92, 0.55), HORIZONTAL_ALIGNMENT_LEFT)
 
 
 func _claim_dm(i: int) -> void:

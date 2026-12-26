@@ -47,3 +47,19 @@ static func panel(parent: Node, r: Rect2, fill: Color, border: Color, radius := 
 	p.size = r.size
 	parent.add_child(p)
 	return p
+
+
+# riflesso chiaro nella metà alta di un riquadro
+static func gloss(p: Control, sz: Vector2, radius: int, a: float) -> void:
+	var g := Panel.new()
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1, 1, 1, a)
+	sb.corner_radius_top_left = int(radius * float(ST.rad))
+	sb.corner_radius_top_right = sb.corner_radius_top_left
+	sb.corner_radius_bottom_left = mini(6, radius)
+	sb.corner_radius_bottom_right = mini(6, radius)
+	g.add_theme_stylebox_override("panel", sb)
+	g.position = Vector2(5, 5)
+	g.size = Vector2(sz.x - 10, clampf(sz.y * 0.42 - 4, 4, 46))
+	p.add_child(g)

@@ -638,37 +638,39 @@ static func chest_ready_n(c: ConfigFile) -> int:
 	return n
 
 
-# apre il forziere i, restituisce il testo del premio
-static func chest_open(i: int) -> String:
+# apre il forziere i, restituisce i premi [[icona, numero, nome], ...]
+static func chest_open(i: int) -> Array:
 	var c := load_save()
 	var d := chest_get(c, i)
 	if d.is_empty():
-		return ""
+		return []
 	var T: Dictionary = CHT[d.t]
 	var perle: int = randi_range(int(T.p[0]), int(T.p[1]))
 	var na: int = int(T.aid) + (1 if randf() < float(T.pa) else 0)
 	var parts: Array = []
 	var got_skin := ""
+	var skin_id := ""
 	var psk := 0.2 if d.t == "oro" else (0.5 if d.t == "magico" else 0.0)
 	if psk > 0.0 and randf() < psk:
 		var un: Array = SKINS.filter(func(q): return q[2] > 0 and not skin_own(c, q[0]) and (d.t == "magico" or q[2] <= 120))
 		if not un.is_empty():
 			var pk: Array = un[randi() % un.size()]
 			got_skin = pk[1]
+			skin_id = pk[0]
 			c.set_value("skin", "own_" + pk[0], true)
 	if d.t == "magico" and got_skin == "":
 		perle += 100
 	for k in na:
 		var ak: String = AIDS[randi() % 3]
 		c.set_value("boost", ak, boost_get(c, ak) + 1)
-		parts.append(AIDN[ak])
+		parts.append(["aiuto_" + ak, 1, AIDN[ak]])
 	c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + perle)
 	c.set_value("chest", str(i), {})
 	c.set_value("stats", "chests", int(c.get_value("stats", "chests", 0)) + 1)
 	c.save(SAVE)
 	if got_skin != "":
-		parts.append("stendardo " + got_skin)
-	return "%s: +%d perle%s" % [T.n, perle, (" e " + ", ".join(parts)) if not parts.is_empty() else ""]
+		parts.append(["res://art/stend_icona_%s.webp" % skin_id, 1, "Stendardo " + got_skin])
+	return [["perla", perle, "Perle"]] + parts
 
 
 # ---------------------------------------------------------------- gradi di esperienza
