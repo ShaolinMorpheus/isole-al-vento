@@ -567,7 +567,7 @@ func total_stars() -> int:
 
 
 func unlock_all() -> bool:
-	return bool(cfg.get_value("dev", "unlock_all", false))
+	return bool(cfg.get_value("dev", "unlock_pw", false))
 
 
 func world_open(w: int) -> bool:
@@ -2366,12 +2366,96 @@ func _backup_paste() -> void:
 	say("Salvataggio ripristinato.")
 
 
+# ------------------------------------------------------------------ password per sbloccare i livelli
+# tastiera disegnata dal gioco: quella del telefono non si apre bene dentro l'app
+const PW_HASH := "998fdffd9826ea03600309a1c5780ef779cf32ac5adbc486ab86fd4b2e50f8ee"
+var pw_txt := ""
+var pw_lab: Label = null
+
+
+func build_password(s: Control) -> void:
+	header(s, "Password", "", "settings")
+	taps[-1].cb = _set_mode.bind(0)
+	lab(s, "Scrivi la password per aprire tutti i livelli.", Rect2(40, 150, 331, 44), 16, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
+	Sty.panel(s, Rect2(60, 206, 291, 64), Color(0.03, 0.14, 0.30, 0.92), Color(1, 0.85, 0.4, 0.8), 18, 3)
+	pw_lab = lab(s, "", Rect2(66, 210, 279, 56), 28, Color(1, 0.95, 0.65))
+	pw_show()
+	var y := 300.0
+	for row in ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"]:
+		var n: int = row.length()
+		var x0: float = 205.5 - n * 16.0
+		for i in n:
+			pw_key(s, Rect2(x0 + i * 32.0 + 1.0, y, 30, 50), row[i], pw_add.bind(row[i]))
+		y += 58.0
+	gold_button(s, Rect2(52, y + 10, 145, 54), "", "Cancella", pw_del)
+	gold_button(s, Rect2(214, y + 10, 145, 54), "", "OK", pw_ok)
+
+
+func pw_key(s: Control, r: Rect2, t: String, cb: Callable) -> void:
+	var h := Control.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.position = r.position
+	h.size = r.size
+	h.pivot_offset = r.size / 2.0
+	s.add_child(h)
+	Sty.panel(h, Rect2(Vector2.ZERO, r.size), Color(0.10, 0.34, 0.62), Color(1, 0.85, 0.4, 0.75), 9, 2)
+	lab(h, t, Rect2(0, 0, r.size.x, r.size.y), 21, Color(1, 1, 1))
+	taps.append({"rect": r.grow_individual(1, 4, 1, 4), "cb": cb, "node": h})
+
+
+func pw_show() -> void:
+	pw_lab.text = pw_txt if pw_txt != "" else "· · · · ·"
+
+
+func pw_add(c: String) -> void:
+	if pw_txt.length() < 12:
+		pw_txt += c
+		play("tap")
+		pw_show()
+
+
+func pw_del() -> void:
+	pw_txt = pw_txt.left(-1)
+	play("tap")
+	pw_show()
+
+
+func pw_ok() -> void:
+	if pw_txt.to_lower().sha256_text() != PW_HASH:
+		pw_txt = ""
+		pw_show()
+		say("Password sbagliata.")
+		return
+	cfg.set_value("dev", "unlock_pw", true)
+	cfg.save("user://settings.cfg")
+	set_mode = 0
+	go("settings", true)
+	say("Tutti i livelli sono aperti!")
+
+
+# tastiera vera, per chi gioca dal computer
+func _unhandled_key_input(ev: InputEvent) -> void:
+	if cur != "settings" or set_mode != 3 or not ev is InputEventKey or not ev.pressed:
+		return
+	if ev.keycode == KEY_BACKSPACE:
+		pw_del()
+	elif ev.keycode == KEY_ENTER or ev.keycode == KEY_KP_ENTER:
+		pw_ok()
+	else:
+		var c := char(ev.unicode).to_lower() if ev.unicode > 32 and ev.unicode < 127 else ""
+		if c != "":
+			pw_add(c)
+
+
 func build_settings(s: Control) -> void:
 	if set_mode == 1:
 		build_help(s)
 		return
 	if set_mode == 2:
 		build_backup(s)
+		return
+	if set_mode == 3:
+		build_password(s)
 		return
 	header(s, "Impostazioni", "", "home")
 	var snd := gold_button(s, Rect2(70, 190, 271, 60), "", "Suoni: sì" if not muted else "Suoni: no", func(): pass)
@@ -2390,10 +2474,14 @@ func build_settings(s: Control) -> void:
 	gold_button(s, Rect2(70, 262, 271, 52), "", "Stile grafico: " + style_name, _next_style)
 	gold_button(s, Rect2(70, 328, 271, 52), "", "Come si gioca", _set_mode.bind(1))
 	gold_button(s, Rect2(70, 392, 271, 52), "", "Salvataggio", _set_mode.bind(2))
-	var ua := gold_button(s, Rect2(70, 520, 271, 52), "", "Sblocca tutto (prova): " + ("sì" if unlock_all() else "no"), func(): pass)
+	var ua := gold_button(s, Rect2(70, 520, 271, 52), "", "Sblocca tutti i livelli: " + ("sì" if unlock_all() else "no"), func(): pass)
 	taps.pop_back()
 	taps.append({"rect": Rect2(70, 520, 271, 52), "cb": func():
-		cfg.set_value("dev", "unlock_all", not unlock_all())
+		if not unlock_all():
+			pw_txt = ""
+			_set_mode(3)
+			return
+		cfg.set_value("dev", "unlock_pw", false)
 		cfg.save("user://settings.cfg")
 		go("settings", true), "node": ua})
 	gold_button(s, Rect2(70, 134, 271, 46), "", "Pubblicità di prova: " + ("sì" if ads_on() else "no"), _toggle_ads)
