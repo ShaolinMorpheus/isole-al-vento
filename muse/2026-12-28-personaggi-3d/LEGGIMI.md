@@ -1,4 +1,29 @@
-STATO: pronto — foglio altezze squadra + passo 2 guerriero e arciere + foglio sagome boss
+STATO: pronto — foglio altezze + passo 2 + sagome boss + bozzetti boss 6×2 (fogli precedenti approvati/caricati)
+
+# Bozzetti a colori boss — 6 boss × 2 varianti
+
+Cartella `bozzetti/`: un foglio per boss (`bozzetto_bora.png`, `bozzetto_burrasca.png`, `bozzetto_fulmine.png`, `bozzetto_druido.png`, `bozzetto_gelo.png`, `bozzetto_principe_maree.png`) con le due varianti affiancate e accanto la sagoma nera del guerriero in scala, più `bozzetti_riepilogo.png` con tutti e sei. Sorgenti singole 1536×2048 in `lavoro/bozzetti_raw/`, script `lavoro/componi_bozzetti.py`. Niente upload: in attesa di verdetto.
+
+Scala fogli **4 px/cm** (riepilogo 1,7 px/cm), stessa linea di terra. Altezza boss misurata alla cima della testa, extra (vela, cresta, ciuffo, palchi, quadrante, corna) in più stimati visivamente per la composizione: Bora 235 cm, Burrasca 230, Fulmine 215, Druido 310 alla testa dell'uomo, Regina del Gelo 250, Principe delle Maree 220; guerriero 190 cm alla calotta, cresta in più. Vista frontale; Druido tre quarti leggero frontale-laterale in entrambe le varianti (mostra busto separato e corpo cervo intero). Mani vuote, nessun effetto/testo, sfondo grigio chiaro uniforme nelle sorgenti (nei fogli le figure sono composte su grigio uniforme).
+
+Differenze tra varianti: Bora 1 placche-scudo rettangolari chiare / 2 placche trapezoidali basse e acciaio scuro, gonna più lunga; Burrasca 1 vela crema rattoppo rosso vino, più pulito / 2 vela rosso vino, più cirripedi e rame; Fulmine 1 becco uncinato e giacca lunga / 2 becco massiccio tipo pellicano e giacca corta con più alamari; Druido 1 palchi larghi, corteccia chiara, molto muschio/foglie / 2 palchi alti ramificati, corteccia scura, molti funghi; Gelo 1 dischi/colonnine argento e quadrante a disco pieno / 2 dischi ghiaccio, colonnine spesse, cristalli enormi, quadrante ad anello; Principe 1 pinne larghe a triangolo, più indaco / 2 pinne raccolte ondulate, più bianco, perle grandi.
+
+## Correzioni permanenti boss (28 dic 2026, valide da ora in poi)
+
+- Altezze boss alla cima della testa; vele, creste, corna, quadranti, anelli e ali vanno IN PIÙ. Ogni boss in piedi chiaramente più alto e imponente del guerriero (190 cm). Alla testa: Burrasca 230, Fulmine 215, Bora 235, Regina del Gelo 250, Signore dei Venti 300.
+- Bora: generale massiccio non fata; spalle/petto larghi; vele di spalla basse, spesse, squadrate come placche d'armatura in fuori, niente ali; cresta dritta all'indietro corta; gonna di lame pesanti fino al ginocchio; gambe corazzate robuste.
+- Burrasca: corpo-botte dominante; vela metà, dritta dietro la schiena e centrata; testa, barba due punte, timone spalla destra e gamba sinistra di legno ben visibili.
+- Fulmine: vero uccello marino; becco lungo grosso sporgente in basso anche di fronte; collo da uccello, petto gonfio; ali-braccia larghe penne grandi; zampe palmate grandi; ciuffo di penne, non fulmine disegnato.
+- Druido: centauro; busto uomo-albero dal petto del cervo, alto e separato, spalle larghe, braccia staccate, barba di radici; palchi sulla testa dell'uomo; nessun muso di cervo.
+- Regina del Gelo: parte bassa oggetto clessidra (due bulbi tondi uguali, strozzatura stretta, due dischi piatti larghi sopra/sotto, quattro colonnine ai lati), non vestito; quadrante con lancette visibili.
+- Principe delle Maree: testa di manta liscia larga, corna morbide, occhi ai lati; niente capelli/viso umano/gonna/stivali; piedi palmati.
+- Re Orso: anello di ferro calato sulla fronte, non sospeso sopra la testa.
+- Re delle Maree: due torri ben separate e distanti sul guscio.
+- Titano: profilo esatto.
+
+Limiti dichiarati bozzetti: Bora tende al mecha/robot e proporzioni tarchiate, placche v1 alte fino a metà elmo; Burrasca vela v1 larga quasi quanto il corpo (area minore, non domina), braccia ~35°; Fulmine testa girata ~15° in entrambe, dita v1 tipo artigli; Druido v1 foglie numerose a ciuffi e corteccia chiara calda, orecchie a punta non richieste, transizione petto-busto morbida; Gelo stile semi-realistico pallido, lancette v1 centro nascosto dietro la testa, quadrante v2 ad anello con terza punta, lieve alone/ombra residua alla base v1 nel foglio composto; Principe torso/bacino un po' femminili (corazza v2 tipo reggiseno), testa leggermente a 3/4, pinne assottigliate ai bordi, indaco v1 vicino al limite blu pieno.
+
+---
 
 # Foglio delle sagome dei boss (sezione 1)
 
