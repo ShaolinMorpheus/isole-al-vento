@@ -279,6 +279,22 @@ void fragment(){
 }
 """
 
+# sagoma tratteggiata sull'acqua dove si formera' un ponte
+const GHOST_SHADER := """
+shader_type spatial;
+render_mode unshaded, shadows_disabled;
+uniform vec2 ends = vec2(1.0, 1.0);
+void fragment(){
+	vec2 p = UV - 0.5;
+	float side = smoothstep(0.445, 0.455, abs(p.x)) * step(0.45, fract(UV.y * 5.0 - 0.02));
+	float en = p.y < 0.0 ? ends.x : ends.y;
+	float cap = smoothstep(0.450, 0.460, abs(p.y)) * step(0.45, fract(UV.x * 4.0 + 0.22)) * en;
+	float pl = 0.75 + 0.25 * sin(TIME * 2.4);
+	ALBEDO = vec3(1.0, 0.93, 0.62);
+	ALPHA = max(max(side, cap) * pl, 0.20);
+}
+"""
+
 # corrente: frecce chiare che scorrono sull'acqua
 const CURRENT_SHADER := """
 shader_type spatial;
@@ -671,13 +687,35 @@ func add_extras(bridge_cells: Array, pad_cells: Array, road_cells: Array) -> voi
 		var vt := int(lk.call(c.x, c.y - 1)) + int(lk.call(c.x, c.y + 1))
 		if hz > vt:
 			n.rotation.y = PI / 2.0
-		var parts := {"beams": [], "planks": [], "posts": []}
+		# estremi liberi: li' i paletti si vedono sempre, anche quando il ponte non c'e'
+		var ax := Vector2i(1, 0) if hz > vt else Vector2i(0, 1)
+		var open_a: bool = not bridge_cells.has(c - ax)
+		var open_b: bool = not bridge_cells.has(c + ax)
+		var parts := {"beams": [], "planks": [], "posts": [], "stay": []}
 		for m in n.get_children():
 			var nm := String(m.name)
-			parts["beams" if nm.begins_with("trave") else ("planks" if nm.begins_with("tavola") else "posts")].append(m)
+			var grp := "beams" if nm.begins_with("trave") else ("planks" if nm.begins_with("tavola") else "posts")
+			if nm.begins_with("palo"):
+				# nel verso lungo del ponte: lato - o lato + (tenendo conto della rotazione)
+				var lz: float = m.position.z
+				if open_a if lz < 0.0 else open_b:
+					grp = "stay"
+			parts[grp].append(m)
 			m.set_meta("rest", m.position)
-			m.scale = Vector3(0.001, 0.001, 0.001)
-		n.visible = false
+			if grp != "stay":
+				m.scale = Vector3(0.001, 0.001, 0.001)
+				m.visible = false
+		var gh := MeshInstance3D.new()
+		var gq := QuadMesh.new()
+		gq.size = Vector2(0.88, 1.0)
+		gq.orientation = PlaneMesh.FACE_Y
+		gh.mesh = gq
+		gh.material_override = shader_mat(GHOST_SHADER)
+		(gh.material_override as ShaderMaterial).set_shader_parameter("ends", Vector2(1.0 if open_a else 0.0, 1.0 if open_b else 0.0))
+		gh.position = Vector3(0, -0.055, 0)
+		gh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(gh)
+		n.set_meta("ghost", gh)
 		n.set_meta("parts", parts)
 		add_child(n)
 		bridges[c] = n
@@ -1395,8 +1433,16 @@ func set_bridge(c: Vector2i, down: bool) -> void:
 	var tw := n.create_tween()
 	n.set_meta("tw", tw)
 	tw.set_parallel(true)
+	(n.get_meta("ghost") as Node3D).visible = not down
+	for k in ["beams", "planks", "posts"]:
+		for m in parts[k]:
+			m.visible = true
 	if down:
-		n.visible = true
+		# i paletti danno un colpo e poi il ponte si monta tra loro
+		for m in parts.stay:
+			m.visible = true
+			m.scale = Vector3(1.25, 0.7, 1.25)
+			tw.tween_property(m, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		for m in parts.beams:
 			m.scale = Vector3(1, 1, 0.001)
 			tw.tween_property(m, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -1422,7 +1468,22 @@ func set_bridge(c: Vector2i, down: bool) -> void:
 			tw.tween_property(m, "scale", Vector3(1, 0.001, 1), 0.2).set_delay(d)
 		for m in parts.beams:
 			tw.tween_property(m, "scale", Vector3(1, 1, 0.001), 0.25).set_delay(0.45)
-		tw.chain().tween_callback(func(): n.visible = false)
+		tw.chain().tween_callback(func():
+			for k in ["beams", "planks", "posts"]:
+				for m in parts[k]:
+					m.visible = false)
+
+
+# ponte crollato per sempre: via anche i paletti
+func drop_bridge(c: Vector2i) -> void:
+	if not bridges.has(c):
+		return
+	var n: Node3D = bridges[c]
+	(n.get_meta("ghost") as Node3D).visible = false
+	for m in n.get_meta("parts").stay:
+		var tw: Tween = m.create_tween()
+		tw.tween_property(m, "scale", Vector3(1, 0.001, 1), 0.35).set_delay(0.4)
+		tw.tween_callback(func(): m.visible = false)
 
 
 func set_pad(c: Vector2i, on: bool) -> void:

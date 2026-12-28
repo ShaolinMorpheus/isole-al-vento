@@ -4680,6 +4680,7 @@ func crack_end() -> void:
 		var u = unit_at(k.x, k.y)
 		MAP[k.y] = MAP[k.y].substr(0, k.x) + "L" + MAP[k.y].substr(k.x + 1)
 		world.set_bridge(k, false)
+		world.drop_bridge(k)
 		float_text("Il ponte cede!", k.x, k.y, Color(1, 0.88, 0.5))
 		if u != null and u.t != "D":
 			float_text("In mare!", k.x, k.y, Color(0.7, 0.85, 1))

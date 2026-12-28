@@ -643,10 +643,11 @@ def ponte():
     k = 0
     for sx in (-.44, .44):
         for sy in (-.44, .44):
-            join([cyl(.04, .034, .3, LEGNO2, (0, 0, -.06), n=8, jit=.05), cyl(.046, .03, .03, LEGNOS, (0, 0, .24), n=8), torus(.042, .012, CORDA, (0, 0, .17), n=10, m=5), torus(.042, .012, CORDA, (0, 0, .19), n=10, m=5)], "palo_%d" % k).location = (sx, sy, 0)
+            # paletto robusto con fascia chiara in cima: resta sempre li' a segnare dove nasce il ponte
+            join([cyl(.056, .046, .42, LEGNO2, (0, 0, -.10), n=9, jit=.05), cyl(.053, .052, .07, "#f4e6c0", (0, 0, .235), n=9), cyl(.062, .036, .045, "#d8452e", (0, 0, .315), n=9), torus(.054, .014, CORDA, (0, 0, .175), n=10, m=5), torus(.053, .014, CORDA, (0, 0, .2), n=10, m=5)], "palo_%d" % k).location = (sx, sy, 0)
             k += 1
     for i, sx in enumerate((-.44, .44)):
-        join(rope((sx, -.44, .18), (sx, .44, .18), .07), "corda_%d" % i)
+        join(rope((sx, -.44, .19), (sx, .44, .19), .07), "corda_%d" % i)
 
 
 @model
