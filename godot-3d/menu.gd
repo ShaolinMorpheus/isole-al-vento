@@ -162,7 +162,7 @@ func _make_dot() -> void:
 
 
 func _make_audio() -> void:
-	for n in ["tap", "sel", "turn", "move"]:
+	for n in ["tap", "sel", "move"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://audio/%s.mp3" % n)
 		p.volume_db = -4.0
@@ -438,6 +438,9 @@ func go(name_: String, instant := false) -> void:
 	ui_k = (891.0 - Ads.BANNER_H) / 891.0 if ads else 1.0
 	s.scale = Vector2(ui_k, ui_k)
 	s.position.x = 411.0 * (1.0 - ui_k) / 2.0
+	ui_y = Ads.BANNER_H if ads else 0.0
+	s.position.y = ui_y
+	novita.call_deferred()
 	match name_:
 		"home":
 			build_home(s)
@@ -455,14 +458,15 @@ func go(name_: String, instant := false) -> void:
 				world_story_check.call_deferred()
 	if not instant:
 		s.modulate.a = 0.0
-		s.position.y = 18
+		s.position.y = ui_y + 18.0
 		var tw := s.create_tween().set_parallel(true)
 		tw.tween_property(s, "modulate:a", 1.0, 0.22)
-		tw.tween_property(s, "position:y", 0.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(s, "position:y", ui_y, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 var ad_box: Control
 var ui_k := 1.0
+var ui_y := 0.0
 
 
 func ads_on() -> bool:
@@ -850,7 +854,6 @@ func _claim_star_chest(wid: int, i: int) -> void:
 	if st == 2:
 		say("Premio già ritirato.")
 		return
-	play("tap")
 	save.set_value("wst", "%d_%d" % [wid, i], true)
 	var p: int = [30, 60, 120][i] + wid * [2, 4, 8][i]
 	save.set_value("wallet", "pearls", int(save.get_value("wallet", "pearls", 0)) + p)
@@ -1125,110 +1128,11 @@ func _skin_buy(id: String, cost: int) -> void:
 
 
 var ach_hits: Array = []
-const ACH := [
-	["first", "Prima vittoria", "Vinci un livello della campagna", "wins", 1, 10],
-	["lv5", "Cadetto", "Completa 5 livelli", "done", 5, 20],
-	["lv12", "Veterano", "Completa 12 livelli", "done", 12, 40],
-	["lv24", "Maresciallo", "Completa 24 livelli", "done", 24, 60],
-	["lv40", "Condottiero", "Completa 40 livelli", "done", 40, 70],
-	["lv60", "Stratega", "Completa 60 livelli", "done", 60, 100],
-	["lvAll", "Leggenda", "Completa tutti i livelli", "done", 83, 250],
-	["st10", "Cacciatore di stelle", "Raccogli 10 stelle", "stars", 10, 20],
-	["st30", "Costellazione", "Raccogli 30 stelle", "stars", 30, 50],
-	["st60", "Cielo stellato", "Raccogli 60 stelle", "stars", 60, 100],
-	["st120", "Via Lattea", "Raccogli 120 stelle", "stars", 120, 150],
-	["st180", "Notte di stelle", "Raccogli 180 stelle", "stars", 180, 200],
-	["stAll", "Tre stelle ovunque", "Raccogli tutte le stelle", "stars", 249, 400],
-	["k25", "Spada e scudo", "Sconfiggi 25 nemici", "kills", 25, 15],
-	["k100", "Mietitore", "Sconfiggi 100 nemici", "kills", 100, 30],
-	["k300", "Flagello dei mari", "Sconfiggi 300 nemici", "kills", 300, 80],
-	["k600", "Tempesta di spade", "Sconfiggi 600 nemici", "kills", 600, 120],
-	["k1000", "Leggenda del vento", "Sconfiggi 1000 nemici", "kills", 1000, 200],
-	["perf1", "Senza un graffio", "Vinci un livello senza perdere unità", "perfect", 1, 15],
-	["perf8", "Imbattibile", "Vinci 8 livelli senza perdere unità", "perfect", 8, 60],
-	["perf25", "Intoccabile", "Vinci 25 livelli senza perdere unità", "perfect", 25, 150],
-	["boss1", "Cacciatore di boss", "Sconfiggi un boss", "boss", 1, 30],
-	["boss5", "Domatore di boss", "Sconfiggi 5 boss", "boss", 5, 60],
-	["boss10", "Sovrano dei boss", "Sconfiggi tutti i boss", "boss", 10, 200],
-	["rain", "Sotto la pioggia", "Vinci un livello mentre piove", "wx_pioggia", 1, 15],
-	["fog", "Nella nebbia", "Vinci un livello con la nebbia", "wx_nebbia", 1, 15],
-	["ice", "Sul ghiaccio", "Vinci un livello durante il gelo", "wx_gelo", 1, 15],
-	["wind", "Contro vento", "Vinci un livello con il vento", "wx_vento", 1, 15],
-	["er10", "Amico del vulcano", "Assisti a 10 eruzioni", "erupt", 10, 25],
-	["er30", "Signore del fuoco", "Assisti a 30 eruzioni", "erupt", 30, 50],
-	["fast", "Lampo", "Vinci un livello in 6 round o meno", "fast", 1, 20],
-	["alta1", "Sfida accettata", "Vinci un livello in difficoltà Alta", "hard", 1, 20],
-	["alta20", "Sfidante", "Vinci 20 livelli in difficoltà Alta", "hard", 20, 80],
-	["alta83", "Maestro del vento", "Vinci tutti i livelli in difficoltà Alta", "hard", 83, 400],
-	["up3", "Fabbro", "Compra 3 potenziamenti", "upg", 3, 15],
-	["up10", "Armaiolo", "Compra 10 potenziamenti", "upg", 10, 40],
-	["up30", "Maestro d'armi", "Compra 30 potenziamenti", "upg", 30, 80],
-	["up54", "Arsenale completo", "Compra tutti i potenziamenti", "upg", 54, 200],
-	["aid5", "Un aiutino", "Usa 5 aiuti", "aids", 5, 10],
-	["wk1", "Settimana perfetta", "Completa le 3 prove di una settimana", "weeks", 1, 50],
-	["wk5", "Costanza settimanale", "Completa 5 settimane di prove", "weeks", 5, 150],
-	["tw5", "Scalatore", "Raggiungi il piano 5 della Torre", "tbest", 5, 40],
-	["inf30", "Inarrestabile", "Arriva al round 30 nella Sopravvivenza infinita", "infr", 30, 100],
-	["tw10", "Signore della Torre", "Conquista la Torre delle Prove", "tbest", 10, 150],
-	["d3", "Costanza", "Completa 3 sfide del giorno", "daily", 3, 20],
-	["d10", "Abitudinario", "Completa 10 sfide del giorno", "daily", 10, 60],
-	["w1", "Alba conquistata", "Completa il Mondo 1", "w1", 1, 50],
-	["w2", "Oltre la nebbia", "Completa il Mondo 2", "w2", 1, 50],
-	["w3", "Fuoco domato", "Completa il Mondo 3", "w3", 1, 80],
-	["w4", "Dopo la tempesta", "Completa il Mondo 4", "w4", 1, 90],
-	["w5", "Voce del bosco", "Completa il Mondo 5", "w5", 1, 100],
-	["w6", "Cuore di ghiaccio", "Completa il Mondo 6", "w6", 1, 110],
-	["w7", "Domatore di fulmini", "Completa il Mondo 7", "w7", 1, 120],
-	["w8", "Signore dell'arcipelago", "Completa il Mondo 8", "w8", 1, 130],
-	["w9", "Cratere domato", "Completa il Mondo 9", "w9", 1, 150],
-	["w10", "Occhio del ciclone", "Completa il Mondo 10", "w10", 1, 250],
-]
+const ACH := Shared.ACH
 
 
 func ach_val(kind: String) -> int:
-	match kind:
-		"done":
-			var n := 0
-			for l in data.levels:
-				if stars_of(str(l.id)) >= 1:
-					n += 1
-			return n
-		"stars":
-			return total_stars()
-		"hard":
-			return save.get_section_keys("hard").size() if save.has_section("hard") else 0
-		"always":
-			return 1
-		"tbest":
-			return int(save.get_value("tower", "best", 0))
-		"infr":
-			return int(save.get_value("inf", "bestR", 0))
-		"wxall":
-			for w in ["pioggia", "nebbia", "gelo", "vento"]:
-				if int(save.get_value("stats", "wx_" + w, 0)) < 1:
-					return 0
-			return 1
-		"worlds":
-			var wn := 0
-			for wd in data.worlds:
-				if ach_val("w%d" % int(wd.id)) >= 1:
-					wn += 1
-			return wn
-		"upg":
-			var u := 0
-			for t in UNITS_UP.keys():
-				u += up_lv(t)
-			return u
-	if kind.begins_with("w") and kind.length() <= 3 and kind.substr(1).is_valid_int():
-		var w := int(kind.substr(1))
-		var any := false
-		for l in data.levels:
-			if int(l.world) == w:
-				any = true
-				if stars_of(str(l.id)) < 1:
-					return 0
-		return 1 if any else 0
-	return int(save.get_value("stats", kind, 0))
+	return Shared.ach_val(save, kind)
 
 
 func ach_ready_count() -> int:
@@ -1271,10 +1175,10 @@ const TITLES := [
 	["torre", "Signore della Torre", "Conquista la Torre delle Prove", "tbest", 10],
 	["sovr", "Sovrano dei boss", "Sconfiggi tutti i boss", "boss", 10],
 	["rosa", "Custode della Rosa", "Completa tutti i 10 mondi", "worlds", 10],
-	["alta", "Maestro del vento", "Vinci tutti i livelli in difficoltà Alta", "hard", 83],
-	["stAll", "Stella polare", "Raccogli tutte le stelle", "stars", 249],
+	["alta", "Maestro del vento", "Vinci tutti i livelli in difficoltà Alta", "hard", 94],
+	["stAll", "Stella polare", "Raccogli tutte le stelle", "stars", 282],
 	["dom", "Domatore di creature", "Doma 5 creature selvatiche", "tamed", 5],
-	["leg", "Leggenda dei Venti", "Completa tutti i livelli della Stagione 1", "done", 83],
+	["leg", "Leggenda dei Venti", "Completa tutti i livelli della Stagione 1", "done", 94],
 ]
 const BSL := {
 	"O": ["Orso", "orso", true, "Quando è ferito non scappa: si arrabbia."],
@@ -1341,14 +1245,23 @@ func scroll_end(y: float) -> void:
 	list_off = 0.0
 
 
-func sub_pills(s: Control, tabs: Array) -> void:
+func novita() -> void:
+	Avviso.manda(self, Shared.novita(save))
+
+
+func sub_pills(s: Control, tabs: Array, nn: Array = []) -> void:
 	var tw_ := 383.0 / tabs.size()
 	for i in tabs.size():
 		pill(s, Rect2(14 + i * tw_ + 3, 108, tw_ - 6, 38), str(tabs[i]), i == stub_tab, 12 if tabs.size() > 4 else (14 if tabs.size() > 3 else 16), _tab_hub.bind(i))
+		if i < nn.size() and int(nn[i]) > 0:
+			badge(s, Vector2(14 + (i + 1) * tw_ - 10, 110), int(nn[i]))
 
 
 func build_ach(s: Control) -> void:
-	sub_pills(s, ["Imprese", "Titoli", "Bestiario", "Personaggi"])
+	var bc := bs_count()
+	var nt := col_ready("t", titles_on().size(), TITLES.size())
+	var nb := col_ready("b", bc.x, bc.y)
+	sub_pills(s, ["Imprese", "Titoli", "Bestiario", "Personaggi"], [ach_ready_count() - nt - nb, nt, nb])
 	scroll_box(s, 154.0)
 	var y := 4.0
 	if stub_tab == 0:
@@ -1363,44 +1276,11 @@ func build_ach(s: Control) -> void:
 
 
 func ach_glyph(id: String, kind: String) -> String:
-	if kind.begins_with("wx_"):
-		return {"wx_pioggia": "rain", "wx_nebbia": "fog", "wx_gelo": "snow", "wx_vento": "wind"}.get(kind, "wind")
-	if id.begins_with("w") and id.substr(1).is_valid_int() and kind == id:
-		return "island"
-	match kind:
-		"wins", "done":
-			return "flag"
-		"stars":
-			return "star"
-		"kills":
-			return "swords"
-		"perfect":
-			return "shield"
-		"boss":
-			return "crown"
-		"erupt":
-			return "volcano"
-		"fast":
-			return "stopwatch"
-		"hard":
-			return "flame"
-		"upg":
-			return "anvil"
-		"aids":
-			return "heart"
-		"weeks":
-			return "calendar"
-		"tbest":
-			return "tower"
-		"infr":
-			return "infinity"
-		"daily":
-			return "sun"
-	return "star"
+	return Shared.glyph(id, kind)
 
 
 func ach_medal(rew: int) -> String:
-	return "bronzo" if rew < 40 else ("argento" if rew < 120 else "oro")
+	return Shared.medal(rew)
 
 
 func _ach_rows() -> float:
@@ -1727,7 +1607,7 @@ func _locked_note(s: Control) -> void:
 
 
 func build_daily(s: Control) -> void:
-	sub_pills(s, ["Regalo", "Giorno", "Torre", "Settim.", "Infinita", "Segreti"])
+	sub_pills(s, ["Regalo", "Giorno", "Torre", "Settim.", "Infinita", "Segreti"], [sfida_badge_n()])
 	chest_tl.clear()
 	match stub_tab:
 		0:
@@ -1755,7 +1635,7 @@ func _tab_gift(s: Control) -> void:
 	# calendario dei sette giorni
 	ui_panel(s, Rect2(14, 158, 383, 158), BLUE, GOLD, 16, 3)
 	lab(s, "Regalo del giorno", Rect2(26, 161, 220, 26), 19, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
-	lab(s, "Serie: %d giorni" % st, Rect2(250, 163, 134, 22), 14, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_RIGHT)
+	lab(s, "Serie: %d giorni" % st, Rect2(238, 163, 134, 22), 14, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_RIGHT)
 	var nextn: int = maxi(1, st if claimed else st + 1)
 	var cur := (nextn - 1) % 7
 	for i in 7:
@@ -1775,8 +1655,12 @@ func _tab_gift(s: Control) -> void:
 		gold_button(s, Rect2(90, 268, 231, 42), "", "Ritira +%d perle" % int(Shared.GIFT[cur]), _claim_gift)
 	else:
 		lab(s, "Ritirato! Il prossimo arriva domani.", Rect2(26, 274, 359, 30), 15, Color(0.7, 0.97, 0.75))
+	if gift_ready:
+		badge(s, Vector2(389, 164), 1)
 	# forzieri
 	ui_panel(s, Rect2(14, 324, 383, 178), BLUE, GOLD, 16, 3)
+	if Shared.chest_ready_n(save) > 0:
+		badge(s, Vector2(389, 330), Shared.chest_ready_n(save))
 	lab(s, "Forzieri", Rect2(26, 327, 200, 24), 19, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
 	var now := int(Time.get_unix_time_from_system())
 	for i in Shared.CHN:
@@ -1800,7 +1684,10 @@ func _tab_gift(s: Control) -> void:
 				tj.tween_property(ci, "rotation", a, 0.08)
 		var tl := lab(s, _fmt_left(left), Rect2(x, 416, 88, 20), 13, Color(1, 0.92, 0.55))
 		chest_tl.append({"lbl": tl, "rt": int(d.rt)})
+		# il forziere stesso si tocca: pronto si apre, altrimenti si scuote
+		taps.append({"rect": Rect2(x, 354, 88, 80), "cb": _tap_chest.bind(i, ci), "node": null})
 		if left <= 0:
+			badge(s, Vector2(x + 80, 362), 1)
 			pill(s, Rect2(x + 7, 440, 74, 48), "Apri", true, 18, _open_chest.bind(i, false))
 		else:
 			var cost: int = maxi(1, int(ceil(left / 60.0 / 4.0)))
@@ -1853,6 +1740,23 @@ func _draw_chest(s: Control, p: Vector2, T: Dictionary) -> void:
 	s.add_child(lock)
 
 
+func _tap_chest(i: int, pic: Control) -> void:
+	var d := Shared.chest_get(save, i)
+	if d.is_empty():
+		return
+	var left: int = int(d.rt) - int(Time.get_unix_time_from_system())
+	if left <= 0:
+		_open_chest(i, false)
+		return
+	Shared.suono(self, "forz_tocco")
+	Shared.vibra(25)
+	say("Si apre tra %s." % _fmt_left(left))
+	pic.pivot_offset = Vector2(34, 60)
+	var tw := pic.create_tween()
+	for a in [0.12, -0.12, 0.08, -0.05, 0.0]:
+		tw.tween_property(pic, "rotation", a, 0.06)
+
+
 func _open_chest(i: int, pay: bool) -> void:
 	var d := Shared.chest_get(save, i)
 	if d.is_empty():
@@ -1868,7 +1772,6 @@ func _open_chest(i: int, pay: bool) -> void:
 		save.save("user://save.cfg")
 	var items := Shared.chest_open(i)
 	save.load("user://save.cfg")
-	play("tap")
 	Premio.apri(self, "forziere_" + str(d.t), str(Shared.CHT[d.t].n), items, func(): go("hub", true))
 
 
@@ -2103,10 +2006,32 @@ func _pick_world(w: int) -> void:
 		say("«%s»: serve finire il mondo prima e raccogliere %d stelle." % [str(wd.name), int(wd.need)])
 
 
+var star_y := -1.0
+
+
+# scorciatoia: porta la mappa al primo forziere di stelle da aprire
+func _goto_star() -> void:
+	play("tap")
+	list_vel = 0.0
+	var a := list_off
+	var b := clampf(90.0 - star_y, -list_max, 0.0)
+	create_tween().tween_method(func(v: float): scroll_list(v - list_off), a, b, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+
 func build_camp(s: Control) -> void:
 	# barra fissa in alto: stelle totali e difficoltà
 	ui_panel(s, Rect2(14, 106, 383, 62), BLUE, GOLD, 16, 4)
-	gold_button(s, Rect2(66, 117, 279, 40), "", "Difficoltà: " + DIFFN[diff_now()], _next_diff)
+	var scn := star_chests_n()
+	gold_button(s, Rect2(66 if scn == 0 else 28, 117, 279, 40), "", "Difficoltà: " + DIFFN[diff_now()], _next_diff)
+	if scn > 0:
+		var sc := tex_at(s, ico("res://art/premi/forziere_oro.webp"), Rect2(328, 111, 52, 52))
+		sc.pivot_offset = Vector2(26, 44)
+		var st2 := sc.create_tween().set_loops()
+		st2.tween_interval(1.2)
+		for a in [0.12, -0.12, 0.08, 0.0]:
+			st2.tween_property(sc, "rotation", a, 0.08)
+		badge(s, Vector2(380, 118), scn)
+		taps.append({"rect": Rect2(318, 106, 80, 62), "cb": _goto_star, "node": null})
 	# elenco unico che scorre: tutti i mondi, uno dopo l'altro
 	list_clip = Rect2(14, 178, 383, 622)
 	var clip := Control.new()
@@ -2120,6 +2045,7 @@ func build_camp(s: Control) -> void:
 	clip.add_child(world_list)
 	lv_hits.clear()
 	var focus_y := -1.0
+	star_y = -1.0
 	var step := 138.0
 	var y := 6.0
 	for wd in data.worlds:
@@ -2161,6 +2087,9 @@ func build_camp(s: Control) -> void:
 					tj.tween_property(ct, "scale", Vector2(1.18, 1.18), 0.35).set_trans(Tween.TRANS_SINE)
 					tj.tween_property(ct, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_SINE)
 					make_sparkles(world_list, Rect2(cx - 22, y + 70, 44, 40), 2)
+					badge(world_list, Vector2(cx + 20, y + 72), 1)
+					if star_y < 0.0:
+						star_y = y
 				lab(world_list, "Preso" if cst == 2 else str(g), Rect2(cx - 25, y + 116, 50, 18), 12, Color(1, 0.92, 0.55) if cst != 2 else Color(0.7, 0.95, 0.75))
 				lv_hits.append({"rect": Rect2(cx - 32, y + 66, 64, 70), "cb": _claim_star_chest.bind(wid, i)})
 			y += 64.0
@@ -2592,7 +2521,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			scroll_list(-40.0)
 		return
 	if ui_k != 1.0 and not story_on:
-		pos = (pos - Vector2(411.0 * (1.0 - ui_k) / 2.0, 0)) / ui_k
+		pos = (pos - Vector2(411.0 * (1.0 - ui_k) / 2.0, ui_y)) / ui_k
 		rel /= ui_k
 	if down:
 		if not music.playing and not muted:
@@ -2851,7 +2780,9 @@ func _gift_missions(s: Control) -> void:
 	var d := Shared.dm_ensure(save)
 	ui_panel(s, Rect2(14, 510, 383, 154), BLUE, GOLD, 16, 3)
 	lab(s, "Missioni di oggi", Rect2(26, 513, 230, 22), 16, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
-	lab(s, "3 su 3: bonus +%d perle" % Shared.MBONUS, Rect2(196, 515, 190, 20), 11, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_RIGHT)
+	if Shared.dm_ready_n(save) > 0:
+		badge(s, Vector2(389, 516), Shared.dm_ready_n(save))
+	lab(s, "3 su 3: bonus +%d perle" % Shared.MBONUS, Rect2(182, 515, 190, 20), 11, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in 3:
 		var mdf := Shared.dm_def(str(d.ids[i]))
 		var got := mini(int(d.p.get(str(mdf.k), 0)), int(mdf.t))

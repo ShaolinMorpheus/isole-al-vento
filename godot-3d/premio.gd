@@ -8,6 +8,7 @@ var rays: Node2D
 var img: TextureRect
 var items: Array = []
 var kind := ""
+var cig: AudioStreamPlayer = null
 var title := ""
 var done_cb: Callable
 var opened := false
@@ -79,10 +80,13 @@ func _ready() -> void:
 		pg.vertex_colors = PackedColorArray([Color(1, 0.88, 0.45, 0.55), Color(1, 0.8, 0.3, 0.0), Color(1, 0.8, 0.3, 0.0)])
 		rays.add_child(pg)
 	_lab(title, Rect2(10, 190, 391, 50), 30, Color(1, 0.9, 0.5), root)
+	Shared.suono(self, "forz_tocco")
+	Shared.vibra(25)
 	img = _tex(kind, Rect2(95, 290, 220, 220), root)
 	img.scale = Vector2(0.2, 0.2)
 	var tw := img.create_tween()
 	tw.tween_property(img, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func(): cig = Shared.suono(self, "forz_apri", -3.0, 0.0 if kind.begins_with("forz") else 0.4))
 	for i in 7:
 		tw.tween_property(img, "rotation", 0.09 * (1 if i % 2 else -1) * (0.5 + i * 0.12), 0.07)
 	tw.tween_property(img, "rotation", 0.0, 0.05)
@@ -105,13 +109,10 @@ func _open() -> void:
 	tw.tween_property(img, "scale", Vector2(1.18, 1.18), 0.1)
 	tw.tween_property(img, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	rays.create_tween().tween_property(rays, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	var au := AudioStreamPlayer.new()
-	au.stream = load("res://audio/open.wav")
-	var cf := ConfigFile.new()
-	cf.load("user://settings.cfg")
-	au.volume_db = -80.0 if bool(cf.get_value("audio", "muted", false)) else -4.0
-	add_child(au)
-	au.play()
+	# se si salta l'attesa, il suono riparte dal colpo del coperchio
+	if cig == null or not is_instance_valid(cig):
+		Shared.suono(self, "forz_apri", -3.0, 0.46)
+	Shared.vibra(70)
 	var sp := CPUParticles2D.new()
 	sp.position = Vector2(205, 380)
 	sp.amount = 46
@@ -143,6 +144,9 @@ func _open() -> void:
 		_lab(str(it[2]), Rect2(0, 94, w, 22), 13, Color(1, 1, 1), h)
 		var t2 := h.create_tween()
 		t2.tween_interval(0.2 + i * 0.16)
+		t2.tween_callback(func():
+			Shared.suono(self, "premio", -9.0, 0.0, 1.0 + i * 0.12)
+			Shared.vibra(12))
 		t2.tween_property(h, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		t2.parallel().tween_property(h, "position", Vector2(205.5 - n * w / 2.0 + i * w, 540), 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var l := _lab("Tocca per continuare", Rect2(10, 700, 391, 30), 17, Color(0.85, 0.95, 1), root)

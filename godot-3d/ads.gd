@@ -82,7 +82,7 @@ static func banner(parent: Control) -> void:
 	var f: Font = load("res://font/fredoka.ttf")
 	var bg := ColorRect.new()
 	bg.color = Color(0.04, 0.09, 0.13, 0.96)
-	bg.position = Vector2(0, 891 - BANNER_H)
+	bg.position = Vector2.ZERO        # in alto: si nota ma non sta vicino ai pulsanti
 	bg.size = Vector2(411, BANNER_H)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(bg)

@@ -829,3 +829,227 @@ static func tut_def() -> Dictionary:
 	d["lab"] = "tut"
 	d.erase("waves")
 	return d
+
+
+# ---------------------------------------------------------------- imprese: definizioni e conteggio (menu e partita)
+const ACH := [
+	["first", "Prima vittoria", "Vinci un livello della campagna", "wins", 1, 10],
+	["lv5", "Cadetto", "Completa 5 livelli", "done", 5, 20],
+	["lv12", "Veterano", "Completa 12 livelli", "done", 12, 40],
+	["lv24", "Maresciallo", "Completa 24 livelli", "done", 24, 60],
+	["lv40", "Condottiero", "Completa 40 livelli", "done", 40, 70],
+	["lv60", "Stratega", "Completa 60 livelli", "done", 60, 100],
+	["lvAll", "Leggenda", "Completa tutti i livelli", "done", 94, 250],
+	["st10", "Cacciatore di stelle", "Raccogli 10 stelle", "stars", 10, 20],
+	["st30", "Costellazione", "Raccogli 30 stelle", "stars", 30, 50],
+	["st60", "Cielo stellato", "Raccogli 60 stelle", "stars", 60, 100],
+	["st120", "Via Lattea", "Raccogli 120 stelle", "stars", 120, 150],
+	["st180", "Notte di stelle", "Raccogli 180 stelle", "stars", 180, 200],
+	["stAll", "Tre stelle ovunque", "Raccogli tutte le stelle", "stars", 282, 400],
+	["k25", "Spada e scudo", "Sconfiggi 25 nemici", "kills", 25, 15],
+	["k100", "Mietitore", "Sconfiggi 100 nemici", "kills", 100, 30],
+	["k300", "Flagello dei mari", "Sconfiggi 300 nemici", "kills", 300, 80],
+	["k600", "Tempesta di spade", "Sconfiggi 600 nemici", "kills", 600, 120],
+	["k1000", "Leggenda del vento", "Sconfiggi 1000 nemici", "kills", 1000, 200],
+	["perf1", "Senza un graffio", "Vinci un livello senza perdere unità", "perfect", 1, 15],
+	["perf8", "Imbattibile", "Vinci 8 livelli senza perdere unità", "perfect", 8, 60],
+	["perf25", "Intoccabile", "Vinci 25 livelli senza perdere unità", "perfect", 25, 150],
+	["boss1", "Cacciatore di boss", "Sconfiggi un boss", "boss", 1, 30],
+	["boss5", "Domatore di boss", "Sconfiggi 5 boss", "boss", 5, 60],
+	["boss10", "Sovrano dei boss", "Sconfiggi tutti i boss", "boss", 10, 200],
+	["rain", "Sotto la pioggia", "Vinci un livello mentre piove", "wx_pioggia", 1, 15],
+	["fog", "Nella nebbia", "Vinci un livello con la nebbia", "wx_nebbia", 1, 15],
+	["ice", "Sul ghiaccio", "Vinci un livello durante il gelo", "wx_gelo", 1, 15],
+	["wind", "Contro vento", "Vinci un livello con il vento", "wx_vento", 1, 15],
+	["er10", "Amico del vulcano", "Assisti a 10 eruzioni", "erupt", 10, 25],
+	["er30", "Signore del fuoco", "Assisti a 30 eruzioni", "erupt", 30, 50],
+	["fast", "Lampo", "Vinci un livello in 6 round o meno", "fast", 1, 20],
+	["alta1", "Sfida accettata", "Vinci un livello in difficoltà Alta", "hard", 1, 20],
+	["alta20", "Sfidante", "Vinci 20 livelli in difficoltà Alta", "hard", 20, 80],
+	["alta83", "Maestro del vento", "Vinci tutti i livelli in difficoltà Alta", "hard", 94, 400],
+	["up3", "Fabbro", "Compra 3 potenziamenti", "upg", 3, 15],
+	["up10", "Armaiolo", "Compra 10 potenziamenti", "upg", 10, 40],
+	["up30", "Maestro d'armi", "Compra 30 potenziamenti", "upg", 30, 80],
+	["up54", "Arsenale completo", "Compra tutti i potenziamenti", "upg", 54, 200],
+	["aid5", "Un aiutino", "Usa 5 aiuti", "aids", 5, 10],
+	["wk1", "Settimana perfetta", "Completa le 3 prove di una settimana", "weeks", 1, 50],
+	["wk5", "Costanza settimanale", "Completa 5 settimane di prove", "weeks", 5, 150],
+	["tw5", "Scalatore", "Raggiungi il piano 5 della Torre", "tbest", 5, 40],
+	["inf30", "Inarrestabile", "Arriva al round 30 nella Sopravvivenza infinita", "infr", 30, 100],
+	["tw10", "Signore della Torre", "Conquista la Torre delle Prove", "tbest", 10, 150],
+	["d3", "Costanza", "Completa 3 sfide del giorno", "daily", 3, 20],
+	["d10", "Abitudinario", "Completa 10 sfide del giorno", "daily", 10, 60],
+	["w1", "Alba conquistata", "Completa il Mondo 1", "w1", 1, 50],
+	["w2", "Oltre la nebbia", "Completa il Mondo 2", "w2", 1, 50],
+	["w3", "Fuoco domato", "Completa il Mondo 3", "w3", 1, 80],
+	["w4", "Dopo la tempesta", "Completa il Mondo 4", "w4", 1, 90],
+	["w5", "Voce del bosco", "Completa il Mondo 5", "w5", 1, 100],
+	["w6", "Cuore di ghiaccio", "Completa il Mondo 6", "w6", 1, 110],
+	["w7", "Domatore di fulmini", "Completa il Mondo 7", "w7", 1, 120],
+	["w8", "Signore dell'arcipelago", "Completa il Mondo 8", "w8", 1, 130],
+	["w9", "Cratere domato", "Completa il Mondo 9", "w9", 1, 150],
+	["w10", "Occhio del ciclone", "Completa il Mondo 10", "w10", 1, 250],
+]
+
+static var _lev: Array = []
+
+
+static func levels() -> Array:
+	if _lev.is_empty():
+		_lev = JSON.parse_string(FileAccess.open("res://data/campagna.json", FileAccess.READ).get_as_text()).levels
+	return _lev
+
+
+static func ach_val(c: ConfigFile, kind: String) -> int:
+	match kind:
+		"done":
+			return levels().filter(func(l): return int(c.get_value("stars", str(l.id), 0)) >= 1).size()
+		"stars":
+			var s := 0
+			for l in levels():
+				s += int(c.get_value("stars", str(l.id), 0))
+			return s
+		"hard":
+			return c.get_section_keys("hard").size() if c.has_section("hard") else 0
+		"always":
+			return 1
+		"tbest":
+			return int(c.get_value("tower", "best", 0))
+		"infr":
+			return int(c.get_value("inf", "bestR", 0))
+		"wxall":
+			for w in ["pioggia", "nebbia", "gelo", "vento"]:
+				if int(c.get_value("stats", "wx_" + w, 0)) < 1:
+					return 0
+			return 1
+		"worlds":
+			var wn := 0
+			for w in range(1, 11):
+				wn += ach_val(c, "w%d" % w)
+			return wn
+		"upg":
+			var u := 0
+			if c.has_section("up"):
+				for t in c.get_section_keys("up"):
+					u += int(c.get_value("up", t, 0))
+			return u
+	if kind.begins_with("w") and kind.length() <= 3 and kind.substr(1).is_valid_int():
+		var ls := levels().filter(func(l): return int(l.world) == int(kind.substr(1)))
+		return 1 if not ls.is_empty() and ls.all(func(l): return int(c.get_value("stars", str(l.id), 0)) >= 1) else 0
+	return int(c.get_value("stats", kind, 0))
+
+
+static func medal(rew: int) -> String:
+	return "bronzo" if rew < 40 else ("argento" if rew < 120 else "oro")
+
+
+# ---------------------------------------------------------------- novita' da annunciare una volta sola
+static var visti := {}
+static var visti_ok := false
+
+
+# [[icona, titolo, testo], ...] di cio' che e' diventato pronto dall'ultima volta; la prima chiamata prende solo nota
+static func novita(c: ConfigFile) -> Array:
+	var out: Array = []
+	var add := func(k: String, v: Array):
+		if not visti.has(k):
+			visti[k] = true
+			if visti_ok:
+				out.append(v)
+	for a in ACH:
+		if not bool(c.get_value("ach", a[0], false)) and ach_val(c, a[3]) >= int(a[4]):
+			add.call("a_" + str(a[0]), ["res://art/ach/medal_%s.png" % medal(int(a[5])), "Impresa sbloccata!", str(a[1]), glyph(str(a[0]), str(a[3]))])
+	for i in 3:
+		if dm_ready(c, i):
+			add.call("d_%s_%d" % [today(), i], ["res://art/premi/regalo.webp", "Missione del giorno fatta!", str(dm_def(str(dm_ensure(c).ids[i])).x)])
+	var ora := int(Time.get_unix_time_from_system())
+	for i in CHN:
+		var d := chest_get(c, i)
+		if not d.is_empty() and int(d.rt) <= ora:
+			add.call("c_%d_%d" % [i, int(d.rt)], ["res://art/premi/forziere_%s.webp" % d.t, "Forziere pronto!", "Aprilo in Sfida, voce Regalo"])
+	for w in range(1, 11):
+		var g := 0
+		var mx := 0
+		for l in levels():
+			if int(l.world) == w:
+				g += int(c.get_value("stars", str(l.id), 0))
+				mx += 3
+		for i in 3:
+			var need: int = mx if i == 2 else int(round(mx * (i + 1) / 3.0))
+			if mx > 0 and g >= need and not bool(c.get_value("wst", "%d_%d" % [w, i], false)):
+				add.call("s_%d_%d" % [w, i], ["res://art/premi/forziere_%s.webp" % ["legno", "argento", "oro"][i], "Forziere di stelle pronto!", "Mondo %d, nella mappa" % w])
+	visti_ok = true
+	return out
+
+
+# ---------------------------------------------------------------- suoni sciolti e vibrazione (spenti insieme ai suoni)
+static func muto() -> bool:
+	var c := ConfigFile.new()
+	c.load("user://settings.cfg")
+	return bool(c.get_value("audio", "muted", false))
+
+
+static func suono(parent: Node, n: String, db := -5.0, da := 0.0, tono := 1.0) -> AudioStreamPlayer:
+	if muto():
+		return null
+	var p := AudioStreamPlayer.new()
+	p.stream = load("res://audio/%s.wav" % n)
+	p.volume_db = db
+	p.pitch_scale = tono
+	parent.add_child(p)
+	p.play(da)
+	p.finished.connect(p.queue_free)
+	return p
+
+
+static func vibra(ms: int) -> void:
+	if not muto():
+		Input.vibrate_handheld(ms)
+
+
+# le uccisioni di questa partita completano una missione del giorno?
+static func dm_def_kills(c: ConfigFile, n: int) -> bool:
+	var d := dm_ensure(c)
+	for i in 3:
+		var q := dm_def(str(d.ids[i]))
+		var g := int(d.p.get("kills", 0))
+		if str(q.k) == "kills" and int(d.c[i]) == 0 and g < int(q.t) and g + n >= int(q.t):
+			return true
+	return false
+
+
+static func glyph(id: String, kind: String) -> String:
+	if kind.begins_with("wx_"):
+		return {"wx_pioggia": "rain", "wx_nebbia": "fog", "wx_gelo": "snow", "wx_vento": "wind"}.get(kind, "wind")
+	if id.begins_with("w") and id.substr(1).is_valid_int() and kind == id:
+		return "island"
+	match kind:
+		"wins", "done":
+			return "flag"
+		"stars":
+			return "star"
+		"kills":
+			return "swords"
+		"perfect":
+			return "shield"
+		"boss":
+			return "crown"
+		"erupt":
+			return "volcano"
+		"fast":
+			return "stopwatch"
+		"hard":
+			return "flame"
+		"upg":
+			return "anvil"
+		"aids":
+			return "heart"
+		"weeks":
+			return "calendar"
+		"tbest":
+			return "tower"
+		"infr":
+			return "infinity"
+		"daily":
+			return "sun"
+	return "star"

@@ -210,7 +210,7 @@ const TERRAIN := {
 	"q": ["Ponte levatoio", "Si abbassa solo mentre una tua pedina preme la pedana."],
 }
 const HELP := "Tocca una tua unità, poi una casella chiara per muoverla."
-const SFX := ["sel", "move", "hit", "kill", "turn", "win", "lose", "tap", "w_sereno", "w_pioggia", "w_vento", "w_nebbia"]
+const SFX := ["sel", "move", "hit", "kill", "win", "lose", "tap", "w_sereno", "w_pioggia", "w_vento", "w_nebbia"]
 const ART := ["arciere_blu_normale.webp", "arciere_blu_stanca.webp", "arciere_oro_normale.webp", "arciere_oro_stanca.webp", "attacco.webp", "eff_colpo.webp", "eff_foglia_a.webp", "eff_foglia_b.webp", "eff_fumo.webp", "eff_goccia.webp", "eff_nebbia.webp", "eff_onda_vento.webp", "eff_scintilla.webp", "esploratore_blu_normale.webp", "esploratore_blu_stanca.webp", "esploratore_oro_normale.webp", "esploratore_oro_stanca.webp", "gittata.webp", "guerriero_blu_normale.webp", "guerriero_blu_stanca.webp", "guerriero_oro_normale.webp", "guerriero_oro_stanca.webp", "icona_meteo_nebbia.webp", "icona_meteo_pioggia.webp", "icona_meteo_sereno.webp", "icona_meteo_vento.webp", "icona_moneta.webp", "passi.webp", "stazione_0.webp", "stazione_40.webp", "stazione_80.webp", "ui_anello_selezione.webp", "ui_bottone_oro_disattivo.webp", "ui_bottone_oro_normale.webp", "ui_bottone_oro_premuto.webp", "ui_casella_attacco.webp", "ui_casella_libera.webp", "ui_casella_pericolo.webp", "ui_hp_barra.webp", "ui_hud_obiettivo.webp", "ui_pannello_info.webp", "ui_pannello_meteo.webp", "vita.webp", "lanciere_blu_normale.webp", "lanciere_blu_stanca.webp", "lanciere_oro_normale.webp", "lanciere_oro_stanca.webp", "sciamano_blu_normale.webp", "sciamano_blu_stanca.webp", "sciamano_oro_normale.webp", "sciamano_oro_stanca.webp", "goblin_selvatico_normale.webp", "goblin_selvatico_stanca.webp", "lupo_selvatico_normale.webp", "lupo_selvatico_stanca.webp", "orso_selvatico_normale.webp", "orso_selvatico_stanca.webp", "boss_re_orso_normale.webp", "boss_re_orso_stanca.webp", "boss_cinghiale_normale.webp", "boss_cinghiale_stanca.webp", "cavaliere_blu_normale.webp", "cavaliere_blu_stanca.webp", "cavaliere_oro_normale.webp", "cavaliere_oro_stanca.webp", "boss_mercante_normale.webp", "boss_mercante_stanca.webp", "boss_burrasca_normale.webp", "boss_burrasca_stanca.webp", "pedana_ponte_su.webp", "pedana_ponte_giu.webp", "balestriere_blu_normale.webp", "balestriere_blu_stanca.webp", "balestriere_oro_normale.webp", "balestriere_oro_stanca.webp", "alfiere_blu_normale.webp", "alfiere_blu_stanca.webp", "alfiere_oro_normale.webp", "alfiere_oro_stanca.webp", "guaritore_blu_normale.webp", "guaritore_blu_stanca.webp", "guaritore_oro_normale.webp", "guaritore_oro_stanca.webp", "troll_selvatico_normale.webp", "troll_selvatico_stanca.webp", "boss_sentinella_normale.webp", "boss_sentinella_stanca.webp", "boss_spirito_nebbia_normale.webp", "boss_spirito_nebbia_stanca.webp", "boss_ladro_normale.webp", "boss_ladro_stanca.webp", "boss_nebbia_normale.webp", "boss_nebbia_stanca.webp", "boss_troll_ponte_normale.webp", "boss_troll_ponte_stanca.webp", "icona_meteo_gelo.webp", "cristallo_terra.webp", "cristallo_portato.webp", "braciere_acceso_1.webp", "braciere_acceso_2.webp", "braciere_acceso_3.webp", "braciere_acceso_4.webp", "braciere_spento.webp", "pedana_fuoco_giu.webp", "pedana_fuoco_su.webp", "golem_selvatico_normale.webp", "golem_selvatico_stanca.webp", "drago_selvatico_normale.webp", "drago_selvatico_stanca.webp", "boss_gigante_normale.webp", "boss_gigante_stanca.webp", "boss_vulcano_normale.webp", "boss_vulcano_stanca.webp", "boss_lupo_alfa_normale.webp", "boss_lupo_alfa_stanca.webp", "boss_pescatore_normale.webp", "boss_pescatore_stanca.webp", "terreno_cenere_a.webp", "orco_selvatico_normale.webp", "orco_selvatico_stanca.webp", "boss_druido_normale.webp", "boss_druido_stanca.webp", "boss_fulmine_normale.webp", "boss_fulmine_stanca.webp", "boss_costruttore_normale.webp", "boss_costruttore_stanca.webp", "boss_vulcanologo_normale.webp", "boss_vulcanologo_stanca.webp", "boss_guardiano_faro_normale.webp", "boss_guardiano_faro_stanca.webp", "boss_granchio_normale.webp", "boss_granchio_stanca.webp", "boss_serpente_mare_normale.webp", "boss_serpente_mare_stanca.webp", "boss_gelo_normale.webp", "boss_gelo_stanca.webp", "boss_tuoni_normale.webp", "boss_tuoni_stanca.webp", "boss_maree_normale.webp", "boss_maree_stanca.webp", "boss_titano_normale.webp", "boss_titano_stanca.webp", "boss_bora_normale.webp", "boss_bora_stanca.webp", "boss_venti_normale.webp", "boss_venti_stanca.webp"]
 
 var W := 7
@@ -704,6 +704,10 @@ func _process(delta: float) -> void:
 		tut_poll(delta)
 	hud_tick()
 	perf_tick(delta)
+	news_t += delta
+	if news_t > 12.0:
+		news_t = 0.0
+		news_check()
 	cam_target = cam_target.lerp(cam_goal, clampf(delta * 8.0, 0.0, 1.0))
 	cam_dist = lerpf(cam_dist, cam_dist_goal, clampf(delta * 5.0, 0.0, 1.0))
 	shake = maxf(0.0, shake - delta * 0.9)
@@ -730,7 +734,7 @@ func _make_audio() -> void:
 		p.volume_db = -4.0
 		add_child(p)
 		sfx[n] = p
-	for n in ["tame", "free", "open", "rank", "alarm", "boom", "bal"]:
+	for n in ["tame", "free", "open", "rank", "alarm", "boom", "bal", "moneta", "cura", "ponte", "forz_apri"]:
 		var p2 := AudioStreamPlayer.new()
 		p2.stream = load("res://audio/%s.wav" % n)
 		p2.volume_db = -5.0
@@ -1141,6 +1145,8 @@ func new_game() -> void:
 	selected = null
 	enemy_turn = false
 	busy = false
+	kills_sv = 0
+	Shared.novita(Shared.load_save())       # quello che è già pronto non va annunciato
 	boss_clear()
 	over = false
 	rec_open = false
@@ -1340,7 +1346,7 @@ func apply_round_weather() -> void:
 			wx[min(round_n - 1, wx.size() - 1)] = w
 			show_banner(str(ev.msg))
 	wdir_name = w.d
-	set_weather(w.t, true)
+	set_weather(w.t, false)       # niente suoni a inizio turno
 
 
 func spawn_waves(first := false) -> void:
@@ -1460,6 +1466,8 @@ func update_pads(quiet := false) -> void:
 			bridge_down[k] = true
 			world.set_bridge(k, true)
 			if not quiet:
+				play("ponte")
+				Shared.vibra(25)
 				float_text("Si abbassa", k.x, k.y, Color(1, 0.9, 0.55))
 		elif not down and cur and unit_at(k.x, k.y) == null:
 			bridge_down.erase(k)
@@ -1929,6 +1937,7 @@ func shoot_barrel(a: Dictionary, c: Vector2i) -> void:
 			continue
 		barrels[k].queue_free()
 		barrels.erase(k)
+		Shared.vibra(50)
 		world.boom(k)
 		play("boom")
 		shake = 0.3
@@ -2131,7 +2140,6 @@ func handle_tap(pos: Vector2) -> void:
 			play("tap")
 			overlay.visible = false
 			started = true
-			play("turn")
 			show_banner("Round 1")
 			if tip_msg != "":
 				lbl_info.text = tip_msg
@@ -2554,7 +2562,7 @@ func relic_tap(pos: Vector2) -> void:
 						if a.o == 0:
 							a.hp = mhp(a)
 							update_unit_visual(a)
-			play("turn")
+			play("open")
 			refresh()
 			lbl_info.text = "Reliquia: %s." % RELICS[k][0]
 			return
@@ -2567,7 +2575,7 @@ func aid_tap(pos: Vector2) -> void:
 			wx[ix] = {"t": wk, "d": ["N", "E", "S", "O"][randi() % 4]}
 			wxpick_used = true
 			close_recruit()
-			play("turn")
+			play("sel")
 			lbl_info.text = "Meteo del prossimo round: %s." % WE[wk].n
 			return
 	if rects.has("aid_close") and (rects["aid_close"] as Rect2).has_point(pos):
@@ -2612,7 +2620,8 @@ func aid_tap(pos: Vector2) -> void:
 			aid_n += 1
 			Shared.boost_add(k, -1)
 			Shared.stat_add("aids", 1)
-			play("turn")
+			play("cura" if k == "cura" else "open")
+			news_check()
 			refresh()
 			lbl_info.text = "Aiuto usato: %s." % Shared.AIDN[k]
 			return
@@ -2657,7 +2666,7 @@ func rf_tap(pos: Vector2) -> void:
 			rf = null
 			close_recruit()
 			spawn(t, 0, c.x, c.y, {}, true, -1, true, true)
-			play("turn")
+			play("move")
 			update_pads()
 			refresh()
 			lbl_info.text = "%s è arrivato. Si muoverà dal prossimo round." % UT[t].n
@@ -2714,7 +2723,7 @@ func handle_recruit_tap(pos: Vector2) -> void:
 			close_recruit()
 			rec_n += 1
 			spawn(t, 0, b.x, b.y, {}, true, -1, true, true)
-			play("turn")
+			play("move")
 			update_pads()
 			refresh()
 			lbl_info.text = "%s reclutato. Potrà muoversi dal prossimo round." % UT[t].n
@@ -2851,7 +2860,8 @@ func pick_up(u: Dictionary) -> void:
 	else:
 		coins += 1
 		float_text("+1 moneta", u.x, u.y, Color(1, 0.9, 0.4))
-	play("open")
+	play("cura" if pk.k == "h" else "moneta")
+	Shared.vibra(15)
 	var nd: Node3D = pk.node
 	var tw := nd.create_tween()
 	tw.tween_property(nd, "scale", Vector3(0.01, 0.01, 0.01), 0.18)
@@ -3442,6 +3452,7 @@ func boss_end() -> void:
 		boss_clear()
 		show_banner(str(mv[0]) + "!")
 		play("alarm")
+		Shared.vibra(50)
 		world.strike(cells)
 		shake_cam()
 		await get_tree().create_timer(0.55).timeout
@@ -3522,6 +3533,27 @@ func boss_phase(b: Dictionary) -> void:
 	tip_once("p2", "A metà vita il boss si infuria: +1 attacco, +1 passo, chiama le guardie e cambia il meteo.")
 
 
+# imprese, missioni e forzieri diventati pronti durante la partita: avviso subito, senza fermare il gioco
+var kills_sv := 0
+var news_t := 0.0
+
+
+func news_check() -> void:
+	if bool(LV.get("tut", false)):
+		return
+	var c := Shared.load_save()
+	# le uccisioni di questa partita contano subito: se servono a un'impresa vengono salvate ora
+	if kills > kills_sv and not over:
+		var k0 := int(c.get_value("stats", "kills", 0))
+		var dn := kills - kills_sv
+		var hit := Shared.ACH.any(func(a): return a[3] == "kills" and k0 < int(a[4]) and k0 + dn >= int(a[4]))
+		if hit or Shared.dm_def_kills(c, dn):
+			kills_sv = kills
+			Shared.stat_add("kills", dn)
+			c = Shared.load_save()
+	Avviso.manda(self, Shared.novita(c))
+
+
 func kill(u: Dictionary) -> void:
 	if not units.has(u):
 		return
@@ -3529,6 +3561,7 @@ func kill(u: Dictionary) -> void:
 		lost += 1
 	else:
 		kills += 1
+		news_check.call_deferred()
 	units.erase(u)
 	if selected != null and selected.id == u.id:
 		deselect()
@@ -3578,6 +3611,8 @@ func check_end() -> void:
 								if bool(LV.goal.get("hidden", false)):
 									world.add_goal(Vector2i(u.x, u.y), "forziere")
 								world.take_goal(Vector2i(u.x, u.y))
+								play("forz_apri")
+								Shared.vibra(60)
 						else:
 							finish(true, (vip_name if vip_id != 0 else "La squadra") + " è arrivato a destinazione.")
 							return
@@ -3712,7 +3747,6 @@ func end_turn() -> void:
 	rf_make()
 	refresh()
 	deselect()
-	play("turn")
 	show_banner("Round %d" % round_n)
 	refresh_visibility()
 	if level_id == "inf":
@@ -4072,6 +4106,7 @@ func draw_round() -> void:
 		else:
 			MAP[k.y] = MAP[k.y].substr(0, k.x) + "=" + MAP[k.y].substr(k.x + 1)
 			world.set_bridge(k, true)
+			play("ponte")
 			float_text("Si abbassa", k.x, k.y, Color(1, 0.88, 0.5))
 	world.set_mark("draw", draw_changes(round_n + 1), Color(1, 0.6, 0.15, 0.4))
 	check_end()
@@ -4500,7 +4535,6 @@ func pick_tap(pos: Vector2) -> void:
 		started = true
 		refresh()
 		refresh_visibility()
-		play("turn")
 		show_banner("Round 1")
 
 
@@ -4539,6 +4573,8 @@ func volcano_end() -> void:
 	if vol == null or erupt_every <= 0 or round_n % erupt_every != 0:
 		return
 	Shared.stat_add("erupt", 1)
+	Shared.vibra(90)
+	news_check()
 	show_banner("Il vulcano erutta!")
 	var hit_c := []
 	for dd in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
@@ -5117,7 +5153,7 @@ func ad_reward() -> void:
 		var c := Shared.load_save()
 		c.set_value("wallet", "pearls", int(c.get_value("wallet", "pearls", 0)) + ad_n)
 		c.save(Shared.SAVE)
-		play("turn")
+		play("open")
 		ad_btn.queue_free()
 		label(overlay, "+%d perle dal video!" % ad_n, Rect2(50, 762, 311, 52), 18, Color(1, 0.9, 0.5)))
 
@@ -5226,8 +5262,9 @@ func finish(win: bool, why: String) -> void:
 		pass
 	if not bool(LV.get("tut", false)):
 		Shared.stat_add("plays", 1)
-	if kills > 0:
-		Shared.stat_add("kills", kills)
+	if kills > kills_sv:
+		Shared.stat_add("kills", kills - kills_sv)
+		kills_sv = kills
 	sv = Shared.load_save()
 	if win and level_id.contains("-"):
 		var pnew: Array = []
@@ -5303,6 +5340,7 @@ func finish(win: bool, why: String) -> void:
 	draw_rewards()
 	if win:
 		confetti()
+	get_tree().create_timer(1.4).timeout.connect(news_check)
 	if win and not is_free and (n_st >= 3 or str(LV.goal.t) == "boss"):
 		button(overlay, "share", "Condividi", Rect2(210, 710, 185, 42), 15, 20, "condividi")
 		share_msg = "Ho completato «%s» (%s) %s in Isole al Vento! Riesci a fare meglio? %s" % [str(LV.name), level_id, "⭐".repeat(n_st), Shared.GAME_URL]
