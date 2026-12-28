@@ -315,11 +315,14 @@ def roccia_col(neve, lava=False):
     def f(co, n):
         t = .5 + .5 * noise.noise(co * 5)
         c = [a * t + b * (1 - t) for a, b in zip(A, B)]
-        k = .8 + .25 * max(0, n.z)
+        # strati di roccia
+        s = math.sin(co.z * 34 + noise.noise(co * 3.5) * 5)
+        c = [x * (1 + .16 * s) for x in c]
+        k = .74 + .36 * max(0, n.z)
         c = [x * k for x in c]
         if not lava and co.z < .16 and n.z > .1:
             return G
-        if co.z > neve + noise.noise(co * 6) * .12 and n.z > .22:
+        if co.z > neve + noise.noise(co * 3) * .10 and n.z > .10:
             return S
         return c
     return f
@@ -331,7 +334,7 @@ def _monte(seed, h, lava=False):
 
     def picco(x, y, r, hh, s):
         bm = bmesh.new()
-        rings, seg = 9, 18
+        rings, seg = (10, 18) if r > .4 else (6, 12)
         g = []
         for i in range(rings):
             t = i / rings
@@ -341,7 +344,7 @@ def _monte(seed, h, lava=False):
                 spi = 1 + .2 * math.cos(a * 5 + s) * (1 - t * .5)          # costoloni
                 rr = r * (1 - t) ** 1.02 * spi
                 p = Vector((math.cos(a) * rr, math.sin(a) * rr, hh * t))
-                d = noise.noise(p * 4.5 + Vector((s, 0, 0))) * .13 * r / .5 * (1 - t) ** .8
+                d = noise.noise(p * 4.5 + Vector((s, 0, 0))) * .13 * r / .5 * (1 - t) ** .8 + noise.noise(p * 11 + Vector((s, 4, 0))) * .035 * r / .5 * (1 - t)
                 p += Vector((math.cos(a) * d, math.sin(a) * d, d * .6 * math.sin(t * 3.14)))
                 p.z = max(p.z, -.05) if i else -.05
                 row.append(bm.verts.new(p))
@@ -362,7 +365,14 @@ def _monte(seed, h, lava=False):
     o.append(picco(.27, -.16, .23, h * .42, seed + 13))
     for i in range(5):
         a = rnd.uniform(3.4, 6.1)
-        o.append(rock(rnd.uniform(.05, .1), "#7d726c" if not lava else "#3b3231", (.42 * math.cos(a), .4 * math.sin(a), .02), seed * 9 + i, sub=2))
+        o.append(rock(rnd.uniform(.05, .1), "#7d726c" if not lava else "#3b3231", (.42 * math.cos(a), .4 * math.sin(a), .02), seed * 9 + i, sub=1))
+    if not lava:                                                    # abeti nani e cespugli ai piedi
+        for i in range(4):
+            a = rnd.uniform(3.3, 6.2)
+            x, y, k = .44 * math.cos(a), .41 * math.sin(a), rnd.uniform(.75, 1.15)
+            o.append(cyl(.012, .009, .05 * k, "#6a4628", (x, y, 0), n=5, bevel=0))
+            for q, (r, z, hh) in enumerate(((.058, .035, .075), (.045, .075, .065), (.03, .11, .06))):
+                o.append(cyl(r * k, .002, hh * k, ("#2f6b34", "#3a7d3a", "#4a9044")[q], (x, y, z * k), n=7, bevel=0, smooth=20))
     if lava:
         for i in range(3):
             a = rnd.uniform(3.6, 5.8)
@@ -377,52 +387,245 @@ for _i, (_s, _h) in enumerate(((5, 1.2), (17, 1.0))):
     MODELS["montagna_lava_%d" % (_i + 1)] = (lambda s=_s, h=_h: _monte(s, h, True))
 
 
+# ------------------------------------------------------------------ vulcano: cono a costoloni, cratere, colate con pozza
+VPROF = [(.70, -.04), (.60, .07), (.515, .2), (.44, .35), (.375, .52), (.32, .69), (.275, .86), (.245, 1.0), (.235, 1.1)]
+
+
+def _vr(a, z):
+    """raggio del cono all'angolo a e alla quota z"""
+    r = VPROF[-1][0]
+    for (r1, z1), (r2, z2) in zip(VPROF, VPROF[1:]):
+        if z <= z2:
+            r = r1 + (r2 - r1) * (max(z, z1) - z1) / (z2 - z1)
+            break
+    k = min(1, max(0, (1.12 - z)) * 1.1)
+    q = Vector((math.cos(a) * 1.6, math.sin(a) * 1.6, z * 2.2))
+    return r * (1 + (.10 * math.cos(a * 6 + 1) + .06 * math.cos(a * 11 + .5) + .10 * noise.noise(q * 1.7)) * k + .035 * noise.noise(q * 4.5))
+
+
+# (angolo di partenza, quota d'arrivo, larghezza, quanto serpeggia)
+COLATE = ((4.55, -.01, .070, .16), (5.45, .16, .045, .10), (3.65, .30, .040, -.12), (2.3, .34, .035, .1), (.7, .4, .035, .08))
+
+
+def _colata_pts(a0, zf, w, sw, n=16):
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        z = 1.115 + (zf - 1.115) * t
+        a = a0 + sw * math.sin(t * 5.2) * t + .04 * math.sin(i * 1.9)
+        r = _vr(a, z) + .012
+        out.append((Vector((math.cos(a) * r, math.sin(a) * r, z)), a, w * (.75 + .35 * math.sin(i * 1.3 + a0) * .5 + .5 * t), t))
+    return out
+
+
 @model
 def vulcano():
-    bm = bmesh.new()
-    seg, g = 26, []
-    prof = [(.6, -.05), (.52, .1), (.43, .28), (.35, .48), (.28, .68), (.235, .84), (.215, .92), (.17, .9), (.14, .78), (.0, .76)]
-    for r, z in prof[:-1]:
+    seg, rows = 52, 20
+    bm, g = bmesh.new(), []
+    for i in range(rows + 1):
+        z = -.04 + 1.14 * i / rows
         row = []
         for j in range(seg):
             a = TAU * j / seg
-            k = 1 + (.13 * math.cos(a * 6 + 1) + .07 * math.cos(a * 11)) * min(1, max(0, (.95 - z)) * 1.2)
-            p = Vector((math.cos(a) * r * k, math.sin(a) * r * k, z))
-            d = noise.noise(p * 5) * .05
-            row.append(bm.verts.new(p + Vector((math.cos(a) * d, math.sin(a) * d, d * .8 if 0 < z else 0))))
+            r = _vr(a, z)
+            # gradoni di roccia
+            r += .012 * math.sin(z * 38 + 2.5 * math.sin(a * 3)) * min(1, (1.1 - z) * 3)
+            zz = z + (.05 * noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, 3))) if i == rows else 0)
+            row.append(bm.verts.new((math.cos(a) * r, math.sin(a) * r, zz)))
         g.append(row)
+    for rr, z in ((.195, 1.06), (.165, .96), (.12, .9)):
+        g.append([bm.verts.new((math.cos(TAU * j / seg) * rr, math.sin(TAU * j / seg) * rr, z)) for j in range(seg)])
     for a, b in zip(g, g[1:]):
         for j in range(seg):
             bm.faces.new([a[j], a[(j + 1) % seg], b[(j + 1) % seg], b[j]])
     bm.faces.new(g[-1])
     bmesh.ops.triangulate(bm, faces=bm.faces)
-    A, B = lin("#5b4440"), lin("#33282a")
-    ob = finish(bm, "#444444", smooth=26, name="cono", shade=lambda co, n: [x * (.75 + .5 * max(0, n.z)) for x in [a * (.5 + .5 * noise.noise(co * 6)) + b * (.5 - .5 * noise.noise(co * 6)) for a, b in zip(A, B)]])
-    o = [ob] + [rock(.06 + .03 * (i % 3), "#42352f", (.55 * math.cos(3.5 + i * .55), .52 * math.sin(3.5 + i * .55), .02), i + 40) for i in range(5)]
+    A, B, C, H = lin("#6a4e46"), lin("#332728"), lin("#8a4a34"), lin("#ff6a1c")
+    fiumi = [p for c in COLATE for p, _, _, _ in _colata_pts(*c)]
+
+    def sh(co, n):
+        t = .5 + .5 * noise.noise(co * 7)
+        s = .5 + .5 * math.sin(co.z * 30 + noise.noise(co * 4) * 4)
+        c = [a * t + b * (1 - t) for a, b in zip(A, B)]
+        c = [x * (.72 + .28 * s) for x in c]
+        k = max(0, min(1, (co.z - .72) / .4)) * .55                # in cima la roccia e' bruciata, rossiccia
+        c = [x * (1 - k) + y * k for x, y in zip(c, C)]
+        c = [x * (.7 + .5 * max(0, n.z)) for x in c]
+        d = min((co - p).length for p in fiumi)                    # la lava scalda la roccia vicina
+        h = max(0, 1 - d / .13) ** 2 * .55
+        if math.hypot(co.x, co.y) < .21 and co.z > .85:
+            h = max(h, .75)
+        return [x * (1 - h) + y * h for x, y in zip(c, H)]
+    o = [finish(bm, "#444444", smooth=30, name="cono", shade=sh)]
+    rnd = random.Random(12)
+    for i in range(13):                                             # massi al piede e sul bordo del cratere
+        a = rnd.uniform(0, TAU)
+        if i < 9:
+            r = _vr(a, 0) + rnd.uniform(-.03, .06)
+            o.append(rock(rnd.uniform(.045, .1), "#4a3a37", (r * math.cos(a), r * math.sin(a), .02), i + 40))
+        else:
+            o.append(rock(rnd.uniform(.035, .055), "#5a3c34", (.235 * math.cos(a), .235 * math.sin(a), 1.09), i + 40))
     join(o, "corpo")
-    # lava: bocca e tre colate
-    lv = [cyl(.165, .165, .02, "#ffb02e", (0, 0, .82), n=18, bevel=0, mat="glow")]
-    for a0, ln in ((4.4, .62), (5.25, .42), (3.6, .34)):
-        pts = []
-        for i in range(8):
-            t = i / 7
-            z = .925 - t * ln
-            # raggio del cono a quella quota
-            r = .2
-            for (r1, z1), (r2, z2) in zip(prof, prof[1:6]):
-                if z1 <= z <= z2:
-                    r = r1 + (r2 - r1) * (z - z1) / (z2 - z1)
-            a = a0 + .1 * math.sin(i * 1.3)
-            k = 1 + (.13 * math.cos(a * 6 + 1) + .07 * math.cos(a * 11)) * min(1, max(0, (.95 - z)) * 1.2)
-            pts.append((Vector((math.cos(a) * (r * k + .022), math.sin(a) * (r * k + .022), z)), Vector((-math.sin(a), math.cos(a), 0)) * (.032 + .014 * math.sin(i * 2) - .012 * t)))
+    # lava: nel colore c'e' solo l'informazione per lo shader (r = calore, g = distanza lungo la colata, b = lontano dal centro)
+    lv = []
+    raw = lambda ob, f: recolor(ob, f)
+    for k, (a0, zf, w, sw) in enumerate(COLATE):
+        pts = _colata_pts(a0, zf, w, sw)
         bm = bmesh.new()
-        L = [(bm.verts.new(p - w), bm.verts.new(p + Vector((p.x, p.y, 0)).normalized() * .015), bm.verts.new(p + w)) for p, w in pts]
+        L, info = [], {}
+        for p, a, ww, t in pts:
+            side = Vector((-math.sin(a), math.cos(a), 0)) * ww
+            out = Vector((math.cos(a), math.sin(a), .25)).normalized()
+            row = []
+            for m, up, b in ((-1, -.006, 1), (-.5, .017, .5), (0, .024, 0), (.5, .017, .5), (1, -.006, 1)):
+                v = bm.verts.new(p + side * m + out * up)
+                info[tuple(round(x, 4) for x in v.co)] = (1 - .55 * t, t * (1.115 - zf) * .8, b)
+                row.append(v)
+            L.append(row)
         for a, b in zip(L, L[1:]):
-            bm.faces.new([a[0], a[1], b[1], b[0]])
-            bm.faces.new([a[1], a[2], b[2], b[1]])
-        hot, cool = lin("#ffc23a"), lin("#f0480f")
-        lv.append(finish(bm, "#ff6010", mat="glow", smooth=180, name="colata", shade=lambda co, n: [h * max(0, co.z) + c * (1 - max(0, co.z)) for h, c in zip(hot, cool)]))
+            for i in range(4):
+                bm.faces.new([a[i], a[i + 1], b[i + 1], b[i]])
+        ob = finish(bm, "#ff6010", mat="glow", smooth=180, name="colata%d" % k)
+        raw(ob, lambda co, n, q=info: q.get(tuple(round(x, 4) for x in co), (.6, .3, .5)))
+        lv.append(ob)
+    # lago nel cratere
+    d = cyl(.19, .19, .01, "#ffb02e", (0, 0, 1.0), n=24, bevel=0, mat="glow")
+    raw(d, lambda co, n: (1, .02, .1 if math.hypot(co.x, co.y) < .1 else .75))
+    lv.append(d)
+    # pozza ai piedi della colata grande
+    p, a, ww, _ = _colata_pts(*COLATE[0])[-1]
+    bm = bmesh.new()
+    c0 = Vector((p.x * 1.06, p.y * 1.06, .018))
+    c = bm.verts.new(c0)
+    ring = []
+    for i in range(18):
+        q = TAU * i / 18
+        rr = .15 * (1 + .22 * math.sin(q * 3 + 1) + .1 * math.sin(q * 5))
+        ring.append(bm.verts.new((c0.x + math.cos(q) * rr * 1.25, c0.y + math.sin(q) * rr * .8, .008)))
+    for i in range(18):
+        bm.faces.new([c, ring[i], ring[(i + 1) % 18]])
+    ob = finish(bm, "#ff6010", mat="glow", smooth=180, name="pozza")
+    raw(ob, lambda co, n: (.62, .95, 0 if co.z > .012 else 1))
+    lv.append(ob)
     join(lv, "lava")
+
+
+# ------------------------------------------------------------------ casella di terreno: bordi smussati e un po' irregolari
+@model
+def zolla():
+    bm = bmesh.new()
+    n, h = 6, .7
+    pts = []
+    for s in range(4):                                             # contorno con angoli arrotondati
+        for i in range(n):
+            t = i / n
+            x = -.5 + t
+            k = .012 * noise.noise(Vector((s * 3 + t * 4, 1.5, 0))) if i else 0
+            y = -.497 + abs(k)
+            if i == 0:
+                pts.append(((-.482, -.496), s))
+                pts.append(((-.496, -.482), s, 1))
+                continue
+            pts.append(((x, y), s))
+    ring = []
+    for q in pts:
+        (x, y), s = q[0], q[1]
+        a = s * math.pi / 2
+        ring.append((math.atan2(x * math.sin(a) + y * math.cos(a), x * math.cos(a) - y * math.sin(a)), x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)))
+    ring.sort()
+    lv = [(1, -.7), (1, -.035), (.988, -.011), (.965, 0)]
+    R = [[bm.verts.new((x * k, y * k, z)) for _, x, y in ring] for k, z in lv]
+    m = len(ring)
+    for a, b in zip(R, R[1:]):
+        for i in range(m):
+            bm.faces.new([a[i], a[(i + 1) % m], b[(i + 1) % m], b[i]])
+    bm.faces.new(R[-1])
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    join([finish(bm, "#ffffff", smooth=50, name="z")], "corpo")
+
+
+# ------------------------------------------------------------------ acqua: cascata, scogli, canne
+@model
+def cascata():
+    """telo d'acqua che esce dal bordo (fronte verso -y); verde del colore = quota lungo la caduta"""
+    bm = bmesh.new()
+    prof = [(.06, 0.0), (-.02, .004), (-.075, -.02), (-.115, -.08), (-.14, -.2), (-.16, -.5), (-.175, -1.0), (-.185, -1.7), (-.19, -2.6)]
+    nx = 9
+    g = [[bm.verts.new((-.5 + i / (nx - 1), y - .018 * math.sin(i * 2.1) * min(1, k / 3), z)) for i in range(nx)] for k, (y, z) in enumerate(prof)]
+    for a, b in zip(g, g[1:]):
+        for i in range(nx - 1):
+            bm.faces.new([a[i], b[i], b[i + 1], a[i + 1]])
+    ob = finish(bm, "#ffffff", smooth=180, name="c")
+    if sum(p.normal.y for p in ob.data.polygons) > 0:
+        ob.data.flip_normals()
+    recolor(ob, lambda co, n: (abs(co.x) * 2, min(1, -co.z / 2.6) if co.z < 0 else 0, 0))
+    join([ob], "corpo")
+
+
+def _scoglio(seed):
+    rnd = random.Random(seed)
+    o = []
+    for i, (x, y, r) in enumerate(((0, 0, .15), (.15, .05, .085), (-.13, .07, .07), (.05, -.13, .05))):
+        def sh(co, n):
+            if co.z < .015 + .015 * noise.noise(co * 9):
+                return lin("#3e4a4a")                              # riga bagnata
+            if n.z > .55 and co.z > r * .55:
+                return lin("#7d9a52")                              # muschio
+            return None
+        o.append(rock(r, "#8d8983", (x, y, r * .22), seed + i, sc=(1, 1, .95 + rnd.uniform(-.1, .25)), shade=sh))
+    join(o, "corpo")
+
+
+MODELS["scoglio_1"] = lambda: _scoglio(31)
+MODELS["scoglio_2"] = lambda: _scoglio(47)
+
+
+@model
+def canne():
+    rnd = random.Random(8)
+    o = [_foglia(rnd.uniform(0, TAU), rnd.uniform(.2, .36), .014, rnd.uniform(.03, .11), rnd.choice(("#6f9a3a", "#8ab04a", "#55812e")), (rnd.uniform(-.09, .09), rnd.uniform(-.07, .07))) for _ in range(12)]
+    for x, y, h in ((.02, .0, .4), (-.06, .04, .34), (.08, -.03, .3)):
+        o += [rod((x, y, 0), (x + .02, y, h), .005, "#7d9a48", n=4, bevel=0), rod((x + .02, y, h - .02), (x + .024, y, h + .06), .014, "#7a4a26", n=6, bevel=0, smooth=180)]
+    join(o, "corpo")
+
+
+# ------------------------------------------------------------------ sottobosco e terre di lava
+@model
+def cespuglio():
+    rnd = random.Random(5)
+    o = []
+    for i, (x, y, r) in enumerate(((0, 0, .12), (.11, .03, .09), (-.1, .02, .085), (.03, -.08, .08))):
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r)
+        for v in bm.verts:
+            v.co += v.co.normalized() * noise.noise(v.co * 26 + Vector((i, 0, 0))) * r * .3
+        d, l = lin("#1f5420"), lin("#6fae3c")
+        ob = finish(bm, "#4f8f30", smooth=20, name="c", jit=.1, shade=lambda co, n: [p + (q - p) * max(0, min(1, co.z / r * .5 + .5)) for p, q in zip(d, l)])
+        o.append(xf(ob, (x, y, r * .62), (0, 0, i), (1, 1, .85)))
+    for _ in range(6):
+        a = rnd.uniform(0, TAU)
+        o.append(sphere(.011, "#e2463a", (.1 * math.cos(a), .09 * math.sin(a) - .02, rnd.uniform(.1, .17)), sub=1))
+    join(o, "corpo")
+
+
+@model
+def ceppo():
+    o = [lathe([(.1, 0), (.075, .03), (.065, .1), (.063, .12)], "#6f4a2b", n=11, smooth=40), cyl(.06, .06, .006, "#d9b27c", (0, 0, .118), n=11, bevel=0), cyl(.035, .035, .004, "#b98a52", (0, 0, .123), n=11, bevel=0)]
+    for a in (.4, 2.3, 4.4):
+        o.append(rod((.05 * math.cos(a), .05 * math.sin(a), .03), (.14 * math.cos(a), .14 * math.sin(a), 0), .025, "#6a4628", n=6, r1=.008, bevel=0))
+    o += [sphere(.03, "#7aa642", (-.05, .03, .1), (1.3, 1, .5), sub=1), sphere(.022, "#d9a24a", (.075, -.02, .06), (1.2, 1, .35), sub=1)]
+    join(o, "corpo")
+
+
+@model
+def lapillo():
+    """bomba di lava lanciata dal vulcano"""
+    o = [rock(.085, "#4a2f28", (0, 0, 0), 5, sc=(1, 1, 1), sub=2)]
+    for i in range(5):
+        a = i * 1.25
+        o.append(rock(.045, "#ff8a22" if i % 2 else "#ffc040", (.05 * math.cos(a), .05 * math.sin(a), .045 * math.sin(i * 2.1)), i, sub=1))
+        o[-1].data.materials[0] = bpy.data.materials["glow"]
+    join(o, "corpo")
 
 
 # ------------------------------------------------------------------ ponte (parti separate per l'animazione)
@@ -784,10 +987,191 @@ def frangia():
     join(o, "corpo")
 
 
+# ------------------------------------------------------------------ alberi (tanti in campo: pochi triangoli, forme piene)
+def _verde(d, l, z0, z1, cen=None):
+    d, l = lin(d), lin(l)
+
+    def f(co, n):
+        t = max(0, min(1, (co.z - z0) / (z1 - z0))) * .55 + .45 * max(0, n.z * .5 + .5)
+        t = max(0, min(1, t + noise.noise(co * 14) * .22))
+        return [a + (b - a) * t for a, b in zip(d, l)]
+    return f
+
+
+def _tronco(h, r, col="#6b4527", piega=0.0, n=7):
+    bm = bmesh.new()
+    R = []
+    for i in range(5):
+        t = i / 4
+        k = r * (1.55 if i == 0 else 1 - .45 * t)
+        R.append([bm.verts.new((piega * t * t + math.cos(TAU * j / n) * k * (1 + (.25 * (j % 2) if i == 0 else 0)), math.sin(TAU * j / n) * k * (1 + (.25 * (j % 2) if i == 0 else 0)), h * t)) for j in range(n)])
+    for a, b in zip(R, R[1:]):
+        for j in range(n):
+            bm.faces.new([a[j], a[(j + 1) % n], b[(j + 1) % n], b[j]])
+    d, l = lin("#3e2716"), lin(col)
+    return finish(bm, col, smooth=40, name="t", shade=lambda co, nn: [a + (b - a) * min(1, .35 + co.z / h * .5 + .3 * math.sin(co.x * 90 + co.y * 70)) for a, b in zip(d, l)])
+
+
+def _pino(seed, h, r, strati, d, l):
+    """palchi di rami a stella, con le punte che pendono"""
+    rnd = random.Random(seed)
+    o = [_tronco(h * .3, .035)]
+    for s in range(strati):
+        t = s / (strati - 1)
+        z = h * (.17 + .60 * t)
+        rr = r * (1 - .72 * t)
+        hh = h * (.36 - .10 * t)
+        m = 9 - (s > strati // 2) * 2
+        bm = bmesh.new()
+        top = bm.verts.new((0, 0, z + hh))
+        ph = rnd.uniform(0, TAU)
+        mid, out = [], []
+        for j in range(m * 2):
+            a = ph + TAU * j / (m * 2)
+            pt = j % 2 == 0
+            q = rr * ((1.0 + rnd.uniform(-.08, .12)) if pt else .70)
+            mid.append(bm.verts.new((math.cos(a) * q * .5, math.sin(a) * q * .5, z + hh * (.46 if pt else .38))))
+            out.append(bm.verts.new((math.cos(a) * q, math.sin(a) * q, z - (.045 if pt else -.012) * h)))
+        c = bm.verts.new((0, 0, z + hh * .12))
+        k = m * 2
+        for j in range(k):
+            bm.faces.new([top, mid[j], mid[(j + 1) % k]])
+            bm.faces.new([mid[j], out[j], out[(j + 1) % k], mid[(j + 1) % k]])
+            bm.faces.new([c, out[(j + 1) % k], out[j]])
+        bmesh.ops.triangulate(bm, faces=bm.faces)
+        D, L = lin(d), lin(l)
+
+        def f(co, n, z=z, rr=rr):
+            e = min(1, math.hypot(co.x, co.y) / rr)                 # punte chiare, dentro scuro
+            q = .12 + .75 * e ** 1.6 * max(0, n.z + .25) + .18 * t
+            return [a + (b - a) * max(0, min(1, q)) for a, b in zip(D, L)] if n.z > -.2 else [a * .5 for a in D]
+        o.append(finish(bm, d, smooth=18, name="r%d" % s, shade=f))
+    join(o, "corpo")
+
+
+def _chioma(palle, d, l, z0, z1):
+    o = []
+    for i, (x, y, z, r, sub) in enumerate(palle):
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)
+        for v in bm.verts:
+            u = v.co.normalized()
+            v.co += u * r * (noise.noise(u * 2.3 + Vector((i * 3, 0, 0))) * .30 + noise.noise(u * 6 + Vector((i, 9, 0))) * .16)
+            v.co.z *= .88
+            v.co += Vector((x, y, z))
+        o.append(finish(bm, d, smooth=16, name="c%d" % i, jit=.05, shade=_verde(d, l, z0, z1)))
+    return o
+
+
+def _latifoglia(seed, h, d, l, frutti=None):
+    rnd = random.Random(seed)
+    o = [_tronco(h * .5, .042, "#7a5230", rnd.uniform(-.04, .04))]
+    for a in (.6, 2.8, 4.6):
+        o.append(rod((0, 0, h * .33), (.13 * math.cos(a), .13 * math.sin(a), h * .55), .016, "#6b4527", n=5, bevel=0))
+    # una palla centrale e due corone: la chioma sembra fatta di ciuffi
+    p = [(0, 0, h * .78, .19, 2)]
+    for i in range(6):
+        a = TAU * i / 6 + rnd.uniform(-.2, .2) + seed
+        p.append((.17 * math.cos(a), .17 * math.sin(a), h * rnd.uniform(.54, .62), rnd.uniform(.115, .145), 1))
+    for i in range(4):
+        a = TAU * i / 4 + seed + .5
+        p.append((.125 * math.cos(a), .125 * math.sin(a), h * rnd.uniform(.80, .88), rnd.uniform(.085, .115), 1))
+    o += _chioma(p, d, l, h * .38, h * 1.0)
+    if frutti:
+        for i in range(8):
+            a, e = rnd.uniform(3.4, 6.0), rnd.uniform(-.1, .8)
+            o.append(sphere(.018, frutti, (.25 * math.cos(a) * math.cos(e), .27 * math.sin(a) * math.cos(e), h * .66 + .2 * math.sin(e)), sub=1))
+    join(o, "corpo")
+
+
+def _palma(seed, h, piega):
+    rnd = random.Random(seed)
+    o = []
+    N = 8
+    pts = [Vector((piega * (i / N) ** 1.7, 0, h * i / N)) for i in range(N + 1)]
+    for i, (a, b) in enumerate(zip(pts, pts[1:])):
+        o.append(rod(a, b + (b - a) * .15, .036 - .012 * i / N, "#b08a58" if i % 2 else "#94703f", n=7, r1=.030 - .010 * i / N, bevel=0))
+    c = pts[-1]
+    for k in range(9):
+        a = TAU * k / 9 + rnd.uniform(-.15, .15)
+        ln, up = rnd.uniform(.30, .38), rnd.uniform(.07, .16)
+        bm = bmesh.new()
+        rows = []
+        for i in range(6):
+            t = i / 5
+            q = c + Vector((math.cos(a), math.sin(a), 0)) * ln * t + Vector((0, 0, up * math.sin(t * 2.6) * 1.1 - .30 * t ** 2.4))
+            w = (.055 * math.sin(math.pi * min(1, t * .85 + .12)) + .004) * (1 if i % 2 else .72)
+            sd = Vector((-math.sin(a), math.cos(a), 0)) * w
+            rows.append((bm.verts.new(q - sd - Vector((0, 0, .022 * (t > 0)))), bm.verts.new(q), bm.verts.new(q + sd - Vector((0, 0, .022 * (t > 0))))))
+        for p, q in zip(rows, rows[1:]):
+            for u, v in ((0, 1), (1, 2)):
+                bm.faces.new([p[u], p[v], q[v], q[u]])
+        # doppia faccia: il gioco disegna solo il davanti
+        g = bmesh.ops.duplicate(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces))
+        nf = [f for f in g["geom"] if isinstance(f, bmesh.types.BMFace)]
+        me = bpy.data.meshes.new("x")
+        D, L = lin("#2f7a30"), lin("#9ad04c")
+        ob = finish(bm, "#4f9a3a", smooth=30, name="f", shade=lambda co, n: [p + (q - p) * max(0, min(1, .35 + .5 * abs(n.z) + noise.noise(co * 20) * .3)) for p, q in zip(D, L)])
+        half = len(ob.data.polygons) // 2
+        up_ = [p.index for p in ob.data.polygons if p.normal.z < 0 and p.index < half] + [p.index for p in ob.data.polygons if p.normal.z > 0 and p.index >= half]
+        b2 = bmesh.new()
+        b2.from_mesh(ob.data)
+        b2.faces.ensure_lookup_table()
+        for i in up_:
+            b2.faces[i].normal_flip()
+        b2.to_mesh(ob.data)
+        b2.free()
+        o.append(ob)
+    for a in (.5, 2.4, 4.4):
+        o.append(sphere(.035, "#7a4f2a", c + Vector((.045 * math.cos(a), .045 * math.sin(a), -.03)), sub=1))
+    join(o, "corpo")
+
+
+def _secco(seed, h, col, col2, brace=False):
+    """albero spoglio: tronco che si biforca tre volte"""
+    rnd = random.Random(seed)
+    o = []
+
+    def ramo(p, d, ln, r, liv):
+        q = p + d * ln
+        o.append(rod(p, q, r, col if liv < 2 else col2, n=6 if liv < 2 else 4, r1=r * .62, bevel=0, smooth=60))
+        if brace and liv == 2 and rnd.random() < .5:
+            s = rock(r * 1.5, "#ff8a22", q, rnd.randrange(99), sub=1)
+            s.data.materials[0] = bpy.data.materials["mat"]
+            o.append(s)
+        if liv >= 3:
+            return
+        for k in range(2 if liv else 3):
+            a = rnd.uniform(0, TAU) if liv else TAU * k / 3 + rnd.uniform(-.4, .4)
+            e = rnd.uniform(.5, .85)
+            nd = (d + Vector((math.cos(a), math.sin(a), rnd.uniform(-.05, .3))) * e).normalized()
+            ramo(q, nd, ln * rnd.uniform(.55, .72), r * .6, liv + 1)
+    ramo(Vector((0, 0, -.02)), Vector((rnd.uniform(-.1, .1), 0, 1)).normalized(), h * .42, .042, 0)
+    for a in (.3, 2.2, 4.1):
+        o.append(rod((0, 0, .05), (.1 * math.cos(a), .1 * math.sin(a), -.01), .025, col, n=5, r1=.008, bevel=0))
+    join(o, "corpo")
+
+
+ALBERI = {
+    "alb_pino_1": lambda: _pino(1, 1.0, .30, 5, "#245a35", "#86cc62"),
+    "alb_pino_2": lambda: _pino(2, .82, .29, 4, "#2c6638", "#9ad868"),
+    "alb_pino_3": lambda: _pino(3, 1.18, .28, 6, "#225240", "#74bd74"),
+    "alb_latifoglia_1": lambda: _latifoglia(4, .92, "#2a6424", "#9fd24e"),
+    "alb_latifoglia_2": lambda: _latifoglia(9, .84, "#35701f", "#b8d850", "#e0483a"),
+    "alb_palma_1": lambda: _palma(5, .80, .16),
+    "alb_palma_2": lambda: _palma(6, .66, -.13),
+    "alb_spoglio_1": lambda: _secco(7, .95, "#8d7c6c", "#a99a88"),
+    "alb_bruciato_1": lambda: _secco(12, .85, "#2b2423", "#3d322e", True),
+}
+MODELS.update(ALBERI)
+
+
 for _i in range(3):
     MODELS["scogliera_%d" % (_i + 1)] = (lambda s=_i + 1: _scogliera(s))
 
-NO_GROUND = {"frangia", "scogliera_1", "scogliera_2", "scogliera_3", "ponte", "zattera", "moneta", "cuore", "dardo"}
+# modelli con dati per lo shader nel colore: niente ombre ne conversione
+RAW = {"cascata", "zolla"}
+NO_GROUND = {"lapillo", "frangia", "scogliera_1", "scogliera_2", "scogliera_3", "ponte", "zattera", "moneta", "cuore", "dardo"}
 SMALL = {"erba", "fiori_1", "fiori_2", "fiori_3", "funghi", "ninfea"}
 
 if __name__ == "__main__":
@@ -799,12 +1183,12 @@ if __name__ == "__main__":
             continue
         clear()
         f()
-        if nm != "erba" and nm != "ninfea":
-            ao(ground=nm not in NO_GROUND, dist=.16 if nm in SMALL else .4)
+        if nm not in ("erba", "ninfea", "canne") and nm not in RAW:
+            ao(ground=nm not in NO_GROUND, dist=.16 if nm in SMALL else .4, strength=.5 if nm in ALBERI else .75)
         tr = 0
         for o in bpy.context.scene.objects:
             # nel file i colori vanno in sRGB: il gioco li legge con vertex_color_is_srgb
-            for q in o.data.color_attributes["Col"].data:
+            for q in ([] if nm in RAW or (nm == "vulcano" and o.name == "lava") else o.data.color_attributes["Col"].data):
                 q.color = [(x * 12.92 if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055) for x in q.color[:3]] + [1]
             o.data.calc_loop_triangles()
             tr += len(o.data.loop_triangles)

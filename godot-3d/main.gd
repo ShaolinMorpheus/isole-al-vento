@@ -3786,6 +3786,9 @@ func follow_step(u: Dictionary) -> void:
 			sc -= float(max(0, mn - 2)) * 2.0
 		if front >= 60 and lead != null:
 			sc -= float(abs(c.x - lead.x) + abs(c.y - lead.y)) * 0.8
+		# non si ferma su un ponte marcio: potrebbe cedere proprio sotto di lui
+		if int(LV.rules.get("crack", 0)) > 0 and tile(c.x, c.y) == "=" and int(wear.get(c, 0)) + 1 >= int(LV.rules.crack):
+			sc -= 9.0
 		sc -= float(r.dist[c]) * 0.05
 		if sc > bs:
 			bs = sc
@@ -4499,7 +4502,12 @@ func volcano_end() -> void:
 		return
 	Shared.stat_add("erupt", 1)
 	show_banner("Il vulcano erutta!")
-	world.erupt_fx()
+	var hit_c := []
+	for dd in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var hc: Vector2i = vol + dd
+		if hc.x >= 0 and hc.y >= 0 and hc.x < W and hc.y < H and tile(hc.x, hc.y) != "M":
+			hit_c.append(hc)
+	world.erupt_fx(hit_c)
 	play("kill")
 	shake_cam()
 	await get_tree().create_timer(0.9).timeout

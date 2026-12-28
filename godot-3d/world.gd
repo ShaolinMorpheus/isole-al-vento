@@ -1,59 +1,79 @@
 extends Node3D
 ## Il mondo 3D: terreno, acqua, alberi, montagne, stazioni, meteo, luci.
 
+# terreno: una trama sola (art/fx_trama.png: R macchie, G rete, B fili) al posto dei calcoli per pixel
 const GRASS_SHADER := """
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
+uniform sampler2D nz : filter_linear_mipmap, repeat_enable;
 uniform vec3 c1 : source_color = vec3(0.20, 0.40, 0.11);
 uniform vec3 c2 : source_color = vec3(0.32, 0.55, 0.16);
 uniform vec3 dirt1 : source_color = vec3(0.42, 0.28, 0.16);
 uniform vec3 dirt2 : source_color = vec3(0.30, 0.19, 0.11);
 uniform vec3 ctuft : source_color = vec3(0.55, 0.75, 0.28);
+uniform vec3 sand : source_color = vec3(0.80, 0.70, 0.46);
 uniform float flor = 1.0;
+uniform float veins = 0.0;
+uniform float lum = 1.10;
 uniform float wet = 0.0;
 uniform float wind = 0.15;
 uniform float cloud = 0.7;
 uniform vec2 wdir = vec2(1.0, 0.0);
 varying vec3 wp;
-varying vec3 lp;
+varying vec2 lc;
+varying vec4 sh;
 varying float up;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float vn(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f*f*(3.0-2.0*f);
-	return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
 void vertex(){
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	lp = VERTEX;
-	up = (MODEL_MATRIX * vec4(NORMAL, 0.0)).y;
+	lc = wp.xz - MODEL_MATRIX[3].xz;
+	up = NORMAL.y;
+	sh = INSTANCE_CUSTOM;
 }
 void fragment(){
-	if (up > 0.5) {
-		float n = vn(wp.xz * 5.0) * 0.6 + vn(wp.xz * 17.0) * 0.4;
+	vec4 a = texture(nz, wp.xz * 0.13);
+	if (up > 0.35) {
+		vec4 b = texture(nz, wp.xz * 0.47 + 0.31);
+		float n = smoothstep(0.22, 0.78, a.r * 0.55 + b.r * 0.45);
 		vec3 g = mix(c1, c2, n);
-		float b = h21(floor(wp.xz * 38.0));
-		g *= 0.95 + 0.10 * b;
-		float tuft = step(0.93, h21(floor(wp.xz * 22.0) + 7.0));
-		g = mix(g, ctuft, tuft * 0.3);
+		// fili d'erba (o graffi della roccia) in due misure
+		float bl = texture(nz, wp.xz * 1.15 + wdir * sin(TIME * 1.4 + wp.x) * 0.006 * wind).b;
+		g = mix(g, ctuft, bl * 0.42 * (0.45 + 0.55 * n));
+		g *= lum * (1.0 + 0.15 * b.r);
 		vec2 fc = floor(wp.xz * 11.0);
-		vec2 ff = fract(wp.xz * 11.0) - 0.5;
-		float fl = step(0.965, h21(fc + 3.0)) * step(length(ff), 0.13);
-		vec3 fcol = mix(vec3(1.0, 0.95, 0.5), vec3(1.0), step(0.5, h21(fc)));
-		g = mix(g, fcol, fl * flor * (1.0 - wet * 0.5));
+		float hh = h21(fc);
+		float fl = step(0.968, hh) * smoothstep(0.17, 0.10, length(fract(wp.xz * 11.0) - 0.5));
+		g = mix(g, mix(vec3(1.0, 0.93, 0.5), vec3(1.0), step(0.984, hh)), fl * flor * (1.0 - wet * 0.5));
 		// onde di vento sull'erba
-		float wv = sin(dot(wp.xz, wdir) * 2.6 - TIME * (1.5 + wind * 6.0) + vn(wp.xz * 3.0) * 3.0) * 0.5 + 0.5;
-		g += vec3(0.05, 0.08, 0.0) * wv * wind;
+		float wv = sin(dot(wp.xz, wdir) * 2.6 - TIME * (1.5 + wind * 6.0) + a.r * 5.0) * 0.5 + 0.5;
+		g += vec3(0.05, 0.08, 0.0) * wv * wind * flor;
+		// riva: sabbia irregolare e orlo bagnato dove la casella tocca l'acqua
+		float d = 1.0;
+		d = min(d, mix(1.0, lc.x + 0.5, sh.x));
+		d = min(d, mix(1.0, 0.5 - lc.x, sh.y));
+		d = min(d, mix(1.0, lc.y + 0.5, sh.z));
+		d = min(d, mix(1.0, 0.5 - lc.y, sh.w));
+		float dn = d + (b.r - 0.5) * 0.16;
+		g = mix(g, sand * (0.86 + 0.28 * b.r), smoothstep(0.23, 0.13, dn));
+		g *= 1.0 - 0.34 * smoothstep(0.10, 0.04, dn);
 		// ombre delle nuvole che passano
-		float cl = vn(wp.xz * 0.30 + wdir * TIME * (0.05 + wind * 0.25));
-		g *= 1.0 - 0.30 * smoothstep(0.50, 0.78, cl) * cloud;
-		// bagnato: piu' scuro e saturo
+		float cl = texture(nz, wp.xz * 0.035 + wdir * TIME * (0.006 + wind * 0.03)).r;
+		g *= 1.0 - 0.28 * smoothstep(0.5, 0.8, cl) * cloud;
 		g = mix(g, g * vec3(0.72, 0.86, 0.9), wet);
-		float e = max(abs(lp.x), abs(lp.z));
-		float rim = smoothstep(0.40, 0.485, e);
-		g = mix(g, g * 0.66 + vec3(0.02, 0.04, 0.0) * flor, rim);
+		// orlo della casella: si legge la griglia senza righe nere
+		float e = max(abs(lc.x), abs(lc.y));
+		g *= 1.0 - 0.24 * smoothstep(0.455, 0.49, e);
+		// vene di lava nelle terre vulcaniche
+		if (veins > 0.0) {
+			float v = smoothstep(0.80, 1.0, texture(nz, wp.xz * 0.21 + (b.r - 0.5) * 0.02).g) * smoothstep(0.42, 0.62, a.r);
+			g *= 1.0 - 0.35 * v;
+			EMISSION = vec3(1.0, 0.27, 0.04) * v * veins * (0.75 + 0.25 * sin(TIME * 1.6 + a.r * 9.0));
+		}
 		ALBEDO = g;
 		ROUGHNESS = mix(1.0, 0.55, wet);
 	} else {
-		float strat = vn(vec2(wp.x * 6.0 + wp.z * 6.0, wp.y * 14.0));
-		ALBEDO = mix(dirt1, dirt2, smoothstep(0.0, 1.0, -wp.y * 1.6 + strat * 0.3)) * (1.0 - 0.25 * wet);
+		float strat = texture(nz, vec2((wp.x + wp.z) * 0.3, wp.y * 1.1)).r;
+		ALBEDO = mix(dirt1, dirt2, smoothstep(0.0, 1.0, -wp.y * 1.6 + strat * 0.5)) * (1.0 - 0.25 * wet);
 		ROUGHNESS = 1.0;
 	}
 }
@@ -65,7 +85,9 @@ render_mode cull_back;
 uniform float wind = 0.15;
 uniform vec2 wdir = vec2(1.0, 0.0);
 uniform float wet = 0.0;
+uniform float snow = 0.0;
 varying vec3 col;
+varying float ny;
 void vertex(){
 	vec3 wpos = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float h = max(VERTEX.y, 0.0);
@@ -74,36 +96,12 @@ void vertex(){
 	float s2 = sin(TIME * 2.9 + ph * 1.3) * (0.006 + wind * 0.035) * h;
 	VERTEX.x += s * wdir.x + s2;
 	VERTEX.z += s * wdir.y + s2 * 0.5;
-	col = COLOR.rgb;
+	ny = NORMAL.y;
+	col = pow(COLOR.rgb, vec3(2.2));
 }
 void fragment(){
-	ALBEDO = col * (1.0 - 0.22 * wet);
-	ROUGHNESS = mix(0.95, 0.6, wet);
-}
-"""
-
-const TREE3D_SHADER := """
-shader_type spatial;
-render_mode cull_disabled;
-uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
-uniform float wind = 0.15;
-uniform vec2 wdir = vec2(1.0, 0.0);
-uniform float wet = 0.0;
-varying vec3 col;
-void vertex(){
-	vec3 wpos = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	float h = max(VERTEX.y, 0.0);
-	float ph = wpos.x * 1.7 + wpos.z * 2.3;
-	float s = sin(TIME * (1.6 + wind * 2.5) + ph) * (0.01 + wind * 0.05) * h * h;
-	float s2 = sin(TIME * 2.9 + ph * 1.3) * (0.004 + wind * 0.025) * h;
-	VERTEX.x += s * wdir.x + s2;
-	VERTEX.z += s * wdir.y + s2 * 0.5;
-	col = COLOR.rgb;
-}
-void fragment(){
-	vec4 t = texture(tex, UV);
-	if (t.a < 0.45) discard;
-	ALBEDO = t.rgb * min(col * 1.7, vec3(1.25)) * (1.0 - 0.22 * wet);
+	vec3 c = mix(col, vec3(0.86, 0.93, 1.0), snow * smoothstep(0.35, 0.75, ny) * 0.85);
+	ALBEDO = c * (1.0 - 0.22 * wet);
 	ROUGHNESS = mix(0.95, 0.6, wet);
 }
 """
@@ -111,48 +109,187 @@ void fragment(){
 const WATER_SHADER := """
 shader_type spatial;
 render_mode cull_back, specular_schlick_ggx;
+uniform sampler2D nz : filter_linear_mipmap, repeat_enable;
 uniform vec3 deep : source_color = vec3(0.03, 0.22, 0.38);
 uniform vec3 shallow : source_color = vec3(0.14, 0.58, 0.70);
 uniform float rain = 0.0;
 uniform float wind = 0.15;
 uniform float ice = 0.0;
+uniform vec2 goff = vec2(0.0);
 varying vec3 wp;
 varying float shore;
+varying float depth;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void vertex(){
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	shore = COLOR.r;
-	VERTEX.y += (sin(wp.x * 5.0 + TIME * 1.6) * 0.006 + sin(wp.z * 4.0 + TIME * 1.3) * 0.005) * (1.0 + wind * 3.0);
+	depth = COLOR.g;
+	VERTEX.y += (sin(wp.x * 5.0 + TIME * 1.6) * 0.007 + sin(wp.z * 4.0 + TIME * 1.3) * 0.006) * (1.0 + wind * 3.0) * (1.0 - ice);
 }
 void fragment(){
-	float t = TIME * (0.7 + wind * 1.4);
-	float dx = cos(wp.x * 7.0 + t * 1.8) * 0.35 + cos((wp.x + wp.z) * 13.0 + t * 2.7) * 0.2 + cos(wp.x * 21.0 - t * 3.3) * 0.1;
-	float dz = cos(wp.z * 6.0 - t * 1.5) * 0.35 + cos((wp.z - wp.x) * 11.0 + t * 2.2) * 0.2 + cos(wp.z * 19.0 + t * 3.1) * 0.1;
-	vec3 n = normalize(vec3(-dx * (0.12 + wind * 0.1), 1.0, -dz * (0.12 + wind * 0.1)));
+	float t = TIME * (0.6 + wind * 1.2) * (1.0 - ice);
+	vec2 p = wp.xz;
+	vec4 w1 = texture(nz, p * 0.19 + vec2(t * 0.022, t * 0.014));
+	vec4 w2 = texture(nz, p * 0.27 + vec2(-t * 0.019, t * 0.024) + 0.37);
+	float sw = w1.r + w2.r - 1.0;
+	vec2 dv = vec2(cos(p.x * 6.0 + t * 1.8 + w1.r * 5.0), cos(p.y * 5.0 - t * 1.5 + w2.r * 5.0)) * (0.05 + wind * 0.06) + vec2(w1.r - 0.5, w2.r - 0.5) * 0.22;
+	vec3 n = normalize(vec3(dv.x * (1.0 - ice), 1.0, dv.y * (1.0 - ice)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	vec3 col = mix(deep, shallow, smoothstep(0.0, 0.85, shore));
-	float c1 = sin(wp.x * 18.0 + t * 1.9 + sin(wp.z * 11.0 + t)) * sin(wp.z * 17.0 - t * 1.4 + sin(wp.x * 9.0 - t));
-	float caus = pow(max(c1, 0.0), 6.0) * (0.2 + 0.5 * shore);
-	col += vec3(0.5, 0.9, 0.95) * caus * 0.55;
-	float fn = sin(wp.x * 23.0 + t * 2.0) * sin(wp.z * 21.0 - t * 1.7) * 0.5 + 0.5;
-	float foam = smoothstep(0.62 + 0.18 * fn, 0.97, shore + 0.05 * sin(t * 2.0 + wp.x * 10.0));
-	col = mix(col, vec3(0.94, 0.98, 1.0), foam * 0.85);
-	col = mix(col, vec3(0.78, 0.9, 0.97), ice * 0.9);
+	// dal basso fondale al blu profondo, con macchie morbide
+	float dp = clamp(depth + sw * 0.22, 0.0, 1.0);
+	vec3 col = mix(shallow * 0.92, deep, smoothstep(0.0, 0.85, dp + 0.10));
+	// rete di luce che balla sul fondo: forte vicino a riva
+	float net = w1.g * w2.g;
+	col += (shallow * 0.8 + 0.10) * smoothstep(0.16, 0.85, net) * (0.52 - 0.32 * dp);
+	// creste chiare al largo, piu' fitte col vento
+	float crest = smoothstep(0.60 - wind * 0.12, 0.90, w1.b * (0.55 + w2.r * 0.8)) * (0.25 + wind * 0.6);
+	col = mix(col, vec3(0.90, 0.97, 1.0), crest * 0.55);
+	// schiuma: bordo frastagliato e due onde che arrivano a riva e svaniscono
+	float s = 1.0 - shore;
+	float rag = (w2.r - 0.5) * 0.45;
+	float foam = smoothstep(0.27, 0.10, s + rag);
+	for (int i = 0; i < 2; i++) {
+		float f = fract(t * 0.16 + float(i) * 0.5);
+		float pos = mix(1.0, 0.15, f);
+		foam = max(foam, smoothstep(0.075, 0.0, abs(s + rag * 0.6 - pos)) * smoothstep(0.0, 0.35, f) * (1.0 - f * 0.4) * 0.42 * step(0.02, shore));
+	}
+	col = mix(col, vec3(0.95, 0.99, 1.0), foam * 0.88);
+	if (ice > 0.0) {
+		vec4 k = texture(nz, p * 0.24);
+		vec3 ic = mix(vec3(0.30, 0.50, 0.66), vec3(0.50, 0.68, 0.80), k.r);
+		ic = mix(ic, vec3(0.88, 0.95, 1.0), smoothstep(0.72, 0.98, k.g) * 0.75);
+		ic *= 1.0 - 0.12 * smoothstep(0.35, 0.65, k.g) * (1.0 - smoothstep(0.65, 0.8, k.g));
+		col = mix(col, ic, ice * 0.94);
+	}
 	if (rain > 0.0) {
-		vec2 g = wp.xz * 3.4;
+		vec2 g = p * 3.4;
 		vec2 id = floor(g);
-		float hh = h21(id);
-		float ph = fract(TIME * 1.3 + hh);
+		float ph = fract(TIME * 1.3 + h21(id));
 		float d = length(fract(g) - 0.5);
-		float ring = smoothstep(0.045, 0.0, abs(d - ph * 0.5)) * (1.0 - ph) * rain;
-		col += vec3(ring * 0.8);
+		col += vec3(smoothstep(0.045, 0.0, abs(d - ph * 0.5)) * (1.0 - ph) * rain * 0.8);
 	}
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	col = mix(col, vec3(0.78, 0.93, 1.0), fres * 0.45);
+	col = mix(col, vec3(0.78, 0.93, 1.0), fres * 0.28);
+	// griglia appena accennata: serve per contare le caselle
+	vec2 q = abs(fract(p + goff + 0.5) - 0.5);
+	col = mix(col, mix(vec3(0.80, 0.95, 1.0), vec3(0.16, 0.34, 0.50), ice), smoothstep(0.484, 0.499, max(q.x, q.y)) * (0.20 + 0.35 * ice));
 	ALBEDO = col;
-	ALPHA = clamp(0.84 + foam * 0.16, 0.0, 1.0);
-	ROUGHNESS = 0.05;
-	SPECULAR = 0.9;
+	ROUGHNESS = mix(0.08, 0.35, ice);
+	SPECULAR = 0.8;
+}
+"""
+
+# cascata dal bordo dell'isola
+const FALL_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+uniform sampler2D nz : filter_linear_mipmap, repeat_enable;
+uniform vec3 shallow : source_color = vec3(0.14, 0.58, 0.70);
+uniform float light = 1.0;
+uniform float ice = 0.0;
+varying float ox;
+void vertex(){
+	ox = VERTEX.x + MODEL_MATRIX[3].x * 0.37 + MODEL_MATRIX[3].z * 0.61;
+	VERTEX.z += sin(TIME * 3.0 + VERTEX.y * 5.0 + ox * 9.0) * 0.012 * COLOR.g * (1.0 - ice);
+}
+void fragment(){
+	float v = COLOR.g;
+	float t = TIME * (1.0 - ice);
+	float s1 = texture(nz, vec2(ox * 0.85, v * 0.55 - t * 0.34)).b;
+	float s2 = texture(nz, vec2(ox * 0.45 + 0.4, v * 0.35 - t * 0.24)).r;
+	float white = clamp(s1 * 0.75 + smoothstep(0.45, 0.85, s2) * 0.7 + smoothstep(0.045, 0.0, v) * 0.8 + v * 0.45, 0.0, 1.0);
+	ALBEDO = mix(shallow * 1.05, vec3(0.95, 0.99, 1.0), white) * light;
+	float side = smoothstep(1.0, 0.72, COLOR.r + (s2 - 0.5) * 0.25);
+	ALPHA = side * (1.0 - smoothstep(0.35, 1.0, v + (s2 - 0.5) * 0.3)) * (0.80 + 0.2 * white);
+}
+"""
+
+# colate del vulcano: rosso = calore, verde = distanza percorsa, blu = lontananza dal centro della colata
+const FLOW_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+uniform sampler2D nz : filter_linear_mipmap, repeat_enable;
+uniform float pw = 0.7;
+varying vec3 lp;
+void vertex(){ lp = VERTEX; }
+void fragment(){
+	float heat = COLOR.r;
+	float e = COLOR.b;
+	vec2 uv = heat > 0.97 ? lp.xz * 0.9 + vec2(TIME * 0.02, TIME * 0.013) : vec2((lp.x - lp.z) * 0.55, COLOR.g * 0.42 - TIME * 0.055 * (0.6 + pw));
+	vec4 a = texture(nz, uv);
+	float crust = smoothstep(0.42, 0.80, a.r * 0.75 + e * 0.55 - pw * 0.22 - a.g * 0.35);
+	float k = clamp(heat * 0.85 - e * 0.55 + a.g * 0.45 + pw * 0.25, 0.0, 1.0);
+	vec3 hot = mix(vec3(0.93, 0.20, 0.02), vec3(1.0, 0.86, 0.36), k * k);
+	ALBEDO = mix(hot * (0.72 + 0.4 * pw), vec3(0.17, 0.055, 0.045), crust * 0.88);
+}
+"""
+
+# lava per terra: crosta scura che si muove piano, crepe accese; pieno = 1 lava fissa, meno = terreno rovente
+const LAVA_SHADER := """
+shader_type spatial;
+render_mode unshaded, shadows_disabled;
+uniform sampler2D nz : filter_linear_mipmap, repeat_enable;
+uniform float pieno = 1.0;
+varying vec3 wp;
+varying vec2 lc;
+void vertex(){
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	lc = UV - 0.5;
+}
+void fragment(){
+	float t = TIME * 0.02;
+	vec4 a = texture(nz, wp.xz * 0.46 + vec2(t, t * 0.6));
+	vec4 b = texture(nz, wp.xz * 0.23 - vec2(t * 0.7, t));
+	float web = max(a.g, b.g * 0.8);
+	float pulse = 0.85 + 0.15 * sin(TIME * 2.2 + b.r * 6.0);
+	float g = smoothstep(0.15, 0.85, web + (b.r - 0.5) * 0.5 * pieno);
+	vec3 col = mix(vec3(0.23, 0.07, 0.05), mix(vec3(0.95, 0.24, 0.03), vec3(1.0, 0.82, 0.32), g * g), g) * pulse;
+	float e = max(abs(lc.x), abs(lc.y)) + (a.r - 0.5) * 0.10;
+	ALBEDO = col;
+	ALPHA = smoothstep(0.49, 0.42, e) * mix(g * 0.95, 1.0, pieno);
+}
+"""
+
+# macchie a terra dal contorno irregolare: fango, ghiaccio, bruciato
+const PATCH_SHADER := """
+shader_type spatial;
+render_mode shadows_disabled;
+uniform sampler2D nz : filter_linear_mipmap, repeat_enable;
+uniform vec3 ca : source_color = vec3(0.38, 0.26, 0.15);
+uniform vec3 cb : source_color = vec3(0.24, 0.15, 0.09);
+uniform float gloss = 0.3;
+uniform float net = 0.0;
+uniform float alpha = 0.95;
+varying vec3 wp;
+varying vec2 lc;
+void vertex(){
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	lc = UV - 0.5;
+}
+void fragment(){
+	vec4 a = texture(nz, wp.xz * 0.33);
+	vec4 b = texture(nz, wp.xz * 0.9 + 0.2);
+	vec3 c = mix(cb, ca, smoothstep(0.3, 0.7, a.r * 0.6 + b.r * 0.4));
+	c = mix(c, vec3(1.0), smoothstep(0.75, 1.0, a.g) * net);
+	float e = pow(pow(abs(lc.x), 5.0) + pow(abs(lc.y), 5.0), 0.2) + (b.r - 0.5) * 0.12;
+	ALBEDO = c;
+	ALPHA = smoothstep(0.49, 0.40, e) * alpha;
+	ROUGHNESS = 1.0 - gloss;
+	SPECULAR = gloss;
+}
+"""
+
+# corrente: frecce chiare che scorrono sull'acqua
+const CURRENT_SHADER := """
+shader_type spatial;
+render_mode unshaded, shadows_disabled;
+void fragment(){
+	vec2 u = UV - 0.5;
+	float f = fract(u.x * 2.4 + abs(u.y) * 2.0 - TIME * 0.75);
+	float a = smoothstep(0.0, 0.12, f) * smoothstep(0.42, 0.26, f);
+	a *= smoothstep(0.34, 0.26, abs(u.y)) * smoothstep(0.5, 0.3, abs(u.x));
+	ALBEDO = vec3(0.90, 0.98, 1.0);
+	ALPHA = a * 0.8;
 }
 """
 
@@ -168,6 +305,9 @@ const BIOMES := {
 	9: ["3a322f", "57483f", "2a2423", "40352f", "8a5a3a", "3a2622", "1f1615", 0.0, "3a1c1a", "8a4a30"],
 	10: ["37495a", "5c7683", "2a3a4a", "465d6c", "a4c4cc", "4c4858", "2f2c3a", 0.5, "1a2350", "6a7fd0"],
 }
+# sabbia della riva, mondo per mondo; vene di lava nel terreno
+const SANDS := {1: "d9c58a", 2: "9c9680", 3: "4b3a32", 4: "dcc992", 5: "8f7a4c", 6: "d3e2ea", 7: "8d8776", 8: "efdca4", 9: "2c2220", 10: "8b90a6"}
+const VEINS := {3: 0.25, 9: 0.9}
 var W := 7
 var H := 9
 var MAP: Array = []
@@ -185,7 +325,7 @@ var hot_nodes := {}
 var warn_nodes := []
 var vol_node: Node3D = null
 var vol_glow: MeshInstance3D = null
-var vol_mat: StandardMaterial3D = null
+var vol_mat: ShaderMaterial = null
 var vol_n := 9
 var vol_smoke: CPUParticles3D = null
 var pad_kind := {}
@@ -193,35 +333,6 @@ var fires := {}
 var grass_mats: Array = []
 var tree_mat: ShaderMaterial
 var biome := 0
-var tree_defs := {}
-var tree_mats: Array = []
-const TREE_FILES := ["pino_1", "pino_2", "pino_3", "palma_1", "palma_2", "latifoglia_1", "latifoglia_2", "spoglio_1", "bruciato_1"]
-
-
-func tree_def(n: String) -> Dictionary:
-	if tree_defs.has(n):
-		return tree_defs[n]
-	var d := {}
-	var pth := "res://art/trees/albero_%s.glb" % n
-	if ResourceLoader.exists(pth):
-		var sc: Node = (load(pth) as PackedScene).instantiate()
-		var stack: Array = [sc]
-		while not stack.is_empty():
-			var nd: Node = stack.pop_back()
-			if nd is MeshInstance3D and d.is_empty():
-				var mesh: Mesh = (nd as MeshInstance3D).mesh
-				var om := mesh.surface_get_material(0) as BaseMaterial3D
-				var sm := shader_mat(TREE3D_SHADER)
-				if om != null and om.albedo_texture != null:
-					sm.set_shader_parameter("tex", om.albedo_texture)
-				tree_mats.append(sm)
-				d = {"mesh": mesh, "mat": sm}
-			stack.append_array(nd.get_children())
-		sc.queue_free()
-	tree_defs[n] = d
-	return d
-
-
 func tree_names() -> Array:
 	match biome:
 		6:
@@ -318,37 +429,42 @@ func put(n: String, p: Vector3, rot := 0.0, sc := 1.0, shadow := true) -> Node3D
 	return r
 
 
-func _multi(n: String, xfs: Array, flat := false, over: Material = null) -> void:
+func _multi(n: String, xfs: Array, flat := false, over: Material = null, shadow := false, data: Array = []) -> MultiMesh:
 	if xfs.is_empty():
-		return
+		return null
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = not data.is_empty()
 	mm.mesh = mdl_mesh(n)
 	mm.instance_count = xfs.size()
 	for i in xfs.size():
 		mm.set_instance_transform(i, xfs[i])
+		if not data.is_empty():
+			mm.set_instance_custom_data(i, data[i])
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	if flat:
 		mi.material_override = mdl_mat("flat")
 	if over != null:
 		mi.material_override = over
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not shadow:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	return mm
 
 
 # decorazioni piccole negli angoli delle caselle libere: solo aspetto, non contano nel gioco
 func add_decor(skip: Dictionary) -> void:
-	var kinds: Array = ["erba", "erba", "erba", "fiori_1", "fiori_2", "fiori_3", "sassi_1", "funghi", "tronco"]
+	var kinds: Array = ["erba", "erba", "erba", "fiori_1", "fiori_2", "fiori_3", "sassi_1", "funghi", "tronco", "cespuglio"]
 	match biome:
 		2: kinds = ["erba", "erba", "sassi_1", "sassi_2", "funghi", "fiori_3", "colonna"]
-		3: kinds = ["sassi_lava", "sassi_lava", "erba", "tronco", "sassi_2"]
-		4: kinds = ["erba", "erba", "sassi_1", "fiori_1", "tronco"]
-		5: kinds = ["erba", "erba", "funghi", "funghi", "tronco", "fiori_2", "sassi_2"]
+		3: kinds = ["sassi_lava", "sassi_lava", "erba", "tronco", "sassi_2", "ceppo"]
+		4: kinds = ["erba", "erba", "sassi_1", "fiori_1", "tronco", "cespuglio"]
+		5: kinds = ["erba", "erba", "funghi", "funghi", "tronco", "ceppo", "cespuglio", "fiori_2", "sassi_2"]
 		6: kinds = ["cristalli", "sassi_2", "sassi_1", "cristalli"]
 		7: kinds = ["erba", "erba", "sassi_2", "colonna", "fiori_3"]
 		8: kinds = ["erba", "sassi_1", "fiori_2", "fiori_1", "colonna"]
-		9: kinds = ["sassi_lava", "sassi_lava", "sassi_2"]
+		9: kinds = ["sassi_lava", "sassi_lava", "sassi_lava", "ceppo"]
 		10: kinds = ["erba", "colonna", "sassi_2", "fiori_3", "cristalli"]
 	var sets := {}
 	for y in H:
@@ -363,6 +479,21 @@ func add_decor(skip: Dictionary) -> void:
 					if not sets.has("ninfea"):
 						sets["ninfea"] = []
 					sets["ninfea"].append(Transform3D(q, cp(x, y) + Vector3((hash2(x, y, 203) - 0.5) * 0.4, -0.05, (hash2(x, y, 204) - 0.5) * 0.4)))
+				elif hash2(x, y, 205) < 0.16:
+					# scogli e canne solo vicino a una riva, spostati verso di essa
+					var rv := Vector2i.ZERO
+					for dd in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+						if is_land(x + dd.x, y + dd.y):
+							rv = dd
+							break
+					if rv != Vector2i.ZERO:
+						var wn: String = "canne" if hash2(x, y, 206) < 0.5 and not biome in [3, 4, 6, 9, 10] else "scoglio_%d" % (1 + int(hash2(x, y, 207) * 2.0) % 2)
+						if biome in [3, 6, 9] and wn.begins_with("sc"):
+							wn = "cristalli" if biome == 6 else "sassi_lava"
+						if not sets.has(wn):
+							sets[wn] = []
+						var side := (hash2(x, y, 208) - 0.5) * 0.5
+						sets[wn].append(Transform3D(Basis(Vector3.UP, hash2(x, y, 209) * TAU).scaled(Vector3.ONE * (0.85 + hash2(x, y, 210) * 0.35)), cp(x, y) + Vector3(rv.x * 0.3 + rv.y * side, -0.1, rv.y * 0.3 + rv.x * side)))
 				continue
 			if ch != ".":
 				continue
@@ -370,7 +501,7 @@ func add_decor(skip: Dictionary) -> void:
 				if hash2(x, y, 210 + k) > (0.42 if k == 0 else 0.2):
 					continue
 				var n: String = kinds[int(hash2(x, y, 220 + k) * kinds.size()) % kinds.size()]
-				var big: bool = n in ["tronco", "colonna", "cristalli"]
+				var big: bool = n in ["tronco", "colonna", "cristalli", "cespuglio", "ceppo"]
 				if big and k == 1:
 					n = kinds[0]
 				var sx: float = -1.0 if hash2(x, y, 230 + k) < 0.5 else 1.0
@@ -381,7 +512,7 @@ func add_decor(skip: Dictionary) -> void:
 					sets[n] = []
 				sets[n].append(Transform3D(Basis(Vector3.UP, hash2(x, y, 270 + k) * TAU).scaled(Vector3.ONE * sc), cp(x, y) + off))
 	for n in sets.keys():
-		_multi(n, sets[n], n in ["erba", "ninfea", "fiori_1", "fiori_2", "fiori_3"])
+		_multi(n, sets[n], n in ["erba", "ninfea", "canne", "fiori_1", "fiori_2", "fiori_3"])
 
 
 # scogliera sotto i bordi del campo e nuvole più in basso: l'isola sembra davvero in alto
@@ -398,13 +529,32 @@ func add_cliffs() -> void:
 	add_child(sk)
 	var sets := {1: [], 2: [], 3: []}
 	for x in W:
-		var low := -0.2 if MAP[H - 1][x] == "L" else 0.0
+		var low := -0.12 if MAP[H - 1][x] == "L" else 0.0
 		sets[1 + int(hash2(x, 3, 301) * 3.0) % 3].append(Transform3D(Basis(), cp(x, H - 1) + Vector3(0, low, 0.49)))
 	for y in H:
 		for sx in [-1, 1]:
 			var cx := 0 if sx < 0 else W - 1
-			var low := -0.2 if MAP[y][cx] == "L" else 0.0
+			var low := -0.12 if MAP[y][cx] == "L" else 0.0
 			sets[1 + int(hash2(cx, y, 302) * 3.0) % 3].append(Transform3D(Basis(Vector3.UP, sx * PI / 2.0), cp(cx, y) + Vector3(sx * 0.49, low, 0)))
+	# cascate: qualche casella d'acqua del bordo si versa di sotto (mai due vicine)
+	var falls := []
+	var last := -9
+	for x in W:
+		if MAP[H - 1][x] == "L" and x - last >= 3 and (hash2(x, 7, 320) < 0.55 or x - last >= 5):
+			last = x
+			falls.append(Transform3D(Basis(), cp(x, H - 1) + Vector3(0, -0.095, 0.56)))
+	for sx in [-1, 1]:
+		last = -9
+		var fx := 0 if sx < 0 else W - 1
+		for y in H - 1:
+			if MAP[y][fx] == "L" and y - last >= 4 and hash2(fx, y, 321) < 0.5:
+				last = y
+				falls.append(Transform3D(Basis(Vector3.UP, sx * PI / 2.0), cp(fx, y) + Vector3(sx * 0.56, -0.095, 0)))
+	if not falls.is_empty():
+		fall_mat = shader_mat(FALL_SHADER)
+		if BIOMES.has(biome):
+			fall_mat.set_shader_parameter("shallow", Color(BIOMES[biome][9]))
+		_multi("cascata", falls, false, fall_mat)
 	var all := []
 	for k in sets.keys():
 		_multi("scogliera_%d" % k, sets[k])
@@ -464,16 +614,26 @@ void fragment() {
 }
 """
 var sky_mat: ShaderMaterial = null
+var fall_mat: ShaderMaterial = null
 var clouds: MultiMeshInstance3D = null
 var cloud_mat: StandardMaterial3D = null
 var vanes: Array = []
 
 
+const TRAMA := preload("res://art/fx_trama.png")
+var _shaders := {}
+
+
 func shader_mat(code: String) -> ShaderMaterial:
-	var sh := Shader.new()
-	sh.code = code
+	# lo stesso codice si compila una volta sola
+	if not _shaders.has(code):
+		var sh := Shader.new()
+		sh.code = code
+		_shaders[code] = sh
 	var m := ShaderMaterial.new()
-	m.shader = sh
+	m.shader = _shaders[code]
+	if code.contains("sampler2D nz"):
+		m.set_shader_parameter("nz", TRAMA)
 	return m
 
 
@@ -668,45 +828,164 @@ func add_volcano(c: Vector2i) -> void:
 	n.position = cp(c.x, c.y)
 	var vm3 := mdl("vulcano")
 	n.add_child(vm3)
-	vol_mat = StandardMaterial3D.new()
-	vol_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	vol_mat.vertex_color_use_as_albedo = true
-	vol_mat.vertex_color_is_srgb = true
-	vol_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	vol_mat = shader_mat(FLOW_SHADER)
 	vol_glow = vm3.get_node("lava")
 	vol_glow.material_override = vol_mat
-	vol_smoke = _spark_particles(10, 2.6, Color(0.55, 0.5, 0.48, 0.55), 0.4)
-	vol_smoke.position = Vector3(0, 1.0, 0)
-	vol_smoke.direction = Vector3(0, 1, 0)
-	vol_smoke.spread = 12.0
-	vol_smoke.initial_velocity_min = 0.25
-	vol_smoke.initial_velocity_max = 0.45
-	vol_smoke.gravity = Vector3(0.05, 0.0, 0)
-	vol_smoke.emitting = true
+	vol_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# alone caldo per terra e sulla bocca (niente luci vere: costano)
+	for q in [[Vector3(0, 0.03, 0.15), 3.6, 0.42, false], [Vector3(0, 1.12, 0), 1.0, 0.5, true]]:
+		var h := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2.ONE * float(q[1])
+		if not q[3]:
+			qm.orientation = PlaneMesh.FACE_Y
+		h.mesh = qm
+		var hm := StandardMaterial3D.new()
+		hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		hm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		hm.albedo_texture = _soft_tex()
+		hm.albedo_color = Color(1.0, 0.36, 0.08, q[2])
+		if q[3]:
+			hm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		h.material_override = hm
+		h.position = q[0]
+		h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(h)
+		vol_halo.append([hm, float(q[2])])
+	vol_smoke = _smoke(12, 3.4, 0.55)
+	vol_smoke.position = Vector3(0, 1.12, 0)
 	n.add_child(vol_smoke)
+	var em := _spark_particles(9, 1.7, Color(1, 0.6, 0.2, 1), 0.10)
+	em.position = Vector3(0, 1.1, 0)
+	em.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	em.emission_sphere_radius = 0.14
+	em.direction = Vector3(0, 1, 0)
+	em.spread = 28.0
+	em.initial_velocity_min = 0.5
+	em.initial_velocity_max = 1.1
+	em.gravity = Vector3(0, -0.35, 0)
+	em.emitting = true
+	n.add_child(em)
 	add_child(n)
 	vol_node = n
+
+
+var vol_halo := []
+
+
+# fumo che sale: arancio alla base, poi grigio, poi svanisce
+func _smoke(amount: int, life: float, size: float) -> CPUParticles3D:
+	var s := CPUParticles3D.new()
+	s.amount = amount
+	s.lifetime = life
+	s.local_coords = false
+	s.direction = Vector3(0, 1, 0)
+	s.spread = 9.0
+	s.initial_velocity_min = 0.32
+	s.initial_velocity_max = 0.5
+	s.gravity = Vector3(0.06, 0.03, -0.03)
+	s.angle_max = 360.0
+	var qm := QuadMesh.new()
+	qm.size = Vector2.ONE * size
+	s.mesh = qm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _soft_tex()
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	s.material_override = m
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cv := Curve.new()
+	cv.max_value = 2.4
+	cv.add_point(Vector2(0, 0.5))
+	cv.add_point(Vector2(0.4, 1.2))
+	cv.add_point(Vector2(1, 2.2))
+	s.scale_amount_curve = cv
+	var gr := Gradient.new()
+	gr.offsets = PackedFloat32Array([0.0, 0.12, 0.4, 1.0])
+	gr.colors = PackedColorArray([Color(1, 0.5, 0.18, 0.75), Color(0.45, 0.33, 0.3, 0.7), Color(0.33, 0.3, 0.31, 0.5), Color(0.5, 0.48, 0.5, 0)])
+	s.color_ramp = gr
+	s.emitting = true
+	return s
 
 
 func set_vol(n: int) -> void:
 	vol_n = n
 
 
-func erupt_fx() -> void:
+# eruzione: getto di scintille, colonna di fumo e massi incandescenti che cadono sulle caselle colpite
+func erupt_fx(cells: Array = []) -> void:
 	if vol_node == null:
 		return
-	var p := _spark_particles(36, 1.4, Color(1, 0.55, 0.15, 1), 0.2)
-	p.position = Vector3(0, 1.0, 0)
+	var p := _spark_particles(46, 1.5, Color(1, 0.55, 0.15, 1), 0.24)
+	p.position = Vector3(0, 1.15, 0)
 	p.one_shot = true
-	p.explosiveness = 0.95
+	p.explosiveness = 0.9
 	p.direction = Vector3(0, 1, 0)
-	p.spread = 60.0
-	p.initial_velocity_min = 2.2
-	p.initial_velocity_max = 4.2
+	p.spread = 32.0
+	p.initial_velocity_min = 2.6
+	p.initial_velocity_max = 5.0
 	p.gravity = Vector3(0, -6.0, 0)
 	vol_node.add_child(p)
 	p.emitting = true
-	get_tree().create_timer(2.5).timeout.connect(p.queue_free)
+	var s := _smoke(16, 2.4, 0.9)
+	s.position = Vector3(0, 1.2, 0)
+	s.one_shot = true
+	s.explosiveness = 0.6
+	s.initial_velocity_min = 0.8
+	s.initial_velocity_max = 1.5
+	vol_node.add_child(s)
+	get_tree().create_timer(3.0).timeout.connect(func():
+		if is_instance_valid(p):
+			p.queue_free()
+		if is_instance_valid(s):
+			s.queue_free())
+	var i := 0
+	for c in cells:
+		_lapillo(cp(c.x, c.y), i * 0.07)
+		i += 1
+
+
+func _lapillo(to: Vector3, delay: float) -> void:
+	var b := mdl("lapillo", false)
+	b.scale = Vector3.ONE * 1.3
+	b.visible = false
+	add_child(b)
+	var from: Vector3 = vol_node.position + Vector3(0, 1.15, 0)
+	var tw := b.create_tween()
+	tw.tween_interval(0.05 + delay)
+	tw.tween_callback(func(): b.visible = true)
+	tw.tween_method(func(t: float):
+		b.position = from.lerp(to, t) + Vector3(0, sin(t * PI) * 1.5, 0)
+		b.rotation = Vector3(t * 9.0, t * 6.0, 0), 0.0, 1.0, 0.62)
+	tw.tween_callback(func():
+		var k := _spark_particles(12, 0.6, Color(1, 0.55, 0.15, 1), 0.2)
+		k.position = to + Vector3(0, 0.08, 0)
+		k.one_shot = true
+		k.explosiveness = 1.0
+		k.direction = Vector3(0, 1, 0)
+		k.spread = 70.0
+		k.initial_velocity_min = 1.0
+		k.initial_velocity_max = 2.4
+		k.gravity = Vector3(0, -6, 0)
+		add_child(k)
+		k.emitting = true
+		var t2 := k.create_tween()
+		t2.tween_interval(1.2)
+		t2.tween_callback(k.queue_free))
+	tw.tween_property(b, "scale", Vector3.ONE * 0.01, 0.25)
+	tw.tween_callback(b.queue_free)
+
+
+# quadrato a terra con uno shader suo
+func _fx_quad(c: Vector2i, code: String, y: float, size := 1.0) -> MeshInstance3D:
+	var m := _flat_quad(c, Color(1, 1, 1), y)
+	(m.mesh as QuadMesh).size = Vector2(size, size)
+	m.material_override = shader_mat(code)
+	return m
 
 
 func _flat_quad(c: Vector2i, col: Color, y: float, tx_name := "") -> MeshInstance3D:
@@ -730,7 +1009,9 @@ func _flat_quad(c: Vector2i, col: Color, y: float, tx_name := "") -> MeshInstanc
 
 func set_ash(c: Vector2i, on: bool) -> void:
 	if on and not ash_nodes.has(c):
-		ash_nodes[c] = _flat_quad(c, Color(0.8, 0.78, 0.78, 0.92), 0.012, "terreno_cenere_a")
+		ash_nodes[c] = _fx_quad(c, PATCH_SHADER, 0.012, 1.02)
+		for kv in [["ca", Color(0.40, 0.37, 0.36)], ["cb", Color(0.22, 0.20, 0.20)], ["gloss", 0.0], ["alpha", 0.96]]:
+			(ash_nodes[c].material_override as ShaderMaterial).set_shader_parameter(kv[0], kv[1])
 	elif not on and ash_nodes.has(c):
 		ash_nodes[c].queue_free()
 		ash_nodes.erase(c)
@@ -738,7 +1019,8 @@ func set_ash(c: Vector2i, on: bool) -> void:
 
 func set_hot(c: Vector2i, on: bool) -> void:
 	if on and not hot_nodes.has(c):
-		hot_nodes[c] = _flat_quad(c, Color(1, 0.35, 0.1, 0.35), 0.018)
+		hot_nodes[c] = _fx_quad(c, LAVA_SHADER, 0.018)
+		(hot_nodes[c].material_override as ShaderMaterial).set_shader_parameter("pieno", 0.15)
 	elif not on and hot_nodes.has(c):
 		hot_nodes[c].queue_free()
 		hot_nodes.erase(c)
@@ -774,25 +1056,21 @@ func fire_breath(cells: Array) -> void:
 
 
 func burn_tree(c: Vector2i) -> void:
-	if trees.has(c):
-		var bd := tree_def("bruciato_1")
-		var first := true
-		for t in trees[c]:
-			var tw: Tween = t.create_tween()
-			tw.tween_property(t, "scale", Vector3(0.01, 0.01, 0.01), 0.6)
-			tw.tween_callback(t.queue_free)
-			if first and not bd.is_empty():
-				first = false
-				var bm2 := MeshInstance3D.new()
-				bm2.mesh = bd.mesh
-				bm2.material_override = bd.mat
-				bm2.position = t.position
-				bm2.rotation.y = t.rotation.y
-				bm2.scale = Vector3(0.01, 0.01, 0.01)
-				add_child(bm2)
-				var tw2 := bm2.create_tween()
-				tw2.tween_property(bm2, "scale", Vector3(0.85, 0.85, 0.85), 0.7)
-		trees.erase(c)
+	if not trees.has(c):
+		return
+	var first := true
+	for t in trees[c]:
+		var mm: MultiMesh = t[0]
+		var k: int = t[1]
+		var x0: Transform3D = t[2]
+		var tw := create_tween()
+		tw.tween_method(func(s: float): mm.set_instance_transform(k, Transform3D(x0.basis.scaled(Vector3.ONE * s), x0.origin)), 1.0, 0.01, 0.6)
+		if first:
+			first = false
+			var b := put("alb_bruciato_1", x0.origin, 0.0, 0.01)
+			(b.get_child(0) as MeshInstance3D).material_override = tree_mat
+			b.create_tween().tween_property(b, "scale", Vector3.ONE * 0.9, 0.7)
+	trees.erase(c)
 
 
 func add_cover(x0: int, y0: int, x1: int, y1: int) -> MeshInstance3D:
@@ -942,7 +1220,7 @@ func crumb_fall(c: Vector2i) -> void:
 
 
 func add_ebb_deco(c: Vector2i) -> void:
-	_flat_quad(c, Color(0.9, 0.8, 0.52, 0.42), 0.03)
+	_flat_quad(c, Color(0.9, 0.8, 0.52, 0.42), 0.02)
 
 
 func unflood(c: Vector2i) -> void:
@@ -969,9 +1247,12 @@ func move_raft(n: Node3D, c: Vector2i, dur: float) -> void:
 
 
 func add_tide(cells: Array) -> void:
+	var wet := {}
+	for c in cells:
+		wet[c] = true
 	for c in cells:
 		var m := MeshInstance3D.new()
-		m.mesh = make_water_mesh([c])
+		m.mesh = make_water_mesh([c], wet)
 		m.material_override = water_mat
 		m.position = cp(c.x, c.y) * 0.0 + Vector3(0, 0.13, 0)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1008,33 +1289,34 @@ func set_tide_warn(tide: Dictionary, done: Dictionary, round_n: int) -> void:
 
 func add_mud(cells: Array) -> void:
 	for c in cells:
-		var m := _flat_quad(c, Color(0.38, 0.26, 0.15, 0.92), 0.01)
-		m.rotation.y = hash2(c.x, c.y, 5) * TAU
-		var n := 3
-		for i in n:
-			var b := _flat_quad(c, Color(0.27, 0.18, 0.1, 0.9), 0.015)
-			b.scale = Vector3(0.22, 0.22, 1)
-			b.position += Vector3((hash2(c.x, c.y, 20 + i) - 0.5) * 0.6, 0, (hash2(c.x, c.y, 40 + i) - 0.5) * 0.6)
+		var m := _fx_quad(c, PATCH_SHADER, 0.012, 1.04)
+		(m.material_override as ShaderMaterial).set_shader_parameter("gloss", 0.45)
+		# bolle
+		for i in 3:
+			var s := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.035 + hash2(c.x, c.y, 50 + i) * 0.03
+			sm.height = sm.radius * 1.1
+			sm.radial_segments = 8
+			sm.rings = 4
+			s.mesh = sm
+			if _mud_mat == null:
+				_mud_mat = StandardMaterial3D.new()
+				_mud_mat.albedo_color = Color(0.36, 0.24, 0.14)
+				_mud_mat.roughness = 0.35
+			s.material_override = _mud_mat
+			s.position = cp(c.x, c.y) + Vector3((hash2(c.x, c.y, 20 + i) - 0.5) * 0.6, 0.01, (hash2(c.x, c.y, 40 + i) - 0.5) * 0.6)
+			s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(s)
+
+
+var _mud_mat: StandardMaterial3D = null
 
 
 func add_current(c: Vector2i, d: String) -> void:
 	var dirs := {"E": 0.0, "O": PI, "W": PI, "N": PI / 2.0, "S": -PI / 2.0}
-	var m := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.26
-	cm.bottom_radius = 0.26
-	cm.height = 0.01
-	cm.radial_segments = 3
-	m.mesh = cm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.75, 0.93, 1.0, 0.85)
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.material_override = mat
-	m.position = cp(c.x, c.y) + Vector3(0, 0.05, 0)
-	m.rotation.y = float(dirs.get(d, 0.0))
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(m)
+	var m := _fx_quad(c, CURRENT_SHADER, 0.03, 0.96)
+	m.rotation = Vector3(-PI / 2.0, float(dirs.get(d, 0.0)), 0)
 	cur_nodes.append(m)
 
 
@@ -1049,12 +1331,11 @@ func set_mark(key: String, cells: Array, col: Color) -> void:
 
 func add_special(c: Vector2i, kind: String, id: int) -> void:
 	if kind == "ice":
-		var q := _flat_quad(c, Color(0.78, 0.93, 1.0, 0.6), 0.02)
-		q.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var q := _fx_quad(c, PATCH_SHADER, 0.02)
+		for kv in [["ca", Color(0.86, 0.95, 1.0)], ["cb", Color(0.55, 0.78, 0.92)], ["gloss", 0.85], ["net", 0.85], ["alpha", 0.92]]:
+			(q.material_override as ShaderMaterial).set_shader_parameter(kv[0], kv[1])
 	elif kind == "lava":
-		var q2 := _flat_quad(c, Color(1.0, 0.35, 0.05, 0.8), 0.02)
-		q2.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		pulse_mats.append(q2.material_override)
+		_fx_quad(c, LAVA_SHADER, 0.02)
 	elif kind == "vor":
 		var n := Node3D.new()
 		n.position = cp(c.x, c.y) + Vector3(0, 0.04, 0)
@@ -1193,6 +1474,10 @@ func is_land(x: int, y: int) -> bool:
 	return MAP[y][x] != "L"
 
 
+func _wet_side(x: int, y: int) -> float:
+	return 1.0 if x >= 0 and y >= 0 and x < W and y < H and MAP[y][x] == "L" else 0.0
+
+
 func _terrain() -> void:
 	var gm := shader_mat(GRASS_SHADER)
 	var gm_dark := shader_mat(GRASS_SHADER)
@@ -1214,52 +1499,58 @@ func _terrain() -> void:
 	if BIOMES.has(biome):
 		water_mat.set_shader_parameter("deep", Color(BIOMES[biome][8]))
 		water_mat.set_shader_parameter("shallow", Color(BIOMES[biome][9]))
-	var sand := StandardMaterial3D.new()
-	sand.albedo_color = Color(0.55, 0.52, 0.42)
-	sand.roughness = 1.0
+	water_mat.set_shader_parameter("goff", Vector2((W - 1) / 2.0, (H - 1) / 2.0))
+	for g3 in grass_mats:
+		g3.set_shader_parameter("sand", Color(SANDS.get(biome, "d9c58a")))
+		g3.set_shader_parameter("veins", float(VEINS.get(biome, 0.0)))
+		g3.set_shader_parameter("lum", 0.86 if biome == 6 else (1.0 if biome == 8 else 1.10))
+	tree_mat.set_shader_parameter("snow", 1.0 if biome == 6 else 0.0)
+	var tiles := [[], []]
+	var tdata := [[], []]
+	var monti := {}
+	var bosco := {}
 	var lake_cells: Array = []
 	for y in H:
 		for x in W:
 			var ch: String = MAP[y][x]
 			var p := cp(x, y)
-			var box := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(0.985, 0.7, 0.985)
-			box.mesh = bm
-			box.material_override = gm_dark if ch == "F" else (sand if ch == "L" else gm)
-			box.position = p + Vector3(0, -0.35 - (0.22 if ch == "L" else 0.0), 0)
-			box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(box)
+			if ch != "L":
+				var ti := 1 if ch == "F" else 0
+				tiles[ti].append(Transform3D(Basis(Vector3.UP, (int(hash2(x, y, 8) * 4.0) % 4) * PI / 2.0), p))
+				tdata[ti].append(Color(_wet_side(x - 1, y), _wet_side(x + 1, y), _wet_side(x, y - 1), _wet_side(x, y + 1)))
 			if ch == "L":
 				lake_cells.append(Vector2i(x, y))
 			elif ch == "F":
 				var n := 3 + int(hash2(x, y, 1) * 2.0)
 				var names := tree_names()
 				for i in n:
-					var tp := Vector3((hash2(x, y, 10 + i) - 0.5) * 0.62, 0, (hash2(x, y, 30 + i) - 0.5) * 0.62)
-					var tm := MeshInstance3D.new()
-					var td := tree_def(names[int(hash2(x, y, 50 + i) * names.size()) % names.size()])
-					if td.is_empty():
-						tm.mesh = make_pine(int(hash2(x, y, 50 + i) * 1000.0))
-						tm.material_override = tree_mat
-					else:
-						tm.mesh = td.mesh
-						tm.material_override = td.mat
-					tm.position = p + tp
+					var ta := (float(i) / n + hash2(x, y, 9)) * TAU
+					var tp := Vector3(cos(ta) * 0.27 + (hash2(x, y, 10 + i) - 0.5) * 0.12, 0, sin(ta) * 0.25 + (hash2(x, y, 30 + i) - 0.5) * 0.12)
+					var tn: String = "alb_" + names[int(hash2(x, y, 50 + i) * names.size()) % names.size()]
 					var sc := 0.78 + hash2(x, y, 70 + i) * 0.3
-					tm.scale = Vector3(sc, sc, sc)
-					tm.rotation.y = (hash2(x, y, 110 + i) - 0.5) * 1.4
-					add_child(tm)
-					if not trees.has(Vector2i(x, y)):
-						trees[Vector2i(x, y)] = []
-					trees[Vector2i(x, y)].append(tm)
+					if not bosco.has(tn):
+						bosco[tn] = []
+					bosco[tn].append([Transform3D(Basis(Vector3.UP, hash2(x, y, 110 + i) * TAU).scaled(Vector3.ONE * sc), p + tp), Vector2i(x, y)])
 			elif ch == "M":
 				var mn := "montagna_lava_%d" % (1 + int(hash2(x, y, 5) * 2.0) % 2) if biome in [3, 9] else "montagna_%d" % (1 + int(hash2(x, y, 5) * 3.0) % 3)
-				put(mn, p + Vector3(0, 0, -0.04), (hash2(x, y, 6) - 0.5) * 1.6, 0.98 + hash2(x, y, 7) * 0.12)
+				if not monti.has(mn):
+					monti[mn] = []
+				monti[mn].append(Transform3D(Basis(Vector3.UP, (hash2(x, y, 6) - 0.5) * 1.6).scaled(Vector3.ONE * (0.98 + hash2(x, y, 7) * 0.12)), p + Vector3(0, 0, -0.04)))
 			elif ch == "S":
 				make_station(p, Vector2i(x, y))
 			elif ch == "1" or ch == "2":
 				make_base(p, ch == "1")
+	_multi("zolla", tiles[0], false, gm, false, tdata[0])
+	_multi("zolla", tiles[1], false, gm_dark, false, tdata[1])
+	for bk in bosco.keys():
+		var mb := _multi(bk, bosco[bk].map(func(q): return q[0]), false, tree_mat, true)
+		for i in bosco[bk].size():
+			var bc: Vector2i = bosco[bk][i][1]
+			if not trees.has(bc):
+				trees[bc] = []
+			trees[bc].append([mb, i, bosco[bk][i][0]])
+	for mk in monti.keys():
+		_multi(mk, monti[mk], false, null, true)
 	if lake_cells.size() > 0:
 		var wmi := MeshInstance3D.new()
 		wmi.mesh = make_water_mesh(lake_cells)
@@ -1268,42 +1559,44 @@ func _terrain() -> void:
 		add_child(wmi)
 
 
-func make_water_mesh(cells: Array) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var N := 8
-	var y0 := -0.10
+# una griglia per casella; colore: r = vicinanza alla riva (schiuma), g = profondita' (distanza dalla terra)
+func make_water_mesh(cells: Array, wet := {}) -> ArrayMesh:
+	var N := 6
+	var vv := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var cc := PackedColorArray()
+	var ii := PackedInt32Array()
 	for c in cells:
-		var lx := is_land(c.x - 1, c.y)
-		var rx := is_land(c.x + 1, c.y)
-		var uy := is_land(c.x, c.y - 1)
-		var dy := is_land(c.x, c.y + 1)
+		var near: Array = []
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				if is_land(c.x + dx, c.y + dy) and not wet.has(c + Vector2i(dx, dy)):
+					near.append(Vector2(dx, dy))
 		var o := cp(c.x, c.y)
+		var b0 := vv.size()
+		for j in N + 1:
+			for i in N + 1:
+				var q := Vector2(float(i) / N - 0.5, float(j) / N - 0.5)
+				var d := 2.0
+				for k in near:
+					var e := (q - k as Vector2).abs() - Vector2(0.5, 0.5)
+					d = minf(d, Vector2(maxf(e.x, 0.0), maxf(e.y, 0.0)).length())
+				vv.append(Vector3(o.x + q.x, -0.10, o.z + q.y))
+				nn.append(Vector3.UP)
+				cc.append(Color(clampf(1.0 - d / 0.42, 0.0, 1.0), clampf(d / 1.5, 0.0, 1.0) if wet.is_empty() else minf(0.4, d), 0, 1))
 		for j in N:
 			for i in N:
-				var q := [Vector2(i, j), Vector2(i + 1, j), Vector2(i, j + 1), Vector2(i + 1, j + 1)]
-				var vs: Array = []
-				for k in 4:
-					var u: float = q[k].x / N
-					var v: float = q[k].y / N
-					var d := 1.0
-					if lx:
-						d = min(d, u)
-					if rx:
-						d = min(d, 1.0 - u)
-					if uy:
-						d = min(d, v)
-					if dy:
-						d = min(d, 1.0 - v)
-					var sh := clampf(1.0 - d / 0.36, 0.0, 1.0)
-					sh = pow(sh, 1.3)
-					vs.append([Vector3(o.x + (u - 0.5) * 0.985, y0, o.z + (v - 0.5) * 0.985), 1.0 - sh])
-				# in COLOR.r mettiamo "profondita'": 1 = riva (schiuma), vedi shader
-				for idx in [0, 1, 2, 1, 3, 2]:
-					st.set_normal(Vector3.UP)
-					st.set_color(Color(1.0 - vs[idx][1], 0, 0, 1))
-					st.add_vertex(vs[idx][0])
-	return st.commit()
+				var a := b0 + j * (N + 1) + i
+				ii.append_array([a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = vv
+	arr[Mesh.ARRAY_NORMAL] = nn
+	arr[Mesh.ARRAY_COLOR] = cc
+	arr[Mesh.ARRAY_INDEX] = ii
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
 
 
 var flags: Array = []
@@ -1375,72 +1668,6 @@ func set_station_owner(cell: Vector2i, o: int) -> void:
 	m.emission_energy_multiplier = 0.7
 
 
-func make_pine(seed_v: int) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_v
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	add_cyl(st, 0.0, 0.3, 0.055, 0.07, 6, Color(0.36, 0.23, 0.12))
-	var tiers := [[0.2, 0.62, 0.34], [0.52, 0.55, 0.27], [0.8, 0.48, 0.20]]
-	for i in tiers.size():
-		var t: Array = tiers[i]
-		var shade := 0.7 + 0.15 * i
-		var col := Color(0.10 * shade + 0.02, 0.36 * shade + 0.06, 0.14 * shade + 0.02)
-		col = col.lerp(Color(0.35, 0.6, 0.25), 0.06 * i + rng.randf() * 0.08)
-		add_cone(st, t[0], t[1], t[2], 7, col, rng)
-	st.generate_normals()
-	return st.commit()
-
-
-func add_cone(st: SurfaceTool, y0: float, h: float, r: float, segs: int, col: Color, rng: RandomNumberGenerator) -> void:
-	var a0 := rng.randf() * TAU
-	var pts: Array = []
-	for i in segs:
-		var a := a0 + TAU * i / segs
-		var rr := r * (0.88 + rng.randf() * 0.24)
-		pts.append(Vector3(cos(a) * rr, y0, sin(a) * rr))
-	var apex := Vector3(0, y0 + h, 0)
-	var ctr := Vector3(0, y0 - 0.02, 0)
-	for i in segs:
-		var p1: Vector3 = pts[i]
-		var p2: Vector3 = pts[(i + 1) % segs]
-		var c := col.lightened(0.10 * sin(i * 1.7 + 1.0))
-		st.set_color(c)
-		st.add_vertex(p1)
-		st.set_color(c.lightened(0.08))
-		st.add_vertex(apex)
-		st.set_color(c)
-		st.add_vertex(p2)
-		var d := col.darkened(0.35)
-		st.set_color(d)
-		st.add_vertex(p2)
-		st.set_color(d)
-		st.add_vertex(ctr)
-		st.set_color(d)
-		st.add_vertex(p1)
-
-
-func add_cyl(st: SurfaceTool, y0: float, h: float, r0: float, r1: float, segs: int, col: Color) -> void:
-	for i in segs:
-		var a := TAU * i / segs
-		var b := TAU * (i + 1) / segs
-		var p1 := Vector3(cos(a) * r0, y0, sin(a) * r0)
-		var p2 := Vector3(cos(b) * r0, y0, sin(b) * r0)
-		var p3 := Vector3(cos(a) * r1, y0 + h, sin(a) * r1)
-		var p4 := Vector3(cos(b) * r1, y0 + h, sin(b) * r1)
-		for v in [p1, p3, p2, p2, p3, p4]:
-			st.set_color(col)
-			st.add_vertex(v)
-
-
-
-
-
-
-
-
-# ---------------------------------------------------------------- meteo
 func _weather_fx() -> void:
 	rain_fx = CPUParticles3D.new()
 	rain_fx.amount = 520
@@ -1526,13 +1753,12 @@ func _apply(p: Dictionary) -> void:
 	tree_mat.set_shader_parameter("wind", p.wind)
 	tree_mat.set_shader_parameter("wet", p.wet)
 	tree_mat.set_shader_parameter("wdir", wdir)
-	for tmm in tree_mats:
-		tmm.set_shader_parameter("wind", p.wind)
-		tmm.set_shader_parameter("wet", p.wet)
-		tmm.set_shader_parameter("wdir", wdir)
 	water_mat.set_shader_parameter("rain", p.rain)
 	water_mat.set_shader_parameter("wind", p.wind)
 	water_mat.set_shader_parameter("ice", p.get("ice", 0.0))
+	if fall_mat != null:
+		fall_mat.set_shader_parameter("ice", p.get("ice", 0.0))
+		fall_mat.set_shader_parameter("light", 0.45 + p.sun * 0.55)
 
 
 func wind_strength() -> float:
@@ -1584,7 +1810,9 @@ func _process(delta: float) -> void:
 		var sp: float = 9.0 if vol_n == 0 else (4.5 if vol_n == 1 else 1.6)
 		var base: float = 1.6 if vol_n <= 1 else 0.7
 		var lk := 0.5 + base * 0.28 + 0.16 * sin(tt2 * sp)
-		vol_mat.albedo_color = Color(lk, lk, lk)
+		vol_mat.set_shader_parameter("pw", clampf(lk * 1.1 - 0.2, 0.2, 1.2))
+		for hq in vol_halo:
+			(hq[0] as StandardMaterial3D).albedo_color.a = hq[1] * lk * 1.5
 	for wn in warn_nodes:
 		wn.transparency = 0.45 + 0.2 * sin(Time.get_ticks_msec() / 160.0)
 	var tt := Time.get_ticks_msec() / 1000.0
@@ -1629,7 +1857,9 @@ func fire_cell(c: Vector2i, on: bool) -> void:
 
 func mark_burnt(c: Vector2i) -> void:
 	if not wf_burnt.has(c):
-		wf_burnt[c] = _flat_quad(c, Color(0.1, 0.08, 0.07, 0.55), 0.02)
+		wf_burnt[c] = _fx_quad(c, PATCH_SHADER, 0.02)
+		for kv in [["ca", Color(0.16, 0.13, 0.12)], ["cb", Color(0.07, 0.055, 0.05)], ["gloss", 0.0], ["alpha", 0.75]]:
+			(wf_burnt[c].material_override as ShaderMaterial).set_shader_parameter(kv[0], kv[1])
 
 
 func set_wf_warn(kind: String, cells: Array) -> void:

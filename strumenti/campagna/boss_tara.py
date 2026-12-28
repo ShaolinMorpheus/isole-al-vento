@@ -8,7 +8,7 @@ ROUNDS = {'8-5': 30}
 ONDE = {'6-8': [4, 5, 5, 5, 6, 6], '8-4': [4, 4, 5, 5, 5], '8-8': [3, 3, 4, 4, 4, 4], '9-7': [5, 5, 5, 6, 6, 7], '10-4': [5, 5, 6, 6, 7, 7]}
 # stella «perdi al massimo N»: con le mosse dei boss 2 era irraggiungibile
 PERSE = {'5-8': 3, '6-9': 3, '7-8': 4, '8-5': 3, '8-9': 4, '9-4': 3, '10-5': 4, '10-10': 4, '6-8': 4, '8-4': 4, '8-8': 4, '9-7': 4, '10-4': 4}
-VIP = {'3-7': 5, '4-2': 11}
+VIP = {'3-7': 5, '4-2': 14}
 if __name__ == '__main__':
     raw = open(P, encoding='utf8').read(); L = json.loads(raw)
     for k, v in BH.items():
@@ -26,5 +26,11 @@ if __name__ == '__main__':
     for k, v in PERSE.items():
         for s in L[k]['stars']:
             if s['t'] == 'lost': s['v'] = v; s['txt'] = 'Perdi al massimo %d unità' % v
+    # 4-2: i selvatici senza bonus; 8-8: marea più lenta e qualche moneta in più
+    for w in L['4-2']['waves']:
+        for u in w['u']: u[1] = {}
+        w['u'] = w['u'][:2]
+    M = L['8-8']; M['flood']['every'] = 4; M['coins'] = [13, 0]
+    M['desc'] = M['desc'].replace('ogni 3 round', 'ogni 4 round')
     ind = 1 if raw[1] == '\n' and raw[2] == ' ' and raw[3] != ' ' else None
     open(P, 'w', encoding='utf8').write(json.dumps(L, ensure_ascii=False, indent=ind, separators=None if ind else (',', ':') if '": ' not in raw[:300] else None))

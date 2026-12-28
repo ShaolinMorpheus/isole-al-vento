@@ -302,7 +302,6 @@
 "Un’isola che si restringe a ondate di marea, e dal bosco a nord arrivano goblin e lupi.": "An island that shrinks with the waves of the tide, and from the forest to the north come goblins and wolves.",
 "Un’isola con due stazioni, due canali, due pedane: una tua, una del nemico. Chi tiene la sua pedana apre il suo ponte.": "An island with two stations, two channels, two pads: one yours, one the enemy's. Whoever holds their pad opens their bridge.",
 "Un’isola con un vulcano al centro, raggiunta da due ponti. Le stazioni sono ai lati del fuoco.": "An island with a volcano in the center, reached by two bridges. The stations are at the sides of the fire.",
-"Un’ondata dopo l’altra, dai lati e dall’alto. Resisti fino al round 14. La marea sale dal basso: ogni 3 round una riga di campo finisce sott’acqua (−2 vita a chi c’è sopra). Risali verso l’alto.": "One wave after another, from the sides and from above. Hold out until round 14. The tide rises from below: every 3 rounds a row of the field goes underwater (−2 life to whoever is on it). Move upward.",
 "Valle dei Tuoni": "Thunder Valley",
 "Vedi poco, pensa molto": "You see little, think a lot",
 "Vinci entro 10 round": "Win within 10 rounds",
@@ -1314,5 +1313,6 @@
 "Tempesta!": "Tempest!",
 "Tempesta...": "Tempest...",
 "Perdi al massimo 4 unità": "Lose at most 4 units",
-"Sconfiggi almeno 19 nemici": "Defeat at least 19 enemies"
+"Sconfiggi almeno 19 nemici": "Defeat at least 19 enemies",
+"Un’ondata dopo l’altra, dai lati e dall’alto. Resisti fino al round 14. La marea sale dal basso: ogni 4 round una riga di campo finisce sott’acqua (−2 vita a chi c’è sopra). Risali verso l’alto.": "One wave after another, from the sides and from above. Hold out until round 14. The tide rises from below: every 4 rounds a row of the field goes underwater (−2 life to whoever is on it). Move upward."
 }
