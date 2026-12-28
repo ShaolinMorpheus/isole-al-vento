@@ -1,0 +1,4 @@
+foglio_altezze_squadra.png
+foglio_altezze_squadra.png.b64
+LEGGIMI.md
+elenco.txt
