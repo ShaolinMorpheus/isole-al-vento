@@ -1,4 +1,21 @@
-STATO: pronto — foglio altezze squadra + passo 2 guerriero e arciere guerriero e arciere (prova Meshy)
+STATO: pronto — foglio altezze squadra + passo 2 guerriero e arciere + foglio sagome boss
+
+# Foglio delle sagome dei boss (sezione 1)
+
+`foglio_sagome_boss.png` (6518×2571 px): sagome NERE piene dei 17 boss nuovi (solo testo sezione 3, nessuna vecchia immagine usata come riferimento) più guerriero 190 cm per confronto, in ordine di campagna su due file con linea di terra comune, sfondo grigio chiaro, nome e altezza sotto ogni sagoma. Scala unica **3 px/cm**: altezza sagoma in pixel = cm × 3 esatta per ogni boss (Titano 1140 px, Lupo alfa 405 px); guerriero corpo 570 px = 190 cm fino alla calotta dell'elmo, cresta in più (sagoma totale 623 px). Bipedi di fronte, quadrupedi (Troll del ponte, Druido, Re delle Maree, Titano, Lupo alfa) di profilo laterale. Per i boss l'altezza è alla sommità totale della sagoma (vela, ponte e lampioni, palchi, quadrante, cresta, ali e anello inclusi), armi escluse (mani vuote, nessuna arma disegnata).
+`foglio_sagome_boss_controllo80.png`: stessa scala ridotta con sagoma più alta = 80 px, per il controllo di leggibilità in piccolo.
+Metodo: ogni boss generato separatamente su fondo magenta uniforme, sagoma ricavata per chiave colore (vuoti interni preservati: arco del ponte, anello rosa dei venti), ridimensionata a scala esatta. Sorgenti a colori in `lavoro/boss_raw/`, script `lavoro/componi_sagome_boss.py`. Niente upload: in attesa di ok.
+
+Coppie simili differenziate e verificate in nero pieno anche nella striscia a 80 px:
+- Gigante di cenere (altissimo, magro, ricurvo, mani-ramo) contro Gigante dei tizzoni (tozzo, quasi largo quanto alto, pancia-fornace tonda, comignolo sulla spalla).
+- Signore dei Tuoni (corna larghe curve + gobba) contro Re del Vulcano (cresta spinosa a corona, coda grossa di lato, massa tonda della sacca golare) contro Re Orso (orso eretto semplice, anello-corona).
+- Signora della Nebbia (campana triangolare + antenne) contro Regina del Gelo (clessidra a vita stretta + quadrante a punte) contro Generale Bora (vele-ventaglio alle spalle, vita strettissima, cresta a falce) contro Signore dei Venti (4 ali + anello rosa dei venti).
+- Principe delle Maree (bipede snello, pinne triangolari, coda) contro Re delle Maree (tartaruga quadrupede con coralli/torri sul guscio).
+- Capitano Burrasca, Troll del ponte e Re del Vulcano rigenerati una volta perché in nero la vela, l'arco del ponte e la coda/sacca non si leggevano: ora vela triangolare staccata, arco con vuoto visibile e due lampioni, coda separata dalla gamba.
+
+Limiti dichiarati: Druido in sagoma si legge soprattutto come cervo con palchi enormi, il busto di vecchio si fonde col collo; Generale Bora con vele a ventaglio e cresta piegata di lato ricorda un po' una fata in piccolo; clessidra della Regina del Gelo in nero si legge anche come gonna lunga; becco dell'Ammiraglio Fulmine invisibile di fronte (restano ciuffo a saetta e giacca lunga); torri del Re delle Maree fuse in un unico complesso sul guscio; gobba del Signore dei Tuoni fusa con la testa in un'unica massa; Principe delle Maree nella sorgente a colori ha testa umana con capelli e gonna/stivali aggiunti (in sagoma le pinne e la coda si leggono, da correggere nel bozzetto a colori); Titano leggermente a 3/4 invece che profilo rigoroso.
+
+---
 
 # Passo 2 — Guerriero e arciere per Meshy
 

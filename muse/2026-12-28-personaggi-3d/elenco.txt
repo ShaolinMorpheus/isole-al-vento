@@ -22,5 +22,9 @@ arciere/arma_2.png
 arciere/arma_2.png.b64
 foglio_controllo_passo2.png
 foglio_controllo_passo2.png.b64
+foglio_sagome_boss.png
+foglio_sagome_boss.png.b64
+foglio_sagome_boss_controllo80.png
+foglio_sagome_boss_controllo80.png.b64
 LEGGIMI.md
 elenco.txt
