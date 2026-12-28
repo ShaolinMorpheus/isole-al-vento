@@ -1,4 +1,27 @@
-STATO: pronto — foglio altezze + passo 2 + sagome boss + bozzetti boss 6×2 (fogli precedenti approvati/caricati)
+STATO: pronto — foglio altezze + passo 2 + sagome + bozzetti boss 17/17 (Bora v2)
+
+# Bozzetti boss secondo giro — Bora nuovo (2 varianti) + 11 boss (1 variante)
+
+Cartella `bozzetti/`: `bozzetto_bora_v2.png` (2 varianti nuove, il vecchio `bozzetto_bora.png` non sovrascritto), `bozzetto_troll_ponte.png`, `bozzetto_signora_nebbia.png`, `bozzetto_gigante_cenere.png`, `bozzetto_re_vulcano.png`, `bozzetto_signore_tuoni.png`, `bozzetto_re_maree.png`, `bozzetto_gigante_tizzoni.png`, `bozzetto_titano_magma.png`, `bozzetto_signore_venti.png`, `bozzetto_re_orso.png`, `bozzetto_lupo_alfa.png`, più `bozzetti_riepilogo2.png` con tutti e dodici. Ogni foglio: variante/i affiancate con sagoma nera del guerriero in scala. Sorgenti in `lavoro/bozzetti2_raw/`, script `lavoro/componi_bozzetti2.py`. Niente upload, niente viste complete: in attesa di verdetto.
+
+Scala fogli **4 px/cm** (riepilogo 1,7 px/cm), stessa linea di terra. Altezza alla cima della testa, extra in più stimati visivamente: Bora 235, Troll del ponte 240, Signora della Nebbia 250, Gigante di cenere 345, Re del Vulcano 290, Signore dei Tuoni 300, Re delle Maree 280, Gigante dei tizzoni 300, Titano di Magma 380, Signore dei Venti 300, Re Orso 290, Lupo alfa 135; guerriero 190 alla calotta, cresta in più. Bipedi frontali, quadrupedi (Troll, Maree, Titano, Lupo) in profilo. Mani vuote, nessun effetto/testo, sfondo grigio chiaro uniforme nelle sorgenti (figure composte su grigio uniforme nei fogli).
+
+Bora rifatto: armatura medievale da cavaliere forgiata a mano (piastre curve martellate, rivetti, cinghie cuoio grigio, spirali di vento incise, dita da guanto d'arme), niente robot/sci-fi. Variante 1 piastre bianche chiare; variante 2 acciaio brunito scuro, bianco solo petto/spallacci, gonna di lame più lunga, pennacchio rigido turchese scuro.
+
+## Scelte dell'utente primo giro (28 dic 2026) + correzioni per le viste complete
+
+- **Burrasca: variante 1.** Togliere le corde sottili tra vela e corpo, la vela sta solo sull'albero.
+- **Fulmine: variante 1.** Testa dritta verso di noi; risvolti e polsi della giacca color petrolio; penne delle ali più grandi e spesse.
+- **Druido: variante 2.** Corteccia un po' più chiara, grigio-marrone; palchi larghi come nella variante 1; meno funghi ma più grandi.
+- **Regina del Gelo: variante 2.** Clessidra tutta piena e opaca, neve compresa: niente trasparenze e niente buchi; lancette più spesse; colori più decisi azzurro ghiaccio e argento; sfondo grigio MEDIO.
+- **Principe delle Maree: variante 1.** Fisico da nuotatore maschile (spalle larghe, petto piatto, fianchi stretti); corazza di madreperla che copre il petto; viola scuro al posto dell'indaco, niente blu; testa dritta.
+- **Bora: da rifare** (fatto in questo giro, 2 varianti nuove in `bozzetto_bora_v2.png`).
+- **REGOLA PER TUTTI I BOSS:** stesso stile del guerriero e dell'arciere approvati, cartoon 3D fantasy, dettagli grandi. Niente fantascienza, niente realismo.
+
+Limiti dichiarati secondo giro: Bora fessura elmo a T (verticale turchese + orizzontale occhi) invece della sola verticale in entrambe le varianti; cresta v1 più a spazzola verticale che corta all'indietro; cinghie incrociate già nella v1 (riduce il contrasto); v2 borsette cintura e panno turchese sotto la gonna non richiesti. Troll leggerissima prospettiva, mani-pilastro lette come zampe. Nebbia ali piumate più che da falena, occhi dorati a spirale, braccia sotto i 45°, volto delicato. Gigante di cenere costole «a farfalla», mani poco ramificate, ricurvo moderato, testa a uovo. Vulcano posa leggermente tre quarti, sacca golare molto sferica. Tuoni pelliccia molto folta/dettagliata. Maree dettaglio fitto (erba, alberello, conchiglie non richiesti), zampe più gambe che pinne. Tizzoni palette scura/desaturata, comignolo metallico. Titano leggerissima prospettiva (zanne/zampe lontane visibili), giunti rossi leggibili come lava spenta. Venti più angelo elegante/anime, dettagli piccoli e cappuccio non richiesti, punta inferiore rosa dei venti nascosta, un piede avanzato. Re Orso braccia sotto i 45°, cintura/perizoma non richiesti, pelliccia arancio-bruna satura. Lupo placca d'osso allungata a cresta sul muso + seconda punta non richiesta, pelo dettagliato, striscia bianca rosata.
+
+---
+
 
 # Bozzetti a colori boss — 6 boss × 2 varianti
 
@@ -89,3 +112,4 @@ Nota: altezza misurata alla sommità della sagoma, cappello/elmo/cresta inclusi;
 Limiti dichiarati: esploratore dal viso molto giovane; guaritore con occhi grandi da cartoon; sciamano molto massiccio (circa 6–6,5 teste) con amuleto a teschio evidente; guerriero con spallacci d'acciaio bordati d'arancio invece che interamente arancio-oro e gambe un po' tozze; cavaliere con mani sulle redini ed emblemi solari su corazza e gualdrappa non richiesti; dardi del balestriere con punta a entrambe le estremità; pantaloni del lanciere grigio-blu molto desaturati sotto il gonnellino; piede destro ruotato in fuori per esploratore e arciere.
 
 In attesa dell'ok di Davide prima del passo 2 (guerriero e arciere per la prova Meshy). ISTRUZIONI.md non toccata.
+Nota caricamento: bozzetti_riepilogo2.png è diviso in 4 parti bozzetti_riepilogo2.png.b64.1..4 (il .b64 intero superava il limite di invio): concatenarle in ordine e decodificare.
