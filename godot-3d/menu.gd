@@ -2453,6 +2453,11 @@ func _process(delta: float) -> void:
 	Engine.max_fps = 60
 
 
+var finger := -1
+var finger_pos := Vector2.ZERO
+var finger_ms := 0
+
+
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch or ev is InputEventScreenDrag:
 		touch_seen = true
@@ -2465,13 +2470,24 @@ func _unhandled_input(ev: InputEvent) -> void:
 	var mv := false
 	var pos := Vector2.ZERO
 	var rel := Vector2.ZERO
+	# nei menu conta un dito solo
+	if ev is InputEventScreenTouch or ev is InputEventScreenDrag:
+		if ev is InputEventScreenTouch and ev.pressed and (finger < 0 or Time.get_ticks_msec() - finger_ms > 4000):
+			finger = ev.index
+			finger_pos = ev.position
+		if ev.index != finger:
+			return
+		finger_ms = Time.get_ticks_msec()
 	if ev is InputEventScreenTouch:
 		pos = ev.position
 		down = ev.pressed
 		up = not ev.pressed
+		if up:
+			finger = -1
 	elif ev is InputEventScreenDrag:
 		pos = ev.position
-		rel = ev.relative
+		rel = ev.position - finger_pos
+		finger_pos = ev.position
 		mv = true
 	elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
 		pos = ev.position

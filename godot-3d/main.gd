@@ -240,6 +240,7 @@ var t_all := 0.0
 # camera
 const PITCH := 58.0
 var cam_target := Vector3(0, 0, 0.6)
+var cam_home_z := 0.6
 var cam_goal := Vector3(0, 0, 0.6)
 var cam_dist := 15.5
 var cam_dist_goal := 12.0
@@ -591,7 +592,7 @@ func clamp_cam() -> void:
 	var rx: float = maxf(0.0, W / 2.0 - vis_x + 1.0)
 	var rz: float = maxf(0.0, H / 2.0 - vis_z + 2.0)
 	cam_goal.x = clampf(cam_goal.x, -rx, rx)
-	cam_goal.z = clampf(cam_goal.z, 0.6 - rz, 0.6 + rz)
+	cam_goal.z = clampf(cam_goal.z, minf(0.6 - rz, cam_home_z), maxf(0.6 + rz, cam_home_z))
 
 
 func vis_rows() -> Vector2i:
@@ -649,6 +650,7 @@ func reset_camera() -> void:
 		cam_target = t0
 		cam_dist = d0
 		_place_camera()
+	cam_home_z = cam_goal.z
 
 
 func ground_at(pos: Vector2) -> Vector3:
@@ -1974,6 +1976,8 @@ func counter(d: Dictionary, a: Dictionary) -> int:
 # ---------------------------------------------------------------- input: tocco, trascinamento, zoom
 var touch_seen := false
 var pinch_mid := Vector2.ZERO
+var after_pinch := false
+var pinch_ms := 0
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -2011,16 +2015,42 @@ func pointer_down(id: int, pos: Vector2) -> void:
 		tap_ok = true
 	else:
 		tap_ok = false
-		var ks := pointers.keys()
-		pinch_prev = (pointers[ks[0]] as Vector2).distance_to(pointers[ks[1]])
-		pinch_mid = ((pointers[ks[0]] as Vector2) + (pointers[ks[1]] as Vector2)) * 0.5
+		pinch_start()
+
+
+func pinch_start() -> void:
+	var ks := pointers.keys()
+	pinch_prev = (pointers[ks[0]] as Vector2).distance_to(pointers[ks[1]])
+	pinch_mid = ((pointers[ks[0]] as Vector2) + (pointers[ks[1]] as Vector2)) * 0.5
+
+
+# app in secondo piano: le dita appoggiate non contano piu'
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		pointers.clear()
+		press_pos.clear()
+		tap_ok = false
+		after_pinch = false
 
 
 func pointer_move(id: int, pos: Vector2, rel: Vector2) -> void:
 	if not pointers.has(id):
 		return
+	# spostamento calcolato qui: sul web quello dell'evento si riferisce a un altro dito
+	# appena uno dei due si alza, e la telecamera saltava
+	rel = pos - (pointers[id] as Vector2)
 	pointers[id] = pos
 	if pointers.size() == 1:
+		if after_pinch:
+			# dopo uno zoom il dito rimasto non trascina finche' non si muove apposta
+			if Time.get_ticks_msec() - pinch_ms < 150:
+				press_pos[id] = pos
+				return
+			if pos.distance_to(press_pos[id]) < 26.0:
+				return
+			after_pinch = false
+			drag_moved = true
+			rel = Vector2.ZERO
 		if pos.distance_to(press_pos[id]) > 12.0:
 			drag_moved = true
 		if drag_moved and not over and not overlay.visible:
@@ -2043,6 +2073,14 @@ func pointer_up(id: int, pos: Vector2) -> void:
 	press_pos.erase(id)
 	if pointers.size() == 0:
 		tap_ok = false
+		after_pinch = false
+	elif pointers.size() == 1:
+		after_pinch = true
+		pinch_ms = Time.get_ticks_msec()
+		var k = pointers.keys()[0]
+		press_pos[k] = pointers[k]
+	else:
+		pinch_start()
 	if was_tap:
 		handle_tap(pos)
 
