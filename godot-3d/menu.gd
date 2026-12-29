@@ -123,6 +123,15 @@ func _ready() -> void:
 	toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toast.position = Vector2(30, 780)
 	toast.size = Vector2(351, 60)
+	toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# fondo scuro: si legge anche sopra schede e pulsanti
+	var tbx := StyleBoxFlat.new()
+	tbx.bg_color = Color(0.03, 0.12, 0.26, 0.92)
+	tbx.border_color = Color(1, 0.8, 0.35, 0.9)
+	tbx.set_border_width_all(2)
+	tbx.set_corner_radius_all(16)
+	tbx.set_content_margin_all(8)
+	toast.add_theme_stylebox_override("normal", tbx)
 	toast.modulate.a = 0.0
 	add_child(toast)
 	ad_box = Control.new()
@@ -136,7 +145,10 @@ func _ready() -> void:
 	add_child(fader)
 	if Engine.has_meta("menu_to"):
 		Engine.remove_meta("menu_to")
-		hub_tab = "camp"
+		hub_tab = str(Engine.get_meta("menu_tab", "camp"))
+		stub_tab = int(Engine.get_meta("menu_sub", 0))
+		Engine.remove_meta("menu_tab")
+		Engine.remove_meta("menu_sub")
 		go("hub", true)
 		story_pending.call_deferred()
 	else:
@@ -800,6 +812,9 @@ func next_level_info() -> String:
 		var id := str(l.id)
 		if stars_of(id) < 1 and PLAYABLE.has(id) and level_unlocked(id):
 			return "%s · %s" % [id, str(l.name)]
+	for wd in data.worlds:
+		if not world_open(int(wd.id)):
+			return "Servono %d stelle per il mondo %d" % [int(wd.need), int(wd.id)]
 	return "Campagna completata!"
 
 
@@ -1606,22 +1621,109 @@ func _locked_note(s: Control) -> void:
 	lab(s, "Completa il livello 1-4 della campagna per sbloccare questa sfida.", Rect2(30, 206, 351, 90), 16, Color(1, 1, 1))
 
 
+# due sole voci: «Sfide» (cinque schede illustrate) e «Premi». Settimana e segreti hanno una pagina loro (2 e 3)
 func build_daily(s: Control) -> void:
-	sub_pills(s, ["Regalo", "Giorno", "Torre", "Settim.", "Infinita", "Segreti"], [sfida_badge_n()])
 	chest_tl.clear()
-	match stub_tab:
-		0:
+	if stub_tab < 2:
+		sub_pills(s, ["Sfide", "Premi"], [0, sfida_badge_n()])
+		if stub_tab == 0:
+			_tab_sfide(s)
+		else:
 			_tab_gift(s)
-		1:
-			_tab_daily(s)
-		2:
-			_tab_tower(s)
-		3:
-			_tab_week(s)
-		4:
-			_tab_inf(s)
-		_:
-			_tab_sec(s)
+		return
+	pill(s, Rect2(17, 108, 92, 38), "‹ Sfide", false, 16, _tab_hub.bind(0))
+	ombra(lab(s, "Settimana di prove" if stub_tab == 2 else "Livelli segreti", Rect2(120, 108, 274, 38), 22, GOLDF, HORIZONTAL_ALIGNMENT_LEFT))
+	if stub_tab == 2:
+		_tab_week(s)
+	else:
+		_tab_sec(s)
+
+
+# scheda illustrata di una sfida: figura, titolo, una riga di spiegazione, stato e pulsante
+func _sf_card(s: Control, r: Rect2, art: String, tint: Color, title: String, txt: String, state: String, btn: String, cb: Callable) -> void:
+	var ok := chal_open()
+	ui_panel(s, r, tint if ok else ST.empty, GOLD if ok else Color(GOLD.r, GOLD.g, GOLD.b, 0.5), 18, 3)
+	var x := r.position.x
+	var y := r.position.y
+	var cx := x + r.size.x / 2.0
+	for k in 3:
+		s.add_child(circle_poly(Vector2(cx, y + 58), 58.0 - k * 13.0, Color(1, 1, 1, 0.07)))
+	var im := tex_at(s, ico("res://art/sfide/%s.webp" % art), Rect2(cx - 60, y - 2, 120, 120), Color(1, 1, 1) if ok else Color(0.35, 0.4, 0.5, 0.9))
+	if ok:
+		im.pivot_offset = Vector2(60, 60)
+		var tw := im.create_tween().set_loops()
+		tw.tween_property(im, "position:y", y - 6.0, 1.9 + r.position.x * 0.001).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(im, "position:y", y - 2.0, 1.9).set_trans(Tween.TRANS_SINE)
+	lab(s, title, Rect2(x + 6, y + 115, r.size.x - 12, 26), 19, GOLDF)
+	var d := lab(s, txt if ok else "Si apre con il livello 1-4", Rect2(x + 10, y + 141, r.size.x - 20, 36), 12, Color(1, 1, 1, 0.95))
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not ok:
+		return
+	lab(s, state, Rect2(x + 6, y + 178, r.size.x - 12, 20), 14, Color(1, 0.92, 0.55))
+	gold_button(s, Rect2(x + 16, y + 200, r.size.x - 32, 38), "", btn, cb)
+
+
+func _tab_sfide(s: Control) -> void:
+	var ok := chal_open()
+	# la sfida del giorno, in grande
+	var st := Shared.streak_now(save)
+	var K: Dictionary = Shared.DAYK[(Shared.day_num(Shared.today()) + 4) % 7]
+	var done: bool = str(save.get_value("daily", "done", "")) == Shared.today()
+	var nextn: int = maxi(1, st + 1 if str(save.get_value("daily", "last", "")) != Shared.today() else st)
+	ui_panel(s, Rect2(14, 154, 383, 142), Color(0.13, 0.5, 0.72, 0.95) if ok else ST.empty, GOLD, 18, 3)
+	for k in 3:
+		s.add_child(circle_poly(Vector2(87, 226), 66.0 - k * 14.0, Color(1, 1, 1, 0.07)))
+	tex_at(s, ico("res://art/sfide/giorno.webp"), Rect2(18, 156, 138, 138), Color(1, 1, 1) if ok else Color(0.35, 0.4, 0.5, 0.9))
+	lab(s, "SFIDA DI OGGI", Rect2(162, 160, 226, 16), 12, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
+	lab(s, str(K.n), Rect2(162, 174, 228, 28), 21, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
+	var d := lab(s, str(K.d) if ok else "Si apre con il livello 1-4", Rect2(162, 201, 226, 36), 12, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_LEFT)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if ok and done:
+		lab(s, "✓ Fatta", Rect2(162, 246, 82, 38), 16, Color(0.65, 1, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
+		gold_button(s, Rect2(246, 245, 138, 40), "", "Rigioca", _start_daily)
+	elif ok:
+		tex_at(s, ico("res://art/premi/perla.webp"), Rect2(162, 253, 24, 24))
+		lab(s, "+%d" % int(Shared.DREW[(nextn - 1) % 7]), Rect2(189, 246, 54, 38), 18, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
+		gold_button(s, Rect2(246, 245, 138, 40), "", "Gioca", _start_daily)
+	# le altre quattro, due per riga
+	var L := Rect2(14, 304, 188, 244)
+	var R := Rect2(209, 304, 188, 244)
+	var run: Dictionary = save.get_value("tower", "run", {})
+	var best := int(save.get_value("tower", "best", 0))
+	_sf_card(s, L, "torre", Color(0.12, 0.38, 0.68, 0.95), "Torre delle Prove", "Dieci piani di fila: ferite e perdite restano.", "Record: piano %d" % best,
+		"Inizia" if run.is_empty() else "Vai al piano %d" % int(run.get("floor", 1)), _start_tower.bind(run.is_empty()))
+	if ok and not run.is_empty():
+		pill(s, Rect2(L.position.x + 144, L.position.y + 8, 36, 36), "", false, 20, _tower_again)
+		tex_at(s, ico("res://art/hud/riavvia.png"), Rect2(L.position.x + 152, L.position.y + 16, 20, 20))
+	_sf_card(s, R, "infinita", Color(0.5, 0.2, 0.26, 0.95), "Infinita", "Ondate sempre più forti: resisti più che puoi.", "Record: %d punti" % int(save.get_value("inf", "best", 0)), "Inizia", _start_inf)
+	L.position.y = 556
+	R.position.y = 556
+	var ws := Shared.week_state(save)
+	var nd := 0
+	for x in ws.done:
+		if bool(x):
+			nd += 1
+	if str(save.get_value("week", "cap", "")) == str(ws.id):
+		nd += 1
+	_sf_card(s, L, "settimana", Color(0.14, 0.45, 0.32, 0.95), "Settimana", "Prove nuove ogni lunedì, uguali per tutti.", "Fatte: %d su 4" % nd, "Apri", _tab_hub.bind(2))
+	var ns := 0
+	for i in Shared.SEC.size():
+		if bool(save.get_value("sec", Shared.SEC[i].id, false)):
+			ns += 1
+	_sf_card(s, R, "segreti", Color(0.32, 0.22, 0.56, 0.95), "Segreti", "Campi nascosti: si aprono con un'impresa.", "Fatti: %d su %d" % [ns, Shared.SEC.size()], "Apri", _tab_hub.bind(3))
+
+
+var again_ms := -9999
+
+
+# ricominciare la torre cancella la scalata in corso: serve un secondo tocco
+func _tower_again() -> void:
+	if Time.get_ticks_msec() - again_ms < 3500:
+		_start_tower(true)
+		return
+	again_ms = Time.get_ticks_msec()
+	play("tap")
+	say("Tocca ancora per abbandonare la scalata e ricominciare.")
 
 
 var chest_tl: Array = []
@@ -1775,21 +1877,6 @@ func _open_chest(i: int, pay: bool) -> void:
 	Premio.apri(self, "forziere_" + str(d.t), str(Shared.CHT[d.t].n), items, func(): go("hub", true))
 
 
-func _tab_inf(s: Control) -> void:
-	var best := int(save.get_value("inf", "best", 0))
-	var bestr := int(save.get_value("inf", "bestR", 0))
-	ui_panel(s, Rect2(14, 160, 383, 330), BLUE, GOLD, 16, 3)
-	lab(s, "Sopravvivenza infinita", Rect2(26, 168, 359, 32), 22, GOLDF)
-	var d := lab(s, "Un campo, la tua squadra e ondate di nemici sempre più forti, senza una fine. Ogni 4 round trovi una reliquia da scegliere tra tre. Tieni la base il più a lungo possibile: ogni round e ogni nemico sconfitto fa punti.", Rect2(30, 206, 351, 130), 14, Color(1, 1, 1))
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lab(s, "Record: %d punti · round più lontano: %d" % [best, bestr], Rect2(30, 340, 351, 26), 15, Color(1, 0.92, 0.55))
-	var nn := lab(s, "Perle per le prime 3 partite di ogni giorno.", Rect2(30, 368, 351, 22), 12, Color(1, 1, 1, 0.8))
-	if chal_open():
-		gold_button(s, Rect2(90, 410, 231, 56), "", "Inizia a resistere", _start_inf)
-	else:
-		lab(s, "Si apre con il livello 1-4", Rect2(30, 420, 351, 30), 17, Color(1, 1, 1, 0.8))
-
-
 # scritta leggibile anche sopra lo sfondo dipinto
 func ombra(l: Label) -> Label:
 	l.add_theme_color_override("font_outline_color", Color(0.03, 0.14, 0.3))
@@ -1845,46 +1932,6 @@ func _start_inf() -> void:
 	start_level("inf")
 
 
-func _tab_daily(s: Control) -> void:
-	if not chal_open():
-		_locked_note(s)
-		return
-	var st := Shared.streak_now(save)
-	var K: Dictionary = Shared.DAYK[(Shared.day_num(Shared.today()) + 4) % 7]
-	var done: bool = str(save.get_value("daily", "done", "")) == Shared.today()
-	var nextn: int = st + 1 if str(save.get_value("daily", "last", "")) != Shared.today() else st
-	ui_panel(s, Rect2(14, 160, 383, 300), BLUE, GOLD, 16, 3)
-	lab(s, str(K.n), Rect2(26, 168, 359, 32), 24, GOLDF)
-	var d := lab(s, str(K.d), Rect2(30, 208, 351, 70), 15, Color(1, 1, 1))
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var pr: int = int(Shared.DREW[(maxi(1, nextn) - 1) % 7])
-	var d2 := lab(s, "Un campo nuovo ogni giorno, uguale per tutti. Vinci per ricevere %d perle%s." % [pr, " e un aiuto di ogni tipo" if (maxi(1, nextn) - 1) % 7 == 6 else ""], Rect2(30, 286, 351, 60), 14, Color(0.85, 0.95, 1))
-	d2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if done:
-		lab(s, "Completata · torna domani", Rect2(30, 362, 351, 30), 19, Color(0.6, 0.92, 0.65))
-		gold_button(s, Rect2(90, 398, 231, 50), "", "Rigioca per allenarti", _start_daily)
-	else:
-		gold_button(s, Rect2(90, 386, 231, 56), "", "Gioca la sfida", _start_daily)
-
-
-func _tab_tower(s: Control) -> void:
-	if not chal_open():
-		_locked_note(s)
-		return
-	var best := int(save.get_value("tower", "best", 0))
-	var run: Dictionary = save.get_value("tower", "run", {})
-	ui_panel(s, Rect2(14, 160, 383, 330), BLUE, GOLD, 16, 3)
-	lab(s, "Torre delle Prove", Rect2(26, 168, 359, 32), 24, GOLDF)
-	var d := lab(s, "Dieci piani di fila, uno più duro dell'altro. I soldati restano feriti da un piano all'altro (recuperano solo 3 vita) e quelli caduti non tornano. Se la squadra cade, la scalata finisce.", Rect2(30, 206, 351, 120), 14, Color(1, 1, 1))
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lab(s, "Record: piano %d" % best, Rect2(30, 332, 351, 28), 20, Color(1, 0.92, 0.55))
-	if not run.is_empty():
-		gold_button(s, Rect2(50, 372, 311, 50), "", "Continua dal piano %d · %d soldati" % [int(run.floor), (run.army as Array).size()], _start_tower.bind(false))
-		gold_button(s, Rect2(90, 430, 231, 44), "", "Abbandona e ricomincia", _start_tower.bind(true))
-	else:
-		gold_button(s, Rect2(90, 380, 231, 56), "", "Inizia la scalata", _start_tower.bind(true))
-
-
 func _tab_week(s: Control) -> void:
 	if not chal_open():
 		_locked_note(s)
@@ -1895,11 +1942,10 @@ func _tab_week(s: Control) -> void:
 	for x in st.done:
 		if bool(x):
 			nd += 1
-	ui_panel(s, Rect2(14, 160, 383, 84), BLUE, GOLD, 16, 3)
-	lab(s, "Settimana di prove", Rect2(26, 164, 359, 28), 20, GOLDF)
-	var d := lab(s, "Tre prove nuove ogni settimana, uguali per tutti. Tutte e tre: bonus di 40 perle. Completate: %d/3" % nd, Rect2(26, 192, 359, 48), 13, Color(1, 1, 1))
+	ui_panel(s, Rect2(14, 160, 383, 58), BLUE, GOLD, 16, 3)
+	var d := lab(s, "Tre prove nuove ogni settimana, uguali per tutti. Tutte e tre: bonus di 40 perle. Completate: %d/3" % nd, Rect2(26, 164, 359, 48), 13, Color(1, 1, 1))
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var y := 258.0
+	var y := 230.0
 	for i in 3:
 		var t: Dictionary = T[i]
 		var done: bool = bool(st.done[i])
@@ -2065,7 +2111,7 @@ func build_camp(s: Control) -> void:
 		world_list.add_child(star_poly(Vector2(326, y + 22), 10, open))
 		lab(world_list, "%d/%d" % [got, lv.size() * 3], Rect2(336, y + 10, 44, 24), 14, GOLDF, HORIZONTAL_ALIGNMENT_LEFT)
 		if not open:
-			lab(world_list, "Serve finire il mondo prima", Rect2(250, y + 40, 128, 30), 10, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_RIGHT)
+			lab(world_list, "Servono %d stelle" % int(wd.need) if total_stars() < int(wd.need) else "Serve finire il mondo prima", Rect2(230, y + 40, 146, 30), 11, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_RIGHT)
 		else:
 			var mx: int = lv.size() * 3
 			var x0 := 22.0
@@ -2135,7 +2181,7 @@ func build_camp(s: Control) -> void:
 				world_list.add_child(ck)
 			stars_row(world_list, p.x, p.y + 52, st, 3, 8.0)
 			lab(world_list, str(l.name), Rect2(p.x - 70, p.y + 62, 140, 40), 15, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, true)
-			if playable and st == 0 and focus_y < 0.0 and i + wid > 1:
+			if playable and st == 0 and focus_y < 0.0:
 				focus_y = p.y
 			if playable and st == 0:
 				var tw := med.create_tween().set_loops()
@@ -2178,7 +2224,7 @@ func level_unlocked(id: String) -> bool:
 	for l in data.levels:
 		if str(l.id) == id:
 			if int(l.n) <= 1:
-				return true
+				return world_open(int(l.world)) or stars_of(id) >= 1
 			return prev != null and stars_of(str(prev.id)) >= 1
 		if int(l.world) == int(id.split("-")[0]):
 			prev = l
@@ -2198,6 +2244,8 @@ func level_tap(l) -> void:
 			story_show([{"tag": "Il boss del mondo %d" % wn, "title": bn, "text": str(q[0]), "boss": bn, "btn": "Combatti!"}], func(): start_level(id))
 			return
 		start_level(id)
+	elif PLAYABLE.has(id) and int(l.n) <= 1:
+		_pick_world(int(l.world))
 	elif PLAYABLE.has(id):
 		say("Prima completa il livello precedente.")
 	else:

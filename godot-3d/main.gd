@@ -1092,7 +1092,7 @@ func show_intro() -> void:
 	var top := 120.0 if not free else 190.0
 	var hh := 610.0 if not free else 430.0
 	panel(overlay, "ui_pannello_info", Rect2(18, top, 375, hh), 40)
-	label(overlay, ("Mondo %d · Livello %d" % [int(LV.world), int(LV.n)]) if level_id != "daily" else "Sfida del giorno", Rect2(30, top + 10, 351, 26), 16, Color(0.85, 0.95, 1))
+	label(overlay, ("Mondo %d · Livello %d" % [int(LV.world), int(LV.n)]) if not free else ("Prima partita" if bool(LV.get("tut", false)) else str(SFN.get(level_id, "Partita libera"))), Rect2(30, top + 10, 351, 26), 16, Color(0.85, 0.95, 1))
 	outline(label(overlay, LEVEL_NAME, Rect2(28, top + 34, 355, 48), 33 if LEVEL_NAME.length() < 17 else (27 if LEVEL_NAME.length() < 22 else 22), Color(1, 0.9, 0.5)), 6)
 	label(overlay, LEVEL_DESC, Rect2(38, top + 86, 335, 104), 16, Color(1, 1, 1))
 	# obiettivo
@@ -1116,7 +1116,7 @@ func show_intro() -> void:
 			outline(label(overlay, "+%d" % pr, Rect2(328, y, 52, 32), 18, Color(1, 0.92, 0.55)))
 			label(overlay, "prima vittoria", Rect2(290, y + 32, 90, 18), 11, Color(0.85, 0.95, 1))
 		y += 94.0
-	label(overlay, ("Consiglio: " + LEVEL_TIP) if LEVEL_TIP != "" else "Un campo nuovo ogni giorno, uguale per tutti.", Rect2(38, y, 335, 130 if not free else 80), 14 if LEVEL_TIP.length() < 170 else 13, Color(0.85, 0.95, 1))
+	label(overlay, ("Consiglio: " + LEVEL_TIP) if LEVEL_TIP != "" else str(SFT.get(level_id, "")), Rect2(38, y, 335, 130 if not free else 80), 14 if LEVEL_TIP.length() < 170 else 13, Color(0.85, 0.95, 1))
 	var br := Rect2(60, top + hh - 74, 291, 60)
 	button(overlay, "inizia", "Inizia", br, 28)
 
@@ -2209,6 +2209,10 @@ func handle_tap(pos: Vector2) -> void:
 func to_menu() -> void:
 	busy = true
 	Engine.set_meta("menu_to", "hub")
+	# da una sfida si torna alle sfide (settimana e segreti alla loro pagina), non alla campagna
+	if level_id in ["daily", "week", "tower", "inf", "sec", "lab", "cap"] and not bool(LV.get("tut", false)):
+		Engine.set_meta("menu_tab", "sfida")
+		Engine.set_meta("menu_sub", 2 if level_id in ["week", "cap"] else (3 if level_id in ["sec", "lab"] else 0))
 	Engine.max_fps = 60
 	var f := ColorRect.new()
 	f.color = Color(0.03, 0.08, 0.1, 0.0)
@@ -2252,6 +2256,11 @@ func open_pause() -> void:
 	button(rec_layer, "pz_re", "Ricomincia", Rect2(56, y + 68, 299, 48), 20)
 	button(rec_layer, "pz_snd", "Suono: no" if muted else "Suono: sì", Rect2(56, y + 124, 299, 48), 20)
 	button(rec_layer, "pz_out", "Esci dal livello", Rect2(56, y + 180, 299, 48), 20)
+
+
+const SFN := {"daily": "Sfida del giorno", "week": "Settimana di prove", "cap": "Campo capriccioso", "tower": "Torre delle Prove", "inf": "Infinita", "sec": "Livello segreto", "lab": "Laboratorio"}
+const SFT := {"daily": "Un campo nuovo ogni giorno, uguale per tutti.", "week": "Prove nuove ogni lunedì, uguali per tutti.", "cap": "Prove nuove ogni lunedì, uguali per tutti.",
+	"tower": "I feriti recuperano solo 3 vita tra un piano e l'altro, i caduti non tornano.", "inf": "Ogni 4 round scegli una reliquia. Ogni round e ogni nemico sconfitto fa punti."}
 
 
 func is_free_mode() -> bool:
@@ -5228,6 +5237,8 @@ func finish(win: bool, why: String) -> void:
 	var li := LEVEL_ORDER.find(level_id)
 	if win and li >= 0 and li + 1 < LEVEL_ORDER.size():
 		nxt = LEVEL_ORDER[li + 1]
+		if nxt.ends_with("-1") and not Shared.stars_enough(int(nxt.split("-")[0])):
+			nxt = ""          # il mondo dopo è ancora chiuso: si torna alla mappa
 	var tw_res := ""
 	if level_id == "tower":
 		tw_res = tower_result(win)

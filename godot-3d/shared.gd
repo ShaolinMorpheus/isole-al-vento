@@ -894,6 +894,24 @@ const ACH := [
 static var _lev: Array = []
 
 
+# bastano le stelle per il mondo w? (o tutto sbloccato con la password)
+static func stars_enough(w: int) -> bool:
+	var cf := ConfigFile.new()
+	cf.load("user://settings.cfg")
+	if bool(cf.get_value("dev", "unlock_pw", false)):
+		return true
+	var c := load_save()
+	var tot := 0
+	if c.has_section("stars"):
+		for k in c.get_section_keys("stars"):
+			tot += int(c.get_value("stars", k, 0))
+	var f := FileAccess.open("res://data/campagna.json", FileAccess.READ)
+	for wd in JSON.parse_string(f.get_as_text()).worlds:
+		if int(wd.id) == w:
+			return tot >= int(wd.need)
+	return true
+
+
 static func levels() -> Array:
 	if _lev.is_empty():
 		_lev = JSON.parse_string(FileAccess.open("res://data/campagna.json", FileAccess.READ).get_as_text()).levels
@@ -966,7 +984,7 @@ static func novita(c: ConfigFile) -> Array:
 	for i in CHN:
 		var d := chest_get(c, i)
 		if not d.is_empty() and int(d.rt) <= ora:
-			add.call("c_%d_%d" % [i, int(d.rt)], ["res://art/premi/forziere_%s.webp" % d.t, "Forziere pronto!", "Aprilo in Sfida, voce Regalo"])
+			add.call("c_%d_%d" % [i, int(d.rt)], ["res://art/premi/forziere_%s.webp" % d.t, "Forziere pronto!", "Aprilo in Sfida, voce Premi"])
 	for w in range(1, 11):
 		var g := 0
 		var mx := 0
